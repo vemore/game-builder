@@ -6,10 +6,16 @@
 //   node tools/quota-guard.mjs check                 -> exit 0 (go) or 75 (pause)
 //   node tools/quota-guard.mjs wait [--max-seconds N] -> blocks until go, or exits 75 after N seconds
 //
-// Token sources (first found wins), never logged:
-//   - env CLAUDE_CODE_OAUTH_TOKEN
-//   - env GB_QUOTA_TOKEN_FILE: path to a plain-text token file or a Claude credentials JSON
+// Usage sources, in order:
+//   1. Subscription usage endpoint, with a token from env CLAUDE_CODE_OAUTH_TOKEN or
+//      GB_QUOTA_TOKEN_FILE (plain-text token or Claude credentials JSON). Never logged.
+//      Note: `claude setup-token` tokens lack the user:profile scope and get 403 here.
+//   2. CLI probe (config "cliProbe", default true): a one-turn Haiku `claude -p` call in
+//      stream-json mode, whose rate_limit_event carries `unifiedWindows` (five_hour/seven_day
+//      utilization as fractions). Costs a tiny request per check.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,6 +30,7 @@ function loadConfig() {
     weeklyReservePercentPerRemainingDay: 10,
     pollIntervalSeconds: 300,
     failOpenWhenUnknown: true,
+    cliProbe: true,
   };
   try {
     return { ...defaults, ...JSON.parse(readFileSync(CONFIG_PATH, 'utf8')) };
@@ -54,6 +61,67 @@ async function fetchUsage(token) {
   });
   if (!res.ok) throw new Error(`usage endpoint HTTP ${res.status}`);
   return res.json();
+}
+
+/** Runs a minimal `claude -p` turn and converts its rate_limit_event to the endpoint's shape. */
+function probeWithCli(timeoutMs = 90_000) {
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn(
+      'claude',
+      [
+        '-p',
+        'OK',
+        '--model',
+        'haiku',
+        '--max-turns',
+        '1',
+        '--output-format',
+        'stream-json',
+        '--verbose',
+      ],
+      { cwd: tmpdir(), stdio: ['ignore', 'pipe', 'ignore'] },
+    );
+    let buf = '';
+    let found = null;
+    const timer = setTimeout(() => child.kill('SIGTERM'), timeoutMs);
+    child.stdout.on('data', (chunk) => {
+      buf += chunk;
+      let nl;
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl);
+        buf = buf.slice(nl + 1);
+        try {
+          const msg = JSON.parse(line);
+          if (msg.type === 'rate_limit_event' && msg.rate_limit_info?.unifiedWindows) {
+            found = msg.rate_limit_info.unifiedWindows;
+          }
+        } catch {
+          // Non-JSON line: ignore.
+        }
+      }
+    });
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.on('close', () => {
+      clearTimeout(timer);
+      if (!found) return reject(new Error('CLI probe returned no unifiedWindows'));
+      const conv = (w) =>
+        w && typeof w.utilization === 'number'
+          ? {
+              utilization: w.utilization <= 1 ? w.utilization * 100 : w.utilization,
+              resets_at:
+                typeof w.resetsAt === 'number' ? new Date(w.resetsAt * 1000).toISOString() : null,
+            }
+          : undefined;
+      resolvePromise({
+        five_hour: conv(found.five_hour),
+        seven_day: conv(found.seven_day),
+        source: 'cli-probe',
+      });
+    });
+  });
 }
 
 /** Pure policy: returns {go, reason, resumeAt}. Exported logic mirrored in packages/quota. */
@@ -92,34 +160,45 @@ export function evaluate(usage, config, now = new Date()) {
 }
 
 async function checkOnce(config) {
+  const errors = [];
+  let usage = null;
   const token = readToken();
-  if (!token) {
-    return {
-      go: config.failOpenWhenUnknown,
-      reason: 'no usage source configured (fail-open=' + config.failOpenWhenUnknown + ')',
-      unknown: true,
-    };
-  }
-  try {
-    const usage = await fetchUsage(token);
-    const decision = evaluate(usage, config);
+  if (token) {
     try {
-      mkdirSync(dirname(STATE_PATH), { recursive: true });
-      writeFileSync(
-        STATE_PATH,
-        JSON.stringify({ checkedAt: new Date().toISOString(), usage, decision }, null, 2),
-      );
-    } catch {
-      // State file is best-effort.
+      usage = await fetchUsage(token);
+    } catch (err) {
+      errors.push(err.message);
     }
-    return decision;
-  } catch (err) {
+  }
+  if (!usage && config.cliProbe) {
+    try {
+      usage = await probeWithCli();
+    } catch (err) {
+      errors.push(err.message);
+    }
+  }
+  if (!usage) {
     return {
       go: config.failOpenWhenUnknown,
-      reason: `usage unavailable: ${err.message}`,
+      reason: `usage unavailable (${errors.join('; ') || 'no source configured'}); fail-open=${config.failOpenWhenUnknown}`,
       unknown: true,
     };
   }
+  const decision = evaluate(usage, config);
+  try {
+    mkdirSync(dirname(STATE_PATH), { recursive: true });
+    writeFileSync(
+      STATE_PATH,
+      JSON.stringify({ checkedAt: new Date().toISOString(), usage, decision }, null, 2),
+    );
+  } catch {
+    // State file is best-effort.
+  }
+  return {
+    ...decision,
+    fiveHourPercent: usage.five_hour?.utilization,
+    weeklyPercent: usage.seven_day?.utilization,
+  };
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

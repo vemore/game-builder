@@ -76,6 +76,32 @@ describe('SdkRateLimitProvider', () => {
     ).toBe(false);
     expect(await p.getUsage()).toBeNull();
   });
+
+  it('reads both windows from unifiedWindows on a figure-less allowed event (real API shape)', async () => {
+    const p = new SdkRateLimitProvider(() => now);
+    // Shape observed from the API with a `claude setup-token` subscription token (2026-12).
+    expect(
+      p.ingest({
+        type: 'rate_limit_event',
+        rate_limit_info: {
+          status: 'allowed',
+          resetsAt: 1796585400,
+          rateLimitType: 'five_hour',
+          overageStatus: 'rejected',
+          isUsingOverage: false,
+          unifiedWindows: {
+            five_hour: { utilization: 0.18, resetsAt: 1796585400, status: 'allowed' },
+            seven_day: { utilization: 0.17, resetsAt: 1797094800, status: 'allowed' },
+          },
+        },
+      }),
+    ).toBe(true);
+    const snap = await p.getUsage();
+    expect(snap?.fiveHour?.utilizationPercent).toBeCloseTo(18);
+    expect(snap?.fiveHour?.resetsAt?.getTime()).toBe(1796585400 * 1000);
+    expect(snap?.sevenDay?.utilizationPercent).toBeCloseTo(17);
+    expect(snap?.sevenDay?.resetsAt?.getTime()).toBe(1797094800 * 1000);
+  });
 });
 
 describe('OAuthUsageEndpointProvider', () => {

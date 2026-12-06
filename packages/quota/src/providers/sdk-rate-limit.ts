@@ -21,6 +21,18 @@ export interface SdkRateLimitInfoLike {
   resetsAt?: number;
   rateLimitType?: string;
   utilization?: number;
+  /**
+   * Not in the SDK typings (0.3.x) but sent by the API for subscription tokens: the utilization of
+   * every window at once, e.g. { five_hour: { utilization: 0.18, resetsAt, status }, seven_day: {...} }.
+   * This is the only place the figures appear while status is 'allowed'.
+   */
+  unifiedWindows?: Record<string, SdkUnifiedWindowLike | undefined>;
+}
+
+export interface SdkUnifiedWindowLike {
+  utilization?: number;
+  resetsAt?: number;
+  status?: 'allowed' | 'allowed_warning' | 'rejected';
 }
 
 export interface SdkRateLimitEventLike {
@@ -44,13 +56,24 @@ export class SdkRateLimitProvider implements UsageProvider {
   ingest(message: unknown): boolean {
     if (!isRateLimitEvent(message)) return false;
     const info = message.rate_limit_info;
-    const window = toWindow(info);
-    if (!window) return false;
     const observedAt = this.now();
-    if (info.rateLimitType === 'five_hour') this.fiveHour = { ...window, observedAt };
-    else if (info.rateLimitType === 'seven_day') this.sevenDay = { ...window, observedAt };
-    else return false; // per-model or overage windows are not part of the policy
-    return true;
+    let updated = false;
+    // Per-model or overage windows are not part of the policy.
+    const apply = (type: string | undefined, window: UsageWindow | null) => {
+      if (!window) return;
+      if (type === 'five_hour') this.fiveHour = { ...window, observedAt };
+      else if (type === 'seven_day') this.sevenDay = { ...window, observedAt };
+      else return;
+      updated = true;
+    };
+    apply(info.rateLimitType, toWindow(info));
+    if (info.unifiedWindows && typeof info.unifiedWindows === 'object') {
+      for (const [type, w] of Object.entries(info.unifiedWindows)) {
+        if (w && typeof w === 'object')
+          apply(type, toWindow({ status: w.status ?? 'allowed', ...w }));
+      }
+    }
+    return updated;
   }
 
   async getUsage(): Promise<UsageSnapshot | null> {
