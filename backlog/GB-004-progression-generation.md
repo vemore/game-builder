@@ -6,6 +6,7 @@
 ## Constat
 
 Pendant la transformation en crêperie (environ 3 minutes) :
+
 - Seule une petite bulle animée dans le chat indique l'activité : « Je regarde game.config.json », puis « Le compagnon réfléchit… », puis « Le compagnon écrit le jeu… ». Elle reste plus de 2 minutes sur le même texte.
 - Rien n'indique le temps écoulé, l'avancement ou le nombre d'étapes restantes.
 - Le panneau du jeu affiche toujours l'ancien jeu, jouable, sans indication qu'il va changer.
@@ -23,6 +24,7 @@ Pendant la transformation en crêperie (environ 3 minutes) :
 ## Décisions (2026-12-06)
 
 Retenu :
+
 - **Barre par phases et chronomètre** (Comprendre → Imaginer → Écrire → Vérifier → Enregistrer, sans faux pourcentage).
 - **Journal d'activité en clair**, dépliable.
 - **« Le sais-tu ? »** pendant l'attente, en lien avec ce que fait l'IA (fournis par GB-006).

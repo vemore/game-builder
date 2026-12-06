@@ -6,6 +6,7 @@
 ## Constat
 
 Sur toutes les étapes de l'assistant (2D/3D, genre, style, héros, règles) :
+
 - **Les aperçus sont minuscules** : une vignette d'environ 45 × 45 px dans le coin d'une carte de 290 px de large. On ne voit pas à quoi ressemble le choix, alors que c'est le principe même des « exemples concrets » (SPEC §3).
 - **Les descriptions sont peu visibles** : petit corps de texte, gris clair sur fond crème, faible contraste. Un enfant de 12 ans ne les lira pas.
 - **Aperçus de style cassés ou absents** : « Pixel art » montre une vignette presque blanche (image mal choisie ou mal cadrée). « Dessin à la main » montre un emoji ✏️ et non un exemple de rendu.

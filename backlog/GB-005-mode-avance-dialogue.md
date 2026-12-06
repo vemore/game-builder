@@ -13,6 +13,7 @@
 ## Attendu (proposition)
 
 Un **mode avancé**, activable par un interrupteur dans le panneau de discussion, en complément du mode guidé actuel :
+
 - **Conversation libre** : l'IA peut répondre, expliquer et poser des questions sans modifier le jeu.
 - **Plan avant action** : pour une demande importante, l'IA propose un plan en quelques points (« 1. Ajouter des clients 2. Une barre de patience… »). L'enfant le valide, le modifie ou le refuse avant toute modification.
 - **Questions de clarification** posées par l'IA, avec des réponses sous forme de boutons ou en texte libre.

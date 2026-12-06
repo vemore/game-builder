@@ -7,6 +7,7 @@
 
 Demande initiale : l'application doit être **didactique**, c'est-à-dire expliquer à l'enfant les concepts du jeu vidéo et de la programmation, et les mots qu'il ne peut pas comprendre seul.
 Aujourd'hui, cette partie est **quasiment absente** :
+
 - Des mots techniques apparaissent sans explication : « bibliothèque », « asset », « pixel art », « low-poly », « gravité », « game.config.json » (dans « Je regarde game.config.json »)…
 - L'enfant n'apprend nulle part que son jeu est une page web (HTML), écrite en JavaScript, dessinée par une bibliothèque de rendu (Phaser en 2D, Three.js en 3D, ou le Canvas brut), ni ce que ces mots veulent dire.
 - Les explications des curseurs (« ? ») existent mais restent ponctuelles.
@@ -26,6 +27,7 @@ Aujourd'hui, cette partie est **quasiment absente** :
 ## Décisions (2026-12-06)
 
 Les 4 volets sont retenus :
+
 1. **Glossaire et info-bulles** partout, avec une page « Mes mots ».
 2. **Fiche « Comment est fait ton jeu »** par projet.
 3. **L'IA explique un concept de programmation par changement** et propose d'approfondir.

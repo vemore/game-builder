@@ -6,6 +6,7 @@
 ## Constat
 
 Étape 4 « Qui est ton héros ? » → « Dans la bibliothèque » :
+
 - **Les éléments proposés par défaut ne sont pas des personnages** : ce sont des icônes d'interface (des têtes rondes de type HUD, dans le jeu de Kenney). Une fois dans le jeu, elles ne s'animent pas comme un personnage.
 - **Les noms sont illisibles** : tous apparaissent comme « Hud héros … », tronqués, donc identiques.
 - **Les vignettes sont petites** (environ 55 px) et la zone de défilement est basse (2 rangées visibles).
@@ -28,6 +29,7 @@
 ## Décisions (2026-12-06)
 
 Quand la bibliothèque n'a pas le héros cherché, on propose trois voies et on **explique la différence** à l'enfant (lien avec GB-006) :
+
 1. **Enrichir les packs d'assets locaux** : ajouter des packs CC0 de personnages animés (animaux, chevaliers, robots de plateforme…), indexés par genre et par vue compatibles.
 2. **Rechercher et télécharger** un asset libre (CC0) en ligne depuis des sources fiables : « quelqu'un l'a déjà dessiné, on le récupère et on note d'où il vient ». La licence est vérifiée et la source enregistrée dans les crédits du jeu.
 3. **Générer** : le compagnon dessine le héros en code (formes, couleurs, animation simple), cohérent avec le style : « on le fabrique nous-mêmes ».
