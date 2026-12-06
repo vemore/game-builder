@@ -12,6 +12,13 @@ Cadre machine (Android, émulateur, Flutter, Godot) : [../DEV-TOOLS.md](../DEV-T
 - Garde-fou de quota : `config/quota.json` et `node tools/quota-guard.mjs check|wait`. Les agents de dev le consultent avant les tâches lourdes.
 - Déploiement : `~/docker/game-builder`, port 8098, réseau local uniquement.
 
+## Façon de travailler
+
+- **Tâches complexes ou longues : lancer un workflow** (outil Workflow) d'agents Sonnet, avec un effort ajusté à la complexité de chaque sous-tâche (`low` pour le mécanique, `medium`/`high` pour la conception ou le débogage). Pour une sous-tâche extrêmement complexe, utiliser un agent Opus en effort `medium`. Cette instruction vaut accord explicite de l'utilisateur pour l'orchestration multi-agents ; consulter le garde-fou de quota avant.
+- **Tâche finie = commitée et poussée** sur `origin`, sans demander à l'utilisateur. Rien ne doit rester seulement en local : tout est sauvegardé sur le dépôt (en respectant les règles ci-dessus : pas de secret, pas de `data/`).
+- **Déploiement automatique** : dès que le travail est testé (`npm run test`, `typecheck`, `lint`, `format:check` verts), redéployer sans demander : `cd ~/docker/game-builder && docker compose up -d --build`, puis vérifier `/api/health`.
+- **Phase de test** : toutes les données déployées (`~/docker/game-builder/data/`) sont des données de test et peuvent être supprimées ou réinitialisées librement si un changement l'exige (les assets CC0 se re-téléchargent par script). Ne jamais toucher à `.env` ni à `config/`.
+
 ## Commandes
 
 - `npm install` : installe tous les workspaces (apps/web, apps/server, packages/shared, packages/quota).
