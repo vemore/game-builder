@@ -12,6 +12,7 @@ export function buildSystemPrompt(
   project: Project,
   meta: Pick<TemplateMeta, 'engine'> | null,
   locale: Locale,
+  advanced = false,
 ): string {
   const wizard = project.wizard;
   const rules = (wizard.rules ?? '')
@@ -19,7 +20,7 @@ export function buildSystemPrompt(
     .filter(Boolean)
     .map((r) => t(locale, `wizard:rules.choices.${r}.label`, {}, r))
     .join(', ');
-  return renderPrompt('system', locale, {
+  const system = renderPrompt('system', locale, {
     projectName: project.name,
     templateId: project.templateId ?? '-',
     engine: meta?.engine ?? '-',
@@ -34,4 +35,6 @@ export function buildSystemPrompt(
     customIdea: wizard['genre.customText'] ?? '-',
     teacher: renderPrompt('teacher', locale, { glossary: glossaryWords(locale) }),
   });
+  // Advanced mode (GB-005): how to discuss, ask, propose a plan or act.
+  return advanced ? `${system}\n\n${renderPrompt('advanced', locale, {})}` : system;
 }

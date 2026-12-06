@@ -9,16 +9,18 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChatController } from '../hooks/useChat';
 import { ChatPanel } from './ChatPanel';
+import { FilesPanel } from './FilesPanel';
 import { HistoryTimeline } from './HistoryTimeline';
 import { LearnPanel } from './LearnPanel';
 import { ParamsPanel } from './ParamsPanel';
 
-type Tab = 'chat' | 'sliders' | 'history' | 'learn';
+type Tab = 'chat' | 'sliders' | 'history' | 'learn' | 'files';
 const TABS: { id: Tab; emoji: string }[] = [
   { id: 'chat', emoji: '💬' },
   { id: 'sliders', emoji: '🎚️' },
   { id: 'history', emoji: '🕰️' },
   { id: 'learn', emoji: '🧠' },
+  { id: 'files', emoji: '📁' },
 ];
 
 interface CompanionProps {
@@ -54,11 +56,32 @@ export function Companion({
   onCodeUndo,
 }: CompanionProps) {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>('chat');
+  const [chosenTab, setTab] = useState<Tab>('chat');
+  // Advanced mode (GB-005): the files tab exists only then.
+  const advanced = Boolean(chat.advanced);
+  const tab: Tab = chosenTab === 'files' && !advanced ? 'chat' : chosenTab;
+  const tabs = TABS.filter(({ id }) => id !== 'files' || advanced);
+  const [historyFocus, setHistoryFocus] = useState<{ stepId: string; n: number } | null>(null);
+  const [filesFocus, setFilesFocus] = useState<{ stepId: string; n: number } | null>(null);
+  const [wantCode, setWantCode] = useState(false);
+
+  const openStep = (step: Step) => {
+    setHistoryFocus((f) => ({ stepId: step.id, n: (f?.n ?? 0) + 1 }));
+    setTab('history');
+  };
+  const showChanges = (step: Step) => {
+    setFilesFocus((f) => ({ stepId: step.id, n: (f?.n ?? 0) + 1 }));
+    setTab('files');
+  };
+  const openExplainedCode = () => {
+    setWantCode(true);
+    setTab('learn');
+  };
+
   return (
     <div className="companion">
       <div className="tabs" role="tablist" aria-label={t('studio:tabs.label')}>
-        {TABS.map(({ id, emoji }) => (
+        {tabs.map(({ id, emoji }) => (
           <button
             key={id}
             id={`tab-${id}`}
@@ -85,6 +108,9 @@ export function Companion({
           chat={chat}
           quotaPaused={quotaPaused}
           onHeroSet={onHeroSet}
+          steps={steps}
+          onOpenStep={openStep}
+          onShowChanges={showChanges}
         />
       </div>
       <div
@@ -110,7 +136,13 @@ export function Companion({
         hidden={tab !== 'history'}
       >
         <h2 className="panel-title">{t('studio:history.title')}</h2>
-        <HistoryTimeline steps={steps} busy={restoring} onRestore={onRestore} />
+        <HistoryTimeline
+          steps={steps}
+          busy={restoring}
+          onRestore={onRestore}
+          highlight={historyFocus}
+          onShowChanges={advanced ? showChanges : undefined}
+        />
       </div>
       <div
         id="panel-learn"
@@ -126,9 +158,29 @@ export function Companion({
             steps={steps}
             onCodeEdited={onCodeEdited}
             onCodeUndo={onCodeUndo}
+            openCode={wantCode}
+            onCodeOpened={() => setWantCode(false)}
           />
         )}
       </div>
+      {advanced && (
+        <div
+          id="panel-files"
+          role="tabpanel"
+          aria-labelledby="tab-files"
+          className="companion__panel companion__panel--scroll"
+          hidden={tab !== 'files'}
+        >
+          {tab === 'files' && (
+            <FilesPanel
+              projectId={projectId}
+              steps={steps}
+              focus={filesFocus}
+              onOpenExplainedCode={openExplainedCode}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }

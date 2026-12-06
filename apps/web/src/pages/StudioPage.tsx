@@ -167,7 +167,8 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
         // Restoring a step from before generation leaves no game: back to the wizard.
         studio.setConfig(res.config.params.length ? res.config : null);
         await studio.refreshSteps();
-        chat.clear();
+        // The conversation stays (it is recorded); the companion tells where we are now.
+        chat.notice(t('studio:chat.restored', { index: step.index }));
         reloadGame();
         toast.show(t('studio:history.restored', { index: step.index }), 'success');
       } catch (e) {

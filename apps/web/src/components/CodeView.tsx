@@ -165,7 +165,7 @@ export function CodeView({ projectId, steps, onEdited, onUndo }: CodeViewProps) 
 }
 
 /** Text of a line note: written by the AI in both languages, or an i18n key of the studio. */
-function annotationText(
+export function annotationText(
   annotation: CodeAnnotation,
   locale: 'fr' | 'en',
   t: TFunction,

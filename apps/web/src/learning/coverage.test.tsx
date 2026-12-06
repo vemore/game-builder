@@ -5,6 +5,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import { ChatPanel } from '../components/ChatPanel';
+import { FilesPanel } from '../components/FilesPanel';
 import { HistoryTimeline } from '../components/HistoryTimeline';
 import { ParamsPanel } from '../components/ParamsPanel';
 import { ProjectCard } from '../components/ProjectCard';
@@ -30,6 +31,9 @@ const chat: ChatController = {
       errorKey: 'errors:game_invalid',
     },
   ],
+  loaded: true,
+  advanced: false,
+  setAdvanced: vi.fn(),
   streaming: false,
   activity: IDLE_ACTIVITY,
   quotaPause: null,
@@ -144,6 +148,46 @@ describe.each(['fr', 'en'] as const)('no unlinked glossary word on screen (%s)',
     );
     expect(unlinkedGlossaryWords(withMessages.container, lng)).toEqual([]);
     expect(withMessages.container.querySelectorAll('button.gloss').length).toBeGreaterThan(4);
+  });
+
+  it('chat in advanced mode: plan, answers, marks and files', async () => {
+    await setLanguage(lng);
+    vi.spyOn(api, 'stepDiff').mockResolvedValue({ from: steps[1]!, to: steps[0]!, files: [] });
+    vi.spyOn(api, 'files').mockResolvedValue([{ path: 'src/main.js', size: 100 }]);
+    const advancedChat: ChatController = {
+      ...chat,
+      advanced: true,
+      messages: [
+        {
+          id: 1,
+          role: 'assistant',
+          text: 'Je propose un plan.',
+          serverId: 'a',
+          plan: { items: ['Ajouter la gravité', 'Un bug en moins'], status: 'pending' },
+          choices: ['Oui', 'Non'],
+        },
+        { id: 2, role: 'assistant', text: 'Fait.', serverId: 'b', stepId: 'aaaaaaa' },
+        { id: 3, role: 'assistant', text: 'Simple réponse.', serverId: 'c' },
+      ],
+    };
+    const { container } = renderApp(
+      <ChatPanel
+        projectId="my-game"
+        chat={advancedChat}
+        quotaPaused={false}
+        onHeroSet={vi.fn()}
+        steps={steps}
+        onOpenStep={vi.fn()}
+        onShowChanges={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Modifier|Change it/ }));
+    expect(unlinkedGlossaryWords(container, lng)).toEqual([]);
+    const files = renderApp(
+      <FilesPanel projectId="my-game" steps={steps} focus={null} onOpenExplainedCode={vi.fn()} />,
+    );
+    await screen.findAllByText(/./, { selector: '.codeview__step' });
+    expect(unlinkedGlossaryWords(files.container, lng)).toEqual([]);
   });
 
   it('chat: progress card while the companion works, with its log open', async () => {

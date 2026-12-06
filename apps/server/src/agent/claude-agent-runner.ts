@@ -9,7 +9,14 @@ import {
 import type { AssetIndex } from '../assets/asset-index';
 import type { TemplateRegistry } from '../templates/template-registry';
 import { createAssetMcpServer, ASSET_MCP_SERVER } from './asset-tools';
-import { ALLOWED_TOOLS, BUILTIN_TOOLS, DISALLOWED_TOOLS, checkToolCall } from './path-guard';
+import { createDialogMcpServer, DIALOG_MCP_SERVER, DIALOG_TOOLS } from './dialog-tools';
+import {
+  BASE_ALLOWED_TOOLS,
+  BUILTIN_TOOLS,
+  DISALLOWED_TOOLS,
+  MODIFYING_TOOLS,
+  checkToolCall,
+} from './path-guard';
 import { renderPrompt } from './prompts';
 import { buildSystemPrompt } from './system-prompt';
 import {
@@ -127,7 +134,7 @@ export class ClaudeAgentRunner implements AgentRunner {
   private async systemPrompt(input: AgentTurnInput): Promise<string> {
     const { project, locale } = input;
     const meta = project.templateId ? await this.options.templates.get(project.templateId) : null;
-    return buildSystemPrompt(project, meta, locale);
+    return buildSystemPrompt(project, meta, locale, Boolean(input.advanced));
   }
 
   private async runOnce(
@@ -140,9 +147,19 @@ export class ClaudeAgentRunner implements AgentRunner {
     if (signal.aborted) onAbort();
     else signal.addEventListener('abort', onAbort, { once: true });
 
+    // Advanced mode: once the AI has shown a plan or a question, or when the child has not
+    // validated a change, the game folder is read only for the rest of the turn.
+    const advanced = input.advanced;
+    let dialogRaised = false;
+    const readOnly = () => Boolean(advanced) && (!advanced?.allowWrite || dialogRaised);
+
     const guardHook: HookCallback = async (hookInput) => {
       if (hookInput.hook_event_name !== 'PreToolUse') return {};
-      const reason = checkToolCall(hookInput.tool_name, hookInput.tool_input, gameDir);
+      const modifying = MODIFYING_TOOLS.has(hookInput.tool_name);
+      const reason =
+        modifying && readOnly()
+          ? 'The child has not validated a change yet: do not modify the game now. Answer in words, ask a question or propose a plan.'
+          : checkToolCall(hookInput.tool_name, hookInput.tool_input, gameDir);
       return {
         hookSpecificOutput: {
           hookEventName: 'PreToolUse',
@@ -156,12 +173,24 @@ export class ClaudeAgentRunner implements AgentRunner {
       cwd: gameDir,
       abortController,
       tools: [...BUILTIN_TOOLS],
-      allowedTools: ALLOWED_TOOLS,
+      allowedTools: advanced ? [...BASE_ALLOWED_TOOLS, ...DIALOG_TOOLS] : BASE_ALLOWED_TOOLS,
       disallowedTools: DISALLOWED_TOOLS,
       permissionMode: 'dontAsk',
       settingSources: [],
       mcpServers: {
         [ASSET_MCP_SERVER]: createAssetMcpServer({ assets: this.options.assets, gameDir }),
+        ...(advanced && {
+          [DIALOG_MCP_SERVER]: createDialogMcpServer({
+            onPlan: (plan) => {
+              dialogRaised = true;
+              input.onEvent({ type: 'plan', ...plan });
+            },
+            onChoices: (choices) => {
+              dialogRaised = true;
+              input.onEvent({ type: 'choices', choices });
+            },
+          }),
+        }),
       },
       hooks: { PreToolUse: [{ hooks: [guardHook] }] },
       systemPrompt: await this.systemPrompt(input),
@@ -174,7 +203,12 @@ export class ClaudeAgentRunner implements AgentRunner {
         this.options.logger?.debug?.({ stderr: data.slice(0, 500) }, 'claude stderr'),
     };
 
-    const prompt = renderPrompt('chat-turn', input.locale, { message: input.message });
+    const answer = advanced?.planAnswer;
+    const prompt = renderPrompt(
+      answer ? `chat-turn-plan-${answer.action}` : 'chat-turn',
+      input.locale,
+      { message: input.message, plan: answer?.plan },
+    );
 
     let sessionId: string | null = resume;
     let lastText = '';

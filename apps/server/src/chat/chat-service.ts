@@ -1,10 +1,11 @@
 import type { QuotaGuard } from '@game-builder/quota';
-import type { ChatEvent, ChatRequest, Step } from '@game-builder/shared';
+import type { ChatEvent, ChatRequest, ConversationPlan, Step } from '@game-builder/shared';
 import type { SessionStore } from '../agent/session-store';
 import type { AgentRunner, AgentTurnResult, AgentUsage } from '../agent/types';
 import { validateGame, type ValidationResult } from '../agent/validate-game';
 import { HttpError } from '../errors';
 import type { ProjectStore } from '../store/project-store';
+import type { ConversationStore } from './conversation-store';
 
 export interface ChatServiceLogger {
   info(obj: unknown, msg?: string): void;
@@ -17,6 +18,8 @@ export interface ChatServiceOptions {
   runner: AgentRunner;
   guard: QuotaGuard;
   sessions: SessionStore;
+  /** Records the conversation of each project (GB-005). Without it nothing is recorded. */
+  conversations?: ConversationStore;
   validate?: (gameDir: string) => Promise<ValidationResult>;
   /** How many times a turn is retried after a usage-limit error (after waiting for the reset). */
   maxRateLimitRetries?: number;
@@ -52,6 +55,31 @@ interface TurnStats {
   outcome: TurnOutcome;
   stepId?: string;
   detail?: string;
+}
+
+/** What the AI said during the turn, as it is recorded in the conversation. */
+interface TurnCapture {
+  text: string;
+  plan?: { title?: string; items: string[] };
+  choices?: string[];
+}
+
+/** How the turn was asked for: mode and the child's answer to a plan. */
+interface TurnMode {
+  advanced: boolean;
+  /** False while the child modifies or refuses a plan: the game must not change. */
+  allowWrite: boolean;
+  planAnswer?: { action: 'approve' | 'modify' | 'refuse'; plan: string };
+}
+
+const PLAN_STATUS = {
+  approve: 'approved',
+  modify: 'modified',
+  refuse: 'refused',
+} as const satisfies Record<'approve' | 'modify' | 'refuse', ConversationPlan['status']>;
+
+function planLines(plan: ConversationPlan): string {
+  return plan.items.map((item, i) => `${i + 1}. ${item}`).join('\n');
 }
 
 function addUsage(
@@ -90,6 +118,7 @@ export class ChatService {
   private readonly runner: AgentRunner;
   private readonly guard: QuotaGuard;
   private readonly sessions: SessionStore;
+  private readonly conversations: ConversationStore | undefined;
   private readonly validate: (gameDir: string) => Promise<ValidationResult>;
   private readonly maxRetries: number;
   private readonly logger: ChatServiceLogger;
@@ -99,6 +128,7 @@ export class ChatService {
     this.runner = options.runner;
     this.guard = options.guard;
     this.sessions = options.sessions;
+    this.conversations = options.conversations;
     this.validate = options.validate ?? validateGame;
     this.maxRetries = options.maxRateLimitRetries ?? 3;
     this.logger = options.logger ?? silent;
@@ -159,11 +189,54 @@ export class ChatService {
     const startedAt = Date.now();
     const stats: TurnStats = { attempts: 0, agentMs: 0, tools: {}, outcome: 'error' };
     const rawEmit = emit;
+    const capture: TurnCapture = { text: '' };
     emit = (event) => {
       if (event.type === 'tool' && event.phase === 'start') {
         stats.tools[event.name] = (stats.tools[event.name] ?? 0) + 1;
+      } else if (event.type === 'text') {
+        capture.text += event.delta;
+      } else if (event.type === 'plan') {
+        capture.plan = { items: event.items, ...(event.title && { title: event.title }) };
+      } else if (event.type === 'choices') {
+        capture.choices = event.choices;
       }
       rawEmit(event);
+    };
+    let mode: TurnMode = { advanced: false, allowWrite: true };
+    let planTarget: { messageId: string } | null = null;
+    // End the turn: record the AI's message in the conversation, then tell the client.
+    const finish = async (
+      event: Extract<ChatEvent, { type: 'done' | 'error' }>,
+      stepId?: string,
+    ): Promise<void> => {
+      if (
+        planTarget &&
+        mode.planAnswer?.action === 'approve' &&
+        (signal.aborted || event.type === 'error')
+      ) {
+        // The plan was not carried out: the child can validate it again.
+        const target = planTarget.messageId;
+        await this.safely(projectId, () =>
+          this.conversations?.setPlanStatus(projectId, target, 'pending'),
+        );
+      }
+      const hasContent = capture.text.trim() || capture.plan || capture.choices;
+      let messageId: string | undefined;
+      if (this.conversations && (hasContent || event.type === 'error' || stepId)) {
+        const message = await this.safely(projectId, () =>
+          this.conversations?.append(projectId, {
+            role: 'assistant',
+            text: capture.text,
+            mode: mode.advanced ? 'advanced' : 'guided',
+            ...(stepId && { stepId }),
+            ...(capture.plan && { plan: { ...capture.plan, status: 'pending' as const } }),
+            ...(capture.choices && { choices: capture.choices }),
+            ...(event.type === 'error' && { errorKey: event.messageKey }),
+          }),
+        );
+        messageId = message?.id;
+      }
+      emit(event.type === 'done' && messageId ? { ...event, messageId } : event);
     };
     try {
       if (!turn || turn.controller !== controller) throw new Error('turn not reserved');
@@ -186,6 +259,52 @@ export class ChatService {
         stats.outcome = 'unavailable';
         return;
       }
+
+      // Advanced mode (GB-005): the request wins over the stored switch and is remembered.
+      const stored = await this.conversations?.get(projectId);
+      const advanced = request.advanced ?? stored?.advanced ?? false;
+      // An automatic (hidden) request never changes the child's choice.
+      if (
+        this.conversations &&
+        !request.hidden &&
+        request.advanced !== undefined &&
+        request.advanced !== stored?.advanced
+      ) {
+        await this.safely(projectId, () => this.conversations?.setAdvanced(projectId, advanced));
+      }
+      mode = { advanced, allowWrite: true };
+      if (request.planAction) {
+        const target = stored?.messages.find((m) => m.id === request.planAction?.messageId);
+        if (!advanced || !target?.plan || target.plan.status !== 'pending') {
+          stats.outcome = 'error';
+          stats.detail = 'plan not available';
+          emit({
+            type: 'error',
+            messageKey: 'errors:plan_unavailable',
+            detail: 'plan not pending',
+          });
+          return;
+        }
+        const { action } = request.planAction;
+        mode = {
+          advanced,
+          allowWrite: action === 'approve',
+          planAnswer: { action, plan: planLines(target.plan) },
+        };
+        planTarget = { messageId: target.id };
+        await this.safely(projectId, () =>
+          this.conversations?.setPlanStatus(projectId, target.id, PLAN_STATUS[action]),
+        );
+      }
+      if (!request.hidden) {
+        await this.safely(projectId, () =>
+          this.conversations?.append(projectId, {
+            role: 'user',
+            text: request.message,
+            mode: advanced ? 'advanced' : 'guided',
+          }),
+        );
+      }
       emit({ type: 'status', phase: 'queued' });
 
       for (let attempt = 0; ; attempt++) {
@@ -197,7 +316,7 @@ export class ChatService {
         const attemptStart = Date.now();
         stats.attempts++;
         const outcome = await this.store.withLock(projectId, () =>
-          this.attempt(projectId, project, request, signal, emit, stats),
+          this.attempt(projectId, project, request, signal, emit, stats, mode, capture),
         );
         stats.agentMs += Date.now() - attemptStart;
         turn.state = 'waiting';
@@ -212,7 +331,7 @@ export class ChatService {
           this.guard.reportRateLimitError(outcome.result.error ?? outcome.result.detail);
           if (attempt >= this.maxRetries) {
             stats.outcome = 'rate_limited';
-            emit({
+            await finish({
               type: 'error',
               messageKey: 'errors:quota_paused',
               detail: 'usage limit, retries exhausted',
@@ -225,30 +344,41 @@ export class ChatService {
         if (outcome.kind === 'aborted') {
           // Cancelled: the game is back to how it was (ignored by the stream if the client left).
           stats.outcome = 'aborted';
-          emit({ type: 'done', step: null, reloadGame: false });
+          await finish({ type: 'done', step: null, reloadGame: false });
           return;
         }
         if (outcome.kind === 'error') {
           stats.outcome = 'error';
           stats.detail = outcome.detail;
-          emit({ type: 'error', messageKey: 'errors:agent_failed', detail: outcome.detail });
+          await finish({
+            type: 'error',
+            messageKey: 'errors:agent_failed',
+            detail: outcome.detail,
+          });
           return;
         }
         if (outcome.kind === 'invalid') {
           stats.outcome = 'invalid';
           stats.detail = outcome.detail?.slice(0, 300);
-          emit({ type: 'error', messageKey: 'errors:game_invalid', detail: outcome.detail });
+          await finish({
+            type: 'error',
+            messageKey: 'errors:game_invalid',
+            detail: outcome.detail,
+          });
           return;
         }
         stats.outcome = outcome.step ? 'committed' : 'no_change';
         if (outcome.step) stats.stepId = outcome.step.id;
-        emit({ type: 'done', step: outcome.step, reloadGame: outcome.step !== null });
+        await finish(
+          { type: 'done', step: outcome.step, reloadGame: outcome.step !== null },
+          outcome.step?.id,
+        );
         return;
       }
     } catch (err) {
       if (signal.aborted) {
         stats.outcome = 'aborted';
-        emit({ type: 'done', step: null, reloadGame: false });
+        await finish({ type: 'done', step: null, reloadGame: false });
         return;
       }
       stats.outcome = 'error';
@@ -260,10 +390,27 @@ export class ChatService {
           .catch(() => undefined);
       }
       const messageKey = err instanceof HttpError ? err.messageKey : 'errors:agent_failed';
-      emit({ type: 'error', messageKey, detail: err instanceof Error ? err.message : String(err) });
+      await finish({
+        type: 'error',
+        messageKey,
+        detail: err instanceof Error ? err.message : String(err),
+      });
     } finally {
       if (this.turns.get(projectId)?.controller === controller) this.turns.delete(projectId);
       this.logTurn(projectId, startedAt, stats);
+    }
+  }
+
+  /** Run a conversation write; a failure is logged, never fatal for the turn. */
+  private async safely<T>(
+    projectId: string,
+    fn: () => Promise<T> | undefined,
+  ): Promise<T | undefined> {
+    try {
+      return await fn();
+    } catch (err) {
+      this.logger.warn({ err, projectId }, 'could not record the conversation');
+      return undefined;
     }
   }
 
@@ -308,6 +455,8 @@ export class ChatService {
     signal: AbortSignal,
     emit: (e: ChatEvent) => void,
     stats: TurnStats,
+    mode: TurnMode,
+    capture: TurnCapture,
   ): Promise<
     | { kind: 'ok'; step: Step | null }
     | { kind: 'rate_limited'; result: AgentTurnResult }
@@ -319,6 +468,10 @@ export class ChatService {
     // Slider values saved without a step become a step first, so a failed turn can go back to
     // exactly what the child had.
     await this.store.commitPending(projectId, request.locale);
+    // A retried attempt starts the answer again.
+    capture.text = '';
+    delete capture.plan;
+    delete capture.choices;
     const gameDir = this.store.gameDir(projectId);
 
     // Usage figures arrive during the turn (rate_limit_event): when they cross the configured
@@ -353,6 +506,12 @@ export class ChatService {
         gameDir,
         message: request.message,
         locale: request.locale,
+        ...(mode.advanced && {
+          advanced: {
+            allowWrite: mode.allowWrite,
+            ...(mode.planAnswer && { planAnswer: mode.planAnswer }),
+          },
+        }),
         resumeSessionId: await this.sessions.get(projectId),
         signal: turnAbort.signal,
         onEvent: (e) => emit(e),
@@ -384,6 +543,12 @@ export class ChatService {
       if (result.outcome === 'aborted') return { kind: 'aborted' };
       this.logger.warn({ projectId, detail: result.detail }, 'AI turn failed');
       return { kind: 'error', detail: result.detail };
+    }
+
+    // Advanced mode: nothing changes before the child validated a plan or answered a question.
+    if (mode.advanced && (!mode.allowWrite || capture.plan || capture.choices)) {
+      await this.store.discardChanges(projectId);
+      return { kind: 'ok', step: null };
     }
 
     if (!(await this.store.hasChanges(projectId))) return { kind: 'ok', step: null };

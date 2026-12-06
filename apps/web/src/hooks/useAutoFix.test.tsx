@@ -14,6 +14,9 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 function fakeChat(overrides: Partial<ChatController> = {}): ChatController {
   return {
     messages: [],
+    loaded: true,
+    advanced: false,
+    setAdvanced: vi.fn(),
     streaming: false,
     activity: IDLE_ACTIVITY,
     quotaPause: null,

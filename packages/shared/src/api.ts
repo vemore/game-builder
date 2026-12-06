@@ -30,6 +30,11 @@ export const API = {
   codeEdit: (id: string) => `/api/projects/${id}/code/edit`,
   chat: (id: string) => `/api/projects/${id}/chat`,
   chatCancel: (id: string) => `/api/projects/${id}/chat/cancel`,
+  conversation: (id: string) => `/api/projects/${id}/conversation`,
+  conversationMode: (id: string) => `/api/projects/${id}/conversation/mode`,
+  diff: (id: string) => `/api/projects/${id}/diff`,
+  files: (id: string) => `/api/projects/${id}/files`,
+  fileContent: (id: string) => `/api/projects/${id}/files/content`,
   uploads: (id: string) => `/api/projects/${id}/uploads`,
   slot: (id: string, slot: string) => `/api/projects/${id}/slots/${slot}`,
   templates: '/api/templates',
@@ -257,11 +262,29 @@ export type CodeEditResponse = z.infer<typeof CodeEditResponseSchema>;
 // Chat (AI) : POST -> SSE
 // ---------------------------------------------------------------------------------------------
 
+/** What the child decided about a plan the AI proposed (advanced mode). */
+export const PlanActionSchema = z.object({
+  /** Id of the assistant message that carries the plan (ConversationMessage.id). */
+  messageId: z.string().min(1).max(64),
+  /** approve: the AI may now change the game; modify: `message` holds the changes asked; refuse: nothing changes. */
+  action: z.enum(['approve', 'modify', 'refuse']),
+});
+export type PlanAction = z.infer<typeof PlanActionSchema>;
+
 /** POST /api/projects/:id/chat */
 export const ChatRequestSchema = z.object({
   message: z.string().trim().min(1).max(4000),
   /** UI language: the AI answers in this language and the prompts are loaded for it. */
   locale: LocaleSchema,
+  /**
+   * Advanced mode for this turn (GB-005). Absent: the mode stored for the project is used. When
+   * present it is also stored, so the project remembers it.
+   */
+  advanced: z.boolean().optional(),
+  /** Automatic request the child did not type: not recorded as a message of the conversation. */
+  hidden: z.boolean().optional(),
+  /** Answer to a pending plan (advanced mode only). */
+  planAction: PlanActionSchema.optional(),
 });
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 
@@ -269,6 +292,8 @@ export const ChatEventTypeSchema = z.enum([
   'text',
   'tool',
   'status',
+  'plan',
+  'choices',
   'done',
   'error',
   'quota_paused',
@@ -297,12 +322,27 @@ export const StatusEventSchema = z.object({
   phase: z.enum(['queued', 'thinking', 'writing', 'validating', 'committing']),
 });
 
+/** Advanced mode: the AI proposes a plan the child validates, modifies or refuses. */
+export const PlanEventSchema = z.object({
+  type: z.literal('plan'),
+  title: z.string().optional(),
+  items: z.array(z.string()).min(1),
+});
+
+/** Advanced mode: the AI asks a question; these are the ready-made answers (buttons). */
+export const ChoicesEventSchema = z.object({
+  type: z.literal('choices'),
+  choices: z.array(z.string()).min(1),
+});
+
 /** End of the turn. If the AI changed the game, `step` is the new timeline entry. */
 export const DoneEventSchema = z.object({
   type: z.literal('done'),
   step: StepSchema.nullable(),
   /** True when the studio must reload the iframe (files changed). */
   reloadGame: z.boolean(),
+  /** Id of the assistant message recorded in the conversation (absent when nothing was recorded). */
+  messageId: z.string().optional(),
 });
 
 export const ErrorEventSchema = z.object({
@@ -327,6 +367,8 @@ export const ChatEventSchema = z.discriminatedUnion('type', [
   TextEventSchema,
   ToolEventSchema,
   StatusEventSchema,
+  PlanEventSchema,
+  ChoicesEventSchema,
   DoneEventSchema,
   ErrorEventSchema,
   QuotaPausedEventSchema,
@@ -335,6 +377,90 @@ export const ChatEventSchema = z.discriminatedUnion('type', [
 export type ChatEvent = z.infer<typeof ChatEventSchema>;
 
 /** POST /api/projects/:id/chat/cancel : abort the running AI turn (204). */
+
+// ---------------------------------------------------------------------------------------------
+// Conversation (GB-005): recorded per project, shown again when the project is reopened
+// ---------------------------------------------------------------------------------------------
+
+export const PlanStatusSchema = z.enum(['pending', 'approved', 'modified', 'refused']);
+export type PlanStatus = z.infer<typeof PlanStatusSchema>;
+
+/** A plan proposed by the AI (advanced mode). */
+export const ConversationPlanSchema = z.object({
+  title: z.string().max(200).optional(),
+  items: z.array(z.string().min(1).max(500)).min(1).max(10),
+  status: PlanStatusSchema,
+});
+export type ConversationPlan = z.infer<typeof ConversationPlanSchema>;
+
+export const ConversationMessageSchema = z.object({
+  id: z.string().min(1).max(64),
+  role: z.enum(['user', 'assistant']),
+  text: z.string(),
+  createdAt: z.iso.datetime(),
+  /** Mode the project was in when the message was written. */
+  mode: z.enum(['guided', 'advanced']),
+  /** Assistant message: the step (full commit id) the turn created, when the game changed. */
+  stepId: z.string().optional(),
+  /** Assistant message: the plan proposed in this turn. */
+  plan: ConversationPlanSchema.optional(),
+  /** Assistant message: ready-made answers to the question asked. */
+  choices: z.array(z.string().min(1).max(200)).max(6).optional(),
+  /** i18n key of the error that ended the turn. */
+  errorKey: z.string().optional(),
+});
+export type ConversationMessage = z.infer<typeof ConversationMessageSchema>;
+
+/** GET /api/projects/:id/conversation : oldest message first. */
+export const ConversationResponseSchema = z.object({
+  advanced: z.boolean(),
+  messages: z.array(ConversationMessageSchema),
+});
+export type ConversationResponse = z.infer<typeof ConversationResponseSchema>;
+
+/** PUT /api/projects/:id/conversation/mode */
+export const SetConversationModeRequestSchema = z.object({ advanced: z.boolean() });
+export type SetConversationModeRequest = z.infer<typeof SetConversationModeRequestSchema>;
+export const SetConversationModeResponseSchema = z.object({ advanced: z.boolean() });
+export type SetConversationModeResponse = z.infer<typeof SetConversationModeResponseSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Files and differences between steps (advanced mode)
+// ---------------------------------------------------------------------------------------------
+
+/** GET /api/projects/:id/diff?to=<stepId>&from=<stepId> */
+export const StepDiffQuerySchema = z.object({
+  to: z.string().regex(/^[0-9a-f]{7,64}$/),
+  /** Absent: the step just before `to` (nothing, for the first step). */
+  from: z
+    .string()
+    .regex(/^[0-9a-f]{7,64}$/)
+    .optional(),
+});
+export type StepDiffQuery = z.infer<typeof StepDiffQuerySchema>;
+
+export const StepDiffResponseSchema = z.object({
+  from: StepSchema.nullable(),
+  to: StepSchema,
+  files: z.array(CodeFileViewSchema),
+});
+export type StepDiffResponse = z.infer<typeof StepDiffResponseSchema>;
+
+/** GET /api/projects/:id/files : the code files of the game (read only). */
+export const FilesResponseSchema = z.object({
+  files: z.array(z.object({ path: z.string(), size: z.number().int().min(0) })),
+});
+export type FilesResponse = z.infer<typeof FilesResponseSchema>;
+
+/** GET /api/projects/:id/files/content?path=src/main.js */
+export const FileContentQuerySchema = z.object({ path: z.string().min(1).max(200) });
+export const FileContentResponseSchema = z.object({
+  path: z.string(),
+  content: z.string(),
+  /** True when the file was cut because it is long. */
+  truncated: z.boolean(),
+});
+export type FileContentResponse = z.infer<typeof FileContentResponseSchema>;
 
 // ---------------------------------------------------------------------------------------------
 // Uploads

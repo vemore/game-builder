@@ -4,7 +4,8 @@
     "chat": "Discuter",
     "sliders": "Régler",
     "history": "Étapes",
-    "learn": "Comprendre"
+    "learn": "Comprendre",
+    "files": "Fichiers"
   },
   "split": {
     "resize": "Changer la taille des panneaux"
@@ -90,7 +91,8 @@
       "restore": "Retour",
       "upload": "Dessin",
       "code": "Code"
-    }
+    },
+    "showChanges": "Voir les changements"
   },
   "upload": {
     "button": "Envoyer mon dessin",
@@ -153,5 +155,56 @@
       "media": "une image ou un son de ton jeu",
       "other": "un fichier de ton jeu"
     }
+  },
+  "advanced": {
+    "switch": "Mode avancé",
+    "offHint": "Je te guide pas à pas. Active le mode avancé pour discuter, valider un plan et voir le code.",
+    "onHint": "On peut discuter sans toucher au jeu, valider un plan avant que je change quoi que ce soit, et regarder les fichiers.",
+    "placeholder": "Pose une question, ou dis-moi ce que tu imagines…",
+    "suggestion1": "Comment marche la gravité dans mon jeu ?",
+    "suggestion2": "Pourquoi mon héros traverse le mur ?",
+    "suggestion3": "J'aimerais ajouter des clients avec une barre de patience : on en parle ?",
+    "changed": "Le jeu a changé.",
+    "openStep": "Étape {{index}}",
+    "showChanges": "Voir les changements",
+    "unchanged": "Simple discussion : ton jeu n'a pas changé.",
+    "plan": {
+      "label": "Plan proposé par le compagnon",
+      "title": "Mon plan",
+      "approve": "Valider le plan",
+      "modify": "Modifier",
+      "refuse": "Refuser",
+      "approveMessage": "Oui, vas-y avec ce plan !",
+      "refuseMessage": "Non merci, je ne veux pas de ce plan.",
+      "modifyLabel": "Qu'est-ce que tu veux changer dans le plan ?",
+      "modifySend": "Envoyer mes changements",
+      "status": {
+        "approved": "✅ Plan validé",
+        "modified": "✏️ Tu as demandé des changements, voici la suite",
+        "refused": "🚫 Plan refusé"
+      }
+    },
+    "choices": {
+      "label": "Réponses proposées",
+      "orWrite": "ou écris ta réponse"
+    }
+  },
+  "files": {
+    "title": "Fichiers et changements",
+    "intro": "Ici tu lis le code de ton jeu, sans rien casser : tu vois ce qui a changé entre deux étapes de l'historique.",
+    "openExplained": "Voir et modifier le code expliqué",
+    "changes": "Changements",
+    "files": "Fichiers",
+    "to": "Étape à regarder",
+    "from": "Comparée à",
+    "fromPrevious": "L'étape juste avant",
+    "stepOption": "Étape {{index}}",
+    "compared": "Changements de « {{from}} » à « {{to}} »",
+    "comparedStart": "Tout ce que contient « {{to}} »",
+    "noSteps": "Les étapes de ton jeu apparaîtront ici.",
+    "noCodeChange": "Aucun fichier de code n'a changé entre ces deux étapes.",
+    "noFiles": "Il n'y a pas encore de fichier de code.",
+    "size": "{{size}} ko",
+    "stepTitled": "Étape {{index}} : {{title}}"
   }
 }

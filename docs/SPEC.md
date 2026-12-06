@@ -87,6 +87,7 @@ data/state/                   état du quota, journal des sessions IA
 - Outils autorisés : Read, Write, Edit, Glob, Grep, et un outil d'assets personnalisé qui recherche dans le manifest. **Pas de Bash ni d'accès réseau** (le jeu doit rester sain et sous contrôle).
 - Le streaming de la réponse vers le panneau gauche passe par SSE. À la fin, le serveur valide le jeu (le fichier se charge sans erreur, via un contrôle headless si c'est possible) puis fait un commit avec un message lisible par l'enfant.
 - Une session de conversation par projet est conservée (reprise de contexte).
+- La conversation (messages de l'enfant et du compagnon) est aussi **enregistrée par projet** (`data/state/conversations/<id>.json`) et réaffichée à la réouverture, dans les deux modes (voir section 10).
 
 ## 6. Garde-fou de quota (application et workflow de dev)
 
@@ -144,6 +145,19 @@ L'application explique les concepts du jeu vidéo et de la programmation. Contra
 
 **Progression de la génération (GB-004)** : pendant un tour d'IA, le panneau de gauche affiche une barre par phases (Comprendre, Imaginer, Écrire, Vérifier, Enregistrer, sans faux pourcentage), le temps écoulé, la dernière action en langage d'enfant, un journal d'activité dépliable, un « Le sais-tu ? » et un bouton « Arrêter » bien visible. Le jeu reste jouable et se recharge à la fin. Le serveur écrit une ligne de journal structurée par tour (durée, outils, issue, tokens). Voir CONTRACTS.md, A.1.1.
 
-## 10. Hors périmètre du MVP
+## 10. Mode avancé : un vrai dialogue (GB-005)
+
+Le mode guidé reste le mode par défaut. Un interrupteur « Mode avancé », libre pour l'enfant et mémorisé par projet, est dans le panneau de discussion. En mode avancé :
+
+- **Discussion sans modifier le jeu** : une question (« comment marche la gravité ? ») obtient une réponse sans créer d'étape dans l'historique.
+- **Plan à valider avant d'agir** : pour une demande importante, l'IA propose un plan en quelques points (outil `propose_plan`). L'enfant le **valide**, le **modifie** (en écrivant ses changements, l'IA propose alors un plan mis à jour) ou le **refuse**. Le jeu n'est modifié qu'après validation : le serveur interdit les écritures et annule toute modification tant qu'un plan ou une question est en attente. Une demande petite et claire (une couleur, un chiffre) est faite tout de suite.
+- **Questions de clarification** : l'IA pose une question avec des réponses en boutons (outil `offer_choices`) ; l'enfant peut aussi écrire librement.
+- **Distinction visible** : un message qui a modifié le jeu porte la mention « Le jeu a changé », avec un lien vers l'étape de l'historique et vers ses changements ; une simple discussion porte « ton jeu n'a pas changé ».
+- **Fichiers et code visibles** : un onglet « Fichiers » liste les fichiers de code (lecture seule) et montre les différences entre deux étapes quelconques de l'historique ; il renvoie vers « Voir et modifier le code expliqué » (section 9).
+- Les requêtes automatiques (réparation après une erreur du jeu) agissent toujours directement, quel que soit le mode.
+
+La conversation est enregistrée pour les deux modes ; aller à une étape antérieure de l'historique ne l'efface pas.
+
+## 11. Hors périmètre du MVP
 
 Multi-profils, export .zip, publication dans www-data, modération de contenu, génération d'images par IA.

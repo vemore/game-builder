@@ -21,6 +21,9 @@ import {
   type CodeEditRequest,
   type CodeEditResponse,
   type CodeViewResponse,
+  type FileContentResponse,
+  type FilesResponse,
+  type StepDiffResponse,
   type CreateProjectRequest,
   type GameConfig,
   type GameConfigValues,
@@ -38,7 +41,7 @@ import {
 } from '@game-builder/shared';
 import { validateGame, type ValidationResult } from '../agent/validate-game';
 import type { AssetIndex } from '../assets/asset-index';
-import { buildCodeView } from '../code/code-view';
+import { buildCodeView, buildStepDiff, listGameFiles, readGameFile } from '../code/code-view';
 import { applyEdit, planCodeEdit, revertEdit } from '../code/code-edit';
 import { HttpError, conflict, invalid, notFound, notGenerated } from '../errors';
 import { hasKey, t } from '../i18n';
@@ -435,6 +438,39 @@ export class ProjectStore {
     await this.get(id);
     if (!this.isGenerated(id)) throw notGenerated();
     return buildCodeView(this.repo(id));
+  }
+
+  /** What changed between two steps (`from` absent: the step before `to`). Advanced mode. */
+  async stepDiff(id: string, toId: string, fromId?: string): Promise<StepDiffResponse> {
+    await this.get(id);
+    const repo = this.repo(id);
+    const steps = await repo.steps();
+    const find = async (raw: string): Promise<Step> => {
+      const full = await repo.resolveStep(raw);
+      const step = steps.find((s) => s.id === full);
+      if (!step) throw notFound(`step ${raw}`);
+      return step;
+    };
+    const to = await find(toId);
+    // Steps are newest first: the one just before `to` in time is the next in the list.
+    const from = fromId ? await find(fromId) : (steps[steps.indexOf(to) + 1] ?? null);
+    const files = await buildStepDiff(repo, from?.id ?? null, to.id);
+    return { from, to, files };
+  }
+
+  /** The code files of the game, read only (advanced mode). */
+  async listFiles(id: string): Promise<FilesResponse> {
+    await this.get(id);
+    if (!this.isGenerated(id)) throw notGenerated();
+    return { files: await listGameFiles(this.gameDir(id)) };
+  }
+
+  async readFile(id: string, path: string): Promise<FileContentResponse> {
+    await this.get(id);
+    if (!this.isGenerated(id)) throw notGenerated();
+    const file = await readGameFile(this.gameDir(id), path);
+    if (!file) throw notFound(`file ${path}`);
+    return file;
   }
 
   /**

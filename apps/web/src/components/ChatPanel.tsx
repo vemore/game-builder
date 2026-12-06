@@ -1,4 +1,4 @@
-import type { UploadResponse } from '@game-builder/shared';
+import type { Step, UploadResponse } from '@game-builder/shared';
 import {
   useCallback,
   useEffect,
@@ -10,7 +10,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { errorKeyOf } from '../api/errors';
-import type { ChatController } from '../hooks/useChat';
+import type { ChatController, ChatMessage } from '../hooks/useChat';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { translateErrorKey } from '../i18n/keys';
 import { speechLang, useLocale } from '../i18n/useLocale';
@@ -26,9 +26,23 @@ interface ChatPanelProps {
   quotaPaused: boolean;
   /** Called after an uploaded image has been set as the hero (reload the game, refresh steps). */
   onHeroSet: () => void;
+  /** Newest first: lets a message that changed the game show its step number. */
+  steps?: Step[];
+  /** Advanced mode: show the step in the history. */
+  onOpenStep?: (step: Step) => void;
+  /** Advanced mode: show what the step changed (files and differences). */
+  onShowChanges?: (step: Step) => void;
 }
 
-export function ChatPanel({ projectId, chat, quotaPaused, onHeroSet }: ChatPanelProps) {
+export function ChatPanel({
+  projectId,
+  chat,
+  quotaPaused,
+  onHeroSet,
+  steps = [],
+  onOpenStep,
+  onShowChanges,
+}: ChatPanelProps) {
   const { t } = useTranslation();
   const locale = useLocale();
   const glossaryNodes = useGlossaryNodes();
@@ -90,11 +104,31 @@ export function ChatPanel({ projectId, chat, quotaPaused, onHeroSet }: ChatPanel
     }
   };
 
+  const advanced = Boolean(chat.advanced);
   const suggestions = ['suggestion1', 'suggestion2', 'suggestion3'] as const;
+  const suggestionNs = advanced ? 'studio:advanced' : 'studio:chat';
   const empty = chat.messages.length === 0;
+  const lastId = chat.messages.at(-1)?.id;
 
   return (
     <div className="chat">
+      <div className="advanced-bar">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={advanced}
+          aria-describedby="advanced-hint"
+          className={`switch switch--compact${advanced ? ' switch--on' : ''}`}
+          disabled={chat.streaming}
+          onClick={() => chat.setAdvanced(!advanced)}
+        >
+          <span className="switch__knob" aria-hidden="true" />
+          <span className="switch__text">{t('studio:advanced.switch')}</span>
+        </button>
+        <p id="advanced-hint" className="advanced-bar__hint">
+          <GlossaryText text={t(advanced ? 'studio:advanced.onHint' : 'studio:advanced.offHint')} />
+        </p>
+      </div>
       <div
         ref={log}
         className="chat__log"
@@ -117,9 +151,9 @@ export function ChatPanel({ projectId, chat, quotaPaused, onHeroSet }: ChatPanel
                   key={key}
                   type="button"
                   className="chip-btn"
-                  onClick={() => submit(t(`studio:chat.${key}`))}
+                  onClick={() => submit(t(`${suggestionNs}.${key}`))}
                 >
-                  <GlossaryText nested text={t(`studio:chat.${key}`)} />
+                  <GlossaryText nested text={t(`${suggestionNs}.${key}`)} />
                 </button>
               ))}
             </div>
@@ -144,6 +178,20 @@ export function ChatPanel({ projectId, chat, quotaPaused, onHeroSet }: ChatPanel
               <p className="bubble__error" role="alert">
                 <GlossaryText text={translateErrorKey(t, m.errorKey)} />
               </p>
+            )}
+            {advanced && m.role === 'assistant' && (
+              <AdvancedExtras
+                message={m}
+                step={m.stepId ? steps.find((s) => s.id === m.stepId) : undefined}
+                last={m.id === lastId}
+                disabled={chat.streaming}
+                onOpenStep={onOpenStep}
+                onShowChanges={onShowChanges}
+                onChoice={(choice) => submit(choice)}
+                onPlan={(action, text) =>
+                  m.serverId && chat.send(text, { planAction: { messageId: m.serverId, action } })
+                }
+              />
             )}
           </div>
         ))}
@@ -204,7 +252,11 @@ export function ChatPanel({ projectId, chat, quotaPaused, onHeroSet }: ChatPanel
           rows={2}
           value={draft}
           placeholder={
-            speech.listening ? t('studio:chat.voiceListening') : t('studio:chat.placeholder')
+            speech.listening
+              ? t('studio:chat.voiceListening')
+              : advanced
+                ? t('studio:advanced.placeholder')
+                : t('studio:chat.placeholder')
           }
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
@@ -245,5 +297,176 @@ export function ChatPanel({ projectId, chat, quotaPaused, onHeroSet }: ChatPanel
         )}
       </form>
     </div>
+  );
+}
+
+interface AdvancedExtrasProps {
+  message: ChatMessage;
+  step: Step | undefined;
+  /** The newest message of the conversation (its answer buttons are still useful). */
+  last: boolean;
+  disabled: boolean;
+  onOpenStep?: (step: Step) => void;
+  onShowChanges?: (step: Step) => void;
+  onChoice: (choice: string) => void;
+  onPlan: (action: 'approve' | 'modify' | 'refuse', text: string) => void;
+}
+
+/**
+ * Advanced mode (GB-005), under an answer of the companion: a clear mark of what it did (changed
+ * the game, with a link to the step, or only talked), its plan to validate and its ready-made
+ * answers.
+ */
+function AdvancedExtras({
+  message: m,
+  step,
+  last,
+  disabled,
+  onOpenStep,
+  onShowChanges,
+  onChoice,
+  onPlan,
+}: AdvancedExtrasProps) {
+  const { t } = useTranslation();
+  const [modifying, setModifying] = useState(false);
+  const [changes, setChanges] = useState('');
+  const pending = m.plan?.status === 'pending';
+  const canAnswer = pending && !disabled && Boolean(m.serverId);
+
+  return (
+    <>
+      {m.plan && (
+        <section className="plan" aria-label={t('studio:advanced.plan.label')}>
+          <h3 className="plan__title">
+            <span aria-hidden="true">📝</span>{' '}
+            <GlossaryText text={m.plan.title || t('studio:advanced.plan.title')} />
+          </h3>
+          <ol className="plan__items">
+            {m.plan.items.map((item, i) => (
+              <li key={i}>
+                <GlossaryText text={item} />
+              </li>
+            ))}
+          </ol>
+          {m.plan.status !== 'pending' && (
+            <p className="plan__status" role="status">
+              {t(`studio:advanced.plan.status.${m.plan.status}`)}
+            </p>
+          )}
+          {pending && !modifying && (
+            <div className="plan__actions">
+              <button
+                type="button"
+                className="btn btn--small btn--primary"
+                disabled={!canAnswer}
+                onClick={() => onPlan('approve', t('studio:advanced.plan.approveMessage'))}
+              >
+                ✅ {t('studio:advanced.plan.approve')}
+              </button>
+              <button
+                type="button"
+                className="btn btn--small"
+                disabled={!canAnswer}
+                onClick={() => setModifying(true)}
+              >
+                ✏️ {t('studio:advanced.plan.modify')}
+              </button>
+              <button
+                type="button"
+                className="btn btn--small"
+                disabled={!canAnswer}
+                onClick={() => onPlan('refuse', t('studio:advanced.plan.refuseMessage'))}
+              >
+                🚫 {t('studio:advanced.plan.refuse')}
+              </button>
+            </div>
+          )}
+          {pending && modifying && (
+            <form
+              className="plan__modify"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!changes.trim() || !canAnswer) return;
+                onPlan('modify', changes);
+                setChanges('');
+                setModifying(false);
+              }}
+            >
+              <label htmlFor={`plan-changes-${m.id}`}>
+                {t('studio:advanced.plan.modifyLabel')}
+              </label>
+              <textarea
+                id={`plan-changes-${m.id}`}
+                rows={2}
+                value={changes}
+                maxLength={4000}
+                onChange={(e) => setChanges(e.target.value)}
+              />
+              <div className="plan__actions">
+                <button
+                  type="submit"
+                  className="btn btn--small btn--primary"
+                  disabled={!canAnswer || !changes.trim()}
+                >
+                  {t('studio:advanced.plan.modifySend')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--small"
+                  onClick={() => setModifying(false)}
+                >
+                  {t('common:actions.cancel')}
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
+
+      {m.choices && last && !disabled && (
+        <div className="choices" role="group" aria-label={t('studio:advanced.choices.label')}>
+          {m.choices.map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              className="chip-btn"
+              onClick={() => onChoice(choice)}
+            >
+              {choice}
+            </button>
+          ))}
+          <span className="choices__hint">{t('studio:advanced.choices.orWrite')}</span>
+        </div>
+      )}
+
+      {m.stepId ? (
+        <p className="bubble__mark bubble__mark--changed">
+          <span aria-hidden="true">🛠️</span> {t('studio:advanced.changed')}
+          {step && (
+            <>
+              {onOpenStep && (
+                <button type="button" className="link-btn" onClick={() => onOpenStep(step)}>
+                  {t('studio:advanced.openStep', { index: step.index })}
+                </button>
+              )}
+              {onShowChanges && (
+                <button type="button" className="link-btn" onClick={() => onShowChanges(step)}>
+                  {t('studio:advanced.showChanges')}
+                </button>
+              )}
+            </>
+          )}
+        </p>
+      ) : (
+        m.text &&
+        !m.plan &&
+        !m.errorKey &&
+        m.serverId && (
+          <p className="bubble__mark bubble__mark--talk">
+            <span aria-hidden="true">💬</span> {t('studio:advanced.unchanged')}
+          </p>
+        )
+      )}
+    </>
   );
 }

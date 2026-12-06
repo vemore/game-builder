@@ -2,11 +2,15 @@ import { IDLE_ACTIVITY } from '../hooks/chatActivity';
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatController } from '../hooks/useChat';
+import { sampleSteps } from '../test/fixtures';
 import { renderApp } from '../test/render';
 import { ChatPanel } from './ChatPanel';
 
 const idleChat = (overrides: Partial<ChatController> = {}): ChatController => ({
   messages: [],
+  loaded: true,
+  advanced: false,
+  setAdvanced: vi.fn(),
   streaming: false,
   activity: IDLE_ACTIVITY,
   quotaPause: null,
@@ -100,5 +104,171 @@ describe('ChatPanel', () => {
     expect(words).toEqual(['collision', 'gravité']);
     fireEvent.click(screen.getByRole('button', { name: 'gravité' }));
     expect(screen.getByRole('dialog', { name: 'gravité' })).toBeInTheDocument();
+  });
+
+  describe('advanced mode', () => {
+    const plan = {
+      title: 'Les clients',
+      items: ['Ajouter des clients', 'Une barre de patience'],
+      status: 'pending' as const,
+    };
+
+    it('turns advanced mode on and off with a switch, and shows the mode in the hint', () => {
+      const setAdvanced = vi.fn();
+      const { rerender } = renderApp(
+        <ChatPanel
+          projectId="my-game"
+          chat={idleChat({ setAdvanced })}
+          quotaPaused={false}
+          onHeroSet={vi.fn()}
+        />,
+      );
+      const toggle = screen.getByRole('switch', { name: 'Mode avancé' });
+      expect(toggle).toHaveAttribute('aria-checked', 'false');
+      fireEvent.click(toggle);
+      expect(setAdvanced).toHaveBeenCalledWith(true);
+      rerender(
+        <ChatPanel
+          projectId="my-game"
+          chat={idleChat({ setAdvanced, advanced: true })}
+          quotaPaused={false}
+          onHeroSet={vi.fn()}
+        />,
+      );
+      expect(screen.getByRole('switch', { name: 'Mode avancé' })).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+      expect(screen.getByText(/sans toucher au jeu/)).toBeInTheDocument();
+    });
+
+    it('shows no advanced extras in guided mode', () => {
+      const chat = idleChat({
+        messages: [
+          { id: 1, role: 'assistant', text: 'Voici.', serverId: 'm1', plan, stepId: 'bbbbbbb' },
+        ],
+      });
+      renderApp(
+        <ChatPanel
+          projectId="my-game"
+          chat={chat}
+          quotaPaused={false}
+          onHeroSet={vi.fn()}
+          steps={sampleSteps}
+        />,
+      );
+      expect(screen.queryByText('Valider le plan')).toBeNull();
+      expect(screen.queryByText(/Le jeu a changé/)).toBeNull();
+    });
+
+    it('answers a plan: validate, modify (with the changes) or refuse', () => {
+      const chat = idleChat({
+        advanced: true,
+        messages: [{ id: 1, role: 'assistant', text: 'Voici mon idée.', serverId: 'm1', plan }],
+      });
+      renderApp(
+        <ChatPanel projectId="my-game" chat={chat} quotaPaused={false} onHeroSet={vi.fn()} />,
+      );
+      expect(screen.getByText('Ajouter des clients')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /Valider le plan/ }));
+      expect(chat.send).toHaveBeenCalledWith('Oui, vas-y avec ce plan !', {
+        planAction: { messageId: 'm1', action: 'approve' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Refuser/ }));
+      expect(chat.send).toHaveBeenLastCalledWith('Non merci, je ne veux pas de ce plan.', {
+        planAction: { messageId: 'm1', action: 'refuse' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Modifier/ }));
+      fireEvent.change(screen.getByLabelText(/Qu'est-ce que tu veux changer/), {
+        target: { value: 'Sans la barre' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Envoyer mes changements' }));
+      expect(chat.send).toHaveBeenLastCalledWith('Sans la barre', {
+        planAction: { messageId: 'm1', action: 'modify' },
+      });
+    });
+
+    it('locks a plan that was already answered and while the companion works', () => {
+      const answered = idleChat({
+        advanced: true,
+        messages: [
+          {
+            id: 1,
+            role: 'assistant',
+            text: 'Voici.',
+            serverId: 'm1',
+            plan: { ...plan, status: 'approved' },
+          },
+        ],
+      });
+      const { unmount } = renderApp(
+        <ChatPanel projectId="my-game" chat={answered} quotaPaused={false} onHeroSet={vi.fn()} />,
+      );
+      expect(screen.getByText('✅ Plan validé')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Valider le plan/ })).toBeNull();
+      unmount();
+
+      const busy = idleChat({
+        advanced: true,
+        streaming: true,
+        messages: [{ id: 1, role: 'assistant', text: 'Voici.', serverId: 'm1', plan }],
+      });
+      renderApp(
+        <ChatPanel projectId="my-game" chat={busy} quotaPaused={false} onHeroSet={vi.fn()} />,
+      );
+      expect(screen.getByRole('button', { name: /Valider le plan/ })).toBeDisabled();
+    });
+
+    it('offers the AI answers as buttons, only on the last message', () => {
+      const chat = idleChat({
+        advanced: true,
+        messages: [
+          { id: 1, role: 'assistant', text: 'Quel style ?', serverId: 'a', choices: ['Mignon'] },
+          { id: 2, role: 'user', text: 'Sombre' },
+          {
+            id: 3,
+            role: 'assistant',
+            text: 'Et la musique ?',
+            serverId: 'b',
+            choices: ['Calme', 'Rapide'],
+          },
+        ],
+      });
+      renderApp(
+        <ChatPanel projectId="my-game" chat={chat} quotaPaused={false} onHeroSet={vi.fn()} />,
+      );
+      expect(screen.queryByRole('button', { name: 'Mignon' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Rapide' }));
+      expect(chat.send).toHaveBeenCalledWith('Rapide');
+    });
+
+    it('marks what changed the game (links to the step) and what was only a chat', () => {
+      const onOpenStep = vi.fn();
+      const onShowChanges = vi.fn();
+      const chat = idleChat({
+        advanced: true,
+        messages: [
+          { id: 1, role: 'assistant', text: 'La gravité tire.', serverId: 'a' },
+          { id: 2, role: 'assistant', text: "J'ai ajouté.", serverId: 'b', stepId: 'bbbbbbb' },
+        ],
+      });
+      renderApp(
+        <ChatPanel
+          projectId="my-game"
+          chat={chat}
+          quotaPaused={false}
+          onHeroSet={vi.fn()}
+          steps={sampleSteps}
+          onOpenStep={onOpenStep}
+          onShowChanges={onShowChanges}
+        />,
+      );
+      expect(screen.getByText(/Simple discussion/)).toBeInTheDocument();
+      expect(screen.getByText(/Le jeu a changé/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Étape 2' }));
+      expect(onOpenStep).toHaveBeenCalledWith(sampleSteps[0]);
+      fireEvent.click(screen.getByRole('button', { name: 'Voir les changements' }));
+      expect(onShowChanges).toHaveBeenCalledWith(sampleSteps[0]);
+    });
   });
 });

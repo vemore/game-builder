@@ -4,7 +4,8 @@
     "chat": "Chat",
     "sliders": "Tweak",
     "history": "Steps",
-    "learn": "Understand"
+    "learn": "Understand",
+    "files": "Files"
   },
   "split": {
     "resize": "Resize the panels"
@@ -90,7 +91,8 @@
       "restore": "Back",
       "upload": "Drawing",
       "code": "Code"
-    }
+    },
+    "showChanges": "See the changes"
   },
   "upload": {
     "button": "Send my drawing",
@@ -153,5 +155,56 @@
       "media": "an image or a sound of your game",
       "other": "a file of your game"
     }
+  },
+  "advanced": {
+    "switch": "Advanced mode",
+    "offHint": "I guide you step by step. Turn on advanced mode to chat, approve a plan and see the code.",
+    "onHint": "We can chat without touching the game, you approve a plan before I change anything, and you can look at the files.",
+    "placeholder": "Ask a question, or tell me what you imagine…",
+    "suggestion1": "How does gravity work in my game?",
+    "suggestion2": "Why does my hero go through the wall?",
+    "suggestion3": "I'd like to add customers with a patience bar: shall we talk about it?",
+    "changed": "The game changed.",
+    "openStep": "Step {{index}}",
+    "showChanges": "See the changes",
+    "unchanged": "Just a chat: your game did not change.",
+    "plan": {
+      "label": "Plan proposed by the companion",
+      "title": "My plan",
+      "approve": "Approve the plan",
+      "modify": "Change it",
+      "refuse": "Refuse",
+      "approveMessage": "Yes, go ahead with this plan!",
+      "refuseMessage": "No thanks, I don't want this plan.",
+      "modifyLabel": "What do you want to change in the plan?",
+      "modifySend": "Send my changes",
+      "status": {
+        "approved": "✅ Plan approved",
+        "modified": "✏️ You asked for changes, here is what follows",
+        "refused": "🚫 Plan refused"
+      }
+    },
+    "choices": {
+      "label": "Suggested answers",
+      "orWrite": "or write your own answer"
+    }
+  },
+  "files": {
+    "title": "Files and changes",
+    "intro": "Here you read your game's code without breaking anything: you see what changed between two steps of the history.",
+    "openExplained": "See and change the explained code",
+    "changes": "Changes",
+    "files": "Files",
+    "to": "Step to look at",
+    "from": "Compared with",
+    "fromPrevious": "The step just before",
+    "stepOption": "Step {{index}}",
+    "compared": "Changes from \"{{from}}\" to \"{{to}}\"",
+    "comparedStart": "Everything in \"{{to}}\"",
+    "noSteps": "The steps of your game will show up here.",
+    "noCodeChange": "No code file changed between these two steps.",
+    "noFiles": "There is no code file yet.",
+    "size": "{{size}} kB",
+    "stepTitled": "Step {{index}}: {{title}}"
   }
 }

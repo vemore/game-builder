@@ -4,6 +4,9 @@ import type { QuotaGuard } from '@game-builder/quota';
 import {
   AssetSearchQuerySchema,
   CodeEditRequestSchema,
+  FileContentQuerySchema,
+  SetConversationModeRequestSchema,
+  StepDiffQuerySchema,
   ChatRequestSchema,
   CreateProjectRequestSchema,
   PatchConfigRequestSchema,
@@ -14,6 +17,11 @@ import {
   type ChatEvent,
   type CodeEditResponse,
   type CodeViewResponse,
+  type ConversationResponse,
+  type FileContentResponse,
+  type FilesResponse,
+  type SetConversationModeResponse,
+  type StepDiffResponse,
   type ConfigResponse,
   type GenerateResponse,
   type HealthResponse,
@@ -31,6 +39,7 @@ import {
 import type { AssetIndex } from '../assets/asset-index';
 import type { SessionStore } from '../agent/session-store';
 import type { ChatService } from '../chat/chat-service';
+import type { ConversationStore } from '../chat/conversation-store';
 import { HttpError, invalid } from '../errors';
 import type { ProjectStore } from '../store/project-store';
 import type { TemplateRegistry } from '../templates/template-registry';
@@ -44,6 +53,7 @@ export interface ApiDeps {
   guard: QuotaGuard;
   chat: ChatService;
   sessions: SessionStore;
+  conversations: ConversationStore;
 }
 
 function parse<S extends z.ZodType>(schema: S, data: unknown): z.infer<S> {
@@ -59,7 +69,7 @@ function parse<S extends z.ZodType>(schema: S, data: unknown): z.infer<S> {
 type IdParams = { Params: { id: string } };
 
 export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Promise<void> {
-  const { store, templates, assets, guard, chat, sessions } = deps;
+  const { store, templates, assets, guard, chat, sessions, conversations } = deps;
   /** Long-lived quota streams, closed when the server shuts down. */
   const openStreams = new Set<() => void>();
   app.addHook('preClose', async () => {
@@ -106,6 +116,7 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
     chat.cancel(req.params.id);
     await store.delete(req.params.id);
     await sessions.reset(req.params.id);
+    await conversations.delete(req.params.id);
     return reply.code(204).send();
   });
 
@@ -157,6 +168,39 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
     await mutable(req.params.id);
     return store.editCode(req.params.id, parse(CodeEditRequestSchema, req.body));
   });
+
+  // ----- Files and differences between steps (advanced mode): no AI, no quota -----
+  app.get<IdParams>('/api/projects/:id/diff', async (req): Promise<StepDiffResponse> => {
+    const query = parse(StepDiffQuerySchema, req.query);
+    return store.stepDiff(req.params.id, query.to, query.from);
+  });
+
+  app.get<IdParams>('/api/projects/:id/files', async (req): Promise<FilesResponse> =>
+    store.listFiles(req.params.id),
+  );
+
+  app.get<IdParams>('/api/projects/:id/files/content', async (req): Promise<FileContentResponse> =>
+    store.readFile(req.params.id, parse(FileContentQuerySchema, req.query).path),
+  );
+
+  // ----- Conversation: recorded per project, shown again on reopening -----
+  app.get<IdParams>(
+    '/api/projects/:id/conversation',
+    async (req): Promise<ConversationResponse> => {
+      await store.get(req.params.id);
+      return conversations.get(req.params.id);
+    },
+  );
+
+  app.put<IdParams>(
+    '/api/projects/:id/conversation/mode',
+    async (req): Promise<SetConversationModeResponse> => {
+      await store.get(req.params.id);
+      const { advanced } = parse(SetConversationModeRequestSchema, req.body);
+      await conversations.setAdvanced(req.params.id, advanced);
+      return { advanced };
+    },
+  );
 
   // ----- Asset slots and uploads -----
   app.put<{ Params: { id: string; slot: string } }>(

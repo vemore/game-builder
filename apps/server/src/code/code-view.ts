@@ -4,7 +4,10 @@ import type {
   CodeLine,
   CodeViewResponse,
 } from '@game-builder/shared';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { GitRepo } from '../store/git-repo';
+import { isInside } from '../util/fs';
 import { annotateLine, parseAiNotes, type AiNotes } from './annotate';
 import { findLiterals, languageOf } from './literals';
 
@@ -87,6 +90,42 @@ function annotation(
 }
 
 /**
+ * Turn a parsed diff into the files shown to the child: at most 220 lines per file, added lines
+ * annotated, and (when `withLiterals`) their editable values.
+ */
+function toFileViews(diff: string, notes: AiNotes, withLiterals: boolean): CodeFileView[] {
+  const files: CodeFileView[] = [];
+  for (const parsed of parseUnifiedDiff(diff)) {
+    const language = languageOf(parsed.path);
+    let budget = MAX_LINES_PER_FILE;
+    let truncated = false;
+    const hunks: CodeFileView['hunks'] = [];
+    for (const h of parsed.hunks) {
+      const lines: CodeLine[] = [];
+      for (const l of h.lines) {
+        if (budget <= 0) {
+          truncated = true;
+          break;
+        }
+        budget--;
+        const line: CodeLine = { no: l.no, type: l.type, text: l.text };
+        if (l.type === 'add') {
+          const literals = withLiterals && language ? findLiterals(l.text, language) : [];
+          if (literals.length) line.literals = literals;
+          const note = annotation(parsed.path, line, notes, language);
+          if (note) line.annotation = note;
+        }
+        lines.push(line);
+      }
+      if (lines.length) hunks.push({ lines });
+      if (truncated) break;
+    }
+    if (hunks.length) files.push({ path: parsed.path, status: parsed.status, hunks, truncated });
+  }
+  return files;
+}
+
+/**
  * The code changed by the last AI step: files touched by that step, shown as they are now
  * (compared with the state before the step, so the child's own value edits appear in green too).
  */
@@ -111,36 +150,94 @@ export async function buildCodeView(repo: GitRepo): Promise<CodeViewResponse> {
     `${step.id}^`,
     shown.map((p) => `game/${p}`),
   );
+  return { step, files: toFileViews(diff, notes, true) };
+}
 
-  const files: CodeFileView[] = [];
-  for (const parsed of parseUnifiedDiff(diff)) {
-    const language = languageOf(parsed.path);
-    let budget = MAX_LINES_PER_FILE;
-    let truncated = false;
-    const hunks: CodeFileView['hunks'] = [];
-    for (const h of parsed.hunks) {
-      const lines: CodeLine[] = [];
-      for (const l of h.lines) {
-        if (budget <= 0) {
-          truncated = true;
-          break;
-        }
-        budget--;
-        const line: CodeLine = { no: l.no, type: l.type, text: l.text };
-        if (l.type === 'add') {
-          const literals = language ? findLiterals(l.text, language) : [];
-          if (literals.length) line.literals = literals;
-          const note = annotation(parsed.path, line, notes, language);
-          if (note) line.annotation = note;
-        }
-        lines.push(line);
-      }
-      if (lines.length) hunks.push({ lines });
-      if (truncated) break;
-    }
-    if (hunks.length) files.push({ path: parsed.path, status: parsed.status, hunks, truncated });
+/**
+ * What changed between two steps (advanced mode). `from` null means "before the first step".
+ * Values are shown as they were at step `to`: no editable literals, the code view is the place
+ * to change the current game.
+ */
+export async function buildStepDiff(
+  repo: GitRepo,
+  from: string | null,
+  to: string,
+): Promise<CodeFileView[]> {
+  let changed: string[];
+  try {
+    changed = await repo.changedBetween(from, to, 'game');
+  } catch {
+    return [];
   }
-  return { step, files };
+  const inGame = changed.map((p) => p.replace(/^game\//, ''));
+  const notes = inGame.includes(AI_NOTES_FILE)
+    ? parseAiNotes(await repo.readFileAt(to, `game/${AI_NOTES_FILE}`))
+    : (new Map() as AiNotes);
+  const shown = inGame.filter(isShownPath).sort(byImportance).slice(0, MAX_FILES);
+  const diff = await repo.diffBetween(
+    from,
+    to,
+    shown.map((p) => `game/${p}`),
+  );
+  return toFileViews(diff, notes, false);
+}
+
+const MAX_FILE_BYTES = 200_000;
+const MAX_LISTED_FILES = 200;
+
+/** The code files of the game folder the child may read (same filter as the code view). */
+export async function listGameFiles(gameDir: string): Promise<{ path: string; size: number }[]> {
+  const out: { path: string; size: number }[] = [];
+  const walk = async (rel: string): Promise<void> => {
+    if (out.length >= MAX_LISTED_FILES) return;
+    let entries;
+    try {
+      entries = await readdir(join(gameDir, rel), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      const path = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.name.startsWith('.')) continue;
+      if (entry.isDirectory()) {
+        if (!['uploads', 'assets', 'node_modules'].includes(path)) await walk(path);
+      } else if (entry.isFile() && isShownPath(path)) {
+        out.push({ path, size: (await stat(join(gameDir, path))).size });
+      }
+    }
+  };
+  await walk('');
+  return out.sort((a, b) => byImportance(a.path, b.path));
+}
+
+/** Content of one code file of the game, cut when long. Null when the path is not a code file. */
+export async function readGameFile(
+  gameDir: string,
+  path: string,
+): Promise<{ path: string; content: string; truncated: boolean } | null> {
+  const clean = path.replace(/\\/g, '/');
+  if (
+    clean.startsWith('/') ||
+    clean.split('/').some((part) => part === '..' || part === '') ||
+    !isShownPath(clean)
+  ) {
+    return null;
+  }
+  const full = join(gameDir, clean);
+  if (!isInside(gameDir, full)) return null;
+  try {
+    const info = await stat(full);
+    if (!info.isFile()) return null;
+    const content = await readFile(full, 'utf8');
+    const truncated = content.length > MAX_FILE_BYTES;
+    return {
+      path: clean,
+      content: truncated ? content.slice(0, MAX_FILE_BYTES) : content,
+      truncated,
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** Game logic before markup, config last: the most instructive file comes first. */

@@ -2,10 +2,15 @@ import { existsSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { isInside } from '../util/fs';
 import { COPY_ASSET_TOOL, SEARCH_ASSETS_TOOL } from './asset-tools';
+import { DIALOG_TOOLS } from './dialog-tools';
 
 /** Built-in tools the AI may use. Everything else (Bash, web, sub-agents...) is refused. */
 export const BUILTIN_TOOLS = ['Read', 'Write', 'Edit', 'Glob', 'Grep'] as const;
-export const ALLOWED_TOOLS = [...BUILTIN_TOOLS, SEARCH_ASSETS_TOOL, COPY_ASSET_TOOL];
+/** Tools of every turn. The dialog tools (advanced mode) are added on top by the runner. */
+export const BASE_ALLOWED_TOOLS = [...BUILTIN_TOOLS, SEARCH_ASSETS_TOOL, COPY_ASSET_TOOL];
+export const ALLOWED_TOOLS = [...BASE_ALLOWED_TOOLS, ...DIALOG_TOOLS];
+/** Tools that change the game folder: refused while the child has not validated a change. */
+export const MODIFYING_TOOLS = new Set<string>(['Write', 'Edit', COPY_ASSET_TOOL]);
 export const DISALLOWED_TOOLS = [
   'Bash',
   'BashOutput',

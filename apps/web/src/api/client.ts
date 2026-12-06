@@ -5,6 +5,11 @@ import {
   ChatEventSchema,
   CodeEditResponseSchema,
   CodeViewResponseSchema,
+  ConversationResponseSchema,
+  FileContentResponseSchema,
+  FilesResponseSchema,
+  SetConversationModeResponseSchema,
+  StepDiffResponseSchema,
   ConfigResponseSchema,
   GenerateResponseSchema,
   HistoryResponseSchema,
@@ -164,6 +169,31 @@ export const api = {
 
   editCode: (id: string, body: CodeEditRequest) =>
     request('POST', API.codeEdit(id), CodeEditResponseSchema, { body }),
+
+  conversation: (id: string) => request('GET', API.conversation(id), ConversationResponseSchema),
+
+  setConversationMode: async (id: string, advanced: boolean) =>
+    (
+      await request('PUT', API.conversationMode(id), SetConversationModeResponseSchema, {
+        body: { advanced },
+      })
+    ).advanced,
+
+  /** What changed between two steps (`from` absent: the step before `to`). */
+  stepDiff: (id: string, to: string, from?: string) => {
+    const query = new URLSearchParams({ to });
+    if (from) query.set('from', from);
+    return request('GET', `${API.diff(id)}?${query}`, StepDiffResponseSchema);
+  },
+
+  files: async (id: string) => (await request('GET', API.files(id), FilesResponseSchema)).files,
+
+  fileContent: (id: string, path: string) =>
+    request(
+      'GET',
+      `${API.fileContent(id)}?${new URLSearchParams({ path })}`,
+      FileContentResponseSchema,
+    ),
 
   templates: async () =>
     (await request('GET', API.templates, TemplateListResponseSchema)).templates,

@@ -9,6 +9,7 @@ import { ClaudeAgentRunner } from './agent/claude-agent-runner';
 import { SessionStore } from './agent/session-store';
 import type { AgentRunner } from './agent/types';
 import { ChatService } from './chat/chat-service';
+import { ConversationStore } from './chat/conversation-store';
 import type { ServerConfig } from './config';
 import { HttpError } from './errors';
 import { QuotaMonitor } from './quota/quota-monitor';
@@ -37,6 +38,7 @@ export interface AppContext {
   chat: ChatService;
   guard: QuotaGuard;
   sessions: SessionStore;
+  conversations: ConversationStore;
 }
 
 export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
@@ -57,6 +59,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
   const assets = new AssetIndex(config.assetsDir, log);
   const store = new ProjectStore({ projectsDir: config.projectsDir, templates, assets });
   const sessions = new SessionStore(config.stateDir);
+  const conversations = new ConversationStore(config.stateDir);
   const guard =
     options.guard ??
     createQuotaGuard({
@@ -74,7 +77,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
       maxTurns: config.agentMaxTurns,
       logger: log,
     });
-  const chat = new ChatService({ store, runner, guard, sessions, logger: log });
+  const chat = new ChatService({ store, runner, guard, sessions, conversations, logger: log });
 
   registerSecurity(app, config.allowedHosts);
 
@@ -121,6 +124,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     guard,
     chat,
     sessions,
+    conversations,
   });
   await registerStaticRoutes(app, config);
 
@@ -136,5 +140,5 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     app.addHook('onClose', async () => monitor.stop());
   }
 
-  return { app, store, chat, guard, sessions };
+  return { app, store, chat, guard, sessions, conversations };
 }

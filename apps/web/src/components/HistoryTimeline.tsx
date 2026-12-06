@@ -1,5 +1,5 @@
 import type { Step } from '@game-builder/shared';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '../i18n/useLocale';
 import { formatRelative } from '../utils/time';
@@ -20,6 +20,10 @@ interface HistoryTimelineProps {
   steps: Step[];
   busy?: boolean;
   onRestore: (step: Step) => Promise<void> | void;
+  /** A step to open and scroll to (chosen from the chat). `n` changes on each request. */
+  highlight?: { stepId: string; n: number } | null;
+  /** Advanced mode: show the files changed by a step. */
+  onShowChanges?: (step: Step) => void;
 }
 
 /** Child-friendly title: re-rendered in the UI language when the step carries an i18n key. */
@@ -36,7 +40,13 @@ export function useStepTitle() {
   };
 }
 
-export function HistoryTimeline({ steps, busy, onRestore }: HistoryTimelineProps) {
+export function HistoryTimeline({
+  steps,
+  busy,
+  onRestore,
+  highlight,
+  onShowChanges,
+}: HistoryTimelineProps) {
   const { t } = useTranslation();
   const locale = useLocale();
   const titleOf = useStepTitle();
@@ -44,17 +54,34 @@ export function HistoryTimeline({ steps, busy, onRestore }: HistoryTimelineProps
   const [confirming, setConfirming] = useState<Step | null>(null);
 
   const newestId = steps[0]?.id;
+  const list = useRef<HTMLOListElement>(null);
+
+  useEffect(() => {
+    if (!highlight) return;
+    setSelectedId(highlight.stepId);
+    // After the panel is shown again: bring the step into view.
+    const timer = setTimeout(() => {
+      list.current
+        ?.querySelector(`[data-step-id="${highlight.stepId}"]`)
+        ?.scrollIntoView?.({ block: 'center' });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [highlight]);
 
   return (
     <div className="history">
       <p className="muted">{t('studio:history.intro')}</p>
       {steps.length === 0 && <p className="empty">{t('studio:history.empty')}</p>}
-      <ol className="timeline">
+      <ol className="timeline" ref={list}>
         {steps.map((step) => {
           const selected = step.id === selectedId;
           const isCurrent = step.id === newestId;
           return (
-            <li key={step.id} className={`timeline__item${selected ? ' is-selected' : ''}`}>
+            <li
+              key={step.id}
+              data-step-id={step.id}
+              className={`timeline__item${selected ? ' is-selected' : ''}`}
+            >
               <button
                 type="button"
                 className="timeline__btn"
@@ -82,16 +109,27 @@ export function HistoryTimeline({ steps, busy, onRestore }: HistoryTimelineProps
                   </span>
                 </span>
               </button>
-              {selected && !isCurrent && (
+              {selected && (!isCurrent || onShowChanges) && (
                 <div className="timeline__detail">
-                  <button
-                    type="button"
-                    className="btn btn--small btn--primary"
-                    disabled={busy}
-                    onClick={() => setConfirming(step)}
-                  >
-                    ⏪ {t('studio:history.restore')}
-                  </button>
+                  {!isCurrent && (
+                    <button
+                      type="button"
+                      className="btn btn--small btn--primary"
+                      disabled={busy}
+                      onClick={() => setConfirming(step)}
+                    >
+                      ⏪ {t('studio:history.restore')}
+                    </button>
+                  )}
+                  {onShowChanges && (
+                    <button
+                      type="button"
+                      className="btn btn--small"
+                      onClick={() => onShowChanges(step)}
+                    >
+                      🔀 {t('studio:history.showChanges')}
+                    </button>
+                  )}
                 </div>
               )}
             </li>

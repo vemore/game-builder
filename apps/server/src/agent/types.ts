@@ -1,7 +1,21 @@
 import type { ChatEvent, Locale, Project } from '@game-builder/shared';
 
 /** Events the runner may forward to the SSE stream while the AI works. */
-export type AgentStreamEvent = Extract<ChatEvent, { type: 'text' | 'tool' | 'status' }>;
+export type AgentStreamEvent = Extract<
+  ChatEvent,
+  { type: 'text' | 'tool' | 'status' | 'plan' | 'choices' }
+>;
+
+/** Advanced mode (GB-005): the AI may discuss, ask, propose a plan, or act. */
+export interface AdvancedTurn {
+  /**
+   * False when the child has not validated a change in this turn (plan being modified or
+   * refused): the AI must not touch the game.
+   */
+  allowWrite: boolean;
+  /** The child's answer to a plan, with the plan as numbered lines. */
+  planAnswer?: { action: 'approve' | 'modify' | 'refuse'; plan: string };
+}
 
 export interface AgentTurnInput {
   project: Project;
@@ -9,6 +23,8 @@ export interface AgentTurnInput {
   gameDir: string;
   message: string;
   locale: Locale;
+  /** Set in advanced mode only. */
+  advanced?: AdvancedTurn;
   /** Session to resume (per-project conversation), null for a fresh one. */
   resumeSessionId: string | null;
   signal: AbortSignal;

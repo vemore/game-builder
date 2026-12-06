@@ -22,6 +22,9 @@ const TRAILER_KEY = 'GB-Title-Key';
 const TRAILER_PARAMS = 'GB-Title-Params';
 const TRAILER_RESTORED = 'GB-Restored-From';
 
+/** Git's well-known empty tree: the state before the first step. */
+const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+
 const STEP_KINDS: readonly StepKind[] = ['wizard', 'slider', 'ai', 'restore', 'upload', 'code'];
 
 /** Environment for git child processes: no user config, hooks or prompts leak in. */
@@ -193,6 +196,40 @@ export class GitRepo {
       pathspec,
     ]);
     return out.split('\n').filter(Boolean);
+  }
+
+  /**
+   * Paths changed between two steps (`from` null: since the very beginning, an empty tree). Used
+   * to compare any two steps of the history.
+   */
+  async changedBetween(from: string | null, to: string, pathspec: string): Promise<string[]> {
+    const out = await this.git.raw([
+      'diff',
+      '--name-only',
+      '--no-renames',
+      '--no-ext-diff',
+      from ?? EMPTY_TREE,
+      to,
+      '--',
+      pathspec,
+    ]);
+    return out.split('\n').filter(Boolean);
+  }
+
+  /** Unified diff (3 lines of context) between two steps for the given paths. */
+  async diffBetween(from: string | null, to: string, paths: string[]): Promise<string> {
+    if (paths.length === 0) return '';
+    return this.git.raw([
+      'diff',
+      '--no-color',
+      '--no-ext-diff',
+      '--no-renames',
+      '--unified=3',
+      from ?? EMPTY_TREE,
+      to,
+      '--',
+      ...paths,
+    ]);
   }
 
   /**
