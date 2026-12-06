@@ -8,10 +8,16 @@ import { PNG } from 'pngjs';
  * Steps: background (existing transparency, or an opaque colour shared by the corners that is
  * flood-filled from the border and made transparent), connected blobs (8-neighbours), merge of
  * blobs that nearly touch (detached eyes, tails), removal of text-like and tiny blobs, then
- *  - one blob left (or a clearly dominant one): a single picture;
- *  - several similar blobs: a sheet, the first row of frames is kept (bottom-centred on a common
- *    canvas so the animation does not jitter);
+ *  - one blob left (or a clearly dominant one): a single picture, accepted only when its
+ *    background was removed and one subject remains (no title, no scene, no opaque rectangle);
+ *  - several similar blobs: a sheet. The row with the longest run of similar poses gives the
+ *    walk animation (bottom-centred on a common canvas so it does not jitter); when no two
+ *    neighbours look alike, only the first sprite is kept;
  *  - nothing sensible: `SpriteUnsupportedError`.
+ *
+ * Backgrounds: the colour of the border is flood-filled; sheets whose cells have their own
+ * background (separated by grid lines of the border colour) get each cell's background removed
+ * too.
  */
 
 export class SpriteUnsupportedError extends Error {}
@@ -32,6 +38,16 @@ const MAX_BLOBS = 1500;
 const MAX_FRAMES = 8;
 const BG_CORNER_TOLERANCE = 12;
 const BG_FLOOD_TOLERANCE = 30;
+/** Sheets with this many shapes and no walk run of `CATALOGUE_MIN_RUN` poses are catalogues. */
+const CATALOGUE_SPRITES = 40;
+const CATALOGUE_MIN_RUN = 5;
+/** A cell background must cover this share of the outer ring of its cell. */
+const CELL_RING_SHARE = 0.85;
+/** Poses of a walk cycle: bounding boxes within this share of the first frame. */
+const POSE_MAX_WIDTH_DIFF = 0.25;
+const POSE_MAX_HEIGHT_DIFF = 0.2;
+const POSE_MIN_OVERLAP = 0.62;
+const POSE_MIN_COLOUR_MATCH = 0.88;
 
 interface Box {
   x0: number;
@@ -110,6 +126,70 @@ function floodBackground(
     if (i < w * (h - 1)) push(i + w);
   }
   return bg;
+}
+
+/**
+ * Sheets whose cells have their own background (a grid of coloured cells separated by lines of
+ * the border colour): once the border colour is gone each cell is an opaque rectangle. When at
+ * least three similar filled rectangles remain, the colour that dominates the outer ring of each
+ * one is flood-filled from its border and made transparent.
+ */
+function removeCellBackgrounds(px: Uint8Array, fg: Uint8Array, w: number, h: number): void {
+  const { boxes } = labelBlobs(fg, w, h, null);
+  const filled = boxes.filter(
+    (b) => boxW(b) >= 8 && boxH(b) >= 8 && b.mass >= boxW(b) * boxH(b) * 0.9,
+  );
+  if (filled.length < 3) return;
+  const median = (n: number[]) => [...n].sort((a, b) => a - b)[Math.floor(n.length / 2)]!;
+  const mw = median(filled.map(boxW));
+  const mh = median(filled.map(boxH));
+  const cells = filled.filter(
+    (b) => Math.abs(boxW(b) - mw) <= mw * 0.25 && Math.abs(boxH(b) - mh) <= mh * 0.25,
+  );
+  if (cells.length < 3) return;
+  for (const box of cells) {
+    const ring: number[] = [];
+    for (let x = box.x0; x <= box.x1; x++) ring.push(box.y0 * w + x, box.y1 * w + x);
+    for (let y = box.y0 + 1; y < box.y1; y++) ring.push(y * w + box.x0, y * w + box.x1);
+    const votes = new Map<string, { n: number; at: number }>();
+    for (const i of ring) {
+      const key = `${px[i * 4]! >> 3},${px[i * 4 + 1]! >> 3},${px[i * 4 + 2]! >> 3}`;
+      const v = votes.get(key);
+      if (v) v.n++;
+      else votes.set(key, { n: 1, at: i });
+    }
+    const top = [...votes.values()].sort((a, b) => b.n - a.n)[0]!;
+    if (top.n < ring.length * CELL_RING_SHARE) continue;
+    const r = px[top.at * 4]!;
+    const g = px[top.at * 4 + 1]!;
+    const b = px[top.at * 4 + 2]!;
+    const stack: number[] = [];
+    const removed: number[] = [];
+    const push = (i: number) => {
+      if (!fg[i] || colourDistance(px, i, r, g, b) > BG_FLOOD_TOLERANCE) return;
+      fg[i] = 0;
+      px[i * 4 + 3] = 0;
+      stack.push(i);
+      removed.push(i);
+    };
+    for (const i of ring) push(i);
+    while (stack.length > 0) {
+      const i = stack.pop()!;
+      const x = i % w;
+      const y = (i - x) / w;
+      if (x > box.x0) push(i - 1);
+      if (x < box.x1) push(i + 1);
+      if (y > box.y0) push(i - w);
+      if (y < box.y1) push(i + w);
+    }
+    // A cell that is nothing but its border colour is a solid sprite, not a background: undo.
+    if (removed.length > box.mass * 0.95) {
+      for (const i of removed) {
+        fg[i] = 1;
+        px[i * 4 + 3] = 255;
+      }
+    }
+  }
 }
 
 interface Grid {
@@ -251,29 +331,38 @@ function keepSprites(blobs: Box[]): Box[] {
   return blobs.filter((b) => boxH(b) >= reference * 0.5 && b.mass >= maxMass * 0.04);
 }
 
-/** Copies the pixels of one blob into a PNG-ready RGBA canvas, bottom-centred. */
-function renderFrame(
-  src: Uint8Array,
-  labels: Int32Array,
-  w: number,
-  blob: Box,
-  canvasW: number,
-  canvasH: number,
-): Buffer {
-  const out = new PNG({ width: canvasW, height: canvasH });
+/** The pixels of one blob, cropped to its bounding box (RGBA, other shapes left transparent). */
+interface Crop {
+  w: number;
+  h: number;
+  data: Uint8Array;
+}
+
+function cropBlob(src: Uint8Array, labels: Int32Array, w: number, blob: Box): Crop {
+  const cw = boxW(blob);
+  const ch = boxH(blob);
+  const data = new Uint8Array(cw * ch * 4);
   const own = new Set(blob.labels);
-  const offX = Math.floor((canvasW - boxW(blob)) / 2);
-  const offY = canvasH - boxH(blob);
-  for (let y = blob.y0; y <= blob.y1; y++) {
-    for (let x = blob.x0; x <= blob.x1; x++) {
-      const i = y * w + x;
+  for (let y = 0; y < ch; y++) {
+    for (let x = 0; x < cw; x++) {
+      const i = (blob.y0 + y) * w + blob.x0 + x;
       if (!own.has(labels[i]!)) continue;
-      const o = ((y - blob.y0 + offY) * canvasW + (x - blob.x0 + offX)) * 4;
-      out.data[o] = src[i * 4]!;
-      out.data[o + 1] = src[i * 4 + 1]!;
-      out.data[o + 2] = src[i * 4 + 2]!;
-      out.data[o + 3] = src[i * 4 + 3]!;
+      data.set(src.subarray(i * 4, i * 4 + 4), (y * cw + x) * 4);
     }
+  }
+  return { w: cw, h: ch, data };
+}
+
+/** Writes a crop bottom-centred on a PNG canvas (frames share one canvas: no jitter). */
+function renderFrame(crop: Crop, canvasW: number, canvasH: number): Buffer {
+  const out = new PNG({ width: canvasW, height: canvasH });
+  const offX = Math.floor((canvasW - crop.w) / 2);
+  const offY = canvasH - crop.h;
+  for (let y = 0; y < crop.h; y++) {
+    out.data.set(
+      crop.data.subarray(y * crop.w * 4, (y + 1) * crop.w * 4),
+      ((y + offY) * canvasW + offX) * 4,
+    );
   }
   return PNG.sync.write(out);
 }
@@ -284,8 +373,66 @@ function similarTo(main: Box, other: Box): boolean {
   return h >= 0.6 && h <= 1 / 0.6 && m >= 0.25 && m <= 4;
 }
 
-/** The first row (left to right) of similar blobs; the reading order when no row has two. */
-function firstRow(blobs: Box[]): Box[] {
+/** Share of the pixels of `a` and `b` (bottom-centred on a common canvas) that overlap. */
+export function maskOverlap(a: Crop, b: Crop): number {
+  const cw = Math.max(a.w, b.w);
+  const ch = Math.max(a.h, b.h);
+  const mask = (c: Crop) => {
+    const m = new Uint8Array(cw * ch);
+    const offX = Math.floor((cw - c.w) / 2);
+    const offY = ch - c.h;
+    for (let y = 0; y < c.h; y++) {
+      for (let x = 0; x < c.w; x++) {
+        if (c.data[(y * c.w + x) * 4 + 3]! >= ALPHA_VISIBLE) m[(y + offY) * cw + x + offX] = 1;
+      }
+    }
+    return m;
+  };
+  const ma = mask(a);
+  const mb = mask(b);
+  let both = 0;
+  let either = 0;
+  for (let i = 0; i < ma.length; i++) {
+    both += ma[i]! & mb[i]!;
+    either += ma[i]! | mb[i]!;
+  }
+  return either === 0 ? 0 : both / either;
+}
+
+/** Colour histogram intersection (3 bits per channel) of the visible pixels, 0 to 1. */
+export function colourMatch(a: Crop, b: Crop): number {
+  const histogram = (c: Crop) => {
+    const bins = new Float64Array(512);
+    let n = 0;
+    for (let i = 0; i < c.w * c.h; i++) {
+      if (c.data[i * 4 + 3]! < ALPHA_VISIBLE) continue;
+      const bin =
+        ((c.data[i * 4]! >> 5) << 6) | ((c.data[i * 4 + 1]! >> 5) << 3) | (c.data[i * 4 + 2]! >> 5);
+      bins[bin] = bins[bin]! + 1;
+      n++;
+    }
+    return { bins, n };
+  };
+  const ha = histogram(a);
+  const hb = histogram(b);
+  if (ha.n === 0 || hb.n === 0) return 0;
+  let common = 0;
+  for (let i = 0; i < 512; i++) common += Math.min(ha.bins[i]! / ha.n, hb.bins[i]! / hb.n);
+  return common;
+}
+
+/** True when `b` looks like another pose of the same character as `a` (same size, outline, colours). */
+export function similarPose(a: Crop, b: Crop): boolean {
+  return (
+    Math.abs(b.w - a.w) <= a.w * POSE_MAX_WIDTH_DIFF &&
+    Math.abs(b.h - a.h) <= a.h * POSE_MAX_HEIGHT_DIFF &&
+    maskOverlap(a, b) >= POSE_MIN_OVERLAP &&
+    colourMatch(a, b) >= POSE_MIN_COLOUR_MATCH
+  );
+}
+
+/** Rows of blobs (top to bottom), each sorted left to right. */
+function buildRows(blobs: Box[]): Box[][] {
   const sorted = [...blobs].sort((a, b) => a.y0 + a.y1 - (b.y0 + b.y1));
   const heights = blobs.map(boxH).sort((a, b) => a - b);
   const tolerance = heights[Math.floor(heights.length / 2)]! * 0.6;
@@ -302,9 +449,91 @@ function firstRow(blobs: Box[]): Box[] {
       rowCentre = centre;
     }
   }
-  const chosen = rows.find((r) => r.length >= 2);
-  const list = chosen ?? [...blobs].sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
-  return (chosen ? list.sort((a, b) => a.x0 - b.x0) : list).slice(0, MAX_FRAMES);
+  return rows.map((r) => r.sort((a, b) => a.x0 - b.x0));
+}
+
+/**
+ * The walk cycle of a sheet: the longest run of consecutive poses of one row that all look like
+ * the first pose of the run and like their neighbour (earliest on a tie, at most `MAX_FRAMES`).
+ * A run of one means that no two neighbours look alike (front, back, side views...).
+ */
+function walkRun(rows: Box[][], crops: Map<Box, Crop>): Box[] {
+  let best: Box[] = [];
+  for (const row of rows) {
+    for (let start = 0; start < row.length; start++) {
+      const first = crops.get(row[start]!)!;
+      const run = [row[start]!];
+      for (let k = start + 1; k < row.length && run.length < MAX_FRAMES; k++) {
+        const next = crops.get(row[k]!)!;
+        if (!similarPose(first, next) || !similarPose(crops.get(run[run.length - 1]!)!, next))
+          break;
+        run.push(row[k]!);
+      }
+      if (run.length > best.length) best = run;
+    }
+  }
+  return best;
+}
+
+/**
+ * Number of shapes of at least `minMass` pixels and 6 px of height when only the 4 neighbours
+ * count (the 8-neighbour blobs of an atlas are glued by single diagonal pixels).
+ */
+function countShapes4(fg: Uint8Array, w: number, h: number, minMass: number): number {
+  const seen = new Uint8Array(w * h);
+  const stack = new Int32Array(w * h);
+  let count = 0;
+  for (let start = 0; start < w * h; start++) {
+    if (!fg[start] || seen[start]) continue;
+    let top = 0;
+    let mass = 0;
+    let y0 = h;
+    let y1 = -1;
+    stack[top++] = start;
+    seen[start] = 1;
+    while (top > 0) {
+      const i = stack[--top]!;
+      const x = i % w;
+      const y = (i - x) / w;
+      mass++;
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+      const visit = (n: number) => {
+        if (fg[n] && !seen[n]) {
+          seen[n] = 1;
+          stack[top++] = n;
+        }
+      };
+      if (x > 0) visit(i - 1);
+      if (x < w - 1) visit(i + 1);
+      if (y > 0) visit(i - w);
+      if (y < h - 1) visit(i + w);
+    }
+    if (mass >= minMass && y1 - y0 + 1 >= 6) count++;
+  }
+  return count;
+}
+
+/**
+ * Letters of a big title: at least six small shapes on one line, each at least 12% of the main
+ * shape's height, together wider than half of it. A scene or a banner is never a hero.
+ */
+function hasTextLine(blobs: Box[], main: Box): boolean {
+  const small = blobs.filter((b) => b !== main && boxH(b) <= boxH(main) * 0.4);
+  const heights = small.map(boxH).sort((a, b) => a - b);
+  if (small.length < 6) return false;
+  const letter = heights[Math.floor(heights.length / 2)]!;
+  // A small caption is only dropped; a title is a sign of a banner.
+  if (letter < boxH(main) * 0.12) return false;
+  for (const anchor of small) {
+    const line = small.filter(
+      (b) => Math.abs((b.y0 + b.y1) / 2 - (anchor.y0 + anchor.y1) / 2) <= letter * 0.8,
+    );
+    if (line.length < 6) continue;
+    const span = Math.max(...line.map((b) => b.x1)) - Math.min(...line.map((b) => b.x0));
+    if (span >= boxW(main) * 0.5) return true;
+  }
+  return false;
 }
 
 /**
@@ -336,50 +565,104 @@ export function cutSprites(data: Buffer): SpriteResult {
 
   const fg = new Uint8Array(w * h);
   let backgroundRemoved = false;
+  let bgInside = 0;
   if (hasAlpha) {
     for (let i = 0; i < w * h; i++) fg[i] = px[i * 4 + 3]! >= ALPHA_VISIBLE ? 1 : 0;
   } else {
     const colour = detectBackground(px, w, h);
-    // A full opaque picture without a plain background is used as it is.
-    if (!colour) return original();
+    // A full opaque picture without a plain background (a photo, a scene) cannot be a hero.
+    if (!colour) throw new SpriteUnsupportedError('no transparency and no plain background');
     const bg = floodBackground(px, w, h, colour);
     for (let i = 0; i < w * h; i++) {
       if (bg[i]) px[i * 4 + 3] = 0;
       else fg[i] = 1;
     }
     backgroundRemoved = true;
+    removeCellBackgrounds(px, fg, w, h);
+    // Pixels of the background colour that the flood could not reach (enclosed by the subject).
+    for (let i = 0; i < w * h; i++) {
+      if (fg[i] && colourDistance(px, i, colour[0], colour[1], colour[2]) <= BG_FLOOD_TOLERANCE) {
+        bgInside++;
+      }
+    }
   }
 
   const { labels, boxes } = labelBlobs(fg, w, h, detectGrid(fg, w, h));
   const gap = Math.min(8, Math.max(2, Math.round(Math.max(w, h) * 0.008)));
-  const sprites = keepSprites(mergeNear(boxes, gap));
+  const merged = mergeNear(boxes, gap);
+  const sprites = keepSprites(merged);
   if (sprites.length === 0) throw new SpriteUnsupportedError('nothing left in the picture');
 
   const main = sprites.reduce((a, b) => (b.mass > a.mass ? b : a));
   const similar = sprites.filter((b) => b === main || similarTo(main, b));
+  const single = (blob: Box, checkShapes = false): SpriteResult => {
+    const crop = cropBlob(px, labels, w, blob);
+    if (checkShapes) {
+      // The first sprite of a sheet without a walk must itself be one drawing, not an atlas.
+      const mask = new Uint8Array(crop.w * crop.h);
+      for (let i = 0; i < mask.length; i++)
+        mask[i] = crop.data[i * 4 + 3]! >= ALPHA_VISIBLE ? 1 : 0;
+      const mass = mask.reduce((sum, v) => sum + v, 0);
+      if (countShapes4(mask, crop.w, crop.h, Math.max(12, mass * 0.0005)) >= 12) {
+        throw new SpriteUnsupportedError('the first shape is a mass of separate shapes');
+      }
+    }
+    return {
+      kind: 'single',
+      frames: [renderFrame(crop, crop.w, crop.h)],
+      width: crop.w,
+      height: crop.h,
+      pixelArt: Math.max(crop.w, crop.h) <= 64,
+    };
+  };
 
   if (similar.length === 1) {
     const total = sprites.reduce((s, b) => s + b.mass, 0);
     if (sprites.length > 1 && main.mass < total * 0.6) {
       throw new SpriteUnsupportedError('several different pictures');
     }
-    if (!backgroundRemoved && sprites.length === 1) return original();
-    const frame = renderFrame(px, labels, w, main, boxW(main), boxH(main));
-    return {
-      kind: 'single',
-      frames: [frame],
-      width: boxW(main),
-      height: boxH(main),
-      pixelArt: Math.max(boxW(main), boxH(main)) <= 64,
-    };
+    if (sprites.length >= 3) throw new SpriteUnsupportedError('too many unrelated shapes');
+    if (bgInside > main.mass * 0.12) {
+      throw new SpriteUnsupportedError('the background colour is all over the picture (a scene)');
+    }
+    // Everything dropped as "small" must stay small: a big atlas with a mass of little objects
+    // around one huge shape is not one subject.
+    const dropped = merged.filter((b) => !sprites.includes(b));
+    const droppedMass = dropped.reduce((sum, b) => sum + b.mass, 0);
+    const substantial = dropped.filter((b) => b.mass >= main.mass * 0.002 && boxH(b) >= 6);
+    if (droppedMass >= main.mass * 0.5 || substantial.length >= 12) {
+      throw new SpriteUnsupportedError('many other shapes around the main one');
+    }
+    if (countShapes4(fg, w, h, Math.max(12, total * 0.0005)) >= 12) {
+      throw new SpriteUnsupportedError('a mass of separate shapes (an atlas)');
+    }
+    if (hasTextLine(merged, main)) throw new SpriteUnsupportedError('a title or a text line');
+    // The subject must not be an opaque rectangle spanning the picture (a scene, a banner).
+    if (
+      main.mass >= boxW(main) * boxH(main) * 0.9 &&
+      boxW(main) >= w * 0.9 &&
+      boxH(main) >= h * 0.9 &&
+      boxW(main) >= 24
+    ) {
+      throw new SpriteUnsupportedError('an opaque rectangle, not a character');
+    }
+    if (!backgroundRemoved && merged.length === 1) return original();
+    return single(main);
   }
 
-  const row = firstRow(similar);
-  const canvasW = Math.max(...row.map(boxW));
-  const canvasH = Math.max(...row.map(boxH));
+  const rows = buildRows(similar);
+  const crops = new Map<Box, Crop>(similar.map((b) => [b, cropBlob(px, labels, w, b)]));
+  const run = walkRun(rows, crops);
+  // A catalogue (a tile atlas, a pack preview) is many different things, not one character.
+  if (sprites.length >= CATALOGUE_SPRITES && run.length < CATALOGUE_MIN_RUN) {
+    throw new SpriteUnsupportedError('a catalogue of different pictures');
+  }
+  if (run.length < 2) return single(rows[0]![0]!, true);
+  const canvasW = Math.max(...run.map(boxW));
+  const canvasH = Math.max(...run.map(boxH));
   return {
     kind: 'sheet',
-    frames: row.map((b) => renderFrame(px, labels, w, b, canvasW, canvasH)),
+    frames: run.map((b) => renderFrame(crops.get(b)!, canvasW, canvasH)),
     width: canvasW,
     height: canvasH,
     pixelArt: Math.max(canvasW, canvasH) <= 64,

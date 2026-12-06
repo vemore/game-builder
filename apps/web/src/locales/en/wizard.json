@@ -159,6 +159,8 @@
       "chosenDrawing": "Your hero: your drawing",
       "from": "Picture from: {{source}}",
       "change": "Change hero",
+      "walkPreview": "This is how it will walk in your game!",
+      "onlineOnly2d": "For now, searching online only works for 2D games: here, pick from the library, let the companion draw your hero or send your own drawing.",
       "notFound": "I can't see my hero",
       "otherWays": "There is no \"{{q}}\" in the library. You can search for it online (someone may have drawn it already), ask the companion to draw it, or send your own drawing.",
       "otherWaysNoQuery": "You can also search online (someone may have drawn it already), ask the companion to draw your hero, or send your own drawing.",

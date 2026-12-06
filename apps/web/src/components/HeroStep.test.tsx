@@ -142,6 +142,54 @@ describe('hero step (GB-002)', () => {
     expect(screen.getAllByRole('button', { name: 'Changer de héros' }).length).toBeGreaterThan(0);
   });
 
+  it('cycles the walk frames in the confirmation so the child sees the animation', async () => {
+    vi.spyOn(api, 'heroes').mockResolvedValue({ total: 1, heroes: [ALIEN], suggestions: [] });
+    const slot = {
+      url: '/assets/kenney-test/alien-green_walk1.png',
+      heroId: ALIEN.id,
+      name: ALIEN.name,
+      preview: '/assets/kenney-test/alien-green_stand.png',
+      frames: {
+        idle: ['/assets/kenney-test/alien-green_stand.png'],
+        walk: [
+          '/assets/kenney-test/alien-green_walk1.png',
+          '/assets/kenney-test/alien-green_walk2.png',
+        ],
+      },
+    };
+    const project: Project = {
+      ...atHero,
+      wizard: { ...atHero.wizard, 'slot.hero': JSON.stringify(slot) },
+    };
+    const { container } = renderApp(<Harness start={project} />);
+    goToHero();
+    await screen.findByText('Ton héros : Alien vert');
+    const img = () => container.querySelector('.hero-chosen__img') as HTMLImageElement;
+    expect(img().getAttribute('src')).toContain('walk1');
+    expect(screen.getByText('Il marchera comme ça dans ton jeu !')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Changer de héros' })).toBeInTheDocument();
+    await waitFor(() => expect(img().getAttribute('src')).toContain('walk2'));
+  });
+
+  it('does not offer the online search in a 3D project, and says why', async () => {
+    vi.spyOn(api, 'heroes').mockResolvedValue({ total: 0, heroes: [], suggestions: [] });
+    const project: Project = {
+      ...atHero,
+      dimension: '3d',
+      genre: 'explore-3d',
+      templateId: 'explore-3d',
+      wizard: { dimension: '3d', genre: 'explore-3d', style: 'low-poly', hero: 'library' },
+    };
+    const { container } = renderApp(<Harness start={project} />);
+    goToHero();
+    await waitFor(() => expect(container.textContent).toMatch(/ne marche que pour les jeux en 2D/));
+    expect(container.textContent).not.toMatch(/Chercher en ligne/);
+    expect(
+      await screen.findByRole('button', { name: /Le compagnon le dessine/ }),
+    ).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/Chercher en ligne/);
+  });
+
   it('offers the other ways when the library has nothing for the words typed', async () => {
     vi.spyOn(api, 'heroes').mockResolvedValue({ total: 0, heroes: [], suggestions: [] });
     const { container } = renderApp(<Harness />);

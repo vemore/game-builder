@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { crc32 } from 'node:zlib';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_QUOTA_CONFIG, QuotaGuard } from '@game-builder/quota';
@@ -43,6 +44,46 @@ const pageHtml = (opts: {
 <a href="/users/dan" property="foaf:name" datatype="">dannorder</a>
 <div class="field field-name-field-art-files"><div class="field-items"><span class="file"><a href="https://opengameart.org/sites/default/files/${opts.file ?? 'cat_idle.png'}" type="${opts.fileType ?? 'image/png'}; length=70" target="_blank">x</a></span></div></div><ul class="links inline"></ul>
 </body></html>`;
+
+/** A minimal stored (uncompressed) zip archive. */
+function storedZip(files: { name: string; data: Buffer }[]): Buffer {
+  const locals: Buffer[] = [];
+  const centrals: Buffer[] = [];
+  let offset = 0;
+  for (const { name, data } of files) {
+    const nameBuf = Buffer.from(name);
+    const crc = crc32(data);
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0);
+    lh.writeUInt16LE(20, 4);
+    lh.writeUInt16LE(0x800, 6);
+    lh.writeUInt32LE(crc, 14);
+    lh.writeUInt32LE(data.length, 18);
+    lh.writeUInt32LE(data.length, 22);
+    lh.writeUInt16LE(nameBuf.length, 26);
+    locals.push(lh, nameBuf, data);
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0);
+    ch.writeUInt16LE(20, 4);
+    ch.writeUInt16LE(20, 6);
+    ch.writeUInt16LE(0x800, 8);
+    ch.writeUInt32LE(crc, 16);
+    ch.writeUInt32LE(data.length, 20);
+    ch.writeUInt32LE(data.length, 24);
+    ch.writeUInt16LE(nameBuf.length, 28);
+    ch.writeUInt32LE(offset, 42);
+    centrals.push(ch, nameBuf);
+    offset += 30 + nameBuf.length + data.length;
+  }
+  const cd = Buffer.concat(centrals);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(cd.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, cd, eocd]);
+}
 
 class FakeHttp implements OnlineHttp {
   urls: string[] = [];
@@ -404,6 +445,83 @@ describe('heroes API and online downloads', () => {
     expect(existsSync(join(env.config.assetsDir, 'online', 'gum-bot-sprites', 'hero.png'))).toBe(
       false,
     );
+  });
+
+  it('lists only what can be downloaded: same file selection and cutting as the download', async () => {
+    // A zip is opened by the audited extractor of assets-tools.
+    mkdirSync(join(env.root, 'assets-tools', 'src', 'lib'), { recursive: true });
+    copyFileSync(
+      join(__dirname, '..', '..', '..', 'assets-tools', 'src', 'lib', 'zip.mjs'),
+      join(env.root, 'assets-tools', 'src', 'lib', 'zip.mjs'),
+    );
+    const BLUE: [number, number, number, number] = [40, 90, 220, 255];
+    const GRASS: [number, number, number, number] = [110, 190, 90, 255];
+    const hero = makePng(60, 60, (x, y) =>
+      x > 15 && x < 45 && y > 8 && y < 55 ? BLUE : [0, 0, 0, 0],
+    );
+    // A scene: fenced grass with several animals, not one subject.
+    const scene = makePng(200, 120, (x, y) => {
+      if (x < 4 || x >= 196 || y < 4 || y >= 116) return GRASS;
+      if (x < 8 || x >= 192 || y < 8 || y >= 112) return [120, 70, 40, 255];
+      for (const ox of [30, 70, 110, 150]) {
+        if (x >= ox && x < ox + 14 && y >= 60 && y < 76) return BLUE;
+      }
+      return GRASS;
+    });
+    const pages: Record<string, { file: string; type?: string; data: Buffer }> = {
+      'good-hero': { file: 'hero.png', data: hero },
+      'only-gif': { file: 'cat.gif', type: 'image/gif', data: Buffer.from('GIF89a') },
+      'gif-zip': {
+        file: 'cat sprite.zip',
+        type: 'application/zip',
+        data: storedZip([{ name: 'cat sprite/walk.gif', data: Buffer.from('GIF89a') }]),
+      },
+      'png-zip': {
+        file: 'pack.zip',
+        type: 'application/zip',
+        data: storedZip([
+          { name: 'Examples/scene.png', data: scene },
+          { name: 'sprites/hero.png', data: hero },
+        ]),
+      },
+      'scene-only': { file: 'scene.png', data: scene },
+    };
+    const rows: string[] = [];
+    for (const [slug, page] of Object.entries(pages)) {
+      http.pages[`https://opengameart.org/content/${slug}`] = pageHtml({
+        file: page.file,
+        fileType: page.type,
+        title: slug,
+      });
+      http.files[`https://opengameart.org/sites/default/files/${page.file}`] = page.data;
+      rows.push(
+        `<div class="views-row"><span class="art-preview-title"><a href="/content/${slug}">${slug}</a></span></div>`,
+      );
+    }
+    http.searches['mixed'] = rows.join('\n');
+
+    const search = await get('/api/online-assets/search?q=mixed&dimension=2d');
+    const listed: string[] = search.body.results.map((r: { id: string }) => r.id);
+    expect(listed).toEqual(['good-hero', 'png-zip']);
+
+    // Everything listed downloads (reusing what the search already cut); the rest is refused.
+    for (const slug of Object.keys(pages)) {
+      const res = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/online-assets/download',
+        payload: { id: slug, dimension: '2d' },
+      });
+      if (listed.includes(slug)) expect(res.statusCode, slug).toBe(200);
+      else {
+        expect(res.statusCode, slug).toBe(400);
+        expect(res.json().error.messageKey).toBe('errors:online_unsupported');
+      }
+    }
+    // The banner in the archive was skipped (examples are never heroes).
+    const downloaded = join(env.config.assetsDir, 'online', 'png-zip', 'hero.png');
+    expect(existsSync(downloaded)).toBe(true);
+    // The pictures were fetched once: the download reuses the search.
+    expect(http.urls.filter((u) => u.endsWith('/hero.png')).length).toBe(1);
   });
 
   it('refuses a picture that cannot be cut, and leaves nothing behind', async () => {

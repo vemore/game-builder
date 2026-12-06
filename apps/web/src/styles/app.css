@@ -1315,6 +1315,23 @@ button {
   object-fit: contain;
 }
 
+.hero-chosen__preview {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 96px;
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+.hero-chosen__img--pixel {
+  image-rendering: pixelated;
+}
+
+.hero-picker__note {
+  margin: 0 0 8px;
+}
+
 .hero-chosen__text {
   display: grid;
   gap: 4px;

@@ -25,6 +25,10 @@ export interface ChosenHero {
   image: string;
   /** Where it comes from, for the credits. */
   source: string | null;
+  /** Walk frames (URLs usable by the studio), empty when the hero has no animation. */
+  walk: string[];
+  /** Small pictures look better scaled without smoothing. */
+  pixelArt: boolean;
 }
 
 /** Read `project.wizard['slot.hero']` (the slot value written by PUT /slots/hero). */
@@ -38,10 +42,13 @@ export function chosenHero(project: Project, locale: 'fr' | 'en'): ChosenHero | 
     const uploadUrl = upload ? `/games/${project.id}/${slot.url}` : undefined;
     const shown = image ?? uploadUrl;
     if (!shown) return null;
+    const walk = slot.frames?.walk ?? [];
     return {
       name: slot.name?.[locale] ?? null,
       image: shown,
       source: slot.credit?.source ?? null,
+      walk: walk.length >= 2 ? walk : [],
+      pixelArt: slot.pixelArt === true,
     };
   } catch {
     return null;
@@ -49,6 +56,41 @@ export function chosenHero(project: Project, locale: 'fr' | 'en'): ChosenHero | 
 }
 
 const thumbUrl = (path: string) => `/assets/${path}`;
+const studioUrl = (path: string) => (path.startsWith('/') ? path : `/assets/${path}`);
+
+/**
+ * Picture of the chosen hero: when it has a walk animation the frames cycle, so the child sees
+ * what the hero will look like in the game (a still picture otherwise or with reduced motion).
+ */
+function ChosenPreview({ chosen }: { chosen: ChosenHero }) {
+  const { t } = useTranslation();
+  const [index, setIndex] = useState(0);
+  const walk = chosen.walk;
+  const animated =
+    walk.length >= 2 &&
+    !(
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  useEffect(() => {
+    if (!animated) return;
+    setIndex(0);
+    const timer = window.setInterval(() => setIndex((i) => (i + 1) % walk.length), 140);
+    return () => window.clearInterval(timer);
+  }, [animated, walk]);
+  const src = animated ? walk[index % walk.length]! : chosen.image;
+  return (
+    <div className="hero-chosen__preview">
+      <img
+        className={`hero-chosen__img${chosen.pixelArt ? ' hero-chosen__img--pixel' : ''}`}
+        src={studioUrl(src)}
+        alt=""
+        data-animated={animated ? 'true' : undefined}
+      />
+      {animated && <span className="muted">{t('wizard:ui.hero.walkPreview')}</span>}
+    </div>
+  );
+}
 
 /** Big hero thumbnail: walks when hovered (its walk frames) or bounces when it has only one picture. */
 function HeroTile({
@@ -163,11 +205,7 @@ export function HeroStep(props: HeroStepProps) {
     <div className="hero-step">
       {showChosen && (
         <div className="hero-chosen" role="status">
-          <img
-            className="hero-chosen__img"
-            src={chosen.image.startsWith('/') ? chosen.image : `/assets/${chosen.image}`}
-            alt=""
-          />
+          <ChosenPreview chosen={chosen} />
           <div className="hero-chosen__text">
             <strong>
               {chosen.name
@@ -249,9 +287,11 @@ function OtherWays({ props, query }: { props: HeroStepProps; query: string }) {
         />
       </p>
       <div className="hero-ways__buttons">
-        <button type="button" className="btn" onClick={() => props.onMode('online', query)}>
-          🌐 {t('wizard:hero.choices.online.label')}
-        </button>
+        {props.dimension !== '3d' && (
+          <button type="button" className="btn" onClick={() => props.onMode('online', query)}>
+            🌐 {t('wizard:hero.choices.online.label')}
+          </button>
+        )}
         <button type="button" className="btn" onClick={() => props.onMode('generate', query)}>
           🎨 {t('wizard:hero.choices.generate.label')}
         </button>
@@ -312,6 +352,11 @@ function HeroLibrary(props: HeroStepProps & { onPicked: () => void }) {
           onChange={(e) => setQ(e.target.value)}
         />
       </label>
+      {props.dimension === '3d' && (
+        <p className="muted hero-picker__note">
+          <GlossaryText text={t('wizard:ui.hero.onlineOnly2d')} />
+        </p>
+      )}
       {heroes === null && <Spinner label={t('wizard:ui.hero.loading')} />}
       {heroes !== null && heroes.length === 0 && (
         <>

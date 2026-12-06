@@ -175,7 +175,8 @@ export const WIZARD_STEPS: readonly WizardStep[] = [
     customValue: 'generate',
     choices: [
       choice('hero', 'library', '📚'),
-      choice('hero', 'online', '🌐'),
+      // Online search only finds 2D pictures (OpenGameArt has almost no CC0 glTF models).
+      choice('hero', 'online', '🌐', { dimensions: ['2d'] }),
       choice('hero', 'generate', '🎨'),
       choice('hero', 'upload', '🖼️'),
     ],

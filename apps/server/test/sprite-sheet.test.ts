@@ -69,11 +69,9 @@ describe('cutSprites', () => {
     expect(out.data[3]).toBe(255); // the picture itself stays opaque
   });
 
-  it('uses an opaque picture without a plain background as it is', () => {
+  it('refuses an opaque picture without a plain background (a photo, a scene)', () => {
     const png = makePng(40, 40, (x, y) => [x * 6, y * 6, (x + y) * 3, 255]);
-    const result = cutSprites(png);
-    expect(result.kind).toBe('single');
-    expect(result.frames[0]!.equals(png)).toBe(true);
+    expect(() => cutSprites(png)).toThrow(SpriteUnsupportedError);
   });
 
   it('cuts a grid sheet on a coloured background into same-size frames', () => {
@@ -127,5 +125,207 @@ describe('cutSprites', () => {
   it('refuses an empty picture and files that are not PNG', () => {
     expect(() => cutSprites(makePng(32, 32, () => CLEAR))).toThrow(SpriteUnsupportedError);
     expect(() => cutSprites(Buffer.from('GIF89a......'))).toThrow(SpriteUnsupportedError);
+  });
+
+  describe('single pictures must be one clean subject', () => {
+    const GRASS: Rgba = [110, 190, 90, 255];
+    const WOOD: Rgba = [120, 70, 40, 255];
+    const SLATE: Rgba = [90, 100, 130, 255];
+    const WHITE: Rgba = [250, 250, 250, 255];
+
+    it('refuses a banner: a fenced scene on grass with a house, animals and a title', () => {
+      const png = makePng(200, 120, (x, y) => {
+        // Fence around the scene, connected to a house in the corner.
+        if (x < 4 || x >= 196 || y < 4 || y >= 116) return GRASS;
+        if (x < 8 || x >= 192 || y < 8 || y >= 112) return WOOD;
+        if (x >= 8 && x < 50 && y >= 70 && y < 112) return SLATE; // house
+        if (x >= 50 && x < 110 && y >= 20 && y < 44) return DARK; // title sign
+        if (y >= 28 && y < 36 && x >= 54 && x < 106 && (x - 54) % 6 < 4) return WHITE; // letters
+        for (const ox of [70, 100, 130, 160]) {
+          if (x >= ox && x < ox + 14 && y >= 70 && y < 86) return BLUE; // animals
+        }
+        return GRASS;
+      });
+      expect(() => cutSprites(png)).toThrow(SpriteUnsupportedError);
+    });
+
+    it('refuses a character with a big title line of letters', () => {
+      const png = makePng(120, 100, (x, y) => {
+        if (x >= 40 && x < 80 && y >= 40 && y < 90) return BLUE;
+        // Ten big letters on one line above the character.
+        if (y >= 8 && y < 28 && x >= 10 && x < 110 && (x - 10) % 10 < 7) return DARK;
+        return CLEAR;
+      });
+      expect(() => cutSprites(png)).toThrow(SpriteUnsupportedError);
+    });
+
+    it('keeps a character that has a small caption under it', () => {
+      const png = makePng(120, 100, (x, y) => {
+        if (x >= 40 && x < 80 && y >= 10 && y < 80) return BLUE;
+        if (y >= 90 && y < 94 && x >= 20 && x < 100 && (x - 20) % 8 < 5) return DARK;
+        return CLEAR;
+      });
+      const result = cutSprites(png);
+      expect(result.kind).toBe('single');
+      expect(result.width).toBe(40);
+    });
+
+    it('refuses a big shape surrounded by a crowd of small objects (an atlas)', () => {
+      const png = makePng(200, 120, (x, y) => {
+        if (x >= 10 && x < 90 && y >= 10 && y < 110) return BLUE;
+        // Twenty small items on a grid to the right.
+        if (x >= 100 && y >= 10 && x % 20 < 8 && y % 20 < 8 && x < 200) return DARK;
+        return CLEAR;
+      });
+      expect(() => cutSprites(png)).toThrow(SpriteUnsupportedError);
+    });
+
+    it('refuses an atlas whose items are glued together by diagonal pixels', () => {
+      // A checkerboard of 6 px squares: every square touches its neighbours by a corner only.
+      const png = makePng(120, 120, (x, y) =>
+        (Math.floor(x / 6) + Math.floor(y / 6)) % 2 === 0 ? BLUE : CLEAR,
+      );
+      expect(() => cutSprites(png)).toThrow(SpriteUnsupportedError);
+    });
+
+    it('refuses a sheet whose first shape is itself an atlas of glued items', () => {
+      const png = makePng(200, 110, (x, y) => {
+        if (x < 100) return (Math.floor(x / 6) + Math.floor(y / 6)) % 2 === 0 ? BLUE : CLEAR;
+        return x >= 120 && x < 190 && y >= 10 && y < 60 ? DARK : CLEAR;
+      });
+      expect(() => cutSprites(png)).toThrow(SpriteUnsupportedError);
+    });
+
+    it('refuses an opaque rectangle that fills the whole picture', () => {
+      const png = makePng(100, 60, (x, y) => (x < 4 || y < 4 ? GRASS : x % 9 === 0 ? DARK : BLUE));
+      expect(() => cutSprites(png)).toThrow(SpriteUnsupportedError);
+    });
+  });
+
+  describe('sheets with grid lines', () => {
+    const LINE: Rgba = [0, 170, 30, 255];
+    const PURPLE: Rgba = [150, 20, 145, 255];
+
+    /** Purple cells (24 x 32) separated and surrounded by 3 px lines of green, one sprite each. */
+    const gridSheet = (cols: number) =>
+      makePng(cols * 27 + 3, 35, (x, y) => {
+        const cx = (x - 3) % 27;
+        const cy = y - 3;
+        if (x < 3 || cy < 0 || cy >= 32 || cx >= 24 || cx < 0) return LINE;
+        const lx = cx - 7;
+        if (lx >= 0 && lx < 10 && cy >= 8 && cy < 30) return lx < 5 ? BLUE : DARK;
+        return PURPLE;
+      });
+
+    it('removes the background of every cell, not only the grid lines', () => {
+      const result = cutSprites(gridSheet(5));
+      expect(result.kind).toBe('sheet');
+      expect(result.frames).toHaveLength(5);
+      expect(result.width).toBe(10);
+      expect(result.height).toBe(22);
+      for (const frame of result.frames) {
+        const png = PNG.sync.read(frame);
+        const opaque = [...Array(png.width * png.height).keys()].filter(
+          (i) => png.data[i * 4 + 3]! > 0,
+        );
+        expect(opaque).toHaveLength(10 * 22); // the sprite only: no purple left
+        for (const i of opaque) {
+          expect([BLUE[0], DARK[0]]).toContain(png.data[i * 4]!);
+        }
+      }
+    });
+
+    it('does not eat a solid sprite whose colour covers the whole outline', () => {
+      const png = makePng(96, 48, (x, y) => {
+        const lx = (x % 24) - 6;
+        const ly = (y % 24) - 4;
+        return lx >= 0 && lx < 10 && ly >= 0 && ly < 14 ? BLUE : PINK;
+      });
+      expect(cutSprites(png).frames).toHaveLength(4);
+    });
+  });
+
+  it('refuses a catalogue of many different things (a tile atlas)', () => {
+    const colours: Rgba[] = [
+      BLUE,
+      DARK,
+      [200, 40, 40, 255],
+      [40, 180, 60, 255],
+      [220, 200, 30, 255],
+    ];
+    const png = makePng(8 * 20, 6 * 20, (x, y) => {
+      const c = Math.floor(x / 20);
+      const r = Math.floor(y / 20);
+      const size = 6 + ((c * 7 + r * 3) % 9);
+      const lx = (x % 20) - 2;
+      const ly = (y % 20) - 2;
+      return lx >= 0 && lx < size && ly >= 0 && ly < 16 - ((c + r) % 4) * 2
+        ? colours[(c * 2 + r) % 5]!
+        : CLEAR;
+    });
+    expect(() => cutSprites(png)).toThrow(SpriteUnsupportedError);
+  });
+
+  describe('walk cycle of a sheet', () => {
+    const RED: Rgba = [220, 40, 40, 255];
+    const GREEN: Rgba = [40, 200, 60, 255];
+
+    /** A pose of a 16 x 20 character; `variant` moves the feet and a hand. */
+    const pose = (lx: number, ly: number, variant: number, body: Rgba): Rgba | null => {
+      if (ly >= 2 && ly < 14 && lx >= 3 && lx < 13) return body;
+      if (ly >= 0 && ly < 2 && lx >= 5 && lx < 11) return DARK;
+      const stride = variant % 2 === 0 ? 0 : 1;
+      if (
+        ly >= 14 &&
+        ly < 20 &&
+        (lx === 4 + stride || lx === 5 + stride || lx === 10 - stride || lx === 11 - stride)
+      ) {
+        return DARK;
+      }
+      return null;
+    };
+    /** Each pose is `[variant, body, width scale]`; a different pose is much bigger or another colour. */
+    const rowSheet = (rows: ('walk' | 'big' | 'other')[][]) =>
+      makePng(rows[0]!.length * 30, rows.length * 40, (x, y) => {
+        const kind = rows[Math.floor(y / 40)]![Math.floor(x / 30)]!;
+        const col = Math.floor(x / 30);
+        const lx = (x % 30) - 6;
+        const ly = (y % 40) - 6;
+        if (kind === 'walk') return pose(lx, ly, col, BLUE) ?? CLEAR;
+        if (kind === 'big') {
+          // A parachute-like pose: more than twice as wide.
+          return lx >= -4 && lx < 24 && ly >= 0 && ly < 20 ? GREEN : CLEAR;
+        }
+        return pose(lx, ly, col, RED) ?? CLEAR; // same shape, other colours
+      });
+
+    it('stops the walk at the first pose that is not like the others', () => {
+      const result = cutSprites(rowSheet([['walk', 'walk', 'walk', 'big', 'walk']]));
+      expect(result.kind).toBe('sheet');
+      expect(result.frames).toHaveLength(3);
+    });
+
+    it('does not mix other-coloured poses into the walk', () => {
+      const result = cutSprites(rowSheet([['walk', 'walk', 'other', 'other', 'walk']]));
+      expect(result.frames).toHaveLength(2);
+    });
+
+    it('prefers the row that looks like a walk cycle over the first row', () => {
+      const result = cutSprites(
+        rowSheet([
+          ['walk', 'other', 'big', 'other'],
+          ['walk', 'walk', 'walk', 'walk'],
+        ]),
+      );
+      expect(result.kind).toBe('sheet');
+      expect(result.frames).toHaveLength(4);
+    });
+
+    it('keeps only the first pose when no two neighbours look alike', () => {
+      const result = cutSprites(rowSheet([['walk', 'other', 'big', 'other', 'big']]));
+      expect(result.kind).toBe('single');
+      expect(result.frames).toHaveLength(1);
+      expect(result.width).toBe(10);
+    });
   });
 });
