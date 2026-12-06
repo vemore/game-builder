@@ -87,10 +87,57 @@ function safeCall(fn, ...args) {
   }
 }
 
+// Home thumbnails (GB-001): the studio asks for a picture of the canvas. WebGL canvases are
+// cleared after each composite unless the context keeps its drawing buffer, so every WebGL context
+// created after this module loads asks for `preserveDrawingBuffer` (negligible cost on these games).
+try {
+  const nativeGetContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function getContext(type, attributes) {
+    if (typeof type === 'string' && type.startsWith('webgl')) {
+      return nativeGetContext.call(this, type, { ...attributes, preserveDrawingBuffer: true });
+    }
+    return nativeGetContext.call(this, type, attributes);
+  };
+} catch {
+  // Keep the game running without thumbnails.
+}
+
+/** JPEG data URL of the biggest canvas of the page, scaled to `maxWidth`, or null. */
+export function captureScreenshot(maxWidth = 480) {
+  try {
+    let best = null;
+    for (const canvas of document.querySelectorAll('canvas')) {
+      if (!best || canvas.width * canvas.height > best.width * best.height) best = canvas;
+    }
+    if (!best || best.width < 2 || best.height < 2) return null;
+    const scale = Math.min(1, maxWidth / best.width);
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(best.width * scale));
+    out.height = Math.max(1, Math.round(best.height * scale));
+    const ctx = out.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#14112b';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(best, 0, 0, out.width, out.height);
+    return out.toDataURL('image/jpeg', 0.8);
+  } catch {
+    // Tainted or lost canvas.
+    return null;
+  }
+}
+
 window.addEventListener('message', (event) => {
   if (!parentWindow || event.source !== parentWindow) return;
   const msg = event.data;
   if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'screenshot:request') {
+    const maxWidth = Number.isFinite(msg.maxWidth)
+      ? Math.min(1280, Math.max(64, msg.maxWidth))
+      : 480;
+    // Wait for the next frame so a game that just restarted has drawn something.
+    requestAnimationFrame(() => post({ type: 'screenshot', dataUrl: captureScreenshot(maxWidth) }));
+    return;
+  }
   if (msg.type === 'config:update' && msg.config && typeof msg.config === 'object') {
     for (const fn of [...configListeners]) safeCall(fn, { ...msg.config });
   } else if (msg.type === 'restart') {

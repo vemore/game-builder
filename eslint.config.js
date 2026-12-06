@@ -24,6 +24,11 @@ export default tseslint.config(
     },
   },
   {
+    // The recorder passes small functions to page.evaluate: they run in the browser.
+    files: ['tools/previews/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
     files: ['apps/web/**/*.{ts,tsx}', 'templates/**/*.{js,ts}'],
     languageOptions: { globals: { ...globals.browser } },
   },

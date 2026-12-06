@@ -51,6 +51,7 @@
     "win": "Well done, you won!",
     "lose": "Lost… try again!",
     "placeholderTitle": "Your game will appear here",
+    "placeholderPicked": "Your choices so far",
     "placeholderBody": "Answer the questions on the left: your game builds up as you go.",
     "back": "Back to the workshop"
   },

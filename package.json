@@ -28,14 +28,19 @@
     "assets:download:full": "node assets-tools/src/download.mjs --profile full",
     "assets:index": "node assets-tools/src/index.mjs",
     "assets:setup": "node assets-tools/src/download.mjs && node assets-tools/src/index.mjs",
-    "test:assets-tools": "node --test 'assets-tools/test/*.test.mjs'"
+    "test:assets-tools": "node --test 'assets-tools/test/*.test.mjs'",
+    "previews:record": "node --import tsx tools/previews/record.mjs",
+    "previews:check": "node --import tsx tools/previews/record.mjs --check"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.0.0",
     "concurrently": "^9.2.0",
     "eslint": "^10.16.0",
+    "gifenc": "^1.0.3",
     "globals": "^16.0.0",
+    "playwright-core": "^1.65.1",
+    "pngjs": "^7.0.0",
     "prettier": "^3.10.2",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",

@@ -8,6 +8,7 @@
   --card: #fffdf7;
   --ink: #221c3d;
   --ink-soft: #5b5478;
+  --ink-strong: #3d3560;
   --line: #221c3d;
   --tomato: #ff5d47;
   --sun: #ffc233;
@@ -442,7 +443,7 @@ button {
 }
 
 ::placeholder {
-  color: #6a6385;
+  color: #5b5478;
   opacity: 1;
 }
 
@@ -705,24 +706,54 @@ button {
   text-decoration: none;
 }
 
+/* Picture of the game (GB-001), or its emoji on a coloured tile when none exists yet. */
+.project-card__thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  margin: -18px -18px 4px;
+  background: var(--paper-2);
+  border-bottom: var(--border);
+  border-radius: calc(var(--radius) - 3px) calc(var(--radius) - 3px) 0 0;
+  overflow: hidden;
+}
+
+.project-card__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--screen);
+}
+
 .project-card__emoji {
   display: grid;
   place-items: center;
-  width: 76px;
-  height: 76px;
-  font-size: 2.6rem;
-  background: var(--paper-2);
-  border: var(--border);
-  border-radius: 22px;
+  font-size: 3.4rem;
+  line-height: 1;
 }
 
-.project-card:nth-child(4n + 1) .project-card__emoji {
+.project-card__img + .project-card__emoji {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: 44px;
+  height: 44px;
+  font-size: 1.6rem;
+  background: var(--card);
+  border: 3px solid var(--line);
+  border-radius: 14px;
+}
+
+.project-card:nth-child(4n + 1) .project-card__thumb {
   background: #c9f3e5;
 }
-.project-card:nth-child(4n + 2) .project-card__emoji {
+.project-card:nth-child(4n + 2) .project-card__thumb {
   background: #cfe9ff;
 }
-.project-card:nth-child(4n + 3) .project-card__emoji {
+.project-card:nth-child(4n + 3) .project-card__thumb {
   background: #ffd9d3;
 }
 
@@ -930,7 +961,7 @@ button {
 .wizard {
   display: grid;
   gap: 16px;
-  padding: 20px;
+  padding: 16px;
   align-content: start;
 }
 
@@ -988,20 +1019,22 @@ button {
   font-size: 1.05rem;
 }
 
-.choices {
+.wizard-choices {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: 14px;
 }
 
+/* "Illustration first" card (GB-001): big 16:9 preview on top, then title and description. */
 .choice {
   position: relative;
   display: grid;
+  grid-template-rows: auto 1fr;
   align-content: start;
-  justify-items: start;
-  gap: 6px;
-  min-height: 190px;
-  padding: 14px;
+  justify-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
   text-align: left;
   background: #fff;
   border: var(--border);
@@ -1015,7 +1048,7 @@ button {
 }
 
 .choice:hover:not(:disabled) {
-  transform: translateY(-3px) rotate(-0.8deg);
+  transform: translateY(-3px) rotate(-0.6deg);
   background: var(--paper-2);
 }
 
@@ -1033,73 +1066,48 @@ button {
 .choice__art {
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
-  background: var(--paper-2);
-  border: var(--border);
-  border-radius: 20px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 160px;
+  /* Dark while the picture loads: never a white box. */
+  background: var(--screen);
+  border-bottom: var(--border);
   overflow: hidden;
 }
 
-.choice:nth-child(3n + 2) .choice__art {
-  background: #cfe9ff;
-}
-.choice:nth-child(3n) .choice__art {
-  background: #ffd9d3;
-}
-
-.choice__emoji {
-  font-size: 2.3rem;
-  line-height: 1;
-}
-
-.choice__img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  image-rendering: pixelated;
-}
-
-.choice__thumb {
+.choice__media {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+  background: var(--screen);
 }
 
-.choice:hover .choice__thumb,
-.choice.is-selected .choice__thumb,
-.choice:hover .choice__emoji {
-  animation: choice-bob 1.2s ease-in-out infinite;
+.choice__emoji {
+  font-size: 4rem;
+  line-height: 1;
 }
 
-@keyframes choice-bob {
-  0%,
-  100% {
-    transform: translateY(0) scale(1);
-  }
-  50% {
-    transform: translateY(-3px) scale(1.06);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .choice:hover .choice__thumb,
-  .choice.is-selected .choice__thumb,
-  .choice:hover .choice__emoji {
-    animation: none;
-  }
+.choice__body {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 12px 14px 14px;
 }
 
 .choice__label {
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.25rem;
+  font-weight: 700;
+  font-size: 1.3rem;
+  line-height: 1.2;
+  color: var(--ink);
 }
 
+/* Description: 16 px and dark ink, 10:1 on every card background (WCAG AA needs 4.5:1). */
 .choice__explain {
-  font-size: 0.95rem;
-  color: var(--ink-soft);
-  line-height: 1.35;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--ink-strong);
 }
 
 .choice__badge {
@@ -1107,7 +1115,7 @@ button {
   top: 10px;
   right: 10px;
   padding: 0 10px;
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   font-weight: 800;
   background: var(--mint);
   border: 2px solid var(--line);
@@ -2017,9 +2025,11 @@ button {
   flex: 1;
   display: grid;
   place-content: center;
+  grid-template-columns: minmax(0, 640px);
   justify-items: center;
   gap: 8px;
   padding: 24px;
+  overflow-y: auto;
   text-align: center;
   background: var(--screen);
   color: #fff;
@@ -2032,17 +2042,74 @@ button {
 
 .placeholder p {
   max-width: 34ch;
-  opacity: 0.8;
+  opacity: 1;
+  color: #e6e2ff;
 }
 
 .placeholder__stage {
   position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(100%, 640px);
+  margin: 0 0 14px;
+}
+
+/* Big preview of the card under the pointer, or of the last choice (GB-001). */
+.placeholder__screen {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0b0919;
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.placeholder__media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.placeholder__caption {
+  display: grid;
+  gap: 2px;
+  max-width: 52ch;
+  color: #fff;
+}
+
+.placeholder__caption strong {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.placeholder__caption span {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.placeholder__chips {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
-  max-width: 360px;
-  margin-bottom: 14px;
+  gap: 8px;
+  max-width: 640px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.placeholder__chip {
+  padding: 4px 12px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--card);
+  border: 3px solid var(--line);
+  border-radius: 999px;
+  transform: rotate(calc((var(--i) - 2) * 1.5deg));
+  animation: pop-in 0.4s cubic-bezier(0.3, 1.7, 0.5, 1) both;
 }
 
 .placeholder__hero {
@@ -2056,20 +2123,6 @@ button {
   border-radius: 30px;
   box-shadow: var(--shadow);
   animation: float 3s infinite ease-in-out;
-}
-
-.placeholder__sticker {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  align-self: center;
-  font-size: 2rem;
-  background: var(--card);
-  border: var(--border);
-  border-radius: 18px;
-  transform: rotate(calc((var(--i) - 2) * 5deg));
-  animation: pop-in 0.4s cubic-bezier(0.3, 1.7, 0.5, 1) both;
 }
 
 .placeholder--busy .placeholder__hero {
@@ -2296,6 +2349,26 @@ button {
 
   .split__left {
     min-height: 70dvh;
+  }
+
+  /* Wizard preview (GB-001): a compact picture above the cards, not a full-height panel. */
+  .split__right:has(.placeholder) {
+    height: auto;
+  }
+
+  .placeholder {
+    padding: 14px;
+  }
+
+  .placeholder__stage {
+    width: min(100%, 420px);
+    margin-bottom: 4px;
+  }
+
+  .placeholder__caption span,
+  .placeholder > h2,
+  .placeholder > p {
+    display: none;
   }
 
   .app-header {

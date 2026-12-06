@@ -12,6 +12,7 @@ import { SessionStore } from './agent/session-store';
 import type { AgentRunner } from './agent/types';
 import { ChatService } from './chat/chat-service';
 import { ConversationStore } from './chat/conversation-store';
+import { ThumbnailStore } from './store/thumbnail-store';
 import { IdeaService } from './idea/idea-service';
 import type { ServerConfig } from './config';
 import { HttpError } from './errors';
@@ -74,6 +75,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
   const store = new ProjectStore({ projectsDir: config.projectsDir, templates, assets, heroes });
   const sessions = new SessionStore(config.stateDir);
   const conversations = new ConversationStore(config.stateDir);
+  const thumbnails = new ThumbnailStore(config.stateDir);
   const guard =
     options.guard ??
     createQuotaGuard({
@@ -143,6 +145,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     ideas,
     sessions,
     conversations,
+    thumbnails,
   });
   await registerStaticRoutes(app, config);
 

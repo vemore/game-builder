@@ -1,0 +1,113 @@
+import type { Dimension } from './project';
+import type { RuleId, WizardStepId } from './wizard';
+
+/**
+ * Previews of the wizard cards (GB-001). A preview is either a `clip` (3 to 5 second loop recorded
+ * from the real templates by `npm run previews:record`: WebM + GIF fallback + JPEG poster) or an
+ * `art` (hand-made SVG illustration, for choices that are not a running game).
+ *
+ * Files live in `apps/web/public/previews/` and are served at `/previews/<id>.<ext>`.
+ */
+export type PreviewKind = 'clip' | 'art';
+
+export interface PreviewRef {
+  id: string;
+  kind: PreviewKind;
+}
+
+/** Every recorded clip: the recorder (tools/previews) has one scenario for each. */
+export const PREVIEW_CLIP_IDS = [
+  'genre-platformer',
+  'genre-topdown',
+  'genre-arcade',
+  'genre-race-3d',
+  'genre-explore-3d',
+  'style-pixel-art',
+  'style-cartoon',
+  'style-hand-drawn',
+  'style-low-poly',
+  'style-cartoon-3d',
+  'rule-collect-coins-2d',
+  'rule-reach-the-end-2d',
+  'rule-enemies-2d',
+  'rule-score-2d',
+  'rule-lives-2d',
+  'rule-timer-2d',
+  'rule-collect-coins-3d',
+  'rule-reach-the-end-3d',
+  'rule-score-3d',
+  'rule-lives-3d',
+  'rule-timer-3d',
+] as const;
+export type PreviewClipId = (typeof PREVIEW_CLIP_IDS)[number];
+
+/** SVG illustrations drawn by hand (no running game to record). */
+export const PREVIEW_ART_IDS = [
+  'genre-custom',
+  'hero-library',
+  'hero-online',
+  'hero-generate',
+  'hero-upload',
+] as const;
+export type PreviewArtId = (typeof PREVIEW_ART_IDS)[number];
+
+const CLIPS: ReadonlySet<string> = new Set(PREVIEW_CLIP_IDS);
+const ART: ReadonlySet<string> = new Set(PREVIEW_ART_IDS);
+
+const GENRE_CLIPS: Record<string, string> = {
+  platformer: 'genre-platformer',
+  'topdown-adventure': 'genre-topdown',
+  arcade: 'genre-arcade',
+  'race-3d': 'genre-race-3d',
+  'explore-3d': 'genre-explore-3d',
+  custom: 'genre-custom',
+};
+
+/**
+ * Preview of a wizard choice, or null when it has none (custom rules written by the AI).
+ * `dimension` picks the scene of the rules (2D platformer or 3D island); the dimension step shows
+ * the first genre of each dimension.
+ */
+export function previewFor(
+  stepId: WizardStepId | string,
+  choiceId: string,
+  dimension?: Dimension | null,
+): PreviewRef | null {
+  let id: string | undefined;
+  switch (stepId) {
+    case 'dimension':
+      id =
+        choiceId === '3d' ? 'genre-explore-3d' : choiceId === '2d' ? 'genre-platformer' : undefined;
+      break;
+    case 'genre':
+      id = GENRE_CLIPS[choiceId];
+      break;
+    case 'style':
+      id = `style-${choiceId}`;
+      break;
+    case 'hero':
+      id = `hero-${choiceId}`;
+      break;
+    case 'rules':
+      id = `rule-${choiceId as RuleId}-${dimension === '3d' ? '3d' : '2d'}`;
+      break;
+    default:
+      id = undefined;
+  }
+  if (!id) return null;
+  if (CLIPS.has(id)) return { id, kind: 'clip' };
+  if (ART.has(id)) return { id, kind: 'art' };
+  return null;
+}
+
+/** URLs of the files of a preview (served from apps/web/public/previews). */
+export function previewUrls(ref: PreviewRef): {
+  webm?: string;
+  gif?: string;
+  poster: string;
+} {
+  const base = `/previews/${ref.id}`;
+  return ref.kind === 'clip'
+    ? { webm: `${base}.webm`, gif: `${base}.gif`, poster: `${base}.jpg` }
+    : { poster: `${base}.svg` };
+}

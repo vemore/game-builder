@@ -40,6 +40,8 @@ export const API = {
   files: (id: string) => `/api/projects/${id}/files`,
   fileContent: (id: string) => `/api/projects/${id}/files/content`,
   uploads: (id: string) => `/api/projects/${id}/uploads`,
+  /** Home thumbnail of a game: GET (image/jpeg) and PUT (SaveThumbnailRequest), GB-001. */
+  thumbnail: (id: string) => `/api/projects/${id}/thumbnail`,
   slot: (id: string, slot: string) => `/api/projects/${id}/slots/${slot}`,
   credits: (id: string) => `/api/projects/${id}/credits`,
   templates: '/api/templates',
@@ -526,6 +528,19 @@ export const UploadResponseSchema = z.object({
   step: StepSchema,
 });
 export type UploadResponse = z.infer<typeof UploadResponseSchema>;
+
+/**
+ * PUT /api/projects/:id/thumbnail : picture of the running game (a `data:image/jpeg;base64,...`
+ * URL taken from the game canvas by the studio, see the `screenshot` message). Stored outside the
+ * game repository, so it never creates a step. `GET` returns the JPEG (404 when none yet).
+ */
+export const THUMBNAIL_MAX_BYTES = 300 * 1024;
+export const SaveThumbnailRequestSchema = z.object({
+  dataUrl: z.string().max(Math.ceil(THUMBNAIL_MAX_BYTES * 1.4) + 64),
+});
+export type SaveThumbnailRequest = z.infer<typeof SaveThumbnailRequestSchema>;
+export const SaveThumbnailResponseSchema = z.object({ ok: z.literal(true), bytes: z.number() });
+export type SaveThumbnailResponse = z.infer<typeof SaveThumbnailResponseSchema>;
 
 /**
  * PUT /api/projects/:id/slots/:slot : fill an asset slot (template.json assetSlots) with a library

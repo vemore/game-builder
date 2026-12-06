@@ -1,15 +1,15 @@
 import {
   WIZARD_STEPS,
   WIZARD_STEP_IDS,
-  assetUrl,
+  previewFor,
   validChoiceIds,
   visibleChoices,
   wizardStepsFor,
-  type AssetManifestEntry,
   type CustomRule,
   type IdeaAnswer,
   type Dimension,
   type GenerateResponse,
+  type PreviewRef,
   type Project,
   type WizardAnswers,
   type WizardChoice,
@@ -23,7 +23,15 @@ import { translateErrorKey } from '../i18n/keys';
 import { DidYouKnow, GlossaryText } from '../learning';
 import { CustomRules, IdeaQuestions } from './IdeaSteps';
 import { HeroStep, chosenHero } from './HeroStep';
+import { PreviewMedia } from './PreviewMedia';
 import { Spinner } from './Spinner';
+
+/** What the right panel shows while the child looks at a card (hover, focus) or after a pick. */
+export interface WizardPreview {
+  preview: PreviewRef;
+  label: string;
+  explain: string;
+}
 
 interface WizardProps {
   project: Project;
@@ -31,6 +39,8 @@ interface WizardProps {
   /** `null` means the server said the game already exists: reload it. */
   onGenerated: (result: GenerateResponse | null) => void;
   onGenerating: (generating: boolean) => void;
+  /** The card under the pointer or focus (null when none): shown large in the right panel. */
+  onPreview?: (preview: WizardPreview | null) => void;
 }
 
 function toAnswers(project: Project): WizardAnswers {
@@ -54,7 +64,13 @@ const splitIds = (value: string | undefined) => (value ? value.split(',').filter
 /** Rules ticked by default so a game always has a goal (an empty selection disables them all). */
 const DEFAULT_RULES = ['collect-coins', 'reach-the-end'];
 
-export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: WizardProps) {
+export function Wizard({
+  project,
+  onProjectChange,
+  onGenerated,
+  onGenerating,
+  onPreview,
+}: WizardProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language.startsWith('en') ? 'en' : 'fr';
   const answers = useMemo(() => toAnswers(project), [project]);
@@ -78,6 +94,9 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
   const choices = visibleChoices(step, answers);
   const furthest = firstUnanswered(answers);
   const isLast = viewIndex === steps.length - 1;
+
+  // A card that disappears (step change) never fires mouseleave: clear the right-panel preview.
+  useEffect(() => onPreview?.(null), [step.id, onPreview]);
 
   const goTo = (index: number) => {
     setErrorKey(null);
@@ -246,7 +265,7 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
 
       {step.kind !== 'questions' && !customRules && (
         <div
-          className={`choices choices--${step.kind}`}
+          className={`wizard-choices wizard-choices--${step.kind}`}
           role={step.kind === 'multi' ? 'group' : 'radiogroup'}
           aria-label={t(step.titleKey)}
         >
@@ -260,6 +279,7 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
               selected={isSelected(choice)}
               disabled={busy}
               dimension={answers.dimension as Dimension | undefined}
+              onPreview={onPreview}
               onClick={() => (step.kind === 'multi' ? toggleRule(choice.id) : pickSingle(choice))}
             />
           ))}
@@ -285,7 +305,11 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
           onLoaded={onCustomRules}
         >
           {(list) => (
-            <div className="choices choices--multi" role="group" aria-label={t(step.titleKey)}>
+            <div
+              className="wizard-choices wizard-choices--multi"
+              role="group"
+              aria-label={t(step.titleKey)}
+            >
               {list.map((rule, i) => (
                 <ChoiceCard
                   key={rule.id}
@@ -297,6 +321,7 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
                   selected={rules.includes(rule.id)}
                   disabled={busy}
                   dimension={answers.dimension as Dimension | undefined}
+                  onPreview={onPreview}
                   onClick={() => toggleRule(rule.id)}
                 />
               ))}
@@ -472,28 +497,6 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
   );
 }
 
-const previewCache = new Map<string, AssetManifestEntry | null>();
-
-/** Real asset used as card illustration when the library has one (falls back to the emoji). */
-function usePreviewAsset(tags: readonly string[] | undefined, enabled: boolean) {
-  const cacheKey = tags?.join('+') ?? '';
-  const [entry, setEntry] = useState<AssetManifestEntry | null>(previewCache.get(cacheKey) ?? null);
-  useEffect(() => {
-    if (!enabled || !tags || tags.length === 0 || previewCache.has(cacheKey)) return;
-    const controller = new AbortController();
-    api
-      .searchAssets({ tag: [...tags], kind: 'sprite', limit: 1 }, controller.signal)
-      .then((res) => {
-        const found = res.entries[0] ?? null;
-        previewCache.set(cacheKey, found);
-        setEntry(found);
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [cacheKey, tags, enabled]);
-  return entry;
-}
-
 interface ChoiceCardProps {
   choice: WizardChoice;
   /** Literal texts (custom rules written by the AI) instead of the i18n keys of the choice. */
@@ -504,21 +507,15 @@ interface ChoiceCardProps {
   selected: boolean;
   disabled: boolean;
   dimension: Dimension | undefined;
+  onPreview: ((preview: WizardPreview | null) => void) | undefined;
   onClick: () => void;
 }
 
-/** Template whose thumbnail illustrates a card when no real asset does (dimension, genre, 3D styles). */
-function thumbnailTemplate(
-  stepId: string,
-  choice: WizardChoice,
-  dimension: Dimension | undefined,
-): string | undefined {
-  if (stepId === 'dimension') return choice.id === '3d' ? 'explore-3d' : 'platformer-2d';
-  if (stepId === 'genre') return choice.templates?.[0];
-  if (stepId === 'style' && dimension === '3d') return 'explore-3d';
-  return undefined;
-}
-
+/**
+ * "Illustration first" card (GB-001): a big 16:9 preview on top (animation recorded from the real
+ * template, or an illustration), then the title and the one-sentence explanation. Custom rules
+ * written by the AI have no recording: they get a coloured tile with their emoji.
+ */
 function ChoiceCard({
   choice,
   text,
@@ -528,11 +525,15 @@ function ChoiceCard({
   selected,
   disabled,
   dimension,
+  onPreview,
   onClick,
 }: ChoiceCardProps) {
   const { t } = useTranslation();
-  const preview = usePreviewAsset(choice.previewTags, dimension !== '3d');
-  const thumbnail = thumbnailTemplate(stepId, choice, dimension);
+  const preview = text ? null : previewFor(stepId, choice.id, dimension);
+  const label = text ? text.label : t(choice.labelKey);
+  const explain = text ? text.explain : t(choice.explainKey);
+  const show = () => preview && onPreview?.({ preview, label, explain });
+  const hide = () => onPreview?.(null);
   return (
     <button
       type="button"
@@ -542,26 +543,25 @@ function ChoiceCard({
       style={{ ['--i' as string]: index }}
       disabled={disabled}
       onClick={onClick}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={show}
+      onBlur={hide}
     >
       <span className="choice__art" aria-hidden="true">
         {preview ? (
-          <img src={assetUrl(preview)} alt="" className="choice__img" />
-        ) : thumbnail ? (
-          <img
-            src={`/templates/${thumbnail}/thumbnail.svg`}
-            alt=""
-            className="choice__thumb"
-            loading="lazy"
-          />
+          <PreviewMedia preview={preview} className="choice__media" />
         ) : (
           <span className="choice__emoji">{choice.emoji}</span>
         )}
       </span>
-      <span className="choice__label">
-        <GlossaryText nested text={text ? text.label : t(choice.labelKey)} />
-      </span>
-      <span className="choice__explain">
-        <GlossaryText nested text={text ? text.explain : t(choice.explainKey)} />
+      <span className="choice__body">
+        <span className="choice__label">
+          <GlossaryText nested text={label} />
+        </span>
+        <span className="choice__explain">
+          <GlossaryText nested text={explain} />
+        </span>
       </span>
       {selected && (
         <span className="choice__badge">{kind === 'multi' ? '✓' : t('wizard:ui.selected')}</span>

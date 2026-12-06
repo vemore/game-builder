@@ -136,6 +136,8 @@ export type AssetSlotsFile = z.infer<typeof AssetSlotsFileSchema>;
 export const StudioToGameMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('config:update'), config: GameConfigValuesSchema }),
   z.object({ type: z.literal('restart') }),
+  /** Ask the game for a picture of its canvas (home thumbnail, GB-001). Answered by `screenshot`. */
+  z.object({ type: z.literal('screenshot:request'), maxWidth: z.number().int().min(64).max(1280) }),
 ]);
 export type StudioToGameMessage = z.infer<typeof StudioToGameMessageSchema>;
 
@@ -147,6 +149,8 @@ export const GameToStudioMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('error'), message: z.string(), stack: z.string().optional() }),
   /** Free-form gameplay event, e.g. {name:'score', data:{value:12}}, 'win', 'lose', 'coin'. */
   z.object({ type: z.literal('event'), name: z.string(), data: z.unknown().optional() }),
+  /** Answer to `screenshot:request`: a JPEG data URL of the canvas, or null when there is none. */
+  z.object({ type: z.literal('screenshot'), dataUrl: z.string().nullable() }),
 ]);
 export type GameToStudioMessage = z.infer<typeof GameToStudioMessageSchema>;
 

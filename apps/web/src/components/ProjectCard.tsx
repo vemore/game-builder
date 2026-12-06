@@ -1,4 +1,5 @@
 import { API, type Project } from '@game-builder/shared';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useLocale } from '../i18n/useLocale';
@@ -16,6 +17,8 @@ const DIMENSION_LABEL = { '2d': '2D', '3d': '3D' } as const;
 export function ProjectCard({ project, index, onDelete }: ProjectCardProps) {
   const { t } = useTranslation();
   const locale = useLocale();
+  // The picture of the running game (GB-001) once a step was validated; the emoji until then.
+  const [thumbnail, setThumbnail] = useState(project.templateId !== null);
   const state = project.templateId
     ? 'ready'
     : Object.keys(project.wizard).length > 0
@@ -30,8 +33,17 @@ export function ProjectCard({ project, index, onDelete }: ProjectCardProps) {
         className="project-card__link"
         aria-label={`${t('projects:list.open')} ${project.name}`}
       >
-        <span className="project-card__emoji" aria-hidden="true">
-          {project.emoji}
+        <span className="project-card__thumb" aria-hidden="true">
+          {thumbnail && (
+            <img
+              className="project-card__img"
+              src={`${API.thumbnail(project.id)}?v=${encodeURIComponent(project.updatedAt)}`}
+              alt=""
+              loading="lazy"
+              onError={() => setThumbnail(false)}
+            />
+          )}
+          <span className="project-card__emoji">{project.emoji}</span>
         </span>
         <span className="project-card__name">{project.name}</span>
         <span className="project-card__meta">

@@ -20,6 +20,7 @@ import {
   type IdeaRulesResponse,
   CreateProjectRequestSchema,
   PatchConfigRequestSchema,
+  SaveThumbnailRequestSchema,
   SetSlotRequestSchema,
   UpdateProjectRequestSchema,
   UPLOAD_MAX_BYTES,
@@ -41,6 +42,7 @@ import {
   type ProjectResponse,
   type QuotaStatus,
   type RestoreResponse,
+  type SaveThumbnailResponse,
   type SetSlotResponse,
   type TemplateListResponse,
   type UploadResponse,
@@ -52,6 +54,7 @@ import type { OnlineAssets } from '../assets/online-source';
 import type { SessionStore } from '../agent/session-store';
 import type { ChatService } from '../chat/chat-service';
 import type { ConversationStore } from '../chat/conversation-store';
+import type { ThumbnailStore } from '../store/thumbnail-store';
 import type { IdeaService } from '../idea/idea-service';
 import { HttpError, invalid } from '../errors';
 import type { ProjectStore } from '../store/project-store';
@@ -70,6 +73,7 @@ export interface ApiDeps {
   ideas: IdeaService;
   sessions: SessionStore;
   conversations: ConversationStore;
+  thumbnails: ThumbnailStore;
 }
 
 function parse<S extends z.ZodType>(schema: S, data: unknown): z.infer<S> {
@@ -85,8 +89,19 @@ function parse<S extends z.ZodType>(schema: S, data: unknown): z.infer<S> {
 type IdParams = { Params: { id: string } };
 
 export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Promise<void> {
-  const { store, templates, assets, heroes, online, guard, chat, ideas, sessions, conversations } =
-    deps;
+  const {
+    store,
+    templates,
+    assets,
+    heroes,
+    online,
+    guard,
+    chat,
+    ideas,
+    sessions,
+    conversations,
+    thumbnails,
+  } = deps;
   /** Long-lived quota streams, closed when the server shuts down. */
   const openStreams = new Set<() => void>();
   app.addHook('preClose', async () => {
@@ -134,6 +149,7 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
     await store.delete(req.params.id);
     await sessions.reset(req.params.id);
     await conversations.delete(req.params.id);
+    await thumbnails.delete(req.params.id);
     return reply.code(204).send();
   });
 
@@ -268,6 +284,22 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
       throw new HttpError('upload_rejected', 'file too large', { status: 413 });
     const { step, ...upload } = await store.saveUpload(req.params.id, file.filename, data);
     return { upload, step };
+  });
+
+  // ----- Home thumbnail: a picture of the running game, no AI, no step -----
+  app.put<IdParams>('/api/projects/:id/thumbnail', async (req): Promise<SaveThumbnailResponse> => {
+    await store.get(req.params.id);
+    const body = parse(SaveThumbnailRequestSchema, req.body);
+    return { ok: true, bytes: await thumbnails.save(req.params.id, body.dataUrl) };
+  });
+
+  app.get<IdParams>('/api/projects/:id/thumbnail', async (req, reply) => {
+    await store.get(req.params.id);
+    if (!thumbnails.has(req.params.id)) throw new HttpError('not_found', 'no thumbnail yet');
+    return reply
+      .header('Cache-Control', 'no-cache')
+      .type('image/jpeg')
+      .sendFile(thumbnails.fileName(req.params.id), thumbnails.dir, { cacheControl: false });
   });
 
   // ----- Chat (AI) : POST -> SSE -----

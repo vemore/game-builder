@@ -1,7 +1,8 @@
 import { act, screen } from '@testing-library/react';
+import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../test/render';
-import { GameFrame } from './GameFrame';
+import { GameFrame, type GameFrameHandle } from './GameFrame';
 
 function postFromFrame(frame: HTMLIFrameElement, data: unknown) {
   window.dispatchEvent(new MessageEvent('message', { data, source: frame.contentWindow }));
@@ -46,5 +47,32 @@ describe('GameFrame', () => {
     });
     act(() => postFromFrame(frame, { type: 'ready' }));
     expect(spy).toHaveBeenCalledWith({ type: 'config:update', config: { gravity: 60 } }, '*');
+  });
+
+  it('asks the game for a screenshot and resolves with its JPEG data URL (GB-001)', async () => {
+    const ref = createRef<GameFrameHandle>();
+    const onReady = vi.fn();
+    renderApp(
+      <GameFrame ref={ref} projectId="my-game" reloadKey={0} locale="fr" onReady={onReady} />,
+    );
+    const frame = screen.getByTitle('Aperçu jouable du jeu') as HTMLIFrameElement;
+    const spy = vi.fn();
+    Object.defineProperty(frame, 'contentWindow', {
+      value: Object.assign(Object.create(window), { postMessage: spy }),
+      configurable: true,
+    });
+    act(() => postFromFrame(frame, { type: 'ready' }));
+    expect(onReady).toHaveBeenCalledTimes(1);
+
+    let result: string | null | undefined;
+    act(() => {
+      void ref.current?.captureScreenshot(320).then((value) => (result = value));
+    });
+    expect(spy).toHaveBeenCalledWith({ type: 'screenshot:request', maxWidth: 320 }, '*');
+    await act(async () => {
+      postFromFrame(frame, { type: 'screenshot', dataUrl: 'data:image/jpeg;base64,/9j/AA==' });
+      await Promise.resolve();
+    });
+    expect(result).toBe('data:image/jpeg;base64,/9j/AA==');
   });
 });

@@ -23,6 +23,8 @@ export interface GameFrameHandle {
   /** Restart the level (reloads the frame when the game is in error). */
   restart: () => void;
   toggleFullscreen: () => void;
+  /** JPEG data URL of the game canvas (GB-001), or null when the game cannot answer in time. */
+  captureScreenshot: (maxWidth?: number) => Promise<string | null>;
 }
 
 export interface GameStats {
@@ -44,6 +46,8 @@ interface GameFrameProps {
   onRuntimeError?: (message: string) => void;
   onStats?: (stats: GameStats) => void;
   onFullscreenChange?: (active: boolean) => void;
+  /** The game announced `ready` (a fresh document is running). */
+  onReady?: () => void;
   className?: string;
 }
 
@@ -63,6 +67,7 @@ export const GameFrame = forwardRef<GameFrameHandle, GameFrameProps>(function Ga
     onRuntimeError,
     onStats,
     onFullscreenChange,
+    onReady,
     className,
   },
   ref,
@@ -80,6 +85,9 @@ export const GameFrame = forwardRef<GameFrameHandle, GameFrameProps>(function Ga
   onStatsRef.current = onStats;
   const onErrorRef = useRef(onRuntimeError);
   onErrorRef.current = onRuntimeError;
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
+  const shotWaiters = useRef<Array<(dataUrl: string | null) => void>>([]);
 
   const src = useMemo(
     () => `${API.gameFiles(projectId)}index.html?v=${reloadKey}-${nonce}&lang=${locale}`,
@@ -109,9 +117,12 @@ export const GameFrame = forwardRef<GameFrameHandle, GameFrameProps>(function Ga
       const parsed = GameToStudioMessageSchema.safeParse(event.data);
       if (!parsed.success) return;
       const msg = parsed.data;
-      if (msg.type === 'ready') {
+      if (msg.type === 'screenshot') {
+        for (const resolve of shotWaiters.current.splice(0)) resolve(msg.dataUrl);
+      } else if (msg.type === 'ready') {
         setReady(true);
         setError(null);
+        onReadyRef.current?.();
         const current = valuesRef.current;
         if (current && Object.keys(current).length > 0)
           post({ type: 'config:update', config: current });
@@ -152,6 +163,17 @@ export const GameFrame = forwardRef<GameFrameHandle, GameFrameProps>(function Ga
           post({ type: 'restart' });
         }
       },
+      captureScreenshot: (maxWidth = 480) =>
+        new Promise<string | null>((resolve) => {
+          const timer = window.setTimeout(() => finish(null), 3000);
+          const finish = (dataUrl: string | null) => {
+            window.clearTimeout(timer);
+            shotWaiters.current = shotWaiters.current.filter((w) => w !== finish);
+            resolve(dataUrl);
+          };
+          shotWaiters.current.push(finish);
+          post({ type: 'screenshot:request', maxWidth });
+        }),
       toggleFullscreen: () => {
         if (document.fullscreenElement) void document.exitFullscreen();
         else void wrapper.current?.requestFullscreen?.();

@@ -11,6 +11,7 @@ interface GamePanelProps {
   values: GameConfigValues | null;
   onFixRequest: (message: string) => void;
   onRuntimeError?: (message: string) => void;
+  onReady?: () => void;
   frameRef: RefObject<GameFrameHandle | null>;
 }
 
@@ -22,6 +23,7 @@ export function GamePanel({
   values,
   onFixRequest,
   onRuntimeError,
+  onReady,
   frameRef,
 }: GamePanelProps) {
   const { t } = useTranslation();
@@ -84,6 +86,7 @@ export function GamePanel({
           values={values}
           onFixRequest={onFixRequest}
           {...(onRuntimeError && { onRuntimeError })}
+          {...(onReady && { onReady })}
           onStats={setStats}
           onFullscreenChange={setFullscreen}
         />

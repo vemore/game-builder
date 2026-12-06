@@ -25,6 +25,7 @@ import {
   QuotaStatusSchema,
   TemplateListResponseSchema,
   RestoreResponseSchema,
+  SaveThumbnailResponseSchema,
   SetSlotResponseSchema,
   UploadResponseSchema,
   WizardAnswerResponseSchema,
@@ -38,6 +39,7 @@ import {
   type IdeaRequest,
   type OnlineDownloadRequest,
   type OnlineSearchQuery,
+  type SaveThumbnailRequest,
   type SetSlotRequest,
   type UpdateProjectRequest,
   type WizardAnswerRequest,
@@ -143,6 +145,9 @@ export const api = {
     (await request('PATCH', API.project(id), ProjectResponseSchema, { body })).project,
 
   deleteProject: (id: string) => requestNoContent('DELETE', API.project(id)),
+
+  saveThumbnail: (id: string, body: SaveThumbnailRequest) =>
+    request('PUT', API.thumbnail(id), SaveThumbnailResponseSchema, { body }),
 
   answerWizard: (id: string, body: WizardAnswerRequest) =>
     request('POST', API.wizard(id), WizardAnswerResponseSchema, { body }),

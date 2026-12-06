@@ -19,7 +19,7 @@ import { QuotaBanner } from '../components/QuotaBanner';
 import { Spinner } from '../components/Spinner';
 import { SplitPane } from '../components/SplitPane';
 import { useToast } from '../components/Toast';
-import { Wizard } from '../components/Wizard';
+import { Wizard, type WizardPreview } from '../components/Wizard';
 import { useAutoFix } from '../hooks/useAutoFix';
 import { useChat } from '../hooks/useChat';
 import { useQuota } from '../hooks/useQuota';
@@ -95,10 +95,43 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
   const [reloadKey, setReloadKey] = useState(0);
   const [generating, setGenerating] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [hovered, setHovered] = useState<WizardPreview | null>(null);
   const quota = useQuota();
   const { project, config, steps } = studio;
   const { record } = useLearning();
   useGlossaryGame(project?.name ?? null);
+
+  // Home thumbnail (GB-001): a picture of the running game, refreshed after each validated step.
+  const captureTimer = useRef<number | null>(null);
+  const scheduleCapture = useCallback(
+    (delay: number) => {
+      if (captureTimer.current !== null) window.clearTimeout(captureTimer.current);
+      captureTimer.current = window.setTimeout(() => {
+        captureTimer.current = null;
+        void frame.current
+          ?.captureScreenshot(480)
+          .then((dataUrl) => (dataUrl ? api.saveThumbnail(id, { dataUrl }) : undefined))
+          .catch(() => undefined);
+      }, delay);
+    },
+    [id],
+  );
+  useEffect(
+    () => () => {
+      if (captureTimer.current !== null) window.clearTimeout(captureTimer.current);
+    },
+    [],
+  );
+  // A fresh game document: wait a little so the first seconds of play are on screen.
+  const onGameReady = useCallback(() => scheduleCapture(3000), [scheduleCapture]);
+  // A step was validated without reloading the game (sliders, hero change...): capture again.
+  const latestStep = steps[0]?.id;
+  const seenStep = useRef(latestStep);
+  useEffect(() => {
+    if (seenStep.current === latestStep) return;
+    seenStep.current = latestStep;
+    if (config) scheduleCapture(1500);
+  }, [latestStep, config, scheduleCapture]);
 
   // The game is rebuilt on disk by the AI, a restore or a hero change: reload the iframe.
   const reloadGame = useCallback(() => setReloadKey((k) => k + 1), []);
@@ -262,6 +295,7 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
         project={project}
         onProjectChange={studio.setProject}
         onGenerating={setGenerating}
+        onPreview={setHovered}
         onGenerated={(result) => {
           if (result) {
             if (result.project.build?.status === 'pending') autoBuild.current = true;
@@ -289,9 +323,10 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
       values={values}
       onFixRequest={onFixRequest}
       onRuntimeError={autoFix.onGameError}
+      onReady={onGameReady}
     />
   ) : (
-    <GamePlaceholder project={project} generating={generating} />
+    <GamePlaceholder project={project} generating={generating} hovered={hovered} />
   );
 
   return (

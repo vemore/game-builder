@@ -170,6 +170,9 @@ export async function registerStaticRoutes(
       existsSync(join(config.webDistDir, rel)) &&
       statSync(join(config.webDistDir, rel)).isFile()
     ) {
+      // Recorded card previews (GB-001) are big and rarely change: let the browser keep them.
+      if (rel.startsWith('previews/'))
+        return reply.sendFile(rel, config.webDistDir, { maxAge: '1h' });
       return reply.sendFile(rel, config.webDistDir);
     }
     return reply.header('Cache-Control', 'no-cache').sendFile('index.html', config.webDistDir);

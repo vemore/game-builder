@@ -1,0 +1,322 @@
+// Records the wizard previews (GB-001) from the real templates:
+//
+//   node --import tsx tools/previews/record.mjs [--only id,id] [--no-gif] [--gif-only] [--check] [--rehash]
+//   npm run previews:record            (same thing)
+//   npm run previews:check             (is every clip there and recorded from the current templates?)
+//
+// For each scenario (scenarios.mjs) it starts the studio server in this process on a temporary data
+// folder (the CC0 library of data/assets is read as is), creates a project from the template with
+// the wizard API, sets the scenario parameters, opens the game in headless Chromium with software
+// WebGL, plays scripted keys on a fake clock and takes one screenshot per frame. The frames are
+// encoded as WebM (VP9), GIF (fallback for old Safari) and
+// a JPEG poster (also shown when the child prefers reduced motion). No AI call, no network.
+//
+// Output: apps/web/public/previews/<id>.{webm,gif,jpg} and manifest.json. These files are our own
+// renders of CC0-asset-free procedural templates: they are committed (a few hundred KB each at
+// most) so a build never needs a browser; re-run the recorder when a template changes.
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { encodeGif, encodeWebm } from './encode.mjs';
+import { SCENARIOS } from './scenarios.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const OUT_DIR = join(ROOT, 'apps', 'web', 'public', 'previews');
+const MANIFEST = join(OUT_DIR, 'manifest.json');
+
+/** Picture format of every clip (16:9, as the cards). */
+const VIEW = { width: 640, height: 360 };
+const FPS = 24;
+const GIF = { fps: 8, width: 288, height: 162, colors: 64 };
+const CRF = 40;
+
+const args = process.argv.slice(2);
+const flag = (name) => args.includes(`--${name}`);
+const only = (() => {
+  const i = args.indexOf('--only');
+  return i >= 0 && args[i + 1] ? new Set(args[i + 1].split(',')) : null;
+})();
+
+/**
+ * Injected before the game: requestAnimationFrame and performance.now run on a clock that only
+ * moves when the recorder calls `__frames(n)` (n frames of 1/60 s). Nothing else is faked, so
+ * loads, the compositor and screenshots behave normally, but the game plays at its true speed
+ * whatever the speed of this machine.
+ */
+const FAKE_CLOCK = `(() => {
+  let now = 0, nextId = 0, queue = new Map();
+  const epoch = Date.now();
+  performance.now = () => now;
+  Date.now = () => epoch + now;
+  window.requestAnimationFrame = (cb) => { queue.set(++nextId, cb); return nextId; };
+  window.cancelAnimationFrame = (id) => { queue.delete(id); };
+  window.__frames = (n) => {
+    for (let i = 0; i < n; i++) {
+      now += 1000 / 60;
+      const callbacks = [...queue.values()];
+      queue.clear();
+      for (const cb of callbacks) { try { cb(now); } catch (e) { console.error(e); } }
+    }
+  };
+})();`;
+
+/** Short hash of everything a clip depends on: the template game and the shared modules. */
+function templateHash(template) {
+  const hash = createHash('sha256');
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else {
+        hash.update(relative(ROOT, full));
+        hash.update(readFileSync(full));
+      }
+    }
+  };
+  walk(join(ROOT, 'templates', template, 'game'));
+  walk(join(ROOT, 'templates', '_shared'));
+  return hash.digest('hex').slice(0, 12);
+}
+
+function readManifest() {
+  try {
+    return JSON.parse(readFileSync(MANIFEST, 'utf8'));
+  } catch {
+    return { schemaVersion: 1, fps: FPS, clips: {} };
+  }
+}
+
+async function check() {
+  const { PREVIEW_CLIP_IDS } = await import('@game-builder/shared');
+  const manifest = readManifest();
+  const problems = [];
+  for (const id of PREVIEW_CLIP_IDS) {
+    const scenario = SCENARIOS.find((s) => s.id === id);
+    if (!scenario) problems.push(`${id}: no scenario`);
+    const entry = manifest.clips[id];
+    if (!entry) problems.push(`${id}: not recorded`);
+    else if (scenario && entry.templateHash !== templateHash(scenario.template))
+      problems.push(`${id}: template ${scenario.template} changed since the recording`);
+    for (const ext of ['webm', 'gif', 'jpg'])
+      if (!existsSync(join(OUT_DIR, `${id}.${ext}`))) problems.push(`${id}.${ext}: missing`);
+  }
+  if (problems.length) {
+    console.error(
+      `Previews out of date (run: npm run previews:record):\n- ${problems.join('\n- ')}`,
+    );
+    process.exit(1);
+  }
+  console.log(`All ${PREVIEW_CLIP_IDS.length} previews match the templates.`);
+}
+
+async function startStudio(dataDir) {
+  const { buildApp } = await import('../../apps/server/src/app.ts');
+  const { loadServerConfig } = await import('../../apps/server/src/config.ts');
+  const { DEFAULT_QUOTA_CONFIG, QuotaGuard } = await import('@game-builder/quota');
+  const config = loadServerConfig({ ...process.env, DATA_DIR: dataDir, HOST: '127.0.0.1' });
+  // The CC0 library is only read: share the real one.
+  config.assetsDir = join(ROOT, 'data', 'assets');
+  const guard = new QuotaGuard({
+    config: DEFAULT_QUOTA_CONFIG,
+    providers: [],
+    logger: { warn: () => undefined },
+  });
+  const runner = { run: async () => ({ outcome: 'error', error: 'no AI while recording' }) };
+  const { app } = await buildApp({ config, guard, runner });
+  await app.listen({ port: 0, host: '127.0.0.1' });
+  const { port } = app.server.address();
+  return { app, base: `http://127.0.0.1:${port}` };
+}
+
+async function api(base, method, path, body) {
+  const res = await fetch(`${base}${path}`, {
+    method,
+    headers: body ? { 'content-type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) throw new Error(`${method} ${path}: HTTP ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+/** Project built from the template exactly as the wizard does, then the scenario parameters. */
+async function createGame(base, scenario) {
+  const { project } = await api(base, 'POST', '/api/projects', {
+    name: `preview ${scenario.id}`,
+    emoji: '🎬',
+  });
+  const id = project.id;
+  for (const [stepId, value] of [
+    ['dimension', scenario.dimension],
+    ['genre', scenario.genre],
+    ['style', scenario.style],
+  ]) {
+    await api(base, 'POST', `/api/projects/${id}/wizard`, { stepId, value });
+  }
+  await api(base, 'POST', `/api/projects/${id}/generate`);
+  if (Object.keys(scenario.values).length)
+    await api(base, 'PATCH', `/api/projects/${id}/config`, {
+      values: scenario.values,
+      commit: false,
+    });
+  return id;
+}
+
+/**
+ * Film `scenario.durationMs` of the game, frame by frame. The page runs on Playwright's fake clock
+ * (timers, requestAnimationFrame, Date, performance.now): it only moves when we advance it, so the
+ * game plays at its true speed whatever the speed of this machine, and every frame is a clean
+ * screenshot. Keys are set from the game time with `scenario.play(t)`.
+ */
+async function film(page, scenario) {
+  const cdp = await page.context().newCDPSession(page);
+  const clip = scenario.view?.clip && {
+    ...scenario.view.clip,
+    scale: VIEW.width / scenario.view.clip.width,
+  };
+  const frames = [];
+  const count = Math.round((scenario.durationMs / 1000) * FPS);
+  let down = new Set();
+  let played = 0; // game frames (1/60 s) run so far
+  for (let k = 0; k < count; k++) {
+    const wanted = new Set(scenario.play((k * 1000) / FPS));
+    for (const key of down) if (!wanted.has(key)) await page.keyboard.up(key);
+    for (const key of wanted) if (!down.has(key)) await page.keyboard.down(key);
+    down = wanted;
+    const target = Math.round(((k + 1) * 60) / FPS);
+    await page.evaluate((n) => window.__frames(n), target - played);
+    played = target;
+    const shot = await cdp.send('Page.captureScreenshot', {
+      format: 'jpeg',
+      quality: 90,
+      ...(clip && { clip }),
+    });
+    frames.push(Buffer.from(shot.data, 'base64'));
+  }
+  for (const key of down) await page.keyboard.up(key);
+  return { frames, captured: frames.length };
+}
+
+/** Let the game boot (network and texture loads need real time, the game clock only moves by hand). */
+async function boot(page, warmupMs) {
+  const run = (n) => page.evaluate((frames) => window.__frames(frames), n);
+  const deadline = Date.now() + 30000;
+  while ((await page.locator('canvas').count()) === 0) {
+    if (Date.now() > deadline) throw new Error('the game never created a canvas');
+    await run(3);
+    await page.waitForTimeout(30);
+  }
+  for (let played = 0; played < warmupMs; played += 100) {
+    await run(6);
+    await page.waitForTimeout(15);
+  }
+}
+
+async function record() {
+  const { PREVIEW_CLIP_IDS } = await import('@game-builder/shared');
+  const missing = PREVIEW_CLIP_IDS.filter((id) => !SCENARIOS.some((s) => s.id === id));
+  if (missing.length) throw new Error(`scenarios missing for: ${missing.join(', ')}`);
+  const todo = SCENARIOS.filter((s) => !only || only.has(s.id));
+  if (!todo.length) throw new Error('nothing to record (unknown --only id?)');
+
+  const dataDir = await mkdtemp(join(tmpdir(), 'gb-previews-'));
+  const studio = await startStudio(dataDir);
+  // Headless needs no display; a stale DISPLAY (dead SSH X11 forwarding) makes the GPU process hang.
+  const { DISPLAY: _display, ...env } = process.env;
+  const browser = await chromium.launch({
+    headless: true,
+    env,
+    args: [
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--ignore-gpu-blocklist',
+      '--autoplay-policy=no-user-gesture-required',
+      '--hide-scrollbars',
+    ],
+  });
+  await mkdir(OUT_DIR, { recursive: true });
+  const manifest = readManifest();
+  manifest.fps = FPS;
+  try {
+    for (const scenario of todo) {
+      const started = Date.now();
+      const id = await createGame(studio.base, scenario);
+      const page = await browser.newPage({
+        viewport: scenario.view?.size ?? VIEW,
+        deviceScaleFactor: 1,
+      });
+      const problems = [];
+      page.on('pageerror', (e) => problems.push(e.message));
+      await page.addInitScript(FAKE_CLOCK);
+      await page.goto(`${studio.base}/games/${id}/index.html?lang=fr`);
+      await boot(page, scenario.warmupMs);
+      const { frames, captured } = await film(page, scenario);
+      await page.close();
+      if (problems.length) console.warn(`  ! ${scenario.id}: ${problems[0]}`);
+
+      const base = join(OUT_DIR, scenario.id);
+      await encodeWebm(frames, { fps: FPS, ...VIEW, crf: CRF, out: `${base}.webm` });
+      if (!flag('no-gif')) await encodeGif(`${base}.webm`, { ...GIF, out: `${base}.gif` });
+      // Poster: a frame once the action has started.
+      await writeFile(`${base}.jpg`, frames[Math.min(frames.length - 1, Math.round(FPS * 1.2))]);
+      manifest.clips[scenario.id] = {
+        template: scenario.template,
+        templateHash: templateHash(scenario.template),
+        width: VIEW.width,
+        height: VIEW.height,
+        durationMs: scenario.durationMs,
+        bytes: {
+          webm: (await stat(`${base}.webm`)).size,
+          gif: existsSync(`${base}.gif`) ? (await stat(`${base}.gif`)).size : 0,
+          jpg: (await stat(`${base}.jpg`)).size,
+        },
+      };
+      const kb = (n) => `${Math.round(n / 1024)} KB`;
+      const b = manifest.clips[scenario.id].bytes;
+      console.log(
+        `${scenario.id.padEnd(24)} ${captured} shots, webm ${kb(b.webm)}, gif ${kb(b.gif)}, jpg ${kb(b.jpg)} (${((Date.now() - started) / 1000).toFixed(1)} s)`,
+      );
+    }
+  } finally {
+    await browser.close();
+    await studio.app.close();
+    await rm(dataDir, { recursive: true, force: true });
+  }
+  const sorted = Object.fromEntries(
+    Object.entries(manifest.clips).sort(([a], [b]) => a.localeCompare(b)),
+  );
+  await writeFile(MANIFEST, `${JSON.stringify({ ...manifest, clips: sorted }, null, 2)}\n`);
+}
+
+/** Rebuild the GIFs from the committed WebM files (no browser): after tuning the GIF settings. */
+async function regif() {
+  const manifest = readManifest();
+  for (const id of Object.keys(manifest.clips)) {
+    if (only && !only.has(id)) continue;
+    await encodeGif(join(OUT_DIR, `${id}.webm`), { ...GIF, out: join(OUT_DIR, `${id}.gif`) });
+    manifest.clips[id].bytes.gif = (await stat(join(OUT_DIR, `${id}.gif`))).size;
+    console.log(`${id.padEnd(24)} gif ${Math.round(manifest.clips[id].bytes.gif / 1024)} KB`);
+  }
+  await writeFile(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
+}
+
+/** Refresh the template hashes without recording: for a template change that does not alter the render. */
+async function rehash() {
+  const manifest = readManifest();
+  for (const [id, entry] of Object.entries(manifest.clips)) {
+    entry.templateHash = templateHash(entry.template);
+    console.log(`${id.padEnd(24)} ${entry.templateHash}`);
+  }
+  await writeFile(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
+}
+
+if (flag('check')) await check();
+else if (flag('rehash')) await rehash();
+else if (flag('gif-only')) await regif();
+else await record();

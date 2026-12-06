@@ -51,6 +51,7 @@
     "win": "Bravo, tu as gagné !",
     "lose": "Perdu… recommence !",
     "placeholderTitle": "Ton jeu apparaîtra ici",
+    "placeholderPicked": "Tes choix jusqu’ici",
     "placeholderBody": "Réponds aux questions à gauche : ton jeu se construit au fur et à mesure.",
     "back": "Retour à l'atelier"
   },
