@@ -1,0 +1,43 @@
+{
+  "chat": {
+    "placeholder": "Dis au compagnon ce que tu veux changer…",
+    "send": "Envoyer",
+    "voice": "Parler",
+    "voiceListening": "Je t'écoute…"
+  },
+  "status": {
+    "queued": "Le compagnon se prépare…",
+    "thinking": "Le compagnon réfléchit…",
+    "writing": "Le compagnon écrit le jeu…",
+    "validating": "Le compagnon vérifie que tout marche…",
+    "committing": "Le compagnon range ton travail…"
+  },
+  "tool": {
+    "editing": "Je modifie {{path}}",
+    "reading": "Je regarde {{path}}",
+    "searching": "Je cherche des images et des sons"
+  },
+  "history": {
+    "title": "Les étapes de ton jeu",
+    "step": "Étape {{index}} : {{title}}",
+    "restore": "Revenir à cette étape",
+    "restoreConfirm": "Revenir à l'étape {{index}} ? Tu ne perdras rien : tes étapes restent dans la frise.",
+    "restored": "Retour à l'étape {{index}}"
+  },
+  "game": {
+    "restart": "Recommencer",
+    "fullscreen": "Plein écran",
+    "play": "Mode joueur",
+    "loadError": "Oups, le jeu a un souci.",
+    "fixIt": "Demander au compagnon de réparer"
+  },
+  "sliders": {
+    "title": "Règle ton jeu",
+    "reset": "Remettre par défaut"
+  },
+  "upload": {
+    "button": "Envoyer mon dessin",
+    "tooLarge": "Cette image est trop lourde (5 Mo maximum).",
+    "badType": "Ce type de fichier n'est pas accepté (PNG, JPEG, WebP ou GIF)."
+  }
+}

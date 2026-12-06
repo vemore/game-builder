@@ -1,0 +1,116 @@
+{
+  "dimension": {
+    "title": "Ton jeu sera en 2D ou en 3D ?",
+    "explain": "Choisis la façon dont le monde de ton jeu est dessiné.",
+    "choices": {
+      "2d": {
+        "label": "2D",
+        "explain": "En 2D, ton héros se déplace sur un plan, comme dans un livre d'images."
+      },
+      "3d": {
+        "label": "3D",
+        "explain": "En 3D, tu peux tourner autour des objets et avancer dans la profondeur, comme dans un vrai monde."
+      }
+    }
+  },
+  "genre": {
+    "title": "Quel genre de jeu veux-tu créer ?",
+    "explain": "Le genre décide de ce que ton héros fait pendant la partie.",
+    "choices": {
+      "platformer": {
+        "label": "Plateforme",
+        "explain": "Ton héros court et saute de plateforme en plateforme, comme Mario."
+      },
+      "topdown-adventure": {
+        "label": "Aventure vue du dessus",
+        "explain": "Tu explores une carte vue d'en haut dans toutes les directions, comme dans Zelda."
+      },
+      "arcade": {
+        "label": "Arcade",
+        "explain": "Une idée simple et rapide : esquiver, viser ou casser des briques pour battre ton record."
+      },
+      "race-3d": {
+        "label": "Course 3D",
+        "explain": "Tu pilotes un véhicule sur une piste et tu essaies de battre le chrono."
+      },
+      "explore-3d": {
+        "label": "Exploration 3D",
+        "explain": "Tu te promènes sur une île et tu ramasses des trésors cachés."
+      },
+      "custom": {
+        "label": "Autre idée",
+        "explain": "Raconte ton idée avec tes mots et le compagnon la construira avec toi."
+      }
+    }
+  },
+  "style": {
+    "title": "Quel style visuel te plaît ?",
+    "explain": "Le style change les couleurs et la forme des dessins, pas la façon de jouer.",
+    "choices": {
+      "pixel-art": {
+        "label": "Pixel art",
+        "explain": "De gros petits carrés, comme les jeux des années 80 et 90."
+      },
+      "cartoon": {
+        "label": "Cartoon",
+        "explain": "Des dessins arrondis et colorés, comme dans un dessin animé."
+      },
+      "hand-drawn": {
+        "label": "Dessin à la main",
+        "explain": "Des traits de crayon et de feutre, comme dans ton cahier."
+      },
+      "low-poly": {
+        "label": "Low-poly",
+        "explain": "Des formes 3D faites de grandes facettes, comme des origamis."
+      },
+      "cartoon-3d": {
+        "label": "Cartoon 3D",
+        "explain": "Des personnages 3D tout ronds et colorés, comme des jouets."
+      }
+    }
+  },
+  "hero": {
+    "title": "Qui est ton héros ?",
+    "explain": "Choisis un personnage dans la bibliothèque ou utilise ton propre dessin.",
+    "choices": {
+      "library": {
+        "label": "Dans la bibliothèque",
+        "explain": "Choisis parmi des dizaines de personnages gratuits."
+      },
+      "upload": {
+        "label": "Mon dessin",
+        "explain": "Envoie une image de ton dessin ou une photo : elle deviendra ton héros."
+      }
+    }
+  },
+  "rules": {
+    "title": "Quelles sont les règles ?",
+    "explain": "Coche les idées que tu veux dans ton jeu. Tu pourras les changer plus tard.",
+    "choices": {
+      "collect-coins": {
+        "label": "Ramasser des pièces",
+        "explain": "Le joueur gagne des points en touchant des pièces dispersées dans le niveau."
+      },
+      "reach-the-end": {
+        "label": "Atteindre l'arrivée",
+        "explain": "Pour gagner, il faut arriver jusqu'au drapeau ou à la ligne d'arrivée."
+      },
+      "enemies": {
+        "label": "Ennemis",
+        "explain": "Des ennemis se déplacent et te font perdre si tu les touches."
+      },
+      "score": {
+        "label": "Score",
+        "explain": "Un compteur de points affiche ton résultat pour battre ton record."
+      },
+      "lives": {
+        "label": "Vies",
+        "explain": "Tu as plusieurs essais avant la fin de la partie, comme des cœurs."
+      },
+      "timer": {
+        "label": "Chronomètre",
+        "explain": "Tu joues contre la montre : plus tu es rapide, meilleur est ton temps."
+      }
+    }
+  }
+}

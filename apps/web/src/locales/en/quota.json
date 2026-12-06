@@ -1,0 +1,14 @@
+{
+  "paused": {
+    "title": "The companion is resting",
+    "withTime": "The companion is resting and will be back around {{time}}. You can keep playing and tuning the sliders!",
+    "noTime": "The companion is resting for a while. You can keep playing and tuning the sliders!"
+  },
+  "resumed": "The companion is back!",
+  "statusPage": {
+    "title": "Companion status",
+    "fiveHour": "5-hour session",
+    "sevenDay": "Week",
+    "unknown": "Usage unknown"
+  }
+}

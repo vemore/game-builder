@@ -1,0 +1,24 @@
+{
+  "list": {
+    "title": "My games",
+    "empty": "You have no game yet. Create the first one!",
+    "new": "New game",
+    "open": "Open"
+  },
+  "new": {
+    "title": "What is your game called?",
+    "namePlaceholder": "My awesome game",
+    "emoji": "Pick an icon",
+    "create": "Let's go!"
+  },
+  "delete": {
+    "confirm": "Delete \"{{name}}\" forever?"
+  },
+  "step": {
+    "created": "I created your game",
+    "wizard": "I picked: {{choice}}",
+    "slider": "I tuned {{param}}",
+    "restore": "I went back to step {{index}}",
+    "upload": "I added your drawing"
+  }
+}

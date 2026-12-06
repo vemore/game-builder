@@ -1,0 +1,116 @@
+{
+  "dimension": {
+    "title": "Will your game be 2D or 3D?",
+    "explain": "Choose how the world of your game is drawn.",
+    "choices": {
+      "2d": {
+        "label": "2D",
+        "explain": "In 2D, your hero moves on a flat plane, like in a picture book."
+      },
+      "3d": {
+        "label": "3D",
+        "explain": "In 3D, you can turn around objects and move into the depth, like in a real world."
+      }
+    }
+  },
+  "genre": {
+    "title": "What kind of game do you want to make?",
+    "explain": "The genre decides what your hero does during the game.",
+    "choices": {
+      "platformer": {
+        "label": "Platformer",
+        "explain": "Your hero runs and jumps from platform to platform, like Mario."
+      },
+      "topdown-adventure": {
+        "label": "Top-down adventure",
+        "explain": "You explore a map seen from above in every direction, like in Zelda."
+      },
+      "arcade": {
+        "label": "Arcade",
+        "explain": "A simple, fast idea: dodge, aim or break bricks to beat your record."
+      },
+      "race-3d": {
+        "label": "3D race",
+        "explain": "You drive a vehicle on a track and try to beat the clock."
+      },
+      "explore-3d": {
+        "label": "3D exploration",
+        "explain": "You walk around an island and collect hidden treasures."
+      },
+      "custom": {
+        "label": "Another idea",
+        "explain": "Tell your idea in your own words and the companion will build it with you."
+      }
+    }
+  },
+  "style": {
+    "title": "Which visual style do you like?",
+    "explain": "The style changes the colours and shapes of the art, not how the game plays.",
+    "choices": {
+      "pixel-art": {
+        "label": "Pixel art",
+        "explain": "Big little squares, like games from the 80s and 90s."
+      },
+      "cartoon": {
+        "label": "Cartoon",
+        "explain": "Round, colourful drawings, like in a cartoon."
+      },
+      "hand-drawn": {
+        "label": "Hand-drawn",
+        "explain": "Pencil and marker strokes, like in your notebook."
+      },
+      "low-poly": {
+        "label": "Low-poly",
+        "explain": "3D shapes made of big facets, like origami."
+      },
+      "cartoon-3d": {
+        "label": "Cartoon 3D",
+        "explain": "Round, colourful 3D characters, like toys."
+      }
+    }
+  },
+  "hero": {
+    "title": "Who is your hero?",
+    "explain": "Pick a character from the library or use your own drawing.",
+    "choices": {
+      "library": {
+        "label": "From the library",
+        "explain": "Choose from dozens of free characters."
+      },
+      "upload": {
+        "label": "My drawing",
+        "explain": "Send a picture of your drawing or a photo: it becomes your hero."
+      }
+    }
+  },
+  "rules": {
+    "title": "What are the rules?",
+    "explain": "Tick the ideas you want in your game. You can change them later.",
+    "choices": {
+      "collect-coins": {
+        "label": "Collect coins",
+        "explain": "The player earns points by touching coins scattered around the level."
+      },
+      "reach-the-end": {
+        "label": "Reach the finish",
+        "explain": "To win, you have to reach the flag or the finish line."
+      },
+      "enemies": {
+        "label": "Enemies",
+        "explain": "Enemies move around and make you lose if you touch them."
+      },
+      "score": {
+        "label": "Score",
+        "explain": "A points counter shows your result so you can beat your record."
+      },
+      "lives": {
+        "label": "Lives",
+        "explain": "You get several tries before the game ends, like hearts."
+      },
+      "timer": {
+        "label": "Timer",
+        "explain": "You play against the clock: the faster you are, the better your time."
+      }
+    }
+  }
+}

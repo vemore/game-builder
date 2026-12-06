@@ -14,4 +14,7 @@ Cadre machine (Android, émulateur, Flutter, Godot) : [../DEV-TOOLS.md](../DEV-T
 
 ## Commandes
 
-À compléter au fil de l'implémentation : install, dev, test, build, docker.
+- `npm install` : installe tous les workspaces (apps/web, apps/server, packages/shared, packages/quota).
+- `npm run dev | build | test | typecheck | lint` depuis la racine (Vitest, TypeScript 6, ESLint, Prettier).
+- Contrats entre les parties (API REST/SSE, gabarits de jeux, assistant, i18n, quota) : [docs/CONTRACTS.md](docs/CONTRACTS.md).
+- À compléter au fil de l'implémentation : docker.

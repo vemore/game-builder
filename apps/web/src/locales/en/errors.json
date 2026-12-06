@@ -1,0 +1,11 @@
+{
+  "not_found": "I can't find that.",
+  "invalid_request": "This request is not valid.",
+  "conflict": "This action is not possible right now.",
+  "busy": "The companion is already working on this game.",
+  "quota_paused": "The companion is resting for now.",
+  "upload_rejected": "This picture could not be sent.",
+  "internal": "Oops, something went wrong. Try again in a moment.",
+  "agent_failed": "The companion did not manage this time. Try rephrasing.",
+  "game_invalid": "The game does not start: I am going back to the previous version."
+}

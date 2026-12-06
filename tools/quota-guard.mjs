@@ -91,7 +91,9 @@ async function checkOnce(config) {
     try {
       mkdirSync(dirname(STATE_PATH), { recursive: true });
       writeFileSync(STATE_PATH, JSON.stringify({ checkedAt: new Date().toISOString(), usage, decision }, null, 2));
-    } catch {}
+    } catch {
+      // State file is best-effort.
+    }
     return decision;
   } catch (err) {
     return { go: config.failOpenWhenUnknown, reason: `usage unavailable: ${err.message}`, unknown: true };

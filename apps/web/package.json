@@ -1,0 +1,16 @@
+{
+  "name": "@game-builder/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "React SPA: studio (two panels), project list, player mode. Placeholder: the web builder replaces this.",
+  "scripts": {
+    "dev": "echo \"apps/web: dev script not implemented yet\"",
+    "build": "echo \"apps/web: build script not implemented yet\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@game-builder/shared": "*"
+  }
+}

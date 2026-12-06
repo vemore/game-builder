@@ -1,0 +1,132 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  GENRE_IDS,
+  TEMPLATE_IDS,
+  WIZARD_STEPS,
+  isValidAnswer,
+  resolveTemplateId,
+  visibleChoices,
+  getWizardStep,
+  computeWizardValues,
+  type TemplateMeta,
+} from '../src';
+
+const localesDir = resolve(__dirname, '../../../apps/web/src/locales');
+
+function loadNs(lng: string, ns: string): Record<string, unknown> {
+  return JSON.parse(readFileSync(resolve(localesDir, lng, `${ns}.json`), 'utf8'));
+}
+
+function lookup(tree: Record<string, unknown>, path: string): unknown {
+  return path.split('.').reduce<unknown>((node, part) => {
+    return node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined;
+  }, tree);
+}
+
+function flatten(tree: Record<string, unknown>, prefix = ''): string[] {
+  return Object.entries(tree).flatMap(([k, v]) =>
+    v && typeof v === 'object'
+      ? flatten(v as Record<string, unknown>, `${prefix}${k}.`)
+      : [`${prefix}${k}`],
+  );
+}
+
+describe('wizard catalogue', () => {
+  it('resolves templates from answers', () => {
+    expect(resolveTemplateId({})).toBeNull();
+    expect(resolveTemplateId({ dimension: '2d', genre: 'platformer' })).toBe('platformer-2d');
+    expect(resolveTemplateId({ dimension: '2d', genre: 'topdown-adventure' })).toBe('topdown-2d');
+    expect(resolveTemplateId({ dimension: '3d', genre: 'race-3d' })).toBe('explore-3d');
+    expect(resolveTemplateId({ dimension: '2d', genre: 'custom' })).toBe('arcade-canvas');
+    expect(resolveTemplateId({ dimension: '3d', genre: 'custom' })).toBe('explore-3d');
+  });
+
+  it('every genre choice maps to a known template', () => {
+    for (const choice of getWizardStep('genre').choices) {
+      expect(GENRE_IDS).toContain(choice.id);
+      for (const t of choice.templates ?? []) expect(TEMPLATE_IDS).toContain(t);
+    }
+  });
+
+  it('filters choices by dimension and template', () => {
+    const genre = getWizardStep('genre');
+    expect(visibleChoices(genre, { dimension: '3d' }).map((c) => c.id)).toEqual([
+      'race-3d',
+      'explore-3d',
+      'custom',
+    ]);
+    const style = getWizardStep('style');
+    expect(visibleChoices(style, { dimension: '2d' }).map((c) => c.id)).toEqual([
+      'pixel-art',
+      'cartoon',
+      'hand-drawn',
+    ]);
+    const rules = getWizardStep('rules');
+    const arcade = visibleChoices(rules, { dimension: '2d', genre: 'arcade' }).map((c) => c.id);
+    expect(arcade).not.toContain('collect-coins');
+    expect(arcade).toContain('enemies');
+  });
+
+  it('validates answers', () => {
+    const rules = getWizardStep('rules');
+    const answers = { dimension: '2d', genre: 'platformer' } as const;
+    expect(isValidAnswer(rules, 'enemies,score', answers)).toBe(true);
+    expect(isValidAnswer(rules, 'enemies,bogus', answers)).toBe(false);
+    expect(isValidAnswer(getWizardStep('dimension'), '4d', {})).toBe(false);
+  });
+
+  it('has FR and EN strings for every catalogue key, with identical key sets', () => {
+    for (const lng of ['fr', 'en']) {
+      const wizard = loadNs(lng, 'wizard');
+      for (const step of WIZARD_STEPS) {
+        for (const k of [
+          step.titleKey,
+          step.explainKey,
+          ...step.choices.flatMap((c) => [c.labelKey, c.explainKey]),
+        ]) {
+          const [ns, path] = k.split(':');
+          expect(ns).toBe('wizard');
+          const value = lookup(wizard, path as string);
+          expect(typeof value, `${lng} ${k}`).toBe('string');
+        }
+      }
+    }
+  });
+
+  it('keeps FR and EN locale files in sync', () => {
+    for (const ns of [
+      'common',
+      'errors',
+      'params',
+      'projects',
+      'quota',
+      'studio',
+      'templates',
+      'wizard',
+    ]) {
+      const fr = flatten(loadNs('fr', ns)).sort();
+      const en = flatten(loadNs('en', ns)).sort();
+      expect(en, ns).toEqual(fr);
+    }
+  });
+
+  it('maps wizard answers to config values through template wizardMapping', () => {
+    const meta: Pick<TemplateMeta, 'wizardMapping'> = {
+      wizardMapping: [
+        {
+          when: { step: 'rules', choice: 'enemies' },
+          set: { enemies: true },
+          otherwise: { enemies: false },
+        },
+        { when: { step: 'style', choice: 'pixel-art' }, set: { visualStyle: 'pixel-art' } },
+      ],
+    };
+    expect(computeWizardValues(meta, { rules: 'score,enemies', style: 'pixel-art' })).toEqual({
+      enemies: true,
+      visualStyle: 'pixel-art',
+    });
+    expect(computeWizardValues(meta, { rules: 'score' })).toEqual({ enemies: false });
+  });
+});

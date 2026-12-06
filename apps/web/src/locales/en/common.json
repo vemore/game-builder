@@ -1,0 +1,21 @@
+{
+  "app": {
+    "name": "Game Builder",
+    "tagline": "Make your own video game, with a companion to help you."
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "back": "Back",
+    "next": "Next",
+    "delete": "Delete",
+    "retry": "Try again",
+    "close": "Close"
+  },
+  "language": {
+    "label": "Language",
+    "fr": "Français",
+    "en": "English"
+  }
+}

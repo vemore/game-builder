@@ -1,0 +1,19 @@
+{
+  "name": "@game-builder/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Fastify API (REST + SSE), ProjectStore, AgentRunner, static game server. Placeholder: the server builder replaces this.",
+  "scripts": {
+    "dev": "echo \"apps/server: dev script not implemented yet\"",
+    "build": "echo \"apps/server: build script not implemented yet\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@game-builder/quota": "*",
+    "@game-builder/shared": "*",
+    "phaser": "^4.2.1",
+    "three": "^0.187.0"
+  }
+}

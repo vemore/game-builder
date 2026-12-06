@@ -1,0 +1,21 @@
+{
+  "app": {
+    "name": "Game Builder",
+    "tagline": "Crée ton propre jeu vidéo, avec un compagnon qui t'aide."
+  },
+  "actions": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "back": "Retour",
+    "next": "Suivant",
+    "delete": "Supprimer",
+    "retry": "Réessayer",
+    "close": "Fermer"
+  },
+  "language": {
+    "label": "Langue",
+    "fr": "Français",
+    "en": "English"
+  }
+}

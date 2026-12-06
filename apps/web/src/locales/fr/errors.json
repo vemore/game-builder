@@ -1,0 +1,11 @@
+{
+  "not_found": "Je ne trouve pas ça.",
+  "invalid_request": "Cette demande n'est pas valide.",
+  "conflict": "Cette action n'est pas possible maintenant.",
+  "busy": "Le compagnon est déjà en train de travailler sur ce jeu.",
+  "quota_paused": "Le compagnon se repose pour le moment.",
+  "upload_rejected": "Cette image n'a pas pu être envoyée.",
+  "internal": "Oups, quelque chose s'est mal passé. Réessaie dans un instant.",
+  "agent_failed": "Le compagnon n'a pas réussi cette fois. Essaie de reformuler.",
+  "game_invalid": "Le jeu ne se lance pas : je reviens à la version précédente."
+}

@@ -1,0 +1,260 @@
+# game-builder — Contracts
+
+Source of truth for everything the parallel builders (web, server, templates, assets tools) rely on. Product decisions live in [SPEC.md](SPEC.md); this document pins down the interfaces. Types are implemented in `packages/shared` (zod schemas, inferred TypeScript types); when this text and the code disagree, fix the one that is wrong and keep both aligned.
+
+- Language rule: code, identifiers and comments in English; every user-facing string and AI prompt is French by default through i18n (FR/EN).
+- Internal packages (`@game-builder/shared`, `@game-builder/quota`) export their TypeScript source (`exports` -> `./src/index.ts`). Consumers compile them: Vite for `apps/web`, an esbuild/tsup bundle (or `tsx` in dev) for `apps/server`. Do not add a build step to the packages.
+
+## 0. Repository layout and conventions
+
+```
+apps/web                 React 19 + Vite + i18next SPA
+apps/server              Fastify 5 API, ProjectStore, AgentRunner, static servers
+packages/shared          zod schemas + types + static catalogues (wizard, template contract)
+packages/quota           quota guard (policy, providers, pause/resume)
+templates/<id>/          game templates (section B)
+templates/_shared/       JS modules shared by all templates (gb-bridge.js, gb-touch.js)
+config/quota.json        committed quota policy (no secret)
+tools/quota-guard.mjs    dependency-free CLI used by the dev workflow
+data/                    runtime volume, git-ignored (projects, assets, state)
+```
+
+Root scripts: `npm run dev | build | test | typecheck | lint | format`. Tests are Vitest (`vitest.config.ts` at the root runs every workspace as a project).
+
+Runtime data (`data/`, overridable with env `GB_DATA_DIR`):
+
+```
+data/projects/<project-id>/        git repo of one project
+  project.json                     Project (packages/shared ProjectSchema)
+  game/                            the game; AI working directory
+    index.html  src/*  game.config.json  assets.json  uploads/*
+data/assets/<library>/...          shared CC0 libraries (read-only for the AI)
+data/assets/manifest.json          AssetManifest
+data/state/quota.json              quota guard state
+data/state/sessions.json           AI session ids per project (server-owned)
+```
+
+Secrets: only `~/docker/game-builder/.env` (outside the repo) holds `CLAUDE_CODE_OAUTH_TOKEN`. No secret, token or personal data in any tracked file or test fixture.
+
+---
+
+## A. REST + SSE API (web <-> server)
+
+All JSON bodies are validated with the zod schemas exported by `@game-builder/shared` (`api.ts`). Paths are built with the `API` object from the same file. Errors always use this shape (`ApiErrorSchema`): `{ "error": { "code", "messageKey", "detail?" } }` with `code` in `not_found | invalid_request | conflict | busy | quota_paused | upload_rejected | internal` and `messageKey` an i18n key of the `errors` namespace. The server never leaks stack traces. Project ids are slugs (`ProjectIdSchema`); every route validates the id and refuses path traversal.
+
+| Method and path | Request | Response | Notes |
+|---|---|---|---|
+| `GET /api/health` | - | `HealthResponse` | liveness |
+| `GET /api/projects` | - | `ProjectListResponse` | sorted by `updatedAt` desc |
+| `POST /api/projects` | `CreateProjectRequest` | 201 `ProjectResponse` | creates folder, `git init`, `project.json`, first step "created" |
+| `GET /api/projects/:id` | - | `ProjectResponse` | |
+| `PATCH /api/projects/:id` | `UpdateProjectRequest` | `ProjectResponse` | rename, emoji, wizard fields |
+| `DELETE /api/projects/:id` | - | 204 | deletes the whole project folder (UI asks for confirmation) |
+| `POST /api/projects/:id/wizard` | `WizardAnswerRequest` | `WizardAnswerResponse` | validates against the catalogue (`isValidAnswer`), stores the answer in `project.wizard`, derives `dimension/genre/style/templateId` (`resolveTemplateId`), commits a `wizard` step |
+| `POST /api/projects/:id/generate` | - | `GenerateResponse` | copies `templates/<templateId>/game/` into the project, applies `computeWizardValues` to `game.config.json`, commits. 409 if already generated |
+| `GET /api/projects/:id/history` | - | `HistoryResponse` | newest first |
+| `POST /api/projects/:id/history/:stepId/restore` | - | `RestoreResponse` | restores the content of that step and commits a NEW `restore` step; resets the AI session |
+| `GET /api/projects/:id/config` | - | `ConfigResponse` | reads `game/game.config.json` |
+| `PATCH /api/projects/:id/config` | `PatchConfigRequest` | `PatchConfigResponse` | validates with `applyValues`; no AI, no quota. `commit` defaults to true (`slider` step) |
+| `PUT /api/projects/:id/slots/:slot` | `SetSlotRequest` | `SetSlotResponse` | fills an asset slot in `game/assets.json` |
+| `POST /api/projects/:id/uploads` | multipart, field `file` | `UploadResponse` | png/jpeg/webp/gif, max 5 MB (`UPLOAD_MAX_BYTES`), file name sanitised, stored in `game/uploads/`, `upload` step. SVG is refused |
+| `POST /api/projects/:id/chat` | `ChatRequest` | SSE stream of `ChatEvent` | below |
+| `POST /api/projects/:id/chat/cancel` | - | 204 | aborts the running turn (also aborted when the client closes the stream) |
+| `GET /api/templates` | - | `TemplateListResponse` | reads every `templates/*/template.json` |
+| `GET /api/assets` | query `AssetSearchQuery` | `AssetSearchResponse` | search in `manifest.json` (id, path, tags), filters `kind`, `library`, `tag` |
+| `GET /api/quota` | - | `QuotaStatus` | from `QuotaGuard.getStatus()` |
+| `GET /api/quota/stream` | - | SSE | frames `event: quota_paused` / `quota_resumed`, `data: QuotaStatus` |
+
+Non-API routes:
+
+| Path | Content |
+|---|---|
+| `/` and any unknown non-API path | SPA `index.html` (history fallback) |
+| `/play/:id` | SPA route: player mode, full-screen game, no editor (also works from another device of the LAN) |
+| `/games/:id/*` | working tree of `data/projects/:id/game/`. This is the iframe `src`: `/games/<id>/index.html?v=<cache-buster>` |
+| `/vendor/*` | local libraries (section B.2) |
+| `/assets/*` | `data/assets/` (static, read-only) |
+
+CORS: the game iframe is sandboxed without `allow-same-origin`, so its origin is opaque and every request it makes (module scripts, `fetch(game.config.json)`, images, audio) is cross-origin. `/games/*`, `/vendor/*` and `/assets/*` MUST answer with `Access-Control-Allow-Origin: *` (and `Cross-Origin-Resource-Policy: cross-origin`). The `/api/*` routes do NOT send CORS headers. Recommended `Content-Security-Policy` on `/games/*`: `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:` (the import map of three.js games is inline). Responses of `/games/*` use `Cache-Control: no-store`.
+
+Studio iframe: `<iframe src="/games/<id>/index.html?v=<n>" sandbox="allow-scripts" allow="fullscreen">`. Never add `allow-same-origin`, `allow-top-navigation` or `allow-forms`. Full-screen player mode uses the same sandbox.
+
+### A.1 Chat: `POST /api/projects/:id/chat` -> SSE
+
+The browser uses `fetch` and reads the response body stream (EventSource cannot POST). Response headers: `Content-Type: text/event-stream`, `Cache-Control: no-cache`, `X-Accel-Buffering: no`. Each frame is:
+
+```
+event: <type>
+data: <JSON of the ChatEvent, including "type">
+
+```
+
+A comment line `: ping` is sent every 15 s. The stream ends after `done` or `error`. Only one AI turn runs per project at a time (a second request gets 409 `busy`). Events (`ChatEventSchema`):
+
+| `type` | Payload | Meaning |
+|---|---|---|
+| `text` | `{ delta }` | streamed fragment of the answer (French by default, same language as `ChatRequest.locale`) |
+| `tool` | `{ name, phase: 'start'\|'end', path? }` | a tool is running; the UI shows a friendly line (`studio:tool.*`) |
+| `status` | `{ phase: 'queued'\|'thinking'\|'writing'\|'validating'\|'committing' }` | coarse progress, label `studio:status.<phase>` |
+| `quota_paused` | `{ resumeAt: ISO\|null, reason }` | the guard paused AI work; the stream STAYS OPEN and the request waits (`QuotaGuard.waitUntilAvailable`) |
+| `quota_resumed` | `{}` | the guard released the request, work continues (`status` follows) |
+| `done` | `{ step: Step\|null, reloadGame: boolean }` | end of turn; `step` is the new commit if files changed |
+| `error` | `{ messageKey, detail? }` | terminal failure (`errors:agent_failed`, `errors:game_invalid`, ...) |
+
+Turn lifecycle on the server: check quota (emit `quota_paused` and wait if needed) -> `status thinking` -> run the Agent SDK with working directory limited to `data/projects/:id/game/` (tools Read, Write, Edit, Glob, Grep + custom asset-search tool; no Bash, no network) -> forward `text`/`tool` events -> `status validating` (load check) -> if invalid, restore the working tree and emit `error game_invalid` -> `status committing` -> commit with a child-readable message -> `done`. Every SDK message goes through `QuotaGuard.ingestSdkMessage`; an SDK error of type `rate_limit` or an HTTP 429 goes through `QuotaGuard.reportRateLimitError` and the turn is retried after resume.
+
+When the guard is paused, everything that does not use the AI (config PATCH, history, restore, uploads, assets, the game itself) keeps working; only `POST .../chat` waits, and `GET /api/quota` / `/api/quota/stream` let the UI show the "companion is resting" message (`quota:paused.withTime`).
+
+### A.2 History / step titles
+
+A step is one commit. `StepSchema.title` is `{ text, key?, params? }`: `text` is always present (written in the project language, used verbatim for AI-written titles); `key` + `params` let the UI re-render the title in the current UI language (`projects:step.*`). Git vocabulary (commit, sha, branch) never appears in UI strings. `index` is 1-based, oldest first. `restore` never rewrites history.
+
+---
+
+## B. Game template contract
+
+### B.1 Folder layout
+
+```
+templates/<id>/                  <id> in TEMPLATE_IDS: platformer-2d | topdown-2d | explore-3d | arcade-canvas
+  template.json                  TemplateMeta (packages/shared TemplateMetaSchema)
+  preview.png                    optional, shown in the wizard
+  game/                          copied as is into data/projects/<pid>/game/
+    index.html                   entry point
+    src/*.js                     ES modules, small files, English comments (the AI extends them)
+    game.config.json             GameConfig: exposed parameters (sliders)
+    assets.json                  AssetSlotsFile: assets filling the slots (hero, world...)
+templates/_shared/               gb-bridge.js, gb-touch.js (served as /vendor/gb-bridge.js, /vendor/gb-touch.js)
+```
+
+`template.json` carries: `id` (= folder name), `engine` (`phaser|three|canvas`), `dimension`, `genres` (wizard genre ids it serves), `nameKey`/`descriptionKey` (i18n keys in namespace `templates`), optional `preview`, `assetSlots` (`key`, `labelKey`, accepted asset `kinds`) and `wizardMapping` (how wizard answers set `game.config.json` values, see `computeWizardValues`). Example:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "platformer-2d",
+  "engine": "phaser",
+  "dimension": "2d",
+  "genres": ["platformer"],
+  "nameKey": "templates:platformer-2d.name",
+  "descriptionKey": "templates:platformer-2d.description",
+  "assetSlots": [{ "key": "hero", "labelKey": "templates:platformer-2d.slots.hero", "kinds": ["sprite"] }],
+  "wizardMapping": [
+    { "when": { "step": "rules", "choice": "enemies" }, "set": { "enemies": true }, "otherwise": { "enemies": false } },
+    { "when": { "step": "style", "choice": "pixel-art" }, "set": { "visualStyle": "pixel-art" } }
+  ]
+}
+```
+
+`game.config.json` (`GameConfigSchema`): `{ "schemaVersion": 1, "params": [ { key, type: number|boolean|select|color, min/max/step | options, default, value, labelKey, explainKey, group } ] }`. Labels and explanations are i18n keys in namespace `params`, convention `params:<templateId>.<key>.label` / `.explain` (one simple sentence with a concrete example, e.g. "Plus la gravité est forte, plus ton héros retombe vite, comme sur une grosse planète."). Suggested groups: `hero`, `world`, `rules`, `look`. `value` is the live value, `default` the template default; PATCH changes `value` only. Every key MUST be read by the game (no dead slider).
+
+### B.2 Libraries and assets (no CDN)
+
+The server maps these URLs to `node_modules` (fixed allowlist, nothing else under `/vendor`), constants in `VENDOR_URLS`:
+
+| URL | Source |
+|---|---|
+| `/vendor/phaser.js` | `node_modules/phaser/dist/phaser.js` (UMD, global `Phaser`, Phaser 4) |
+| `/vendor/three.module.js` | `node_modules/three/build/three.module.js` |
+| `/vendor/three.core.js` | `node_modules/three/build/three.core.js` (imported by the previous file) |
+| `/vendor/three-addons/*` | `node_modules/three/examples/jsm/*` (GLTFLoader, OrbitControls...) |
+| `/vendor/gb-bridge.js`, `/vendor/gb-touch.js` | `templates/_shared/` |
+
+Three.js games declare, verbatim, in `index.html` before any module script:
+
+```html
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/three-addons/"}}</script>
+```
+
+(`THREE_IMPORT_MAP` in shared), then `import * as THREE from 'three'`. Phaser games use `<script src="/vendor/phaser.js"></script>`. Canvas games use no library.
+
+Assets are never copied into the project: games reference them by absolute URL `/assets/<manifest path>` (`assetUrl()`), normally through `game/assets.json` slots, or hard-coded from the asset-search tool by the AI. Uploads are project files referenced relatively (`uploads/hero.png`). Games must not reference any other host (CSP `connect-src 'self'`).
+
+### B.3 Boot sequence and `gb-bridge.js`
+
+`index.html` -> load the engine -> `const { config, values } = await loadConfig()` (fetch of `./game.config.json`, returns the validated config and the flat values map) -> `loadAssetSlots()` (fetch `./assets.json`) -> build the game with `values` -> `ready()`.
+
+`templates/_shared/gb-bridge.js` (owned by the template builder) is an ES module exporting:
+
+| Export | Role |
+|---|---|
+| `loadConfig()` | fetch and return `{ config, values }` |
+| `loadAssetSlots()` | fetch `./assets.json`, return `{ slots }` (empty when absent) |
+| `ready()` | `postMessage({type:'ready'})` to the parent |
+| `emit(name, data?)` | `postMessage({type:'event', name, data})` |
+| `onConfigUpdate(fn)` | `fn(valuesMap)` on each `config:update` |
+| `onRestart(fn)` | `fn()` on each `restart` |
+| `reportError(message, stack?)` | `postMessage({type:'error', ...})`; the module also installs `window.onerror` and `unhandledrejection` handlers that call it |
+
+### B.4 postMessage protocol (`StudioToGameMessageSchema`, `GameToStudioMessageSchema`)
+
+The iframe origin is opaque, so `targetOrigin` is `'*'` in both directions and the receiver checks the source window instead: the studio accepts only messages with `event.source === iframe.contentWindow`; the game accepts only `event.source === window.parent`. Messages are plain JSON objects; unknown or malformed messages are ignored.
+
+| Direction | Message | Meaning |
+|---|---|---|
+| studio -> game | `{ type: 'config:update', config: { key: value, ... } }` | flat map of changed (or all) values; the game applies them live, without reload, whenever possible (speed, gravity, colours, toggles). If a value cannot be applied live the game restarts its scene by itself |
+| studio -> game | `{ type: 'restart' }` | restart the level / game state, keeping the current config |
+| game -> studio | `{ type: 'ready' }` | booted; the studio then sends the current values once (`config:update`) |
+| game -> studio | `{ type: 'error', message, stack? }` | load or runtime error; the studio shows `studio:game.loadError` and can offer to ask the AI to fix it |
+| game -> studio | `{ type: 'event', name, data? }` | gameplay events. Templates SHOULD emit `score` (`{value}`), `lives` (`{value}`), `win`, `lose` (`STANDARD_GAME_EVENTS`) |
+
+Slider flow: while dragging, the studio sends `config:update` directly to the iframe (instant feedback, no server); on release it calls `PATCH /api/projects/:id/config` (debounced ~800 ms), which persists the values and commits a `slider` step. A reload of the iframe (`?v=` changes) reads the persisted `game.config.json`.
+
+### B.5 Touch controls (mandatory)
+
+Every template is playable on a phone or tablet and on a keyboard:
+
+- Keyboard: arrows and WASD to move, Space (and Z) for the main action, `R` restarts.
+- Touch: `templates/_shared/gb-touch.js` draws an on-screen overlay (virtual D-pad or joystick on the left, one or two action buttons on the right) with Pointer Events, shown when `matchMedia('(pointer: coarse)')` matches or after the first touch, and hidden otherwise. Buttons are at least 56 CSS px, `touch-action: none` on the game surface and the overlay, multi-touch supported (move + jump together).
+- The overlay exposes a simple state `{ left, right, up, down, a, b }` that the template merges with its keyboard state, so game code reads one input source.
+- Layout: `<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">`, the canvas fits the iframe (Phaser `Scale.FIT` / `autoCenter`, three.js `ResizeObserver`), no scrollbars, `overscroll-behavior: none`.
+- Text drawn inside the game (score, messages) goes through the config or `assets.json` and is French by default; templates keep the few strings in `game/src/strings.js` keyed by `fr`/`en` and pick the language from the query string `?lang=fr|en` (the studio appends it to the iframe URL).
+
+### B.6 What the AI may touch
+
+The AI edits files under `game/` only: `src/*`, `index.html`, `game.config.json` (add parameters following the same schema), `assets.json`. It must keep `ready()`/`reportError()` wiring, the import map, and the touch controls. Files in `uploads/` are read-only for it.
+
+---
+
+## C. Wizard step catalogue
+
+Implemented as data in `packages/shared/src/wizard.ts` (`WIZARD_STEPS`). The UI renders it; the server validates answers with `isValidAnswer` and resolves the template with `resolveTemplateId`. Keys follow `wizard:<stepId>.title`, `wizard:<stepId>.explain`, `wizard:<stepId>.choices.<choiceId>.label|explain` (strings in `apps/web/src/locales/{fr,en}/wizard.json`, a unit test keeps FR/EN and the catalogue in sync). Step 0 (name + emoji) is the project creation form (`projects:new.*`).
+
+| Step id | Kind | Choices | Effect |
+|---|---|---|---|
+| `dimension` | single | `2d`, `3d` | filters genres and styles |
+| `genre` | single (+ custom text) | 2D: `platformer`, `topdown-adventure`, `arcade`; 3D: `race-3d`, `explore-3d`; both: `custom` | resolves the template: platformer -> `platformer-2d`; topdown-adventure -> `topdown-2d`; arcade -> `arcade-canvas`; race-3d and explore-3d -> `explore-3d`; custom -> fallback `arcade-canvas` (2D) / `explore-3d` (3D), then the AI reshapes it from `customText` |
+| `style` | single | 2D: `pixel-art`, `cartoon`, `hand-drawn`; 3D: `low-poly`, `cartoon-3d` | maps to a `visualStyle` parameter and asset tags (`previewTags`) |
+| `hero` | single (+ upload) | `library` (pick an asset, then `PUT .../slots/hero`), `upload` (upload an image, then the same route with `uploadPath`) | fills the `hero` asset slot |
+| `rules` | multi | `collect-coins`, `reach-the-end`, `enemies`, `score`, `lives`, `timer` (each shown only if a compatible template supports it) | toggles parameters through `wizardMapping` |
+
+After `rules`, the UI calls `POST /generate`, then switches to the free loop (test -> sliders or chat -> history). Each answer is committed as a `wizard` step so the timeline starts with the wizard choices.
+
+---
+
+## D. Internationalisation conventions
+
+- **Web**: i18next + react-i18next. Files `apps/web/src/locales/{fr,en}/<namespace>.json`, one file per namespace: `common`, `studio`, `wizard`, `projects`, `params`, `templates`, `quota`, `errors`. Default and fallback language: `fr`; the language selector (header) stores the choice in `localStorage` (`gb.lang`). Keys are written `namespace:path.to.key` (i18next `nsSeparator: ':'`, `keySeparator: '.'`), identical in `fr` and `en`. Interpolation uses `{{name}}`. No user-facing string in components: not even "OK" or tooltips.
+- **Keys sent by the server** (`messageKey`, `labelKey`, `titleKey`...) are always full `namespace:path` keys resolved by the web app, never rendered text. The only server-produced text is AI output and `StepTitle.text`.
+- **Server prompts**: `apps/server/src/prompts/{fr,en}/*.md`, same file names in both languages (`system.md` is the AgentRunner system prompt; builders may add `chat-turn.md`, `generate.md`, `repair.md`...). Placeholders use `{{name}}`. The server loads the language of the request (`ChatRequest.locale`, default `fr`) and falls back to `fr`. The AI answers in that language; code and code comments stay in English in both.
+- **Games** (templates): in-game strings in `game/src/strings.js` (`fr` and `en` maps), language from `?lang=`.
+- **Docs**: SPEC and CLAUDE.md are French; code-facing docs (this file, READMEs for developers) are English.
+- Adding a language later means adding `locales/<lng>/` and `prompts/<lng>/` and extending `LocaleSchema`.
+
+---
+
+## E. Quota guard (`packages/quota`)
+
+Config: `config/quota.json` (`QuotaConfigSchema`: `fiveHourMaxPercent`, `weeklyReservePercentPerRemainingDay`, `pollIntervalSeconds`, `failOpenWhenUnknown`). State: `data/state/quota.json` (last measurement, pause, forced pause). `createQuotaGuard({ rootDir })` wires everything for the server.
+
+Policy (`evaluate`): pause when the 5-hour window is at or above `fiveHourMaxPercent`; pause when the weekly window is at or above `100 - reserve * daysLeft` (fractional days; 3 days left -> 70 %). A window whose reset time has passed is ignored. Resume time: end of the 5-hour window; for the weekly window the moment the limit rises above the current usage (never later than the weekly reset). The guard re-checks every `pollIntervalSeconds` or at the resume time, whichever comes first.
+
+Providers (`UsageProvider.getUsage()`, merged per window by freshest observation, first provider wins ties):
+
+1. `SdkRateLimitProvider`: fed by `guard.ingestSdkMessage(message)` with every message of the Agent SDK `query()` stream. The message type is `SDKRateLimitEvent` = `{ type: 'rate_limit_event', rate_limit_info }` (`@anthropic-ai/claude-agent-sdk` 0.3.x). `rate_limit_info`: `status` (`allowed|allowed_warning|rejected`), `resetsAt` (epoch SECONDS), `rateLimitType` (`five_hour|seven_day|seven_day_opus|seven_day_sonnet|seven_day_overage_included|overage`), `utilization` (fraction 0-1, converted to percent). Only `five_hour` and `seven_day` feed the policy. A type-level test (`packages/quota/test/sdk-types.ts`) fails `npm run typecheck` if the SDK type drifts.
+2. `OAuthUsageEndpointProvider`: `GET https://api.anthropic.com/api/oauth/usage` with `Authorization: Bearer $CLAUDE_CODE_OAUTH_TOKEN` and `anthropic-beta: oauth-2025-04-20`; `five_hour` / `seven_day` = `{ utilization (percent), resets_at (ISO) }`. Requests are throttled (60 s) and the provider disables itself after 401/403 (a `setup-token` token may lack access; check `provider.disabledReason`). The token is never logged.
+3. `parseResetFromError(error, now)`: extracts the reset time from an error (`...usage limit reached|<epoch>`, `retry-after`, `anthropic-ratelimit-unified-reset`, ISO date, "try again in 2 hours", "resets 4pm (Europe/Paris)"). `guard.reportRateLimitError(error)` uses it to force a pause until that time (one poll interval when nothing is found).
+
+`QuotaGuard` API: `check()`, `waitUntilAvailable(signal)`, `on('paused'|'resumed', listener)`, `reportRateLimitError(err)`, `ingestSdkMessage(msg)`, `getStatus(): QuotaStatus`. If no source works, `failOpenWhenUnknown` decides (one warning in the logs). The Agent SDK also has an experimental `getUsage()` control request (plan utilization windows); it is not used because its API is flagged unstable.
+
+The dev workflow keeps using `node tools/quota-guard.mjs check|wait [--max-seconds N]` (exit 0 = go, 75 = pause); it has its own dependency-free copy of the policy and writes `data/state/quota-guard.json`.

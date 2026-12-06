@@ -1,0 +1,148 @@
+import { z } from 'zod';
+import { DimensionSchema } from './project';
+import { GameConfigSchema, GameConfigValuesSchema, type GameConfigValues } from './game-config';
+import { AssetKindSchema } from './assets';
+import { answerIds, type WizardAnswers } from './wizard';
+
+/** Engine used by a template. Libraries are served locally by the server (no CDN). */
+export const EngineSchema = z.enum(['phaser', 'three', 'canvas']);
+export type Engine = z.infer<typeof EngineSchema>;
+
+/**
+ * Ids of the game templates shipped with the MVP (folder names under templates/).
+ */
+export const TEMPLATE_IDS = ['platformer-2d', 'topdown-2d', 'explore-3d', 'arcade-canvas'] as const;
+export const TemplateIdSchema = z.enum(TEMPLATE_IDS);
+export type TemplateId = z.infer<typeof TemplateIdSchema>;
+
+/**
+ * Local URLs of the libraries a game may load. The server maps each one to node_modules.
+ * Games MUST use these URLs and never a CDN.
+ */
+export const VENDOR_URLS = {
+  /** UMD build, exposes the global `Phaser`. <- node_modules/phaser/dist/phaser.js */
+  phaser: '/vendor/phaser.js',
+  /** ES module. <- node_modules/three/build/three.module.js (imports ./three.core.js) */
+  three: '/vendor/three.module.js',
+  /** Sibling of three.module.js (required by it). <- node_modules/three/build/three.core.js */
+  threeCore: '/vendor/three.core.js',
+  /** Directory of three/examples/jsm (GLTFLoader, OrbitControls...). */
+  threeAddons: '/vendor/three-addons/',
+} as const;
+
+/** Import map every three.js game must put in its index.html, verbatim. */
+export const THREE_IMPORT_MAP = {
+  imports: {
+    three: VENDOR_URLS.three,
+    'three/addons/': VENDOR_URLS.threeAddons,
+  },
+} as const;
+
+/** Content of templates/<id>/template.json. */
+export const TemplateMetaSchema = z.object({
+  schemaVersion: z.literal(1),
+  /** Must equal the folder name. */
+  id: TemplateIdSchema,
+  engine: EngineSchema,
+  dimension: DimensionSchema,
+  /** Genre ids (wizard catalogue) this template serves. */
+  genres: z.array(z.string()).min(1),
+  /** i18n keys (namespace "templates"). */
+  nameKey: z.string(),
+  descriptionKey: z.string(),
+  /** Preview image relative to the template folder (optional). */
+  preview: z.string().optional(),
+  /** Entry file relative to the template folder. Always "game/index.html". */
+  entry: z.literal('game/index.html').default('game/index.html'),
+  /**
+   * Asset slots: where the template looks for the hero / world art. Used by the wizard "hero and
+   * world" step to rewrite game/game.config.json or game/src/assets.js.
+   */
+  assetSlots: z
+    .array(
+      z.object({
+        key: z.string(),
+        labelKey: z.string(),
+        kinds: z.array(AssetKindSchema),
+      }),
+    )
+    .default([]),
+  /**
+   * How wizard answers translate into game.config.json values when the project is generated.
+   * Rules whose `when` matches are merged in order (later wins); `otherwise` applies when the
+   * rule does not match (e.g. rules:enemies not ticked -> enemies = false).
+   */
+  wizardMapping: z
+    .array(
+      z.object({
+        when: z.object({ step: z.string(), choice: z.string() }),
+        set: GameConfigValuesSchema,
+        otherwise: GameConfigValuesSchema.optional(),
+      }),
+    )
+    .default([]),
+});
+export type TemplateMeta = z.infer<typeof TemplateMetaSchema>;
+
+/** Compute the config values a set of wizard answers asks for (see wizardMapping). */
+export function computeWizardValues(
+  meta: Pick<TemplateMeta, 'wizardMapping'>,
+  answers: WizardAnswers,
+): GameConfigValues {
+  const values: GameConfigValues = {};
+  for (const rule of meta.wizardMapping) {
+    const answer = answers[rule.when.step as keyof WizardAnswers];
+    const matches = answerIds(answer).includes(rule.when.choice);
+    Object.assign(values, matches ? rule.set : (rule.otherwise ?? {}));
+  }
+  return values;
+}
+
+/**
+ * Content of game/assets.json: which library asset (or upload) fills each asset slot declared
+ * by template.json. Games read it at boot to know which files to load.
+ */
+export const AssetSlotsFileSchema = z.object({
+  schemaVersion: z.literal(1),
+  slots: z.record(
+    z.string(),
+    z.object({
+      /** Absolute URL (/assets/...) or path relative to game/ (uploads/...). */
+      url: z.string().min(1),
+      /** Manifest id when the file comes from the shared library. */
+      assetId: z.string().optional(),
+    }),
+  ),
+});
+export type AssetSlotsFile = z.infer<typeof AssetSlotsFileSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// postMessage protocol between the studio (parent window) and the game (sandboxed iframe).
+// ---------------------------------------------------------------------------------------------
+
+/** studio -> game */
+export const StudioToGameMessageSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('config:update'), config: GameConfigValuesSchema }),
+  z.object({ type: z.literal('restart') }),
+]);
+export type StudioToGameMessage = z.infer<typeof StudioToGameMessageSchema>;
+
+/** game -> studio */
+export const GameToStudioMessageSchema = z.discriminatedUnion('type', [
+  /** Sent once the game has booted and is ready to receive config:update. */
+  z.object({ type: z.literal('ready') }),
+  /** Uncaught error or failed load. The studio can forward it to the AI as a repair request. */
+  z.object({ type: z.literal('error'), message: z.string(), stack: z.string().optional() }),
+  /** Free-form gameplay event, e.g. {name:'score', data:{value:12}}, 'win', 'lose', 'coin'. */
+  z.object({ type: z.literal('event'), name: z.string(), data: z.unknown().optional() }),
+]);
+export type GameToStudioMessage = z.infer<typeof GameToStudioMessageSchema>;
+
+/** Events every template SHOULD emit (the studio may show them, e.g. score). */
+export const STANDARD_GAME_EVENTS = ['score', 'lives', 'win', 'lose', 'restart'] as const;
+
+/**
+ * Copy of a ready-to-use game config; re-exported for convenience so templates tests can import
+ * a single schema.
+ */
+export { GameConfigSchema };

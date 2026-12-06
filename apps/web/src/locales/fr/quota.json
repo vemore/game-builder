@@ -1,0 +1,14 @@
+{
+  "paused": {
+    "title": "Le compagnon se repose",
+    "withTime": "Le compagnon se repose, il revient vers {{time}}. Tu peux continuer à jouer et à régler les curseurs !",
+    "noTime": "Le compagnon se repose un moment. Tu peux continuer à jouer et à régler les curseurs !"
+  },
+  "resumed": "Le compagnon est de retour !",
+  "statusPage": {
+    "title": "État du compagnon",
+    "fiveHour": "Session de 5 heures",
+    "sevenDay": "Semaine",
+    "unknown": "Utilisation inconnue"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "chat": {
+    "placeholder": "Tell the companion what you want to change…",
+    "send": "Send",
+    "voice": "Speak",
+    "voiceListening": "I'm listening…"
+  },
+  "status": {
+    "queued": "The companion is getting ready…",
+    "thinking": "The companion is thinking…",
+    "writing": "The companion is writing your game…",
+    "validating": "The companion is checking that everything works…",
+    "committing": "The companion is saving your work…"
+  },
+  "tool": {
+    "editing": "I'm editing {{path}}",
+    "reading": "I'm looking at {{path}}",
+    "searching": "I'm looking for pictures and sounds"
+  },
+  "history": {
+    "title": "The steps of your game",
+    "step": "Step {{index}}: {{title}}",
+    "restore": "Go back to this step",
+    "restoreConfirm": "Go back to step {{index}}? You won't lose anything: your steps stay in the timeline.",
+    "restored": "Back to step {{index}}"
+  },
+  "game": {
+    "restart": "Restart",
+    "fullscreen": "Full screen",
+    "play": "Player mode",
+    "loadError": "Oops, the game has a problem.",
+    "fixIt": "Ask the companion to fix it"
+  },
+  "sliders": {
+    "title": "Tune your game",
+    "reset": "Reset to defaults"
+  },
+  "upload": {
+    "button": "Send my drawing",
+    "tooLarge": "This picture is too big (5 MB maximum).",
+    "badType": "This file type is not accepted (PNG, JPEG, WebP or GIF)."
+  }
+}
