@@ -1,5 +1,7 @@
-// Optional images from assets.json: "hero" (paddle skin) and "background".
-// The game is fully playable without them (everything is drawn procedurally).
+// Optional images from assets.json: "background" (image) and "hero" (the character who stands on
+// the paddle, see gb-hero.js). The game is fully playable without them (everything is drawn
+// procedurally).
+import { readHero, loadHeroImages } from '/vendor/gb-hero.js';
 
 function loadImage(url) {
   return new Promise((resolve) => {
@@ -14,11 +16,12 @@ function loadImage(url) {
   });
 }
 
-/** @returns {Promise<{paddle: HTMLImageElement|null, background: HTMLImageElement|null}>} */
+/** @returns {Promise<{hero: object|null, heroImages: object, background: HTMLImageElement|null}>} */
 export async function loadSlotImages(slots) {
-  const [paddle, background] = await Promise.all([
-    loadImage(slots?.hero?.url),
+  const hero = readHero(slots);
+  const [heroImages, background] = await Promise.all([
+    loadHeroImages(hero),
     loadImage(slots?.background?.url),
   ]);
-  return { paddle, background };
+  return { hero: heroImages.idle ? hero : null, heroImages, background };
 }

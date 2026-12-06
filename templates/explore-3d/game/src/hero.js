@@ -1,6 +1,7 @@
 // The hero: a character on foot or a vehicle. Handles meshes, movement and simple physics.
 // Convention: yaw 0 looks toward +Z. forward = (sin yaw, 0, cos yaw).
 import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { clamp, damp, angleDiff } from './utils.js';
 import { makeMaterial } from './materials.js';
 
@@ -102,16 +103,57 @@ export class Hero {
       });
     }
     this.tinted = [];
+    this.mixer = null;
+    this.actions = null;
     const { heroMode, visualStyle, heroColor } = this.values;
-    if (this.model) {
-      this.visual = this.model.clone();
+    if (this.model && heroMode !== 'vehicle') {
+      // The character chosen by the child (skinned models need SkeletonUtils to be cloned).
+      this.visual = cloneSkinned(this.model);
+      this.setupAnimations(this.visual, this.model.userData.clips ?? []);
+    } else if (heroMode === 'vehicle') {
+      this.visual = buildVehicle(visualStyle, heroColor, this.tinted);
+      if (this.model) {
+        // The chosen character drives the vehicle.
+        const driver = cloneSkinned(this.model);
+        driver.scale.setScalar(0.5);
+        driver.position.set(0, 0.55, -0.1);
+        this.visual.add(driver);
+        this.setupAnimations(driver, this.model.userData.clips ?? [], 'idle');
+      }
     } else {
-      this.visual =
-        heroMode === 'vehicle'
-          ? buildVehicle(visualStyle, heroColor, this.tinted)
-          : buildCharacter(visualStyle, heroColor, this.tinted);
+      this.visual = buildCharacter(visualStyle, heroColor, this.tinted);
     }
     this.group.add(this.visual);
+  }
+
+  /** Idle / walk / run actions of a model, when it has animation clips. */
+  setupAnimations(root, clips, only) {
+    if (!clips.length) return;
+    const find = (...names) => clips.find((c) => names.includes(c.name.toLowerCase()));
+    const idle = find('idle', 'static') ?? clips[0];
+    const walk = find('walk');
+    const run = find('sprint', 'run');
+    this.mixer = new THREE.AnimationMixer(root);
+    this.actions = {};
+    for (const [name, clip] of [
+      ['idle', idle],
+      ['walk', walk],
+      ['run', run],
+    ]) {
+      if (clip && (!only || name === only)) this.actions[name] = this.mixer.clipAction(clip);
+    }
+    this.current = null;
+    this.playAction('idle');
+  }
+
+  /** Cross-fade to an action ("idle" | "walk" | "run"); missing ones fall back to the next best. */
+  playAction(name) {
+    if (!this.actions) return;
+    const next = this.actions[name] ?? this.actions.walk ?? this.actions.idle;
+    if (!next || next === this.current) return;
+    next.reset().fadeIn(0.2).play();
+    this.current?.fadeOut(0.2);
+    this.current = next;
   }
 
   setColor(hex) {
@@ -239,6 +281,17 @@ export class Hero {
 
   /** Little animations: running feet, spinning wheels, slope tilt for the vehicle. */
   animate(dt, world) {
+    if (this.mixer) {
+      const moving = this.speed > 0.4;
+      this.playAction(
+        !moving || this.isVehicle
+          ? 'idle'
+          : this.speed > this.values.moveSpeed * 0.7
+            ? 'run'
+            : 'walk',
+      );
+      this.mixer.update(dt);
+    }
     const ud = this.visual.userData;
     if (ud.feet) {
       const swing = Math.sin(this.time * 14) * clamp(this.speed / 6, 0, 1) * 0.3;

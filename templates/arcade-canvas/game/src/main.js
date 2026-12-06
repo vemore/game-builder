@@ -40,6 +40,7 @@ async function boot() {
   const input = await createInput(canvas, document.body);
   const game = new Game({ ...values }, input);
   game.images = images;
+  game.hero = images.hero;
 
   onConfigUpdate((changed) => game.applyConfig(changed));
   onRestart(() => game.restart());

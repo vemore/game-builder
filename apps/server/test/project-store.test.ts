@@ -200,6 +200,7 @@ describe('ProjectStore', () => {
     expect(slots.slots.hero).toEqual({
       url: '/assets/kenney-test/knight.png',
       assetId: 'kenney-test/knight',
+      credit: { source: 'https://kenney.nl/' },
     });
 
     const upload = await store.saveUpload(id, 'hero.png', PNG_1X1);

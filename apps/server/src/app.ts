@@ -5,6 +5,8 @@ import fastifyStatic from '@fastify/static';
 import { createQuotaGuard, type QuotaGuard } from '@game-builder/quota';
 import { UPLOAD_MAX_BYTES } from '@game-builder/shared';
 import { AssetIndex } from './assets/asset-index';
+import { HeroIndex } from './assets/hero-index';
+import { OnlineAssets, type OnlineHttp } from './assets/online-source';
 import { ClaudeAgentRunner } from './agent/claude-agent-runner';
 import { SessionStore } from './agent/session-store';
 import type { AgentRunner } from './agent/types';
@@ -28,6 +30,8 @@ export interface BuildAppOptions {
   guard?: QuotaGuard;
   /** Injected in tests; defaults to the Claude Agent SDK runner. */
   runner?: AgentRunner;
+  /** Injected in tests; defaults to the real network (OpenGameArt only). */
+  onlineHttp?: OnlineHttp;
   /** Start the background quota monitor (off in tests). */
   monitorQuota?: boolean;
   logger?: FastifyServerOptions['logger'];
@@ -58,7 +62,16 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
   const log = app.log;
   const templates = new TemplateRegistry(config.templatesDir, log);
   const assets = new AssetIndex(config.assetsDir, log);
-  const store = new ProjectStore({ projectsDir: config.projectsDir, templates, assets });
+  const heroes = new HeroIndex(config.assetsDir, log);
+  const online = new OnlineAssets({
+    assetsDir: config.assetsDir,
+    stateDir: config.stateDir,
+    heroes,
+    dailyLimit: config.onlineDailyLimit,
+    rootDir: config.rootDir,
+    http: options.onlineHttp,
+  });
+  const store = new ProjectStore({ projectsDir: config.projectsDir, templates, assets, heroes });
   const sessions = new SessionStore(config.stateDir);
   const conversations = new ConversationStore(config.stateDir);
   const guard =
@@ -123,6 +136,8 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     store,
     templates,
     assets,
+    heroes,
+    online,
     guard,
     chat,
     ideas,

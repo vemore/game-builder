@@ -15,6 +15,10 @@
     "sha256": "acab2bddc5939f9b1b92c930507d73e0fd80037a39631cf2049bb6cfcaec1acd",
     "size": 1408836
   },
+  "https://opengameart.org/sites/default/files/Animated%20Robot%20-%20Oct%202018.zip": {
+    "sha256": "5128d2cf906835895b931f6c1e764296ba2e01d3a30d809035fc6c1ee8a1c1ee",
+    "size": 7015900
+  },
   "https://opengameart.org/sites/default/files/Background%20Elements%20Redux.zip": {
     "sha256": "b2398079e22f9002f0a5006cbbb0728d4093de7dc77a4226eb3def7b9748166d",
     "size": 1011608
@@ -38,6 +42,10 @@
   "https://opengameart.org/sites/default/files/kenney_animalPackRedux.zip": {
     "sha256": "03cc5aa8ae80fabd4c711040e7beee34b09f2373a05d9e871dccea00d289b651",
     "size": 3600294
+  },
+  "https://opengameart.org/sites/default/files/kenney_animated-characters-3.zip": {
+    "sha256": "6c197462dc9976b522a07d11e0fb42b9caa7cf71d39abbc3ca708b69f13a40dd",
+    "size": 706470
   },
   "https://opengameart.org/sites/default/files/kenney_animated-characters-protanogists-1.2.zip": {
     "sha256": "d9c585786aee0bb428554849c0d8b9e562b7f9bfe318411633bd07d43b8daf9f",
@@ -103,6 +111,10 @@
     "sha256": "590af542aaae0271a11f246ae6c203c566c3f34721e8bb1fffb40f8fa862a211",
     "size": 347666
   },
+  "https://opengameart.org/sites/default/files/kenney_monsterbuilderpack.zip": {
+    "sha256": "6e64b7979499c7465f0ce1abfdde91db057875bda50ece61b47aa0c0005dd566",
+    "size": 1260970
+  },
   "https://opengameart.org/sites/default/files/kenney_new-platformer-pack-1.0.zip": {
     "sha256": "70593ee0fd676ca6009f5cb5cd0b1e2b9e5b350390323f827c830dbc7a97cfc2",
     "size": 3473224
@@ -130,6 +142,10 @@
   "https://opengameart.org/sites/default/files/kenney_scribbledungeons.zip": {
     "sha256": "d762ce74516d7384051739277a30f63bce26ec2c8aa98106bba6c9aa87258889",
     "size": 1517060
+  },
+  "https://opengameart.org/sites/default/files/kenney_shape-characters.zip": {
+    "sha256": "6d56877922af39e0ac9153c057c9cff1654973567514a32ae86454e37a2dfb93",
+    "size": 546442
   },
   "https://opengameart.org/sites/default/files/kenney_skyboxes.zip": {
     "sha256": "ff339713105fe1b777ecafa0b66094e8fb1431cfcf88df761b9ad015aadf4028",
@@ -215,6 +231,10 @@
     "sha256": "468b1137e38b05e6973bb4802e5dcfa400425e1ff100c40bd7e73d8c0c625f6f",
     "size": 4264490
   },
+  "https://opengameart.org/sites/default/files/platformerGraphicsDeluxe_Updated.zip": {
+    "sha256": "0b4a16ff5b04c89047dcc9d9c363e538bca475dba85ff706dc9ca2e6ae901cf2",
+    "size": 2193188
+  },
   "https://opengameart.org/sites/default/files/rpg_characters_-_nov_2020.zip": {
     "sha256": "5399e0cfaf313ff362455de4086488d093465434b1b93b0ced649f3773a15fd7",
     "size": 12852133
@@ -246,6 +266,10 @@
   "https://opengameart.org/sites/default/files/topdown-shooter.zip": {
     "sha256": "433a2aa4fd6b617cd143528bf12622811ebe9c56fe1975bb664461b58cd2f2f5",
     "size": 2626248
+  },
+  "https://opengameart.org/sites/default/files/ultimate_animated_character_pack_by_quaternius.zip": {
+    "sha256": "0295062cbc72da52ee804f39ac38694901a40458011f9b2638fc7ef13ed509da",
+    "size": 48430012
   },
   "https://opengameart.org/sites/default/files/ultimate_nature_pack_by_quaternius_1.zip": {
     "sha256": "92daf8b532f60ac0fb53371144d0f8e9ec2f82a2fa408effdf1a64cb8fbaee09",

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AssetKindSchema, AssetManifestEntrySchema } from './assets';
+import { HeroEntrySchema } from './heroes';
 import { GameConfigSchema, GameConfigValuesSchema } from './game-config';
 import {
   CreateProjectRequestSchema,
@@ -40,8 +41,12 @@ export const API = {
   fileContent: (id: string) => `/api/projects/${id}/files/content`,
   uploads: (id: string) => `/api/projects/${id}/uploads`,
   slot: (id: string, slot: string) => `/api/projects/${id}/slots/${slot}`,
+  credits: (id: string) => `/api/projects/${id}/credits`,
   templates: '/api/templates',
   assets: '/api/assets',
+  heroes: '/api/heroes',
+  onlineSearch: '/api/online-assets/search',
+  onlineDownload: '/api/online-assets/download',
   quota: '/api/quota',
   quotaStream: '/api/quota/stream',
   /** Game files of a project (working tree), served with CORS for the sandboxed iframe. */
@@ -61,6 +66,8 @@ export const ApiErrorCodeSchema = z.enum([
   'busy', // an AI turn is already running for this project
   'quota_paused',
   'upload_rejected',
+  'online_unavailable', // no network, or the online source does not answer
+  'download_limit', // the daily limit of online downloads is reached
   'internal',
 ]);
 export type ApiErrorCode = z.infer<typeof ApiErrorCodeSchema>;
@@ -531,9 +538,11 @@ export const SetSlotRequestSchema = z
     assetId: z.string().optional(),
     /** Path inside game/ of an uploaded file (from UploadResponse). */
     uploadPath: z.string().optional(),
+    /** Id of a character of the hero index (GB-002): library or downloaded from the web. */
+    heroId: z.string().optional(),
   })
-  .refine((v) => (v.assetId === undefined) !== (v.uploadPath === undefined), {
-    message: 'exactly one of assetId or uploadPath',
+  .refine((v) => [v.assetId, v.uploadPath, v.heroId].filter((x) => x !== undefined).length === 1, {
+    message: 'exactly one of assetId, uploadPath or heroId',
   });
 export type SetSlotRequest = z.infer<typeof SetSlotRequestSchema>;
 export const SetSlotResponseSchema = z.object({ step: StepSchema });
@@ -565,6 +574,89 @@ export const AssetSearchResponseSchema = z.object({
   entries: z.array(AssetManifestEntrySchema),
 });
 export type AssetSearchResponse = z.infer<typeof AssetSearchResponseSchema>;
+
+/**
+ * GET /api/projects/:id/credits : where the pictures of the game come from (one line per filled
+ * asset slot: name, source page, author). All of them are CC0; drawings the child sent are not
+ * listed.
+ */
+export const CreditSchema = z.object({
+  slot: z.string(),
+  name: z.string(),
+  source: z.string(),
+  author: z.string().optional(),
+});
+export type Credit = z.infer<typeof CreditSchema>;
+export const CreditsResponseSchema = z.object({ credits: z.array(CreditSchema) });
+export type CreditsResponse = z.infer<typeof CreditsResponseSchema>;
+
+/**
+ * GET /api/heroes?q=&genre=&dimension=&limit=&offset= : playable characters of the hero index,
+ * already filtered for the project (`dimension` + `genre`: only heroes whose view fits). Names are
+ * readable in both languages; `suggestions` are example words for the search box, each of which
+ * returns at least one hero for this filter (in the language `lng`).
+ */
+export const HeroSearchQuerySchema = z.object({
+  q: z.string().optional(),
+  genre: z.string().optional(),
+  dimension: z.enum(['2d', '3d']).optional(),
+  lng: LocaleSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(60),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+export type HeroSearchQuery = z.infer<typeof HeroSearchQuerySchema>;
+
+export const HeroSearchResponseSchema = z.object({
+  total: z.number().int().min(0),
+  heroes: z.array(HeroEntrySchema),
+  suggestions: z.array(z.string()),
+});
+export type HeroSearchResponse = z.infer<typeof HeroSearchResponseSchema>;
+
+/**
+ * Online CC0 search (GB-002). The server searches OpenGameArt (no API key) with a strict CC0
+ * licence filter, re-checked on each page before any download. The AI never touches the network.
+ */
+export const OnlineSearchQuerySchema = z.object({
+  q: z.string().trim().min(2).max(60),
+  dimension: z.enum(['2d', '3d']).default('2d'),
+});
+export type OnlineSearchQuery = z.infer<typeof OnlineSearchQuerySchema>;
+
+export const OnlineAssetResultSchema = z.object({
+  /** Slug of the OpenGameArt page (/content/<id>). */
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,120}$/),
+  title: z.string(),
+  author: z.string().optional(),
+  thumbnail: z.url().optional(),
+  page: z.url(),
+});
+export type OnlineAssetResult = z.infer<typeof OnlineAssetResultSchema>;
+
+export const OnlineQuotaSchema = z.object({
+  /** Downloads allowed per day (GB_ONLINE_DAILY_LIMIT), and how many are left today. */
+  limit: z.number().int().min(0),
+  remaining: z.number().int().min(0),
+});
+
+export const OnlineSearchResponseSchema = z.object({
+  source: z.literal('opengameart'),
+  results: z.array(OnlineAssetResultSchema),
+  quota: OnlineQuotaSchema,
+});
+export type OnlineSearchResponse = z.infer<typeof OnlineSearchResponseSchema>;
+
+export const OnlineDownloadRequestSchema = z.object({
+  id: OnlineAssetResultSchema.shape.id,
+  dimension: z.enum(['2d', '3d']).default('2d'),
+});
+export type OnlineDownloadRequest = z.infer<typeof OnlineDownloadRequestSchema>;
+
+export const OnlineDownloadResponseSchema = z.object({
+  hero: HeroEntrySchema,
+  quota: OnlineQuotaSchema,
+});
+export type OnlineDownloadResponse = z.infer<typeof OnlineDownloadResponseSchema>;
 
 // ---------------------------------------------------------------------------------------------
 // Quota

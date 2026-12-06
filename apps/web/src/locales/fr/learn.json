@@ -154,7 +154,13 @@
     },
     "codeHint": "Tu veux voir le vrai code ? Ouvre « Le code » : le compagnon y explique ce qu'il a écrit.",
     "notBuilt": "Ton jeu n'est pas encore construit : le compagnon choisira la technologie la plus adaptée à ton idée et t'expliquera pourquoi.",
-    "chosenBy": "Pourquoi ce choix ? Le compagnon l'a choisi pour ton idée : {{why}}"
+    "chosenBy": "Pourquoi ce choix ? Le compagnon l'a choisi pour ton idée : {{why}}",
+    "credits": {
+      "title": "D'où viennent les images",
+      "intro": "Les images de ton jeu sont libres de droits (licence CC0). Voici d'où elles viennent.",
+      "line": "{{name}} : {{source}}",
+      "lineBy": "{{name}}, par {{author}} : {{source}}"
+    }
   },
   "code": {
     "tab": "Le code",

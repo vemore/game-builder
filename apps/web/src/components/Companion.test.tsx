@@ -20,6 +20,7 @@ vi.mock('../api/client', () => ({
       files: [],
     }),
     templates: vi.fn().mockResolvedValue([]),
+    credits: vi.fn().mockResolvedValue({ credits: [] }),
     files: vi.fn().mockResolvedValue([]),
     codeView: vi.fn().mockResolvedValue({ step: null, files: [] }),
   },

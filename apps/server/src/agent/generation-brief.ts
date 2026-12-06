@@ -10,16 +10,27 @@ import { readJson } from '../util/fs';
 import { describeIdeaAnswers, describeRules } from './system-prompt';
 
 /** The hero chosen in the wizard, as the generation prompt describes it. */
-async function describeHero(gameDir: string, locale: Locale): Promise<string> {
+async function describeHero(project: Project, gameDir: string, locale: Locale): Promise<string> {
+  if (project.wizard.hero === 'generate') {
+    return t(locale, 'server:brief.heroGenerate', {
+      text: project.wizard['hero.customText'] ?? t(locale, 'server:brief.noAnswers'),
+    });
+  }
   try {
     const slots = AssetSlotsFileSchema.parse(await readJson(join(gameDir, 'assets.json')));
     const hero = slots.slots.hero;
     if (!hero) return t(locale, 'server:brief.noHero');
-    if (hero.assetId) {
-      return t(locale, 'server:brief.hero', {
-        name: humanizeAssetName(hero.assetId, locale),
+    if (hero.heroId || hero.assetId) {
+      const base = t(locale, 'server:brief.hero', {
+        name: hero.name?.[locale] ?? humanizeAssetName(hero.assetId ?? hero.heroId ?? '', locale),
         url: hero.url,
       });
+      const anims = Object.entries(hero.frames ?? {})
+        .filter(([, urls]) => urls.length > 0)
+        .map(([name]) => name);
+      return anims.length > 1
+        ? `${base} ${t(locale, 'server:brief.heroFrames', { anims: anims.join(', ') })}`
+        : base;
     }
     return t(locale, 'server:brief.upload', { url: hero.url });
   } catch {
@@ -47,6 +58,6 @@ export async function buildGenerationBrief(
     style: project.style
       ? t(locale, `wizard:style.choices.${project.style}.label`, {}, project.style)
       : t(locale, 'server:brief.noStyle'),
-    hero: await describeHero(gameDir, locale),
+    hero: await describeHero(project, gameDir, locale),
   };
 }

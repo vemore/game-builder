@@ -3,6 +3,10 @@ import {
   ApiErrorSchema,
   AssetSearchResponseSchema,
   ChatEventSchema,
+  CreditsResponseSchema,
+  HeroSearchResponseSchema,
+  OnlineDownloadResponseSchema,
+  OnlineSearchResponseSchema,
   CodeEditResponseSchema,
   CodeViewResponseSchema,
   ConversationResponseSchema,
@@ -30,7 +34,10 @@ import {
   type CodeEditRequest,
   type CreateProjectRequest,
   type GameConfigValues,
+  type HeroSearchQuery,
   type IdeaRequest,
+  type OnlineDownloadRequest,
+  type OnlineSearchQuery,
   type SetSlotRequest,
   type UpdateProjectRequest,
   type WizardAnswerRequest,
@@ -171,6 +178,30 @@ export const api = {
     request('GET', `${API.assets}${assetQueryString(params)}`, AssetSearchResponseSchema, {
       signal,
     }),
+
+  heroes: (params: Partial<Omit<HeroSearchQuery, 'offset'>>, signal?: AbortSignal) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== '') query.set(key, String(value));
+    }
+    const qs = query.toString();
+    return request('GET', `${API.heroes}${qs ? `?${qs}` : ''}`, HeroSearchResponseSchema, {
+      signal,
+    });
+  },
+
+  searchOnline: (params: OnlineSearchQuery, signal?: AbortSignal) =>
+    request(
+      'GET',
+      `${API.onlineSearch}?${new URLSearchParams({ q: params.q, dimension: params.dimension })}`,
+      OnlineSearchResponseSchema,
+      { signal },
+    ),
+
+  downloadOnline: (body: OnlineDownloadRequest) =>
+    request('POST', API.onlineDownload, OnlineDownloadResponseSchema, { body }),
+
+  credits: (id: string) => request('GET', API.credits(id), CreditsResponseSchema),
 
   codeView: (id: string) => request('GET', API.code(id), CodeViewResponseSchema),
 

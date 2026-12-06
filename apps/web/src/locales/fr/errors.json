@@ -16,5 +16,9 @@
   "code_value_invalid": "Cette valeur n'est pas acceptée à cet endroit : écris un nombre, une couleur ou vrai/faux, selon la valeur.",
   "code_invalid": "Avec cette valeur, le jeu ne se lance plus : je n'ai rien changé.",
   "plan_unavailable": "Ce plan n'est plus disponible. Redis-moi ce que tu veux faire.",
-  "build_unavailable": "Ce jeu est déjà construit : demande plutôt un changement au compagnon."
+  "build_unavailable": "Ce jeu est déjà construit : demande plutôt un changement au compagnon.",
+  "online_unavailable": "Je n'arrive pas à joindre Internet pour l'instant. Tu peux choisir dans la bibliothèque, ou demander au compagnon de dessiner ton héros.",
+  "download_limit": "Tu as récupéré assez d'images pour aujourd'hui. Reviens demain, ou choisis dans la bibliothèque.",
+  "online_not_cc0": "Cette image n'est pas libre de droits : je ne peux pas l'utiliser dans ton jeu.",
+  "online_unsupported": "Je n'ai pas réussi à utiliser cette image comme héros. Essaie-en une autre."
 }

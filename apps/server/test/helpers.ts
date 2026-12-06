@@ -102,10 +102,66 @@ export function makeTempRoot(): { root: string; config: ServerConfig; cleanup: (
     agentModel: undefined,
     agentMaxTurns: 10,
     allowedHosts: [],
+    onlineDailyLimit: 5,
     logLevel: 'silent',
   };
   mkdirSync(config.assetsDir, { recursive: true });
   return { root, config, cleanup: () => rmSync(root, { recursive: true, force: true }) };
+}
+
+/** A tiny hero index next to the test manifest (one 2D side hero, one top-down, one 3D). */
+export function writeHeroes(assetsDir: string): void {
+  mkdirSync(join(assetsDir, 'kenney-test'), { recursive: true });
+  writeFileSync(join(assetsDir, 'kenney-test', 'knight.png'), PNG_1X1);
+  const base = {
+    library: 'kenney-test',
+    origin: 'library',
+    license: 'CC0',
+    source: 'https://kenney.nl/',
+    facing: 'side',
+    tags: [],
+  };
+  writeFileSync(
+    join(assetsDir, 'heroes.json'),
+    JSON.stringify({
+      version: 1,
+      generatedAt: '2026-12-01T00:00:00.000Z',
+      heroes: [
+        {
+          ...base,
+          id: 'kenney-test/knight',
+          dimension: '2d',
+          views: ['side'],
+          name: { fr: 'Chevalier', en: 'Knight' },
+          tags: ['knight', 'character'],
+          image: 'kenney-test/knight.png',
+          frames: { idle: ['kenney-test/knight.png'], walk: ['kenney-test/knight.png'] },
+        },
+        {
+          ...base,
+          id: 'kenney-test/robot',
+          dimension: '2d',
+          views: ['topdown'],
+          facing: 'rotate',
+          name: { fr: 'Robot', en: 'Robot' },
+          tags: ['robot'],
+          image: 'kenney-test/knight.png',
+          frames: { idle: ['kenney-test/knight.png'] },
+        },
+        {
+          ...base,
+          id: 'kenney-test/cat3d',
+          dimension: '3d',
+          views: ['3d'],
+          facing: 'front',
+          name: { fr: 'Chat cube', en: 'Cube cat' },
+          tags: ['cat', 'animal'],
+          image: 'kenney-test/knight.png',
+          model: 'kenney-test/cat.glb',
+        },
+      ],
+    }),
+  );
 }
 
 export function writeManifest(assetsDir: string): void {

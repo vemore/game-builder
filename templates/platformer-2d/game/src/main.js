@@ -12,6 +12,7 @@ import {
 import { ctx, GAME_WIDTH, GAME_HEIGHT } from './context.js';
 import { createInput } from './input.js';
 import { resolveArtUrls } from './assets.js';
+import { readHero } from '/vendor/gb-hero.js';
 import { GameScene } from './GameScene.js';
 import { t } from './strings.js';
 
@@ -38,7 +39,6 @@ const LOOK_KEYS = new Set(['visualStyle', 'heroColor', 'skyColor', 'groundColor'
 
 // Which manifest tags identify library art for each optional art slot (see assets.js).
 const ART_SLOTS = {
-  hero: ['player', 'hero', 'character'],
   enemy: ['enemy', 'slime'],
   coin: ['coin'],
 };
@@ -51,6 +51,7 @@ async function boot() {
   const { slots } = await loadAssetSlots();
   ctx.settings = { ...values };
   ctx.artUrls = await resolveArtUrls(ART_SLOTS, slots);
+  ctx.hero = readHero(slots);
   ctx.input = createInput({ touchMode: 'dpad', touchButtons: [{ id: 'a', label: '⤒' }] });
 
   const game = new Phaser.Game({

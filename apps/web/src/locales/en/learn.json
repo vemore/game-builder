@@ -154,7 +154,13 @@
     },
     "codeHint": "Want to see the real code? Open \"The code\": the companion explains what it wrote there.",
     "notBuilt": "Your game is not built yet: the companion will choose the technology that fits your idea best and explain why.",
-    "chosenBy": "Why this choice? The companion chose it for your idea: {{why}}"
+    "chosenBy": "Why this choice? The companion chose it for your idea: {{why}}",
+    "credits": {
+      "title": "Where the pictures come from",
+      "intro": "The pictures in your game are free to use (CC0 licence). Here is where they come from.",
+      "line": "{{name}}: {{source}}",
+      "lineBy": "{{name}}, by {{author}}: {{source}}"
+    }
   },
   "code": {
     "tab": "The code",

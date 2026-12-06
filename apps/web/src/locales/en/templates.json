@@ -4,7 +4,7 @@
     "name": "Arcade",
     "description": "A brick breaker: bounce the ball with your paddle, break every block and dodge the spiky balls.",
     "slots": {
-      "hero": "Paddle (image)",
+      "hero": "Hero (standing on the paddle)",
       "background": "Background (image)"
     }
   },

@@ -2,11 +2,13 @@
 //   settings  flat { key: value } map of game.config.json values (kept up to date by config:update)
 //   input     the merged keyboard + touch input (input.js)
 //   artUrls   optional library art, slot key -> URL (assets.js)
+//   hero      the hero chosen by the child (gb-hero.js readHero), or null
 //   scene     the running GameScene (set by the scene itself)
 export const ctx = {
   settings: {},
   input: null,
   artUrls: {},
+  hero: null,
   scene: null,
 };
 

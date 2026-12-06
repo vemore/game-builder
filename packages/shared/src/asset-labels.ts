@@ -124,6 +124,43 @@ const PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['fée', 'fairy'],
   ['licorne', 'unicorn'],
   ['dinosaure', 'dinosaur'],
+  ['crocodile', 'crocodile'],
+  ['buffle', 'buffalo'],
+  ['chèvre', 'goat'],
+  ['gorille', 'gorilla'],
+  ['hippopotame', 'hippo'],
+  ['élan', 'moose'],
+  ['narval', 'narwhal'],
+  ['perroquet', 'parrot'],
+  ['rhinocéros', 'rhino'],
+  ['paresseux', 'sloth'],
+  ['morse', 'walrus'],
+  ['zèbre', 'zebra'],
+  ['chenille', 'caterpillar'],
+  ['hérisson', 'hedgehog'],
+  ['aigle', 'eagle'],
+  ['astronaute', 'spaceman'],
+  ['policier', 'police'],
+  ['docteur', 'doctor'],
+  ['scientifique', 'scientist'],
+  ['ouvrier', 'worker'],
+  ['agent', 'agent'],
+  ['survivant', 'survivor'],
+  ['barbare', 'barbarian'],
+  ['orque', 'orc'],
+  ['humain', 'human'],
+  ['vert', 'green'],
+  ['bleu', 'blue'],
+  ['rouge', 'red'],
+  ['jaune', 'yellow'],
+  ['rose', 'pink'],
+  ['violet', 'purple'],
+  ['orange', 'orange'],
+  ['noir', 'black'],
+  ['blanc', 'white'],
+  ['marron', 'brown'],
+  ['beige', 'beige'],
+  ['gris', 'gray'],
 ];
 
 /** Lowercase and strip accents / ligatures so "Pièce" and "piece" compare equal. */
@@ -153,6 +190,11 @@ export function expandSearchTerm(term: string): string[] {
     for (const en of FR_TO_EN.get(candidate) ?? []) out.add(en);
   }
   return [...out];
+}
+
+/** French word of an English tag when the translation table knows it, else the word itself. */
+export function translateWord(word: string, locale: Locale): string {
+  return locale === 'fr' ? (EN_TO_FR.get(word) ?? word) : word;
 }
 
 /**

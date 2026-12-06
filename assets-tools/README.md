@@ -25,6 +25,10 @@ Variables d'environnement `GAME_BUILDER_DATA_DIR`, `GB_DATA_DIR` ou `DATA_DIR` :
 - Extraction sûre (`src/lib/zip.mjs`) : refus des chemins absolus, des `..`, des liens symboliques et des entrées chiffrées ; limites de taille ; contrôle CRC32 ; fichiers exécutables ou scripts ignorés. Pour les packs 3D, les sources d'édition (`.blend`...) et les formats dupliqués sont écartés (on garde glb/gltf, sinon fbx, sinon obj).
 - Index : un format de modèle par pack, textures des packs 3D non indexées séparément, durée des sons (`ogg`, `wav`), dimensions des images, tags dérivés du pack, des dossiers et du nom de fichier. Miniatures (128 px max, uniquement pour les images plus grandes) dans `data/assets/_thumbs/<path>.png`.
 
+## Index des héros (GB-002)
+
+`index.mjs` écrit aussi `data/assets/heroes.json` (schéma `HeroIndex` de `packages/shared`) : une entrée par personnage jouable, avec ses animations (2D) ou son modèle glTF (3D), les vues compatibles (`side`, `topdown`, `3d`), des noms lisibles FR/EN et des tags. Les règles de regroupement et les noms sont dans `src/lib/heroes.mjs` (testé par `test/heroes.test.mjs`) ; pour ajouter un pack de personnages : l'ajouter à `sources.json` (profil `starter`), le décrire dans `heroes.mjs`, puis `npm run assets:setup`. Les packs Quaternius de l'OpenGameArt sont en FBX : ils ne sont pas indexés comme héros (le gabarit 3D charge du glTF).
+
 ## Sources et licences
 
 | Source                                              | Statut                                                                               |

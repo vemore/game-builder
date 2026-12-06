@@ -118,6 +118,7 @@ describe.each(['fr', 'en'] as const)('no unlinked glossary word on screen (%s)',
   it('wizard, on every step', async () => {
     await setLanguage(lng);
     vi.spyOn(api, 'searchAssets').mockResolvedValue({ total: 0, entries: [] });
+    vi.spyOn(api, 'heroes').mockResolvedValue({ total: 0, heroes: [], suggestions: [] });
     for (let n = 0; n < WIZARD_STEP_IDS.length; n++) {
       const { container, unmount } = renderApp(
         <Wizard

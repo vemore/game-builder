@@ -213,5 +213,8 @@
     "pendingText": "Le compagnon va le construire de zéro à partir de ton idée, de tes réponses et de tes règles.",
     "button": "Construire mon jeu",
     "started": "C'est parti : le compagnon construit ton jeu !"
+  },
+  "hero": {
+    "generateRequest": "Dessine mon héros avec du code, dans le style du jeu, avec une petite animation, et utilise-le comme personnage du joueur : {{text}}"
   }
 }

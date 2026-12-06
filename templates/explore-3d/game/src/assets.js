@@ -22,6 +22,8 @@ export async function loadModel(url, targetHeight) {
     root.position.set(-center.x, -box.min.y, -center.z);
     const holder = new THREE.Group();
     holder.add(root);
+    // Animation clips of the model (idle, walk...), played by the Hero.
+    holder.userData.clips = gltf.animations ?? [];
     holder.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = true;

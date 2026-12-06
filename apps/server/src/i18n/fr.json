@@ -20,6 +20,8 @@
     "noHero": "aucun héros choisi",
     "noAnswers": "(pas de réponse)",
     "noRules": "(aucune règle cochée : choisis un but simple qui colle à l'idée)",
-    "noStyle": "aucun style choisi : choisis celui qui va le mieux avec l'idée"
+    "noStyle": "aucun style choisi : choisis celui qui va le mieux avec l'idée",
+    "heroFrames": "Les poses du héros sont dans `slots.hero.frames` (images par animation : {{anims}}) ; `slots.hero.facing` dit comment il est dessiné (side = de profil vers la droite, rotate = vu de dessus vers la droite, front = de face) et `pixelArt` demande un affichage net sans lissage.",
+    "heroGenerate": "un héros que tu dessines toi-même en code (formes, couleurs et animation simple, dans le style choisi) : {{text}}"
   }
 }

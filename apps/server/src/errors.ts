@@ -7,6 +7,8 @@ const STATUS: Record<ApiErrorCode, number> = {
   busy: 409,
   quota_paused: 503,
   upload_rejected: 400,
+  online_unavailable: 503,
+  download_limit: 429,
   internal: 500,
 };
 

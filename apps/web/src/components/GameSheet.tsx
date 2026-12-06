@@ -1,4 +1,4 @@
-import { isCustomBuild, type Project, type TemplateMeta } from '@game-builder/shared';
+import { isCustomBuild, type Credit, type Project, type TemplateMeta } from '@game-builder/shared';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
@@ -33,6 +33,8 @@ export function GameSheet({ project }: GameSheetProps) {
   const { record } = useLearning();
   const [meta, setMeta] = useState<TemplateMeta | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
+  // Where the pictures of the game come from (GB-002): never blocks the sheet.
+  const [credits, setCredits] = useState<Credit[]>([]);
   // "Autre idée" (GB-003): no template, the AI chose the technology and said why.
   const custom = isCustomBuild(project);
 
@@ -50,6 +52,19 @@ export function GameSheet({ project }: GameSheetProps) {
       cancelled = true;
     };
   }, [project.templateId, custom]);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .credits(project.id)
+      .then((res) => {
+        if (!cancelled) setCredits(res.credits);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [project.id]);
 
   useEffect(() => {
     record({ type: 'sheetView' });
@@ -164,6 +179,22 @@ export function GameSheet({ project }: GameSheetProps) {
                 <GlossaryText text={t('learn:sheet.yours.style', { value: style })} />
               </li>
             )}
+          </ul>
+        </section>
+      )}
+
+      {credits.length > 0 && (
+        <section aria-label={t('learn:sheet.credits.title')}>
+          <h3 className="sheet__h3">{t('learn:sheet.credits.title')}</h3>
+          <p className="muted">{t('learn:sheet.credits.intro')}</p>
+          <ul className="sheet__files">
+            {credits.map((credit) => (
+              <li key={credit.slot}>
+                {credit.author
+                  ? t('learn:sheet.credits.lineBy', credit)
+                  : t('learn:sheet.credits.line', credit)}
+              </li>
+            ))}
           </ul>
         </section>
       )}

@@ -16,5 +16,9 @@
   "code_value_invalid": "This value is not accepted here: write a number, a colour or true/false, depending on the value.",
   "code_invalid": "With this value the game no longer starts: I changed nothing.",
   "plan_unavailable": "This plan is no longer available. Tell me again what you want to do.",
-  "build_unavailable": "This game is already built: ask the companion for a change instead."
+  "build_unavailable": "This game is already built: ask the companion for a change instead.",
+  "online_unavailable": "I can't reach the Internet right now. You can choose from the library, or ask the companion to draw your hero.",
+  "download_limit": "You have got enough pictures for today. Come back tomorrow, or choose from the library.",
+  "online_not_cc0": "This picture is not free to use: I can't put it in your game.",
+  "online_unsupported": "I could not use this picture as a hero. Try another one."
 }

@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { assetsDir, REPO_ROOT } from './lib/paths.mjs';
 import { imageSize, audioDuration } from './lib/media.mjs';
 import { deriveTags, slugify } from './lib/tags.mjs';
+import { buildHeroes } from './lib/heroes.mjs';
 
 const { values: opts } = parseArgs({
   options: {
@@ -195,11 +196,30 @@ if (!opts['no-validate']) {
   }
 }
 
+// Playable-character index: one entry per hero, grouping frames / models (GB-002).
+const heroes = buildHeroes(entries, (rel) => fs.existsSync(path.join(root, rel)));
+const heroIndex = { version: 1, generatedAt: manifest.generatedAt, heroes };
+if (!opts['no-validate']) {
+  try {
+    const { HeroIndexSchema } = await import(path.join(REPO_ROOT, 'packages/shared/src/heroes.ts'));
+    const r = HeroIndexSchema.safeParse(heroIndex);
+    if (!r.success) {
+      console.error('Hero index does not match HeroIndexSchema:', r.error.issues.slice(0, 5));
+      process.exit(1);
+    }
+    console.log('Hero index validated against HeroIndexSchema.');
+  } catch (e) {
+    if (e?.issues) throw e;
+    console.warn(`Hero schema validation skipped (${e.message})`);
+  }
+}
+
 const write = (file, text) => {
   fs.writeFileSync(`${file}.tmp`, text);
   fs.renameSync(`${file}.tmp`, file);
 };
 write(path.join(root, 'manifest.json'), `${JSON.stringify(manifest)}\n`);
+write(path.join(root, 'heroes.json'), `${JSON.stringify(heroIndex)}\n`);
 write(
   path.join(root, 'packs.json'),
   `${JSON.stringify({ version: 1, packs: packSummaries }, null, 2)}\n`,
@@ -218,3 +238,6 @@ console.log(
   byKind,
   `(${thumbs} new thumbnails)`,
 );
+const heroCount = { '2d': 0, '3d': 0 };
+for (const h of heroes) heroCount[h.dimension]++;
+console.log(`Indexed ${heroes.length} heroes`, heroCount);

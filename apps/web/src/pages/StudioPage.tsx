@@ -223,6 +223,13 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
       generate: true,
     });
   }, [chat, t, project]);
+  // "The companion draws my hero" (GB-002) on a catalogue game: once the game exists, ask the AI.
+  const autoHero = useRef(false);
+  useEffect(() => {
+    if (!autoHero.current || !config || buildPending || !chat.loaded || chat.streaming) return;
+    autoHero.current = false;
+    chat.send(t('studio:hero.generateRequest', { text: project?.wizard['hero.customText'] ?? '' }));
+  }, [config, buildPending, chat.loaded, chat.streaming, chat, t, project]);
   useEffect(() => {
     if (!autoBuild.current || !config || !buildPending || !chat.loaded || chat.streaming) return;
     autoBuild.current = false;
@@ -258,6 +265,7 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
         onGenerated={(result) => {
           if (result) {
             if (result.project.build?.status === 'pending') autoBuild.current = true;
+            else if (result.project.wizard.hero === 'generate') autoHero.current = true;
             record({ type: 'game', dimension: result.project.dimension });
             studio.setProject(result.project);
             studio.setConfig(result.config);

@@ -110,7 +110,7 @@
       "name": "Arcade",
       "description": "Un casse-briques : rebondis la balle avec ta raquette, casse tous les blocs et esquive les boules piquantes.",
       "slots": {
-        "hero": "Raquette (image)",
+        "hero": "Héros (debout sur la raquette)",
         "background": "Fond (image)"
       }
     }

@@ -81,15 +81,23 @@
   },
   "hero": {
     "title": "Who is your hero?",
-    "explain": "Pick a character from the library or use your own drawing.",
+    "explain": "Choose how you want your hero: from the library, found online, drawn by the companion or your own drawing.",
     "choices": {
       "library": {
         "label": "From the library",
-        "explain": "Choose from dozens of free characters."
+        "explain": "We pick a character that is already drawn and stored in our library. It is quick and works right away."
+      },
+      "online": {
+        "label": "Search online",
+        "explain": "Someone already drew it and shares it freely (CC0 licence): we get their picture and note where it came from."
+      },
+      "generate": {
+        "label": "The companion draws it",
+        "explain": "The companion makes your hero with code (shapes, colours, a little animation) in the style of your game."
       },
       "upload": {
         "label": "My drawing",
-        "explain": "Send a picture of your drawing or a photo: it becomes your hero."
+        "explain": "Send a picture of your drawing or a photo: it will become your hero."
       }
     }
   },
@@ -137,7 +145,7 @@
     "rulesHint": "You can tick none of them, or all of them!",
     "hero": {
       "searchLabel": "Search for a character",
-      "searchPlaceholder": "knight, robot, cat…",
+      "searchPlaceholder": "Try: {{words}}…",
       "empty": "The image library is empty for now. The companion will pick a hero for you.",
       "noMatch": "I found nothing for \"{{q}}\". Try another word.",
       "pick": "Pick {{name}}",
@@ -145,11 +153,38 @@
       "loading": "Looking for characters…",
       "uploadTitle": "Send your drawing",
       "uploadHint": "A photo or a drawing (PNG, JPEG, WebP or GIF, 5 MB max) will become your hero.",
-      "settingError": "I couldn't put this hero in your game."
+      "settingError": "I couldn't put this hero in your game.",
+      "searchPlaceholderNone": "Search for a character",
+      "chosen": "Your hero: {{name}}",
+      "chosenDrawing": "Your hero: your drawing",
+      "from": "Picture from: {{source}}",
+      "change": "Change hero",
+      "notFound": "I can't see my hero",
+      "otherWays": "There is no \"{{q}}\" in the library. You can search for it online (someone may have drawn it already), ask the companion to draw it, or send your own drawing.",
+      "otherWaysNoQuery": "You can also search online (someone may have drawn it already), ask the companion to draw your hero, or send your own drawing.",
+      "onlineHint": "We look on the Internet for pictures whose author shares them freely (CC0 licence). The studio checks the licence, gets the picture and notes where it came from in your game's credits.",
+      "onlineLabel": "What are you looking for online?",
+      "onlinePlaceholder": "cat, dragon, fairy…",
+      "onlineSearch": "Search",
+      "onlineLoading": "Searching online…",
+      "onlineNone": "I found nothing online for \"{{q}}\". Try another word.",
+      "onlinePick": "Get {{name}}",
+      "onlineGet": "Get it",
+      "onlineDownloading": "Getting it…",
+      "onlineRemaining_one": "You can get {{count}} more picture today.",
+      "onlineRemaining_other": "You can get {{count}} more pictures today.",
+      "onlineNoMore": "You have got enough pictures for today. Come back tomorrow, or choose from the library.",
+      "generateLabel": "Describe your hero",
+      "generatePlaceholder": "A little orange ninja cat with a scarf…",
+      "generateHint": "As soon as your game is ready, the companion will draw this hero with code: shapes, colours and a little animation, in the style of your game."
     },
     "summary": {
       "title": "Your choices",
-      "idea": "Your idea: {{idea}}"
+      "idea": "Your idea: {{idea}}",
+      "hero": "Your hero: {{name}}",
+      "heroDrawing": "Your hero: your drawing",
+      "heroGenerate": "Your hero: drawn by the companion ({{text}})",
+      "heroNone": "Your hero: chosen by the companion"
     },
     "idea": {
       "loading": "The companion is thinking about your idea…",

@@ -2,13 +2,12 @@ import {
   WIZARD_STEPS,
   WIZARD_STEP_IDS,
   assetUrl,
-  humanizeAssetName,
   validChoiceIds,
   visibleChoices,
   wizardStepsFor,
+  type AssetManifestEntry,
   type CustomRule,
   type IdeaAnswer,
-  type AssetManifestEntry,
   type Dimension,
   type GenerateResponse,
   type Project,
@@ -23,8 +22,8 @@ import { errorKeyOf, isApiError } from '../api/errors';
 import { translateErrorKey } from '../i18n/keys';
 import { DidYouKnow, GlossaryText } from '../learning';
 import { CustomRules, IdeaQuestions } from './IdeaSteps';
+import { HeroStep, chosenHero } from './HeroStep';
 import { Spinner } from './Spinner';
-import { UploadButton } from './UploadButton';
 
 interface WizardProps {
   project: Project;
@@ -56,7 +55,8 @@ const splitIds = (value: string | undefined) => (value ? value.split(',').filter
 const DEFAULT_RULES = ['collect-coins', 'reach-the-end'];
 
 export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: WizardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language.startsWith('en') ? 'en' : 'fr';
   const answers = useMemo(() => toAnswers(project), [project]);
   const [viewIndex, setViewIndex] = useState(() => firstUnanswered(toAnswers(project)));
   const [genrePick, setGenrePick] = useState<string | null>(project.wizard.genre ?? null);
@@ -65,6 +65,7 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
     project.wizard.rules !== undefined ? splitIds(project.wizard.rules) : DEFAULT_RULES,
   );
   const [heroMode, setHeroMode] = useState<string | null>(project.wizard.hero ?? null);
+  const [heroQuery, setHeroQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
@@ -326,32 +327,32 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
         </div>
       )}
 
-      {step.id === 'hero' && heroMode === 'library' && (
-        <HeroPicker
-          projectId={project.id}
+      {step.id === 'hero' && (
+        <HeroStep
+          project={project}
+          mode={heroMode}
           dimension={answers.dimension as Dimension | undefined}
-          onDone={() => goTo(viewIndex + 1)}
+          genre={answers.genre}
+          busy={busy}
+          query={heroQuery}
+          onQuery={setHeroQuery}
+          onChanged={async () => onProjectChange(await api.getProject(project.id))}
+          onNext={() => goTo(viewIndex + 1)}
+          onMode={(mode, query) => {
+            if (query !== undefined) setHeroQuery(query);
+            void run(async () => {
+              await save(step, mode);
+              setHeroMode(mode);
+            });
+          }}
+          onGenerate={(text) =>
+            run(async () => {
+              await save(step, 'generate', text);
+              goTo(viewIndex + 1);
+            })
+          }
           onError={setErrorKey}
         />
-      )}
-      {step.id === 'hero' && heroMode === 'upload' && (
-        <div className="hero-upload">
-          <h3>{t('wizard:ui.hero.uploadTitle')}</h3>
-          <p className="muted">{t('wizard:ui.hero.uploadHint')}</p>
-          <UploadButton
-            projectId={project.id}
-            label={t('studio:upload.button')}
-            onUploaded={(res) =>
-              void run(async () => {
-                await api.setSlot(project.id, 'hero', { uploadPath: res.upload.path });
-                goTo(viewIndex + 1);
-              })
-            }
-          />
-          <button type="button" className="btn btn--ghost" onClick={() => goTo(viewIndex + 1)}>
-            {t('wizard:ui.hero.skip')}
-          </button>
-        </div>
       )}
 
       {step.kind === 'multi' && (
@@ -378,6 +379,37 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
               .map((s) => {
                 const value = answers[s.id] as string;
                 const customIdea = s.id === 'genre' && value === 'custom';
+                if (s.id === 'hero') {
+                  const hero = chosenHero(project, locale);
+                  const text = hero
+                    ? hero.name
+                      ? t('wizard:ui.summary.hero', { name: hero.name })
+                      : t('wizard:ui.summary.heroDrawing')
+                    : value === 'generate'
+                      ? t('wizard:ui.summary.heroGenerate', {
+                          text: project.wizard['hero.customText'] ?? '',
+                        })
+                      : t('wizard:ui.summary.heroNone');
+                  return (
+                    <li key={s.id} className="wizard__summary-hero">
+                      {hero && (
+                        <img
+                          className="wizard__summary-img"
+                          src={hero.image.startsWith('/') ? hero.image : `/assets/${hero.image}`}
+                          alt=""
+                        />
+                      )}
+                      <GlossaryText text={text} />
+                      <button
+                        type="button"
+                        className="btn btn--ghost"
+                        onClick={() => goTo(steps.findIndex((x) => x.id === 'hero'))}
+                      >
+                        {t('wizard:ui.hero.change')}
+                      </button>
+                    </li>
+                  );
+                }
                 return (
                   <li key={s.id}>
                     <GlossaryText
@@ -429,7 +461,8 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
         {!isLast &&
           answers[step.id] !== undefined &&
           step.id !== 'genre' &&
-          heroMode !== 'upload' && (
+          heroMode !== 'upload' &&
+          heroMode !== 'generate' && (
             <button type="button" className="btn" onClick={() => goTo(viewIndex + 1)}>
               {t('wizard:ui.next')} →
             </button>
@@ -534,118 +567,5 @@ function ChoiceCard({
         <span className="choice__badge">{kind === 'multi' ? '✓' : t('wizard:ui.selected')}</span>
       )}
     </button>
-  );
-}
-
-interface HeroPickerProps {
-  projectId: string;
-  dimension: Dimension | undefined;
-  onDone: () => void;
-  onError: (key: string | null) => void;
-}
-
-/** Manifest tag of playable characters (assets-tools tags Kenney heroes "player" / "character"). */
-const HERO_TAG = { sprite: 'player', model: 'character' } as const;
-
-function HeroPicker({ projectId, dimension, onDone, onError }: HeroPickerProps) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.language.startsWith('en') ? 'en' : 'fr';
-  const [q, setQ] = useState('');
-  const [entries, setEntries] = useState<AssetManifestEntry[] | null>(null);
-  const [saving, setSaving] = useState<string | null>(null);
-  const kind = dimension === '3d' ? 'model' : 'sprite';
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      api
-        .searchAssets(
-          { kind, limit: 24, ...(q.trim() ? { q: q.trim() } : { tag: [HERO_TAG[kind]] }) },
-          controller.signal,
-        )
-        .then(async (res) => {
-          // No hero-tagged asset: fall back to any asset of that kind.
-          if (res.entries.length === 0 && !q.trim()) {
-            return api.searchAssets({ kind, limit: 24 }, controller.signal);
-          }
-          return res;
-        })
-        .then((res) => setEntries(res.entries))
-        .catch((e: unknown) => {
-          if (e instanceof DOMException && e.name === 'AbortError') return;
-          setEntries([]);
-        });
-    }, 250);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [q, kind]);
-
-  const choose = async (entry: AssetManifestEntry) => {
-    setSaving(entry.id);
-    onError(null);
-    try {
-      await api.setSlot(projectId, 'hero', { assetId: entry.id });
-      onDone();
-    } catch {
-      onError('wizard:ui.hero.settingError');
-    } finally {
-      setSaving(null);
-    }
-  };
-
-  return (
-    <div className="hero-picker">
-      <label className="hero-picker__search">
-        <span className="visually-hidden">{t('wizard:ui.hero.searchLabel')}</span>
-        <input
-          type="search"
-          value={q}
-          placeholder={t('wizard:ui.hero.searchPlaceholder')}
-          onChange={(e) => setQ(e.target.value)}
-        />
-      </label>
-      {entries === null && <Spinner label={t('wizard:ui.hero.loading')} />}
-      {entries !== null && entries.length === 0 && (
-        <p className="muted">
-          <GlossaryText
-            text={
-              q.trim() ? t('wizard:ui.hero.noMatch', { q: q.trim() }) : t('wizard:ui.hero.empty')
-            }
-          />
-        </p>
-      )}
-      {entries !== null && entries.length > 0 && (
-        <ul className="hero-grid">
-          {entries.map((entry) => {
-            const name = humanizeAssetName(entry.id, locale);
-            return (
-              <li key={entry.id}>
-                <button
-                  type="button"
-                  className="hero-tile"
-                  disabled={saving !== null}
-                  aria-label={t('wizard:ui.hero.pick', { name })}
-                  onClick={() => void choose(entry)}
-                >
-                  {kind === 'sprite' ? (
-                    <img src={assetUrl(entry)} alt="" loading="lazy" />
-                  ) : (
-                    <span className="hero-tile__emoji" aria-hidden="true">
-                      🧸
-                    </span>
-                  )}
-                  <span className="hero-tile__name">{name}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <button type="button" className="btn btn--ghost" onClick={onDone}>
-        {t('wizard:ui.hero.skip')}
-      </button>
-    </div>
   );
 }

@@ -2,6 +2,7 @@
 // Drawing happens in logical 800 x 600 units; main.js sets the scale transform.
 import { W, H, PADDLE_Y, PADDLE_HEIGHT } from './constants.js';
 import { t } from './strings.js';
+import { heroImageFor } from '/vendor/gb-hero.js';
 
 /** Brick colours per row, for each theme. */
 const PALETTES = {
@@ -140,11 +141,6 @@ function drawPaddle(ctx, game) {
     ctx.shadowColor = color;
     ctx.shadowBlur = 16;
   }
-  if (game.images?.paddle) {
-    ctx.drawImage(game.images.paddle, x - w / 2, PADDLE_Y - 4, w, PADDLE_HEIGHT + 8);
-    ctx.restore();
-    return;
-  }
   ctx.fillStyle = color;
   const radius = game.values.theme === 'retro' ? 0 : PADDLE_HEIGHT / 2;
   roundRect(ctx, x - w / 2, PADDLE_Y, w, PADDLE_HEIGHT, radius);
@@ -158,6 +154,39 @@ function drawPaddle(ctx, game) {
     ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(125,255,168,0.9)';
     ctx.fillRect(x - w / 2, PADDLE_Y + PADDLE_HEIGHT + 3, w * Math.min(1, game.wideTimer / 8), 3);
+  }
+  ctx.restore();
+}
+
+/** The hero chosen by the child stands on the paddle and walks with it. */
+function drawHero(ctx, game) {
+  const hero = game.hero;
+  const images = game.images?.heroImages;
+  if (!hero || !images) return;
+  const view = (game.heroView ??= { lastX: game.paddle.x, clock: 0, dir: 1 });
+  const dx = game.paddle.x - view.lastX;
+  view.lastX = game.paddle.x;
+  const moving = Math.abs(dx) > 0.3;
+  if (moving) {
+    view.dir = dx < 0 ? -1 : 1;
+    view.clock += 0.2;
+  }
+  const img = heroImageFor(images, hero, { moving, clock: view.clock });
+  if (!img) return;
+  const height = 58;
+  const width = (img.width / img.height) * height;
+  const bounce = moving && !hero.frames.walk ? Math.sin(view.clock * 2.2) * 3 : 0;
+  ctx.save();
+  ctx.imageSmoothingEnabled = !hero.pixelArt;
+  ctx.translate(game.paddle.x, PADDLE_Y + 2 - Math.abs(bounce));
+  if (hero.facing === 'rotate') {
+    // A figure seen from above faces the bricks.
+    ctx.translate(0, -height / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.drawImage(img, -width / 2, -height / 2, width, height);
+  } else {
+    if (view.dir < 0) ctx.scale(-1, 1);
+    ctx.drawImage(img, -width / 2, -height, width, height);
   }
   ctx.restore();
 }
@@ -287,6 +316,7 @@ export function render(ctx, game) {
   drawHazards(ctx, game);
   drawPowerups(ctx, game);
   drawPaddle(ctx, game);
+  drawHero(ctx, game);
   drawBall(ctx, game);
   for (const q of game.particles) {
     ctx.globalAlpha = Math.max(0, q.life * 1.5);

@@ -1,6 +1,6 @@
 # GB-002 — Bibliothèque de héros : contenu, noms, recherche
 
-- **Type** : UX / contenu · **Priorité** : haute · **Statut** : prêt
+- **Type** : UX / contenu · **Priorité** : haute · **Statut** : fait
 - **Zone** : `apps/web` (sélecteur de héros), `apps/server` (recherche d'assets), `assets-tools` (index et tags)
 
 ## Constat
@@ -40,7 +40,25 @@ Point technique à instruire : quelles sources permettent une recherche CC0 sans
 
 ## Critères d'acceptation
 
-- [ ] Pour chacun des 4 gabarits, le sélecteur ne propose que des héros compatibles, et au moins 12.
-- [ ] Aucun nom affiché n'est un nom de fichier brut.
-- [ ] Chaque mot proposé dans le texte indicatif renvoie au moins un résultat.
-- [ ] Le héros choisi est visible dans le récapitulatif et utilisé comme personnage dans le jeu.
+- [x] Pour chacun des 4 gabarits, le sélecteur ne propose que des héros compatibles, et au moins 12.
+- [x] Aucun nom affiché n'est un nom de fichier brut.
+- [x] Chaque mot proposé dans le texte indicatif renvoie au moins un résultat.
+- [x] Le héros choisi est visible dans le récapitulatif et utilisé comme personnage dans le jeu.
+
+## Réalisation
+
+Fait :
+
+- Index de 117 personnages jouables (`data/assets/heroes.json`, généré par `npm run assets:index`) : 64 en 2D (profil, vue de dessus) et 53 en 3D, regroupés avec leurs animations, noms FR/EN lisibles et tags traduits. Packs Kenney ajoutés au profil `starter` (Platformer Art Deluxe, etc.). Au moins 12 héros par gabarit (55 plateforme, 49 vue de dessus, 64 arcade, 53 en 3D).
+- `GET /api/heroes` : filtrage par genre et dimension, recherche FR/EN, mots d'exemple calculés pour que chacun renvoie au moins un résultat.
+- Étape héros refaite (`HeroStep`) : quatre voies expliquées (bibliothèque, en ligne, le compagnon le dessine, mon dessin), grandes vignettes animées au survol, confirmation avec image, nom, source et bouton « Changer de héros », image du héros dans le récapitulatif.
+- Recherche et téléchargement en ligne côté serveur (OpenGameArt, filtre CC0 strict revérifié sur la page, sans clé d'API, quota quotidien `GB_ONLINE_DAILY_LIMIT`, repli propre hors ligne). Crédits enregistrés dans `assets.json`, affichés sur la fiche du jeu (`GET /api/projects/:id/credits`). L'IA n'a aucun accès réseau.
+- Le héros choisi est le personnage du joueur dans les 4 gabarits (`templates/_shared/gb-hero.js`).
+- Si « le compagnon le dessine » est choisi, le studio le demande à l'IA après la génération d'un jeu du catalogue ; pour « Autre idée » c'est inclus dans le brief de construction.
+- Tests ajoutés (assets-tools, serveur, web), `CONTRACTS.md` et `SPEC.md` mis à jour.
+
+Reste à faire :
+
+- Les packs 3D Quaternius (FBX) ne sont pas utilisables par le gabarit 3D (glTF seulement).
+- En ligne, la 3D n'accepte que des `.glb` ; les planches de sprites en ligne sont utilisées comme une seule image (pas de découpe automatique).
+- La couleur du héros n'est pas appliquée aux modèles 3D.

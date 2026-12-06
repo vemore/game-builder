@@ -264,7 +264,7 @@
       "kind": "sprite",
       "tags": ["2d", "platformer", "cartoon", "characters", "tiles"],
       "approxSizeMB": 2.1,
-      "profile": "full"
+      "profile": "starter"
     },
     {
       "id": "kenney-roguelike-modern-city-pack",

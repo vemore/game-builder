@@ -6,6 +6,7 @@ import { ctx, GAME_WIDTH, GAME_HEIGHT, TILE } from './context.js';
 import { buildLevel } from './level.js';
 import { buildTextures } from './textures.js';
 import { emit } from '/vendor/gb-bridge.js';
+import { heroFrameKey, heroTextures, pickHeroFrame } from '/vendor/gb-hero.js';
 import { play, setSoundEnabled } from './sfx.js';
 import { t } from './strings.js';
 import { createHud } from './hud.js';
@@ -24,6 +25,8 @@ export class GameScene extends Phaser.Scene {
   preload() {
     // Optional library art. A failed load is simply ignored (procedural graphics are used).
     for (const [key, url] of Object.entries(ctx.artUrls)) this.load.image(`art_${key}`, url);
+    // The hero chosen by the child (every animation frame).
+    for (const { key, url } of heroTextures(ctx.hero)) this.load.image(key, url);
   }
 
   create() {
@@ -158,15 +161,26 @@ export class GameScene extends Phaser.Scene {
     sprite.body.setOffset((sprite.width - bw / sx) / 2, sprite.height - bh / sy);
   }
 
+  /** Scale a small pixel-art picture without smoothing. */
+  crisp(key) {
+    this.textures.get(key)?.setFilter?.(Phaser.Textures.FilterMode.NEAREST);
+  }
+
   buildPlayer() {
     const L = this.level;
-    this.heroArt = ctx.settings.useLibraryArt && this.textures.exists('art_hero');
+    // The chosen hero is always used (it does not depend on the library art switch).
+    this.heroArt = !!ctx.hero && this.textures.exists(heroFrameKey('idle', 0));
     this.player = this.physics.add.sprite(
       L.spawn.x,
       L.spawn.y,
-      this.heroArt ? 'art_hero' : 'hero_idle',
+      this.heroArt ? heroFrameKey('idle', 0) : 'hero_idle',
     );
-    if (this.heroArt) this.player.setScale(44 / this.player.height);
+    if (this.heroArt) {
+      if (ctx.hero.pixelArt) this.crisp(heroFrameKey('idle', 0));
+      for (const { key } of heroTextures(ctx.hero)) if (ctx.hero.pixelArt) this.crisp(key);
+      this.heroScale = 44 / this.player.height;
+      this.player.setScale(this.heroScale);
+    }
     this.player.setOrigin(0.5, 1);
     this.fitBody(this.player, HERO_W, HERO_H);
     this.player.setCollideWorldBounds(true);
@@ -450,7 +464,22 @@ export class GameScene extends Phaser.Scene {
       this.lastSafe = { x: p.x, y: p.y - 4 };
     }
 
-    // Animation by swapping procedural frames (library art stays a single image).
+    // The chosen hero: walk / jump frames when it has them, a little bounce otherwise.
+    if (this.heroArt) {
+      const moving = onGround && Math.abs(body.velocity.x) > 30;
+      if (moving) this.walkClock += dt * (Math.abs(body.velocity.x) / 25);
+      const { anim, index } = pickHeroFrame(ctx.hero, {
+        moving,
+        airborne: !onGround,
+        clock: this.walkClock,
+      });
+      const frame = heroFrameKey(anim, index);
+      if (p.texture.key !== frame && this.textures.exists(frame)) p.setTexture(frame);
+      const bounce = moving && anim !== 'walk' ? 1 + Math.sin(this.walkClock * 2.4) * 0.05 : 1;
+      p.setScale(this.heroScale, this.heroScale * bounce);
+    }
+
+    // Animation by swapping procedural frames.
     if (!this.heroArt) {
       let frame = 'hero_idle';
       if (!onGround) frame = 'hero_jump';

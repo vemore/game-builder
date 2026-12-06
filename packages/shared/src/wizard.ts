@@ -29,7 +29,12 @@ export type GenreId = (typeof GENRE_IDS)[number];
 export const STYLE_IDS = ['pixel-art', 'cartoon', 'hand-drawn', 'low-poly', 'cartoon-3d'] as const;
 export type StyleId = (typeof STYLE_IDS)[number];
 
-export const HERO_SOURCE_IDS = ['library', 'upload'] as const;
+/**
+ * The four ways to get a hero (GB-002): pick it in the local library, search a free CC0 picture
+ * online (downloaded by the server), let the companion draw it in code (`generate`), or send a
+ * drawing / photo.
+ */
+export const HERO_SOURCE_IDS = ['library', 'online', 'generate', 'upload'] as const;
 
 export const RULE_IDS = [
   'collect-coins',
@@ -91,6 +96,8 @@ export interface WizardStep {
    * `customText` and stored in project.wizard["<stepId>.customText"].
    */
   allowCustomText?: boolean;
+  /** Choice that carries the free text (default `custom`; `generate` for the hero step). */
+  customValue?: string;
   /** An image upload is accepted as the answer (hero step). */
   allowUpload?: boolean;
   /** The step exists only when the genre answer is one of these (always if omitted). */
@@ -164,7 +171,14 @@ export const WIZARD_STEPS: readonly WizardStep[] = [
     titleKey: 'wizard:hero.title',
     explainKey: 'wizard:hero.explain',
     allowUpload: true,
-    choices: [choice('hero', 'library', '📚'), choice('hero', 'upload', '🖼️')],
+    allowCustomText: true,
+    customValue: 'generate',
+    choices: [
+      choice('hero', 'library', '📚'),
+      choice('hero', 'online', '🌐'),
+      choice('hero', 'generate', '🎨'),
+      choice('hero', 'upload', '🖼️'),
+    ],
   },
   {
     id: 'rules',

@@ -42,9 +42,13 @@ import {
   type WizardAnswers,
   type WizardStepId,
   type Dimension,
+  heroName,
+  heroSlotValue,
+  type Credit,
 } from '@game-builder/shared';
 import { validateGame, type ValidationResult } from '../agent/validate-game';
 import type { AssetIndex } from '../assets/asset-index';
+import { HeroIndex } from '../assets/hero-index';
 import { buildCodeView, buildStepDiff, listGameFiles, readGameFile } from '../code/code-view';
 import { applyEdit, planCodeEdit, revertEdit } from '../code/code-edit';
 import { HttpError, conflict, invalid, notFound, notGenerated } from '../errors';
@@ -60,6 +64,8 @@ export interface ProjectStoreOptions {
   projectsDir: string;
   templates: TemplateRegistry;
   assets: AssetIndex;
+  /** Hero index (defaults to the one of data/assets). */
+  heroes?: HeroIndex;
   now?: () => Date;
   /** Load check run after a code edit (defaults to `validateGame`). */
   validate?: (gameDir: string) => Promise<ValidationResult>;
@@ -89,6 +95,7 @@ export class ProjectStore {
   readonly projectsDir: string;
   private readonly templates: TemplateRegistry;
   private readonly assets: AssetIndex;
+  private readonly heroes: HeroIndex;
   private readonly now: () => Date;
   private readonly validate: (gameDir: string) => Promise<ValidationResult>;
   private readonly mutex = new KeyedMutex();
@@ -97,6 +104,7 @@ export class ProjectStore {
     this.projectsDir = options.projectsDir;
     this.templates = options.templates;
     this.assets = options.assets;
+    this.heroes = options.heroes ?? new HeroIndex(options.assets.assetsDir);
     this.now = options.now ?? (() => new Date());
     this.validate = options.validate ?? validateGame;
   }
@@ -241,11 +249,14 @@ export class ProjectStore {
       const wizard: Record<string, string> = { ...project.wizard, [stepId]: value };
       const customKey = `${stepId}${CUSTOM_TEXT_SUFFIX}`;
       const previousText = project.wizard[customKey];
-      if (wizardStep.allowCustomText && value === 'custom' && req.customText?.trim()) {
+      const customValue = wizardStep.customValue ?? 'custom';
+      if (wizardStep.allowCustomText && value === customValue && req.customText?.trim()) {
         wizard[customKey] = req.customText.trim();
-      } else if (wizardStep.allowCustomText && value !== 'custom') {
+      } else if (wizardStep.allowCustomText && value !== customValue) {
         delete wizard[customKey];
       }
+      // "The companion draws my hero": no picture chosen from the library or online.
+      if (stepId === 'hero' && value === 'generate') delete wizard[`${PENDING_SLOT_PREFIX}hero`];
       // A new or different idea: the AI's questions, the answers and the custom rules are stale.
       if (stepId === 'genre' && (answers.genre !== value || wizard[customKey] !== previousText)) {
         for (const k of Object.values(IDEA_KEYS)) delete wizard[k];
@@ -546,14 +557,29 @@ export class ProjectStore {
       let value: AssetSlotsFile['slots'][string];
       let kind: StepKind;
       let choice: string;
-      if (req.assetId !== undefined) {
+      if (req.heroId !== undefined) {
+        const hero = await this.heroes.get(req.heroId);
+        if (!hero) throw notFound(`hero ${req.heroId}`);
+        const slotMeta = meta?.assetSlots.find((s) => s.key === slot);
+        const heroKind = hero.dimension === '3d' ? 'model' : 'sprite';
+        if (slotMeta && slotMeta.kinds.length && !slotMeta.kinds.includes(heroKind)) {
+          throw invalid(`hero ${hero.id} (${heroKind}) not accepted by slot ${slot}`);
+        }
+        value = heroSlotValue(hero) as AssetSlotsFile['slots'][string];
+        kind = 'wizard';
+        choice = heroName(hero, project.locale);
+      } else if (req.assetId !== undefined) {
         const entry = await this.assets.get(req.assetId);
         if (!entry) throw notFound(`asset ${req.assetId}`);
         const slotMeta = meta?.assetSlots.find((s) => s.key === slot);
         if (slotMeta && slotMeta.kinds.length && !slotMeta.kinds.includes(entry.kind)) {
           throw invalid(`asset kind ${entry.kind} not accepted by slot ${slot}`);
         }
-        value = { url: assetUrl(entry), assetId: entry.id };
+        value = {
+          url: assetUrl(entry),
+          assetId: entry.id,
+          credit: { source: entry.source, ...(entry.author ? { author: entry.author } : {}) },
+        };
         kind = 'wizard';
         choice = humanizeAssetName(entry.id, project.locale);
       } else {
@@ -603,6 +629,39 @@ export class ProjectStore {
         { allowEmpty: true },
       );
     });
+  }
+
+  /** Where the pictures of the game come from (see CreditsResponse). */
+  async credits(id: string, locale?: Locale): Promise<Credit[]> {
+    const project = await this.get(id);
+    const lng = locale ?? project.locale;
+    const slots = this.isGenerated(id)
+      ? (await this.readSlots(id)).slots
+      : Object.fromEntries(
+          Object.entries(project.wizard)
+            .filter(([k]) => k.startsWith(PENDING_SLOT_PREFIX))
+            .flatMap(([k, raw]) => {
+              try {
+                return [[k.slice(PENDING_SLOT_PREFIX.length), JSON.parse(raw ?? '')]];
+              } catch {
+                return [];
+              }
+            }),
+        );
+    const out: Credit[] = [];
+    for (const [slot, value] of Object.entries(slots) as [
+      string,
+      AssetSlotsFile['slots'][string],
+    ][]) {
+      if (!value?.credit) continue;
+      out.push({
+        slot,
+        name: value.name?.[lng] ?? (value.assetId ? humanizeAssetName(value.assetId, lng) : slot),
+        source: value.credit.source,
+        ...(value.credit.author ? { author: value.credit.author } : {}),
+      });
+    }
+    return out;
   }
 
   /** Store an uploaded image in game/uploads/ (type sniffed from the bytes, name sanitised). */

@@ -3,6 +3,13 @@ import type { z } from 'zod';
 import type { QuotaGuard } from '@game-builder/quota';
 import {
   AssetSearchQuerySchema,
+  HeroSearchQuerySchema,
+  OnlineDownloadRequestSchema,
+  OnlineSearchQuerySchema,
+  type CreditsResponse,
+  type HeroSearchResponse,
+  type OnlineDownloadResponse,
+  type OnlineSearchResponse,
   CodeEditRequestSchema,
   FileContentQuerySchema,
   SetConversationModeRequestSchema,
@@ -40,6 +47,8 @@ import {
   type WizardAnswerResponse,
 } from '@game-builder/shared';
 import type { AssetIndex } from '../assets/asset-index';
+import type { HeroIndex } from '../assets/hero-index';
+import type { OnlineAssets } from '../assets/online-source';
 import type { SessionStore } from '../agent/session-store';
 import type { ChatService } from '../chat/chat-service';
 import type { ConversationStore } from '../chat/conversation-store';
@@ -54,6 +63,8 @@ export interface ApiDeps {
   store: ProjectStore;
   templates: TemplateRegistry;
   assets: AssetIndex;
+  heroes: HeroIndex;
+  online: OnlineAssets;
   guard: QuotaGuard;
   chat: ChatService;
   ideas: IdeaService;
@@ -74,7 +85,8 @@ function parse<S extends z.ZodType>(schema: S, data: unknown): z.infer<S> {
 type IdParams = { Params: { id: string } };
 
 export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Promise<void> {
-  const { store, templates, assets, guard, chat, ideas, sessions, conversations } = deps;
+  const { store, templates, assets, heroes, online, guard, chat, ideas, sessions, conversations } =
+    deps;
   /** Long-lived quota streams, closed when the server shuts down. */
   const openStreams = new Set<() => void>();
   app.addHook('preClose', async () => {
@@ -233,6 +245,11 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
     },
   );
 
+  app.get<IdParams>('/api/projects/:id/credits', async (req): Promise<CreditsResponse> => {
+    store.checkId(req.params.id);
+    return { credits: await store.credits(req.params.id) };
+  });
+
   app.post<IdParams>('/api/projects/:id/uploads', async (req): Promise<UploadResponse> => {
     await mutable(req.params.id);
     await store.get(req.params.id);
@@ -282,6 +299,21 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
   app.get('/api/assets', async (req) =>
     assets.search(parse(AssetSearchQuerySchema, req.query ?? {})),
   );
+
+  // Playable characters (GB-002), filtered for the project's dimension and genre.
+  app.get('/api/heroes', async (req): Promise<HeroSearchResponse> =>
+    heroes.search(parse(HeroSearchQuerySchema, req.query ?? {})),
+  );
+
+  // Online CC0 source (GB-002): searched and downloaded by the server only.
+  app.get('/api/online-assets/search', async (req): Promise<OnlineSearchResponse> => {
+    const query = parse(OnlineSearchQuerySchema, req.query ?? {});
+    return online.search(query.q, query.dimension);
+  });
+  app.post('/api/online-assets/download', async (req): Promise<OnlineDownloadResponse> => {
+    const body = parse(OnlineDownloadRequestSchema, req.body ?? {});
+    return online.download(body.id, body.dimension);
+  });
 
   // ----- Quota -----
   app.get('/api/quota', async (): Promise<QuotaStatus> => guard.getStatus());

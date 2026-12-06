@@ -111,6 +111,18 @@ export const AssetSlotsFileSchema = z.object({
       url: z.string().min(1),
       /** Manifest id when the file comes from the shared library. */
       assetId: z.string().optional(),
+      /** `hero` slot filled from the hero index (GB-002): everything a game needs about it. */
+      heroId: z.string().optional(),
+      name: z.object({ fr: z.string(), en: z.string() }).optional(),
+      /** How the picture is drawn: `side` (profile, faces right), `rotate` (top view), `front`. */
+      facing: z.enum(['side', 'rotate', 'front']).optional(),
+      pixelArt: z.boolean().optional(),
+      /** Still picture of the hero, for the studio (the model of a 3D hero has none). */
+      preview: z.string().optional(),
+      /** 2D animation frames as URLs: `idle`, `walk`, `jump`, `hurt`. */
+      frames: z.record(z.string(), z.array(z.string())).optional(),
+      /** Where the picture comes from (also written to game/credits.json). */
+      credit: z.object({ source: z.string(), author: z.string().optional() }).optional(),
     }),
   ),
 });

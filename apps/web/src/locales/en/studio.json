@@ -213,5 +213,8 @@
     "pendingText": "The companion will build it from scratch from your idea, your answers and your rules.",
     "button": "Build my game",
     "started": "Here we go: the companion is building your game!"
+  },
+  "hero": {
+    "generateRequest": "Draw my hero with code, in the style of the game, with a small animation, and use it as the player's character: {{text}}"
   }
 }

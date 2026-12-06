@@ -6,6 +6,7 @@ import { ctx, TILE } from './context.js';
 import { buildLevel } from './level.js';
 import { buildTextures } from './textures.js';
 import { emit } from '/vendor/gb-bridge.js';
+import { heroFrameKey, heroTextures, pickHeroFrame } from '/vendor/gb-hero.js';
 import { play, setSoundEnabled } from './sfx.js';
 import { t } from './strings.js';
 
@@ -21,6 +22,8 @@ export class GameScene extends Phaser.Scene {
   preload() {
     // Optional library art. A failed load is simply ignored (procedural graphics are used).
     for (const [key, url] of Object.entries(ctx.artUrls)) this.load.image(`art_${key}`, url);
+    // The hero chosen by the child (every animation frame).
+    for (const { key, url } of heroTextures(ctx.hero)) this.load.image(key, url);
   }
 
   create() {
@@ -174,12 +177,38 @@ export class GameScene extends Phaser.Scene {
 
   buildPlayer() {
     const L = this.level;
-    this.heroArt = ctx.settings.useLibraryArt && this.textures.exists('art_hero');
+    // The chosen hero is always used (it does not depend on the library art switch).
+    const first = heroFrameKey('idle', 0);
+    this.heroArt = !!ctx.hero && this.textures.exists(first);
+    // A figure seen from above turns around its centre; the others stand on their feet.
+    this.heroRotates = this.heroArt && ctx.hero.facing === 'rotate';
     this.player = this.physics.add
-      .sprite(L.spawn.x, L.spawn.y + 14, this.heroArt ? 'art_hero' : 'hero_down_0')
-      .setOrigin(0.5, 1);
-    if (this.heroArt) this.player.setScale(40 / this.player.height);
+      .sprite(
+        L.spawn.x,
+        L.spawn.y + (this.heroRotates ? 4 : 14),
+        this.heroArt ? first : 'hero_down_0',
+      )
+      .setOrigin(0.5, this.heroRotates ? 0.5 : 1);
+    if (this.heroArt) {
+      if (ctx.hero.pixelArt) {
+        for (const { key } of heroTextures(ctx.hero)) {
+          this.textures.get(key)?.setFilter?.(Phaser.Textures.FilterMode.NEAREST);
+        }
+      }
+      this.heroScale = this.heroRotates
+        ? 40 / Math.max(this.player.width, this.player.height)
+        : 40 / this.player.height;
+      this.player.setScale(this.heroScale);
+    }
     this.fitBody(this.player, 16, 12);
+    if (this.heroRotates) {
+      const sx = this.player.scaleX;
+      const sy = this.player.scaleY;
+      this.player.body.setOffset(
+        (this.player.width - 16 / sx) / 2,
+        (this.player.height - 12 / sy) / 2,
+      );
+    }
     this.player.setCollideWorldBounds(true);
     this.playerShadow = this.add.image(0, 0, 'shadow').setDepth(-60);
   }
@@ -428,10 +457,22 @@ export class GameScene extends Phaser.Scene {
     )
       this.attack();
 
-    // Sprite frame: direction + walk cycle (library art stays a single image).
+    // Sprite frame: direction + walk cycle.
     const moving = p.body.velocity.lengthSq() > 400;
     this.walkClock += moving ? dt * 9 : 0;
-    if (!this.heroArt) {
+    if (this.heroArt) {
+      const { anim, index } = pickHeroFrame(ctx.hero, { moving, clock: this.walkClock });
+      const frame = heroFrameKey(anim, index);
+      if (p.texture.key !== frame && this.textures.exists(frame)) p.setTexture(frame);
+      if (this.heroRotates) {
+        p.setFlipX(false);
+        p.setRotation(Math.atan2(this.facing.y, this.facing.x));
+      } else {
+        p.setFlipX(this.facing.x < -0.3);
+        const bounce = moving && anim !== 'walk' ? 1 + Math.sin(this.walkClock * 1.3) * 0.06 : 1;
+        p.setScale(this.heroScale, this.heroScale * bounce);
+      }
+    } else {
       const dir =
         Math.abs(this.facing.x) > Math.abs(this.facing.y)
           ? 'side'
@@ -441,13 +482,11 @@ export class GameScene extends Phaser.Scene {
       const frame = `hero_${dir}_${moving ? Math.floor(this.walkClock) % 2 : 0}`;
       if (p.texture.key !== frame) p.setTexture(frame);
       p.setFlipX(dir === 'side' && this.facing.x < 0);
-    } else {
-      p.setFlipX(this.facing.x < -0.3);
     }
 
     // Y-sort so the hero walks in front of or behind trees; blink while invulnerable.
     p.setDepth(p.y);
-    this.playerShadow.setPosition(p.x, p.y - 3);
+    this.playerShadow.setPosition(p.x, p.y + (this.heroRotates ? 14 : -3));
     this.invulnerable = Math.max(0, this.invulnerable - dt);
     p.setAlpha(this.invulnerable > 0 && Math.floor(this.invulnerable * 12) % 2 === 0 ? 0.35 : 1);
   }

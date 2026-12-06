@@ -23,6 +23,8 @@ export interface ServerConfig {
   agentMaxTurns: number;
   /** Extra Host header names accepted besides localhost and IP addresses (GB_ALLOWED_HOSTS). */
   allowedHosts: string[];
+  /** Online CC0 downloads allowed per day (GB_ONLINE_DAILY_LIMIT); 0 turns the online source off. */
+  onlineDailyLimit: number;
   logLevel: string;
 }
 
@@ -46,6 +48,11 @@ function intFromEnv(value: string | undefined, fallback: number): number {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
+function nonNegativeIntFromEnv(value: string | undefined, fallback: number): number {
+  const n = value ? Number.parseInt(value, 10) : NaN;
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
 export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const rootDir = resolve(env.GB_ROOT_DIR ?? findRootDir());
   const dataDir = resolve(env.DATA_DIR ?? env.GB_DATA_DIR ?? join(rootDir, 'data'));
@@ -62,6 +69,7 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
     agentModel: env.GB_AGENT_MODEL?.trim() || undefined,
     agentMaxTurns: intFromEnv(env.GB_AGENT_MAX_TURNS, 40),
     allowedHosts: parseAllowedHosts(env.GB_ALLOWED_HOSTS),
+    onlineDailyLimit: nonNegativeIntFromEnv(env.GB_ONLINE_DAILY_LIMIT, 20),
     logLevel: env.LOG_LEVEL ?? 'info',
   };
 }

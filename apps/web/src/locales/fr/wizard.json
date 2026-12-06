@@ -81,11 +81,19 @@
   },
   "hero": {
     "title": "Qui est ton héros ?",
-    "explain": "Choisis un personnage dans la bibliothèque ou utilise ton propre dessin.",
+    "explain": "Choisis comment tu veux ton héros : dans la bibliothèque, trouvé en ligne, dessiné par le compagnon ou ton propre dessin.",
     "choices": {
       "library": {
         "label": "Dans la bibliothèque",
-        "explain": "Choisis parmi des dizaines de personnages gratuits."
+        "explain": "On choisit un personnage déjà dessiné, rangé dans notre bibliothèque. C'est rapide et ça marche tout de suite."
+      },
+      "online": {
+        "label": "Chercher en ligne",
+        "explain": "Quelqu'un l'a déjà dessiné et le partage librement (licence CC0) : on récupère son image et on note d'où elle vient."
+      },
+      "generate": {
+        "label": "Le compagnon le dessine",
+        "explain": "Le compagnon fabrique ton héros avec du code (des formes, des couleurs, une petite animation) dans le style de ton jeu."
       },
       "upload": {
         "label": "Mon dessin",
@@ -137,7 +145,7 @@
     "rulesHint": "Tu peux n'en cocher aucune, ou toutes !",
     "hero": {
       "searchLabel": "Cherche un personnage",
-      "searchPlaceholder": "chevalier, robot, chat…",
+      "searchPlaceholder": "Essaie : {{words}}…",
       "empty": "La bibliothèque d'images est vide pour l'instant. Le compagnon choisira un héros pour toi.",
       "noMatch": "Je n'ai rien trouvé pour « {{q}} ». Essaie un autre mot.",
       "pick": "Choisir {{name}}",
@@ -145,11 +153,38 @@
       "loading": "Je cherche des personnages…",
       "uploadTitle": "Envoie ton dessin",
       "uploadHint": "Une photo ou un dessin (PNG, JPEG, WebP ou GIF, 5 Mo maximum) deviendra ton héros.",
-      "settingError": "Je n'ai pas pu placer ce héros dans ton jeu."
+      "settingError": "Je n'ai pas pu placer ce héros dans ton jeu.",
+      "searchPlaceholderNone": "Cherche un personnage",
+      "chosen": "Ton héros : {{name}}",
+      "chosenDrawing": "Ton héros : ton dessin",
+      "from": "Image venue de : {{source}}",
+      "change": "Changer de héros",
+      "notFound": "Je ne vois pas mon héros",
+      "otherWays": "Il n'y a pas « {{q}} » dans la bibliothèque. Tu peux le chercher en ligne (quelqu'un l'a peut-être déjà dessiné), demander au compagnon de le dessiner, ou envoyer ton propre dessin.",
+      "otherWaysNoQuery": "Tu peux aussi chercher en ligne (quelqu'un l'a peut-être déjà dessiné), demander au compagnon de dessiner ton héros, ou envoyer ton propre dessin.",
+      "onlineHint": "On cherche sur Internet des images que leur auteur partage librement (licence CC0). Le studio vérifie la licence, récupère l'image et note d'où elle vient dans les crédits de ton jeu.",
+      "onlineLabel": "Que cherches-tu en ligne ?",
+      "onlinePlaceholder": "chat, dragon, fée… (en anglais, ça marche mieux)",
+      "onlineSearch": "Chercher",
+      "onlineLoading": "Je cherche en ligne…",
+      "onlineNone": "Je n'ai rien trouvé en ligne pour « {{q}} ». Essaie un autre mot, en anglais par exemple.",
+      "onlinePick": "Récupérer {{name}}",
+      "onlineGet": "Récupérer",
+      "onlineDownloading": "Je le récupère…",
+      "onlineRemaining_one": "Il te reste {{count}} image à récupérer aujourd'hui.",
+      "onlineRemaining_other": "Il te reste {{count}} images à récupérer aujourd'hui.",
+      "onlineNoMore": "Tu as récupéré assez d'images pour aujourd'hui. Reviens demain, ou choisis dans la bibliothèque.",
+      "generateLabel": "Décris ton héros",
+      "generatePlaceholder": "Un petit chat ninja orange avec une écharpe…",
+      "generateHint": "Dès que ton jeu est prêt, le compagnon dessinera ce héros avec du code : des formes, des couleurs et une petite animation, dans le style de ton jeu."
     },
     "summary": {
       "title": "Tes choix",
-      "idea": "Ton idée : {{idea}}"
+      "idea": "Ton idée : {{idea}}",
+      "hero": "Ton héros : {{name}}",
+      "heroDrawing": "Ton héros : ton dessin",
+      "heroGenerate": "Ton héros : dessiné par le compagnon ({{text}})",
+      "heroNone": "Ton héros : choisi par le compagnon"
     },
     "idea": {
       "loading": "Le compagnon réfléchit à ton idée…",
