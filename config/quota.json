@@ -1,0 +1,6 @@
+{
+  "fiveHourMaxPercent": 50,
+  "weeklyReservePercentPerRemainingDay": 10,
+  "pollIntervalSeconds": 300,
+  "failOpenWhenUnknown": true
+}
