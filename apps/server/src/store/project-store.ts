@@ -257,9 +257,9 @@ export class ProjectStore {
       const step = await this.repo(id).commit(
         {
           kind: 'wizard',
-          title: this.title(next.locale, 'projects:step.wizard', {
-            choice: choiceLabels.join(', ') || '-',
-          }),
+          title: choiceLabels.length
+            ? this.title(next.locale, 'projects:step.wizard', { choice: choiceLabels.join(', ') })
+            : this.title(next.locale, 'projects:step.wizardNone'),
         },
         { allowEmpty: true },
       );

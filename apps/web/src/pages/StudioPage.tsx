@@ -19,6 +19,7 @@ import { Spinner } from '../components/Spinner';
 import { SplitPane } from '../components/SplitPane';
 import { useToast } from '../components/Toast';
 import { Wizard } from '../components/Wizard';
+import { useAutoFix } from '../hooks/useAutoFix';
 import { useChat } from '../hooks/useChat';
 import { useQuota } from '../hooks/useQuota';
 import { useStudio } from '../hooks/useStudio';
@@ -102,12 +103,14 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
     await Promise.all([studio.refreshSteps(), studio.refreshConfig()]);
   }, [studio]);
 
+  const turnDone = useRef<(reloaded: boolean) => void>(() => undefined);
   const chat = useChat({
     projectId: id,
     locale,
     onDone: ({ step, reloadGame: mustReload }) => {
       if (step) void afterChange();
       if (mustReload) reloadGame();
+      turnDone.current(mustReload);
     },
   });
 
@@ -120,6 +123,9 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
     if (wasPaused.current && !effectivePause) toast.show(t('quota:resumed'), 'success');
     wasPaused.current = effectivePause;
   }, [effectivePause, toast, t]);
+
+  const autoFix = useAutoFix({ chat, quotaPaused: effectivePause });
+  turnDone.current = autoFix.onTurnDone;
 
   const resumeAt = chat.quotaPause?.resumeAt ?? quota.status?.resumeAt ?? null;
 
@@ -222,6 +228,7 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
       locale={locale}
       values={values}
       onFixRequest={onFixRequest}
+      onRuntimeError={autoFix.onGameError}
     />
   ) : (
     <GamePlaceholder project={project} generating={generating} />

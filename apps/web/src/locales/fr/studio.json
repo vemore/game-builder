@@ -30,6 +30,8 @@
     "log": "Conversation avec le compagnon",
     "inputLabel": "Ton message",
     "waitingQuota": "Le compagnon se repose, ta demande attend son retour.",
+    "autoFixNotice": "Ton jeu a eu un souci juste après ma modification. Je n'avais pas pu l'essayer, alors je tente de le réparer tout seul. Je ne le fais qu'une seule fois.",
+    "autoFixRequest": "Après ta dernière modification, le jeu a une erreur : {{message}}. Répare-la.",
     "gameFixRequest": "Mon jeu a un souci : {{message}}. Peux-tu le réparer ?",
     "restored": "Je suis revenu à l'étape {{index}}. Dis-moi ce que tu veux faire ensuite !"
   },

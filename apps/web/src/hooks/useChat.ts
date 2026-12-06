@@ -34,7 +34,10 @@ export interface ChatController {
   activity: ChatActivity;
   /** Set while the server holds the request because the quota guard paused the AI. */
   quotaPause: ChatQuotaPause | null;
-  send: (text: string) => void;
+  /** `hidden` skips the child's bubble (used for automatic requests that the child did not type). */
+  send: (text: string, options?: { hidden?: boolean }) => void;
+  /** Add a local companion message (no AI call). */
+  notice: (text: string) => void;
   cancel: () => void;
   clear: () => void;
 }
@@ -58,7 +61,7 @@ export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatCont
   }, []);
 
   const send = useCallback(
-    (raw: string) => {
+    (raw: string, options?: { hidden?: boolean }) => {
       const text = raw.trim();
       if (!text || busy.current) return;
       busy.current = true;
@@ -66,7 +69,7 @@ export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatCont
       const assistantId = nextId.current++;
       setMessages((list) => [
         ...list,
-        { id: userId, role: 'user', text },
+        ...(options?.hidden ? [] : [{ id: userId, role: 'user' as const, text }]),
         { id: assistantId, role: 'assistant', text: '' },
       ]);
       setStreaming(true);
@@ -137,7 +140,11 @@ export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatCont
     api.cancelChat(projectId).catch(() => undefined);
   }, [projectId]);
 
+  const notice = useCallback((text: string) => {
+    setMessages((list) => [...list, { id: nextId.current++, role: 'assistant', text }]);
+  }, []);
+
   const clear = useCallback(() => setMessages([]), []);
 
-  return { messages, streaming, activity, quotaPause, send, cancel, clear };
+  return { messages, streaming, activity, quotaPause, send, notice, cancel, clear };
 }

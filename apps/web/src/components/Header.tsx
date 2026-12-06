@@ -22,6 +22,10 @@ export function Header({ title, actions }: HeaderProps) {
       {title && <div className="app-header__title">{title}</div>}
       <div className="app-header__actions">
         {actions}
+        <Link to="/status" className="header-link" title={t('quota:statusPage.title')}>
+          <span aria-hidden="true">🤖</span>
+          <span className="header-link__text">{t('common:actions.status')}</span>
+        </Link>
         <LanguageSwitcher />
       </div>
     </header>

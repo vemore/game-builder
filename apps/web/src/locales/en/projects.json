@@ -28,6 +28,7 @@
   "step": {
     "created": "I created your game",
     "wizard": "I picked: {{choice}}",
+    "wizardNone": "I made my choices",
     "slider": "I adjusted {{param}}",
     "restore": "I went back to step {{index}}",
     "upload": "I added your drawing"

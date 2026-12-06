@@ -81,6 +81,33 @@ export class ClaudeAgentRunner implements AgentRunner {
     );
   }
 
+  async probeUsage(input: {
+    signal: AbortSignal;
+    onSdkMessage(message: unknown): void;
+  }): Promise<void> {
+    const abortController = new AbortController();
+    const onAbort = () => abortController.abort(input.signal.reason);
+    if (input.signal.aborted) onAbort();
+    else input.signal.addEventListener('abort', onAbort, { once: true });
+    try {
+      const options: Options = {
+        cwd: this.options.stateDir,
+        abortController,
+        tools: [],
+        permissionMode: 'dontAsk',
+        settingSources: [],
+        maxTurns: 1,
+        env: agentEnv(this.options.env ?? process.env, this.options.stateDir),
+        ...(this.options.model && { model: this.options.model }),
+      };
+      for await (const message of query({ prompt: 'ok', options }) as AsyncIterable<SDKMessage>) {
+        input.onSdkMessage(message);
+      }
+    } finally {
+      input.signal.removeEventListener('abort', onAbort);
+    }
+  }
+
   async run(input: AgentTurnInput): Promise<AgentTurnResult> {
     const first = await this.runOnce(input, input.resumeSessionId);
     // A stale session id (e.g. config dir wiped) fails before doing anything: start fresh once.

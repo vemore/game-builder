@@ -35,6 +35,12 @@ const ParamBase = {
   /** Group used to organise sliders in the UI (e.g. "hero", "world", "rules", "look"). */
   group: z.string().min(1),
   /**
+   * Optional literal title of the group, for groups the AI invents (any slug in `group`). The UI
+   * uses the first `groupLabel` found among the params of the group when the group is not one
+   * of the built-in `hero`, `world`, `rules`, `look`.
+   */
+  groupLabel: textOf(40).optional(),
+  /**
    * Optional literal label / explanation in the project language. Used for parameters the AI adds
    * (it cannot edit the web locale files): the UI renders `labelKey` when it exists, else `label`.
    */

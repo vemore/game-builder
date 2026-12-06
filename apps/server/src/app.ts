@@ -125,7 +125,13 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
   await registerStaticRoutes(app, config);
 
   if (options.monitorQuota) {
-    const monitor = new QuotaMonitor(guard, log);
+    const monitor = new QuotaMonitor(
+      guard,
+      log,
+      runner.probeUsage && runner.isAvailable?.() !== false
+        ? (signal, onSdkMessage) => runner.probeUsage!({ signal, onSdkMessage })
+        : undefined,
+    );
     app.addHook('onReady', async () => monitor.start());
     app.addHook('onClose', async () => monitor.stop());
   }

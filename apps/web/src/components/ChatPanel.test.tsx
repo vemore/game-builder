@@ -10,6 +10,7 @@ const idleChat = (overrides: Partial<ChatController> = {}): ChatController => ({
   activity: { phase: null, tool: null },
   quotaPause: null,
   send: vi.fn(),
+  notice: vi.fn(),
   cancel: vi.fn(),
   clear: vi.fn(),
   ...overrides,
@@ -60,5 +61,19 @@ describe('ChatPanel', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Ajoute des ennemis' }));
     expect(chat.send).toHaveBeenCalledWith('Ajoute des ennemis');
+  });
+
+  it('renders the assistant answer as safe Markdown', () => {
+    const chat = idleChat({
+      messages: [
+        { id: 1, role: 'assistant', text: '**Comment on joue :**\n- saute\n- cours <b>x</b>' },
+      ],
+    });
+    const { container } = renderApp(
+      <ChatPanel projectId="my-game" chat={chat} quotaPaused={false} onHeroSet={vi.fn()} />,
+    );
+    expect(container.querySelector('.bubble__md strong')?.textContent).toBe('Comment on joue :');
+    expect(container.querySelectorAll('.bubble__md li')).toHaveLength(2);
+    expect(container.querySelector('.bubble__md b')).toBeNull();
   });
 });

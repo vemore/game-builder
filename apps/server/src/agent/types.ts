@@ -35,6 +35,11 @@ export interface AgentRunner {
   run(input: AgentTurnInput): Promise<AgentTurnResult>;
   /** False when the AI cannot run at all (no credentials). Optional: absent means available. */
   isAvailable?(): boolean;
+  /**
+   * Cheapest possible model call, only to receive the subscription usage figures
+   * (`rate_limit_event`) when the guard has no measurement yet. Optional.
+   */
+  probeUsage?(input: { signal: AbortSignal; onSdkMessage(message: unknown): void }): Promise<void>;
 }
 
 /** Heuristic for "usage limit" / HTTP 429 failures reported as errors or text. */

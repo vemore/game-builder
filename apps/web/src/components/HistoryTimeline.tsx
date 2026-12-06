@@ -25,6 +25,10 @@ export function useStepTitle() {
   const { t, i18n } = useTranslation();
   return (step: Step): string => {
     const { key, params, text } = step.title;
+    // Older steps stored an empty choice as "-": show a readable title instead.
+    if (key === 'projects:step.wizard' && (!params?.choice || params.choice === '-')) {
+      return t('projects:step.wizardNone');
+    }
     if (key && i18n.exists(key)) return t(key, params ?? {});
     return text;
   };

@@ -15,6 +15,7 @@ import type { ChatController } from '../hooks/useChat';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { translateErrorKey } from '../i18n/keys';
 import { speechLang, useLocale } from '../i18n/useLocale';
+import { renderMarkdown } from '../utils/markdown';
 import { UploadButton } from './UploadButton';
 
 interface ChatPanelProps {
@@ -136,7 +137,12 @@ export function ChatPanel({ projectId, chat, quotaPaused, onHeroSet }: ChatPanel
             <span className="bubble__who">
               {m.role === 'user' ? t('studio:chat.you') : t('studio:chat.companion')}
             </span>
-            {m.text && <p className="bubble__text">{m.text}</p>}
+            {m.text &&
+              (m.role === 'assistant' ? (
+                <div className="bubble__text bubble__md">{renderMarkdown(m.text)}</div>
+              ) : (
+                <p className="bubble__text">{m.text}</p>
+              ))}
             {m.errorKey && (
               <p className="bubble__error" role="alert">
                 {translateErrorKey(t, m.errorKey)}

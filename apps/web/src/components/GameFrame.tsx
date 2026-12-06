@@ -40,6 +40,8 @@ interface GameFrameProps {
   values?: GameConfigValues | null;
   /** When given, the error overlay offers to ask the companion for a repair. */
   onFixRequest?: (message: string) => void;
+  /** Called for every `{type:'error'}` message of the game (load or runtime error). */
+  onRuntimeError?: (message: string) => void;
   onStats?: (stats: GameStats) => void;
   onFullscreenChange?: (active: boolean) => void;
   className?: string;
@@ -52,7 +54,17 @@ const EMPTY_STATS: GameStats = { score: null, lives: null, outcome: null };
  * Never add allow-same-origin or allow-top-navigation to the sandbox.
  */
 export const GameFrame = forwardRef<GameFrameHandle, GameFrameProps>(function GameFrame(
-  { projectId, reloadKey, locale, values, onFixRequest, onStats, onFullscreenChange, className },
+  {
+    projectId,
+    reloadKey,
+    locale,
+    values,
+    onFixRequest,
+    onRuntimeError,
+    onStats,
+    onFullscreenChange,
+    className,
+  },
   ref,
 ) {
   const { t } = useTranslation();
@@ -66,6 +78,8 @@ export const GameFrame = forwardRef<GameFrameHandle, GameFrameProps>(function Ga
   const statsRef = useRef<GameStats>(EMPTY_STATS);
   const onStatsRef = useRef(onStats);
   onStatsRef.current = onStats;
+  const onErrorRef = useRef(onRuntimeError);
+  onErrorRef.current = onRuntimeError;
 
   const src = useMemo(
     () => `${API.gameFiles(projectId)}index.html?v=${reloadKey}-${nonce}&lang=${locale}`,
@@ -103,6 +117,7 @@ export const GameFrame = forwardRef<GameFrameHandle, GameFrameProps>(function Ga
           post({ type: 'config:update', config: current });
       } else if (msg.type === 'error') {
         setError({ message: msg.message, ...(msg.stack ? { stack: msg.stack } : {}) });
+        onErrorRef.current?.(msg.message);
       } else if (msg.type === 'event') {
         const data = msg.data as { value?: unknown } | undefined;
         const value = typeof data?.value === 'number' ? data.value : null;

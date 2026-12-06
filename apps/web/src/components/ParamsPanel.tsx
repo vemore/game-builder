@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { errorKeyOf } from '../api/errors';
 import { humanizeKey, translateErrorKey } from '../i18n/keys';
+import { useLocale } from '../i18n/useLocale';
 import { defaultValues, groupParams, withValues } from '../utils/config';
 import { useToast } from './Toast';
 
@@ -91,6 +92,7 @@ export function ParamsPanel({ projectId, config, onLiveChange, onSaved }: Params
   };
 
   const groups = groupParams(config.params);
+  const uiLocale = useLocale();
 
   return (
     <div className="params">
@@ -114,7 +116,9 @@ export function ParamsPanel({ projectId, config, onLiveChange, onSaved }: Params
         <fieldset key={group} className="params__group">
           <legend>
             {t(`studio:sliders.groups.${group}`, {
-              defaultValue: t('studio:sliders.groups.other'),
+              defaultValue:
+                pickText(params.find((p) => p.groupLabel)?.groupLabel, uiLocale) ??
+                t('studio:sliders.groups.other'),
             })}
           </legend>
           {params.map((param) => (
