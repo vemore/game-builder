@@ -8,13 +8,16 @@ import { buildApp, type AppContext } from '../src/app';
 import { HttpError } from '../src/errors';
 import {
   bestImageName,
+  cleanOnlineTitle,
+  hasUsableFile,
   isStrictlyCc0,
   parseAssetPage,
   parseSearchResults,
   pickFiles,
+  toEnglishQuery,
   type OnlineHttp,
 } from '../src/assets/online-source';
-import { PNG_1X1, makeTempRoot, writeHeroes, writeManifest } from './helpers';
+import { PNG_1X1, makePng, makeTempRoot, writeHeroes, writeManifest } from './helpers';
 
 const runner: AgentRunner = {
   async run() {
@@ -27,22 +30,35 @@ const SEARCH_HTML = `<div class="views-row views-row-1 art-previews-inline">
 <a href="/content/a-cat"><img src='https://opengameart.org/sites/default/files/styles/thumbnail/public/cat.png'  alt='Preview'></a></div>
 <div class="views-row views-row-2"><span class="art-preview-title"><a href="/content/cat-dog">Cat &amp; Dog</a></span></div>`;
 
-const pageHtml = (opts: { license?: string; type?: string; file?: string; zip?: boolean }) => `
-<html><head><title>A Cat | OpenGameArt.org</title></head><body>
+const pageHtml = (opts: {
+  license?: string;
+  type?: string;
+  file?: string;
+  fileType?: string;
+  title?: string;
+}) => `
+<html><head><title>${opts.title ?? 'A Cat'} | OpenGameArt.org</title></head><body>
 <div class="field field-name-field-art-type"><div class="field-items"><div class="field-item even"><a href="/x">${opts.type ?? '2D Art'}</a></div></div></div>
 <div class='license-icon'><div class='license-name'>${opts.license ?? 'CC0'}</div></div>
 <a href="/users/dan" property="foaf:name" datatype="">dannorder</a>
-<div class="field field-name-field-art-files"><div class="field-items"><span class="file"><a href="https://opengameart.org/sites/default/files/${opts.file ?? 'cat_idle.png'}" type="image/png; length=70" target="_blank">x</a></span></div></div><ul class="links inline"></ul>
+<div class="field field-name-field-art-files"><div class="field-items"><span class="file"><a href="https://opengameart.org/sites/default/files/${opts.file ?? 'cat_idle.png'}" type="${opts.fileType ?? 'image/png'}; length=70" target="_blank">x</a></span></div></div><ul class="links inline"></ul>
 </body></html>`;
 
 class FakeHttp implements OnlineHttp {
   urls: string[] = [];
   fail = false;
+  /** Downloadable files by URL (default: a 1x1 PNG). */
+  files: Record<string, Buffer> = {};
+  /** HTML answered to a search, by its `keys` (default: SEARCH_HTML). */
+  searches: Record<string, string> = {};
   constructor(readonly pages: Record<string, string>) {}
   async getText(url: string): Promise<string> {
     this.urls.push(url);
     if (this.fail) throw new HttpError('online_unavailable', 'offline');
-    if (url.includes('art-search-advanced')) return SEARCH_HTML;
+    if (url.includes('art-search-advanced')) {
+      const keys = new URL(url).searchParams.get('keys') ?? '';
+      return this.searches[keys] ?? SEARCH_HTML;
+    }
     const page = this.pages[url];
     if (!page) throw new HttpError('online_unavailable', 'no page');
     return page;
@@ -50,7 +66,7 @@ class FakeHttp implements OnlineHttp {
   async getBuffer(url: string): Promise<Buffer> {
     this.urls.push(url);
     if (this.fail) throw new HttpError('online_unavailable', 'offline');
-    return PNG_1X1;
+    return this.files[url] ?? PNG_1X1;
   }
 }
 
@@ -91,6 +107,53 @@ describe('online source parsing', () => {
         { name: 'a/idle.png', size: 1 },
       ]),
     ).toBe('a/idle.png');
+  });
+});
+
+describe('online search words and names', () => {
+  it('translates French words to English and keeps the others', () => {
+    expect(toEnglishQuery('chat')).toBe('cat');
+    expect(toEnglishQuery('Chevalier, dragon')).toBe('knight dragon');
+    expect(toEnglishQuery('fée')).toBe('fairy');
+    expect(toEnglishQuery('cat')).toBe('cat');
+    expect(toEnglishQuery('zorglub')).toBe('zorglub');
+    for (const word of [
+      'chat',
+      'chien',
+      'princesse',
+      'renard',
+      'dinosaure',
+      'fantôme',
+      'guerrier',
+    ]) {
+      expect(toEnglishQuery(word)).not.toBe(word);
+    }
+  });
+
+  it('derives a readable name from a page title', () => {
+    expect(cleanOnlineTitle('Cat & Dog - Free Sprites')).toBe('Cat & Dog');
+    expect(cleanOnlineTitle('Gum Bot sprites')).toBe('Gum Bot');
+    expect(cleanOnlineTitle('Classic Hero')).toBe('Classic Hero');
+    expect(cleanOnlineTitle('Knight Sprite Sheet v2.1 (CC0)')).toBe('Knight');
+    expect(cleanOnlineTitle('Free CC0 Dragon Pack - Version 3')).toBe('Dragon');
+    expect(cleanOnlineTitle('Sprites')).toBe('Sprites');
+  });
+
+  it('recognises pages that offer a usable file', () => {
+    const page = (file: string, type = '', preview?: string) =>
+      parseAssetPage(
+        pageHtml({ file, fileType: type }).replace(
+          '</body>',
+          preview
+            ? `<div class="field-name-field-art-preview"><img src="https://opengameart.org/sites/default/files/${preview}"></div></body>`
+            : '</body>',
+        ),
+      );
+    expect(hasUsableFile(page('cat.png'), '2d')).toBe(true);
+    expect(hasUsableFile(page('cat.gif'), '2d')).toBe(false);
+    expect(hasUsableFile(page('bot.fbx', 'application/octet-stream'), '3d')).toBe(false);
+    expect(hasUsableFile(page('bot.glb', 'model/gltf-binary'), '3d')).toBe(false); // no preview
+    expect(hasUsableFile(page('bot.glb', 'model/gltf-binary', 'p.png'), '3d')).toBe(true);
   });
 });
 
@@ -278,6 +341,86 @@ describe('heroes API and online downloads', () => {
     });
     expect(limit.statusCode).toBe(429);
     expect(limit.json().error.code).toBe('download_limit');
+  });
+
+  it('translates a French search, falls back to the typed word, and hides unusable pages', async () => {
+    http.searches['cat'] = SEARCH_HTML;
+    http.searches['zorglub'] = '<html></html>';
+    const fr = await get('/api/online-assets/search?q=chat&dimension=2d');
+    expect(fr.body.results.map((r: { id: string }) => r.id)).toEqual(['a-cat']);
+    const keys = http.urls
+      .filter((u) => u.includes('art-search-advanced'))
+      .map((u) => new URL(u).searchParams.get('keys'));
+    expect(keys).toEqual(['cat']);
+
+    // 'rose' is translated to 'pink', which finds nothing here: the typed word is tried next.
+    http.searches['rose'] = SEARCH_HTML;
+    http.searches['pink'] = '<html></html>';
+    const fallback = await get('/api/online-assets/search?q=rose&dimension=2d');
+    expect(fallback.body.results).toHaveLength(1);
+
+    // A page whose only file is an FBX model is not offered.
+    http.pages['https://opengameart.org/content/fbx-dragon'] = pageHtml({
+      file: 'dragon.fbx',
+      fileType: 'application/octet-stream',
+    });
+    http.searches['dragon'] = SEARCH_HTML.replaceAll('a-cat', 'fbx-dragon').replace(
+      'cat-dog',
+      'missing-page',
+    );
+    const none = await get('/api/online-assets/search?q=dragon&dimension=2d');
+    expect(none.body.results).toEqual([]);
+    expect(http.urls.some((u) => u.endsWith('/content/fbx-dragon'))).toBe(true);
+  });
+
+  it('cuts a downloaded sprite sheet into walking frames and names the hero cleanly', async () => {
+    const PINK: [number, number, number, number] = [255, 120, 200, 255];
+    const sheet = makePng(96, 48, (x, y) => {
+      const lx = (x % 24) - 6;
+      const ly = (y % 24) - 4;
+      return lx >= 0 && lx < 10 && ly >= 0 && ly < 14 ? [40, 90, 220, 255] : PINK;
+    });
+    http.pages['https://opengameart.org/content/gum-bot-sprites'] = pageHtml({
+      title: 'Gum Bot sprites',
+      file: 'Gum Bot sprites.png',
+    });
+    http.files['https://opengameart.org/sites/default/files/Gum Bot sprites.png'] = sheet;
+    const res = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/online-assets/download',
+      payload: { id: 'gum-bot-sprites', dimension: '2d' },
+    });
+    expect(res.statusCode).toBe(200);
+    const { hero } = res.json();
+    expect(hero.name).toEqual({ fr: 'Gum Bot', en: 'Gum Bot' });
+    expect(hero.tags).not.toContain('sprites');
+    expect(hero.frames.walk).toHaveLength(4);
+    expect(hero.frames.idle).toEqual([hero.frames.walk[0]]);
+    expect(hero.image).toBe(hero.frames.walk[0]);
+    expect(hero).toMatchObject({ width: 10, height: 14, pixelArt: true });
+    for (const frame of hero.frames.walk) {
+      expect(existsSync(join(env.config.assetsDir, frame))).toBe(true);
+    }
+    expect(existsSync(join(env.config.assetsDir, 'online', 'gum-bot-sprites', 'hero.png'))).toBe(
+      false,
+    );
+  });
+
+  it('refuses a picture that cannot be cut, and leaves nothing behind', async () => {
+    http.pages['https://opengameart.org/content/empty'] = pageHtml({ file: 'empty.png' });
+    http.files['https://opengameart.org/sites/default/files/empty.png'] = makePng(32, 32, () => [
+      0, 0, 0, 0,
+    ]);
+    const res = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/online-assets/download',
+      payload: { id: 'empty', dimension: '2d' },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.messageKey).toBe('errors:online_unsupported');
+    expect(existsSync(join(env.config.assetsDir, 'online', 'empty'))).toBe(false);
+    const quota = await get('/api/online-assets/search?q=cat');
+    expect(quota.body.quota.remaining).toBe(5);
   });
 
   it('answers a clean 503 when the network is down, and the library keeps working', async () => {

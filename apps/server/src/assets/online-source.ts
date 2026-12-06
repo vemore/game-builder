@@ -1,15 +1,17 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  expandSearchTerm,
   type HeroEntry,
   type OnlineAssetResult,
   type OnlineDownloadResponse,
   type OnlineSearchResponse,
 } from '@game-builder/shared';
 import { HttpError } from '../errors';
+import { cutSprites, SpriteUnsupportedError, type SpriteResult } from './sprite-sheet';
 import { sniffImage } from '../util/image';
 import { readJson, writeJson } from '../util/fs';
 import type { HeroIndex } from './hero-index';
@@ -38,6 +40,12 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_IMAGE_SIDE = 2048;
 const MAX_REDIRECTS = 4;
 const SEARCH_CACHE_MS = 10 * 60 * 1000;
+/** Search results whose pages are inspected (the ones without a usable file are dropped). */
+const SEARCH_CANDIDATES = 16;
+const SEARCH_RESULTS = 12;
+const INSPECT_CONCURRENCY = 4;
+/** Files tried (best first) on a page or in an archive before giving up. */
+const MAX_FILE_TRIES = 3;
 
 export interface OnlineHttp {
   getText(url: string): Promise<string>;
@@ -191,26 +199,83 @@ export function isStrictlyCc0(licenses: readonly string[]): boolean {
   return licenses.length > 0 && licenses.every((l) => l.trim() === 'CC0');
 }
 
-const IMAGE_EXT = new Set(['.png', '.gif', '.webp', '.jpg', '.jpeg']);
+/** Extension of the files a hero can be made of: 2D pictures are PNG (the only format cut). */
+const wantedExt = (dimension: '2d' | '3d') => (dimension === '3d' ? '.glb' : '.png');
 
 /** Among the files of a page, the ones we know how to use for this dimension. */
 export function pickFiles(files: readonly OnlineFile[], dimension: '2d' | '3d') {
   const ext = (f: OnlineFile) => extname(f.name).toLowerCase();
   const usable = files.filter((f) => !/preview|screenshot|sample/i.test(f.name));
-  const direct = usable.filter((f) =>
-    dimension === '3d' ? ext(f) === '.glb' : IMAGE_EXT.has(ext(f)),
-  );
+  const direct = usable.filter((f) => ext(f) === wantedExt(dimension));
   const zips = files.filter((f) => ext(f) === '.zip');
   return { direct, zips };
 }
 
-/** Best image of a list of candidates: a sprite-sized picture, preferring "idle"/"front" names. */
-export function bestImageName(names: readonly { name: string; size: number }[]): string | null {
-  const score = (n: string) => (/idle|stand|front|hero|player/i.test(n) ? 0 : 1);
-  const sorted = [...names].sort(
-    (a, b) => score(a.name) - score(b.name) || a.name.localeCompare(b.name),
+/**
+ * True when a page offers something the server can turn into a hero: a PNG (2D) or glTF binary
+ * with a preview picture (3D), or an archive small enough (3D archives only when their name says
+ * glTF: most hold FBX or Blender files, which the 3D template cannot load).
+ */
+export function hasUsableFile(page: ParsedAssetPage, dimension: '2d' | '3d'): boolean {
+  const { direct, zips } = pickFiles(page.files, dimension);
+  if (dimension === '3d' && !page.preview) return false;
+  return (
+    direct.length > 0 ||
+    zips.some((z) => z.length <= MAX_FILE_BYTES && (dimension === '2d' || /gltf|glb/i.test(z.name)))
   );
-  return sorted[0]?.name ?? null;
+}
+
+/** A page worth offering: strictly CC0, the right art type and a file we can use. */
+export function isUsablePage(page: ParsedAssetPage, dimension: '2d' | '3d'): boolean {
+  return (
+    isStrictlyCc0(page.licenses) &&
+    page.artType === (dimension === '3d' ? '3D Art' : '2D Art') &&
+    hasUsableFile(page, dimension)
+  );
+}
+
+/** English words for a search typed in French (words without a translation are kept). */
+export function toEnglishQuery(q: string): string {
+  return q
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map((word) => {
+      const alternatives = expandSearchTerm(word);
+      return alternatives[1] ?? word.toLowerCase();
+    })
+    .join(' ');
+}
+
+const NOISE_SOURCE = String.raw`\b(?:free|sprites?|spritesheets?|sprite\s+sheets?|sheets?|packs?|cc0|public\s+domain|assets?|version\s*\d+(?:\.\d+)*|v\d+(?:\.\d+)*)\b`;
+const TITLE_NOISE = new RegExp(NOISE_SOURCE, 'gi');
+const HAS_NOISE = new RegExp(NOISE_SOURCE, 'i');
+
+/**
+ * Readable hero name from the title of an OpenGameArt page: "Cat & Dog - Free Sprites" becomes
+ * "Cat & Dog", "Gum Bot sprites" becomes "Gum Bot". The page title stays the credit's source.
+ */
+export function cleanOnlineTitle(title: string): string {
+  const segments = title
+    .replace(/[([{][^)\]}]*[)\]}]/g, (m) => (HAS_NOISE.test(m) ? ' ' : m))
+    .split(/\s+[-\u2013\u2014|:]\s+/);
+  const cleaned = segments
+    .map((seg) => seg.replace(TITLE_NOISE, ' ').replace(/\s+/g, ' ').trim())
+    .filter((seg) => /[\p{L}\p{N}]/u.test(seg));
+  const name = (cleaned[0] ?? '').replace(/^[\s\-_.,:;|]+|[\s\-_.,:;|]+$/g, '').trim();
+  return name || title.trim();
+}
+
+/** Candidate pictures, best first: "idle"/"front" names before the others, then by name. */
+export function rankImageNames(names: readonly { name: string; size: number }[]): string[] {
+  const score = (n: string) => (/idle|stand|front|hero|player/i.test(n) ? 0 : 1);
+  return [...names]
+    .sort((a, b) => score(a.name) - score(b.name) || a.name.localeCompare(b.name))
+    .map((n) => n.name);
+}
+
+/** Best image of a list of candidates. */
+export function bestImageName(names: readonly { name: string; size: number }[]): string | null {
+  return rankImageNames(names)[0] ?? null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -240,6 +305,7 @@ export class OnlineAssets {
   private readonly http: OnlineHttp;
   private readonly now: () => Date;
   private readonly searches = new Map<string, { at: number; results: OnlineAssetResult[] }>();
+  private readonly pages = new Map<string, { at: number; page: ParsedAssetPage | null }>();
 
   constructor(private readonly options: OnlineAssetsOptions) {
     this.http = options.http ?? new FetchOnlineHttp();
@@ -283,20 +349,58 @@ export class OnlineAssets {
 
   async search(q: string, dimension: '2d' | '3d'): Promise<OnlineSearchResponse> {
     this.ensureEnabled();
-    const key = `${dimension}:${q.toLowerCase()}`;
-    const cached = this.searches.get(key);
-    let results: OnlineAssetResult[];
-    if (cached && Date.now() - cached.at < SEARCH_CACHE_MS) {
-      results = cached.results;
-    } else {
-      const url =
-        `https://${HOST}/art-search-advanced?keys=${encodeURIComponent(q)}` +
-        `&field_art_type_tid%5B%5D=${ART_TYPE[dimension]}` +
-        `&field_art_licenses_tid%5B%5D=${CC0_LICENSE_TID}&sort_by=count&sort_order=DESC`;
-      results = parseSearchResults(await this.http.getText(url)).slice(0, 12);
-      this.searches.set(key, { at: Date.now(), results });
+    // OpenGameArt is English: a French word is translated first, the typed word is the fallback.
+    const translated = toEnglishQuery(q);
+    const queries = translated && translated !== q.trim().toLowerCase() ? [translated, q] : [q];
+    let results: OnlineAssetResult[] = [];
+    for (const query of queries) {
+      results = await this.searchUsable(query, dimension);
+      if (results.length > 0) break;
     }
     return { source: 'opengameart', results, quota: await this.quota() };
+  }
+
+  /** Search results of one query, keeping only the pages that offer a usable file. */
+  private async searchUsable(q: string, dimension: '2d' | '3d'): Promise<OnlineAssetResult[]> {
+    const key = `${dimension}:${q.toLowerCase()}`;
+    const cached = this.searches.get(key);
+    if (cached && Date.now() - cached.at < SEARCH_CACHE_MS) return cached.results;
+    const url =
+      `https://${HOST}/art-search-advanced?keys=${encodeURIComponent(q)}` +
+      `&field_art_type_tid%5B%5D=${ART_TYPE[dimension]}` +
+      `&field_art_licenses_tid%5B%5D=${CC0_LICENSE_TID}&sort_by=count&sort_order=DESC`;
+    const candidates = parseSearchResults(await this.http.getText(url)).slice(0, SEARCH_CANDIDATES);
+    const usable: (OnlineAssetResult | null)[] = new Array(candidates.length).fill(null);
+    let next = 0;
+    const worker = async () => {
+      while (next < candidates.length) {
+        const index = next++;
+        const candidate = candidates[index]!;
+        const page = await this.inspectPage(candidate.id);
+        if (page && isUsablePage(page, dimension)) usable[index] = candidate;
+      }
+    };
+    await Promise.all(Array.from({ length: INSPECT_CONCURRENCY }, worker));
+    const results = usable
+      .filter((r): r is OnlineAssetResult => r !== null)
+      .slice(0, SEARCH_RESULTS);
+    this.searches.set(key, { at: Date.now(), results });
+    return results;
+  }
+
+  /** The parsed asset page (cached): null when it cannot be read. */
+  private async inspectPage(id: string): Promise<ParsedAssetPage | null> {
+    const slug = slugOf(id);
+    const cached = this.pages.get(slug);
+    if (cached && Date.now() - cached.at < SEARCH_CACHE_MS) return cached.page;
+    let page: ParsedAssetPage | null = null;
+    try {
+      page = parseAssetPage(await this.http.getText(`https://${HOST}/content/${slug}`));
+    } catch {
+      // unreadable page: not offered
+    }
+    this.pages.set(slug, { at: Date.now(), page });
+    return page;
   }
 
   async download(id: string, dimension: '2d' | '3d'): Promise<OnlineDownloadResponse> {
@@ -343,90 +447,120 @@ export class OnlineAssets {
     page: ParsedAssetPage,
     dir: string,
   ): Promise<HeroEntry> {
-    const unsupported = () =>
-      new HttpError('invalid_request', 'no usable file on this page', {
-        messageKey: 'errors:online_unsupported',
-      });
     const { direct, zips } = pickFiles(page.files, dimension);
-    const saved = (name: string) => join('online', slug, name);
-    const fileName = (kind: 'main' | 'preview', ext: string) =>
-      `${kind === 'main' ? 'hero' : 'preview'}${ext}`;
+    const use = (name: string, data: Buffer) =>
+      this.useFile(slug, name, data, page, dimension, dir);
 
-    let mainExt: string;
-    if (direct.length > 0) {
-      const file = direct[0]!;
-      const data = await this.http.getBuffer(file.url, MAX_FILE_BYTES);
-      mainExt = this.validate(file.name, data, dimension);
-      await writeFile(join(dir, fileName('main', mainExt)), data);
-    } else if (zips.length > 0 && zips[0]!.length <= MAX_FILE_BYTES) {
-      mainExt = await this.fromZip(zips[0]!, dimension, dir);
-    } else {
-      throw unsupported();
+    let piece: HeroPiece | null = null;
+    for (const file of direct.slice(0, MAX_FILE_TRIES)) {
+      piece = await use(file.name, await this.http.getBuffer(file.url, MAX_FILE_BYTES));
+      if (piece) break;
     }
-
-    let image = saved(fileName('main', mainExt));
-    let size: { width?: number; height?: number } = {};
-    if (dimension === '2d') {
-      const info = sniffImage(await readFile(join(dir, fileName('main', mainExt))));
-      size = { width: info?.width, height: info?.height };
-    } else {
-      // A 3D hero needs a picture for its card: the page preview.
-      if (!page.preview) throw unsupported();
-      const data = await this.http.getBuffer(page.preview, 4 * 1024 * 1024);
-      const info = sniffImage(data);
-      if (!info) throw unsupported();
-      const previewName = fileName('preview', `.${info.ext}`);
-      await writeFile(join(dir, previewName), data);
-      image = saved(previewName);
-    }
+    const zip = zips[0];
+    if (!piece && zip && zip.length <= MAX_FILE_BYTES)
+      piece = await this.fromZip(zip, dimension, use);
+    if (!piece) throw unsupportedFile('no usable file on this page');
 
     const title = page.title || slug;
-    const main = saved(fileName('main', mainExt));
+    const name = cleanOnlineTitle(title);
+    const nameWords = foldWords(name);
+    const tags = [
+      dimension,
+      'online',
+      ...new Set([...nameWords, ...slug.split('-').filter((w) => w.length >= 3)]),
+    ]
+      .filter((t) => !NOISE_WORD.test(t))
+      .slice(0, 12);
     return {
       id: `online/${slug}`,
       library: 'online',
       origin: 'online',
       dimension,
       views: dimension === '3d' ? ['3d'] : ['side', 'topdown'],
-      name: { fr: title, en: title },
-      tags: [dimension, 'online', ...slug.split('-').filter((w) => w.length >= 3)].slice(0, 12),
-      image,
-      ...(dimension === '3d' ? { model: main } : { frames: { idle: [main] } }),
+      name: { fr: name, en: name },
+      tags,
+      image: piece.image,
+      ...(dimension === '3d' ? { model: piece.main } : { frames: piece.frames }),
       facing: 'front',
-      ...(size.width && size.height ? { width: size.width, height: size.height } : {}),
+      ...(piece.pixelArt ? { pixelArt: true } : {}),
+      ...(piece.width && piece.height ? { width: piece.width, height: piece.height } : {}),
       license: 'CC0',
+      // The page title stays visible in the credits through the source link.
       source: `https://${HOST}/content/${slug}`,
       ...(page.author ? { author: page.author } : {}),
     };
   }
 
-  /** Check the bytes of a downloaded file; returns its extension. */
-  private validate(name: string, data: Buffer, dimension: '2d' | '3d'): string {
+  /**
+   * Turns one downloaded file into the files of a hero (written in `dir`). Null when this file
+   * cannot be used (not the right format, a picture that cannot be cut): another one is tried.
+   */
+  private async useFile(
+    slug: string,
+    name: string,
+    data: Buffer,
+    page: ParsedAssetPage,
+    dimension: '2d' | '3d',
+    dir: string,
+  ): Promise<HeroPiece | null> {
+    const saved = (file: string) => join('online', slug, file);
+    try {
+      this.validate(name, data, dimension);
+      if (dimension === '3d') {
+        // A 3D hero needs a picture for its card: the page preview.
+        if (!page.preview) return null;
+        const preview = await this.http.getBuffer(page.preview, 4 * 1024 * 1024);
+        const info = sniffImage(preview);
+        if (!info) return null;
+        await writeFile(join(dir, 'hero.glb'), data);
+        await writeFile(join(dir, `preview.${info.ext}`), preview);
+        return { main: saved('hero.glb'), image: saved(`preview.${info.ext}`) };
+      }
+      const cut = cutSprites(data);
+      const files = await writeFrames(dir, cut);
+      const paths = files.map(saved);
+      return {
+        main: paths[0]!,
+        image: paths[0]!,
+        frames: paths.length > 1 ? { idle: [paths[0]!], walk: paths } : { idle: paths },
+        width: cut.width,
+        height: cut.height,
+        pixelArt: cut.pixelArt,
+      };
+    } catch (err) {
+      if (err instanceof SpriteUnsupportedError) return null;
+      if (err instanceof HttpError && err.messageKey === 'errors:online_unsupported') return null;
+      throw err;
+    }
+  }
+
+  /** Check the bytes of a downloaded file: glTF binary (3D) or a PNG of a sane size (2D). */
+  private validate(name: string, data: Buffer, dimension: '2d' | '3d'): void {
     if (dimension === '3d') {
       if (data.length < 12 || data.toString('ascii', 0, 4) !== 'glTF') {
-        throw new HttpError('invalid_request', 'not a glTF binary', {
-          messageKey: 'errors:online_unsupported',
-        });
+        throw unsupportedFile('not a glTF binary');
       }
-      return '.glb';
+      return;
     }
     const info = sniffImage(data);
     if (
       !info ||
+      info.ext !== 'png' ||
       !info.width ||
       !info.height ||
       info.width > MAX_IMAGE_SIDE ||
       info.height > MAX_IMAGE_SIDE
     ) {
-      throw new HttpError('invalid_request', `not a usable image: ${name}`, {
-        messageKey: 'errors:online_unsupported',
-      });
+      throw unsupportedFile(`not a usable PNG: ${name}`);
     }
-    return `.${info.ext}`;
   }
 
-  /** Download a zip, extract it with the audited extractor of assets-tools and keep one file. */
-  private async fromZip(file: OnlineFile, dimension: '2d' | '3d', dir: string): Promise<string> {
+  /** Download a zip, extract it with the audited extractor of assets-tools and use its best file. */
+  private async fromZip(
+    file: OnlineFile,
+    dimension: '2d' | '3d',
+    use: (name: string, data: Buffer) => Promise<HeroPiece | null>,
+  ): Promise<HeroPiece | null> {
     const tmp = join(this.options.stateDir, `online-${randomBytes(6).toString('hex')}`);
     await mkdir(tmp, { recursive: true });
     try {
@@ -439,45 +573,65 @@ export class OnlineAssets {
       };
       const out = join(tmp, 'x');
       await extractZip(zipPath, out);
-      const found = await walk(out);
-      const wanted = found.filter((f) =>
-        dimension === '3d'
-          ? extname(f).toLowerCase() === '.glb'
-          : IMAGE_EXT.has(extname(f).toLowerCase()),
+      const wanted = (await walk(out)).filter(
+        (f) => extname(f).toLowerCase() === wantedExt(dimension),
       );
-      const candidates: { name: string; size: number }[] = [];
+      const usable: { name: string; size: number }[] = [];
       for (const f of wanted) {
         const info = await stat(join(out, f));
-        if (info.size > 0 && info.size <= MAX_FILE_BYTES)
-          candidates.push({ name: f, size: info.size });
-      }
-      const usable: { name: string; size: number }[] = [];
-      for (const c of candidates) {
+        if (info.size <= 0 || info.size > MAX_FILE_BYTES) continue;
         try {
-          this.validate(c.name, await readFile(join(out, c.name)), dimension);
-          if (dimension === '2d') {
-            const info = sniffImage(await readFile(join(out, c.name)));
-            if (!info?.width || !info.height || Math.min(info.width, info.height) < 24) continue;
-          }
-          usable.push(c);
+          const data = await readFile(join(out, f));
+          this.validate(f, data, dimension);
+          const image = dimension === '2d' ? sniffImage(data) : null;
+          if (image && Math.min(image.width ?? 0, image.height ?? 0) < 24) continue;
+          usable.push({ name: f, size: info.size });
         } catch {
           // not a valid file: skip it
         }
       }
-      const best = bestImageName(usable);
-      if (!best) {
-        throw new HttpError('invalid_request', 'no usable file in the archive', {
-          messageKey: 'errors:online_unsupported',
-        });
+      for (const name of rankImageNames(usable).slice(0, MAX_FILE_TRIES)) {
+        const piece = await use(name, await readFile(join(out, name)));
+        if (piece) return piece;
       }
-      const data = await readFile(join(out, best));
-      const ext = this.validate(best, data, dimension);
-      await copyFile(join(out, best), join(dir, `hero${ext}`));
-      return ext;
+      return null;
     } finally {
       await rm(tmp, { recursive: true, force: true });
     }
   }
+}
+
+interface HeroPiece {
+  /** 3D: the model; 2D: the first frame. */
+  main: string;
+  /** Picture of the card. */
+  image: string;
+  frames?: { idle: string[]; walk?: string[] };
+  width?: number;
+  height?: number;
+  pixelArt?: boolean;
+}
+
+const unsupportedFile = (detail: string) =>
+  new HttpError('invalid_request', detail, { messageKey: 'errors:online_unsupported' });
+
+const NOISE_WORD = /^(?:free|sprites?|spritesheets?|sheets?|packs?|cc0|assets?|v\d+)$/i;
+
+/** Lowercase accent-free words of a name (at least three letters), for the search tags. */
+function foldWords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3);
+}
+
+/** Writes the cut pictures: `hero.png` for a single picture, `frame-<n>.png` for a sheet. */
+async function writeFrames(dir: string, cut: SpriteResult): Promise<string[]> {
+  const names = cut.kind === 'single' ? ['hero.png'] : cut.frames.map((_, i) => `frame-${i}.png`);
+  await Promise.all(names.map((n, i) => writeFile(join(dir, n), cut.frames[i]!)));
+  return names;
 }
 
 async function walk(root: string, rel = ''): Promise<string[]> {

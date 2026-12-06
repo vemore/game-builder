@@ -167,7 +167,7 @@
       "onlinePlaceholder": "cat, dragon, fairy…",
       "onlineSearch": "Search",
       "onlineLoading": "Searching online…",
-      "onlineNone": "I found nothing online for \"{{q}}\". Try another word.",
+      "onlineNone": "I found nothing usable online for \"{{q}}\". Try another word, pick a hero from the library, or let the companion draw your hero.",
       "onlinePick": "Get {{name}}",
       "onlineGet": "Get it",
       "onlineDownloading": "Getting it…",

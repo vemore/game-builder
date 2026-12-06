@@ -1147,16 +1147,27 @@ button {
 .wizard__summary ul {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
+/* Compact pills: the list centres its items (they must not stretch to the tallest one, the
+   hero with its picture) and the label, possibly made of glossary buttons, flows inline. */
 .wizard__summary li {
+  align-self: center;
   background: rgba(127, 127, 127, 0.18);
   border-radius: 999px;
   padding: 0.15rem 0.7rem;
+  line-height: 1.5;
+}
+
+.wizard__summary li .gloss {
+  display: inline;
+  line-height: inherit;
+  vertical-align: baseline;
 }
 
 .wizard__foot {

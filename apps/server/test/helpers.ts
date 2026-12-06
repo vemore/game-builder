@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PNG } from 'pngjs';
 import type { ServerConfig } from '../src/config';
 
 export const PLATFORMER_CONFIG = {
@@ -201,3 +202,20 @@ export const PNG_1X1 = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',
 );
+
+export type Rgba = [number, number, number, number];
+
+/** Synthetic PNG: `paint(x, y)` returns the pixel colour. */
+export function makePng(
+  width: number,
+  height: number,
+  paint: (x: number, y: number) => Rgba,
+): Buffer {
+  const png = new PNG({ width, height });
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      png.data.set(paint(x, y), (y * width + x) * 4);
+    }
+  }
+  return PNG.sync.write(png);
+}
