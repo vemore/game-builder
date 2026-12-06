@@ -1,6 +1,6 @@
 # GB-004 — Montrer la progression quand Claude construit le jeu
 
-- **Type** : UX · **Priorité** : haute · **Statut** : prêt
+- **Type** : UX · **Priorité** : haute · **Statut** : fait
 - **Zone** : `apps/web` (panneau de discussion, panneau du jeu), `apps/server` (événements SSE, journaux)
 
 ## Constat
@@ -35,6 +35,22 @@ Toujours prévu : des journaux serveur structurés pour chaque tour d'IA.
 
 ## Critères d'acceptation
 
-- [ ] Pendant un tour d'IA, la phase, le temps écoulé et la dernière action en clair sont visibles en permanence.
-- [ ] Le jeu reste jouable pendant le tour d'IA et se recharge automatiquement à la fin.
-- [ ] Chaque tour d'IA produit une ligne de journal serveur avec sa durée et son issue.
+- [x] Pendant un tour d'IA, la phase, le temps écoulé et la dernière action en clair sont visibles en permanence.
+- [x] Le jeu reste jouable pendant le tour d'IA et se recharge automatiquement à la fin.
+- [x] Chaque tour d'IA produit une ligne de journal serveur avec sa durée et son issue.
+
+## Réalisation
+
+Fait (2026-12-06) :
+
+- **Barre par phases** Comprendre → Imaginer → Écrire → Vérifier → Enregistrer, qui ne recule jamais pendant un tour, avec chronomètre `m:ss` et sans pourcentage (`apps/web/src/hooks/chatActivity.ts`, `components/GenerationProgress.tsx`). Elle remplace la petite bulle d'activité et reste affichée au-dessus de la zone de saisie pendant tout le tour.
+- **Journal d'activité en clair**, dépliable : les chemins de fichiers sont traduits en noms d'enfant (« Je lis le fichier des clients », « Je modifie les réglages de ton jeu »), les doublons consécutifs sont fusionnés ; la dernière action est toujours visible sous la barre. Textes FR/EN dans `studio:progress.*`.
+- **« Le sais-tu ? »** (GB-006) affiché dans la carte, selon l'activité (lecture, écriture, vérification, réflexion), changeant toutes les 20 s.
+- **Bouton « Arrêter »** rouge dans la carte, avec la promesse « ton jeu reste exactement comme avant » (le serveur restaure l'arbre de travail à l'annulation) ; le bouton « Envoyer » est désactivé pendant le tour.
+- **Jeu jouable** pendant le tour (le panneau du jeu n'est pas modifié) et rechargé automatiquement à `done.reloadGame` (comportement existant, conservé).
+- **Journal serveur** : une ligne `ai_turn` par tour (issue, durée, durée dans l'agent, tentatives, outils et leur nombre, étape créée, tokens et coût quand le SDK les fournit). Contrat dans CONTRACTS.md (A.1 et A.1.1) ; tests dans `apps/server/test/chat-quota.test.ts` et `usage.test.ts`.
+
+Reste à faire :
+
+- Les « pensées résumées » de l'IA ne sont pas ajoutées au journal : le runner ne reçoit pas de résumé de réflexion du SDK, le journal ne repose que sur les événements d'outils et de statut.
+- Vérification visuelle sur un vrai tour de 3 minutes avec Claude (l'API réelle n'est pas utilisée dans les tests).

@@ -343,6 +343,61 @@ describe('ChatService + QuotaGuard', () => {
   });
 });
 
+describe('structured turn log', () => {
+  const capture = () => {
+    const lines: Record<string, unknown>[] = [];
+    const logger = {
+      info: (obj: unknown) => lines.push(obj as Record<string, unknown>),
+      warn: () => {},
+      error: () => {},
+    };
+    return { lines, logger };
+  };
+
+  it('writes one ai_turn line with duration, tools, outcome and tokens', async () => {
+    const { lines, logger } = capture();
+    const runner = new ScriptedRunner([
+      async (input) => {
+        input.onEvent({ type: 'tool', name: 'Read', phase: 'start', path: 'game.config.json' });
+        input.onEvent({ type: 'tool', name: 'Read', phase: 'end', path: 'game.config.json' });
+        input.onEvent({ type: 'tool', name: 'Write', phase: 'start', path: 'src/coin.js' });
+        const result = await addCoinFile(input);
+        return { ...result, usage: { inputTokens: 120, outputTokens: 45, numTurns: 3 } };
+      },
+    ]);
+    const chat = new ChatService({ store, runner, guard, sessions, logger });
+    await runTurn(chat);
+    const turns = lines.filter((l) => l.event === 'ai_turn');
+    expect(turns).toHaveLength(1);
+    expect(turns[0]).toMatchObject({
+      projectId,
+      outcome: 'committed',
+      attempts: 1,
+      toolCalls: 2,
+      tools: { Read: 1, Write: 1 },
+      usage: { inputTokens: 120, outputTokens: 45, numTurns: 3 },
+    });
+    expect(typeof turns[0]?.durationMs).toBe('number');
+    expect(typeof turns[0]?.stepId).toBe('string');
+  });
+
+  it('logs aborted, error and unchanged turns', async () => {
+    const { lines, logger } = capture();
+    const runner = new ScriptedRunner([
+      async () => ({ outcome: 'error', sessionId: null, finalText: '', detail: 'boom' }),
+      async () => ({ outcome: 'success', sessionId: 's', finalText: 'Rien à changer.' }),
+    ]);
+    const chat = new ChatService({ store, runner, guard, sessions, logger });
+    await runTurn(chat);
+    await runTurn(chat);
+    expect(lines.filter((l) => l.event === 'ai_turn').map((l) => l.outcome)).toEqual([
+      'error',
+      'no_change',
+    ]);
+    expect(lines.find((l) => l.outcome === 'error')).toMatchObject({ detail: 'boom' });
+  });
+});
+
 describe('summaryTitle', () => {
   it('keeps the first sentence, without markdown', () => {
     expect(summaryTitle("**J'ai ajouté des ennemis !** Ils bougent vite.")).toBe(

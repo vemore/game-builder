@@ -142,6 +142,8 @@ L'application explique les concepts du jeu vidéo et de la programmation. Contra
 - **Le code expliqué** : le code modifié par la dernière étape de l'IA, avec une explication par ligne (notes de l'IA, sinon règles simples) ; l'enfant peut changer un nombre, une couleur ou un vrai/faux. Le changement est une étape de l'historique (type `code`) et s'annule comme n'importe quelle étape.
 - **« Le sais-tu ? »** : faits contextuels selon l'activité du compagnon (lecture, écriture, réflexion, vérification) et selon l'étape de l'assistant, avec une petite API réutilisable (GB-004).
 
+**Progression de la génération (GB-004)** : pendant un tour d'IA, le panneau de gauche affiche une barre par phases (Comprendre, Imaginer, Écrire, Vérifier, Enregistrer, sans faux pourcentage), le temps écoulé, la dernière action en langage d'enfant, un journal d'activité dépliable, un « Le sais-tu ? » et un bouton « Arrêter » bien visible. Le jeu reste jouable et se recharge à la fin. Le serveur écrit une ligne de journal structurée par tour (durée, outils, issue, tokens). Voir CONTRACTS.md, A.1.1.
+
 ## 10. Hors périmètre du MVP
 
 Multi-profils, export .zip, publication dans www-data, modération de contenu, génération d'images par IA.

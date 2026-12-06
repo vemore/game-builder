@@ -1,7 +1,7 @@
 import type { QuotaGuard } from '@game-builder/quota';
 import type { ChatEvent, ChatRequest, Step } from '@game-builder/shared';
 import type { SessionStore } from '../agent/session-store';
-import type { AgentRunner, AgentTurnResult } from '../agent/types';
+import type { AgentRunner, AgentTurnResult, AgentUsage } from '../agent/types';
 import { validateGame, type ValidationResult } from '../agent/validate-game';
 import { HttpError } from '../errors';
 import type { ProjectStore } from '../store/project-store';
@@ -28,6 +28,52 @@ type TurnState = 'waiting' | 'running';
 interface Turn {
   controller: AbortController;
   state: TurnState;
+}
+
+/** Outcome of a whole AI turn, as written in the structured server log. */
+export type TurnOutcome =
+  | 'committed'
+  | 'no_change'
+  | 'aborted'
+  | 'error'
+  | 'invalid'
+  | 'rate_limited'
+  | 'not_generated'
+  | 'unavailable';
+
+/** What the server learns about a turn while it runs (one `ai_turn` log line at the end). */
+interface TurnStats {
+  attempts: number;
+  /** Milliseconds spent inside the agent (excludes waiting for the quota). */
+  agentMs: number;
+  /** Count of tool calls by tool name. */
+  tools: Record<string, number>;
+  usage?: AgentUsage;
+  outcome: TurnOutcome;
+  stepId?: string;
+  detail?: string;
+}
+
+function addUsage(
+  total: AgentUsage | undefined,
+  more: AgentUsage | undefined,
+): AgentUsage | undefined {
+  if (!more) return total;
+  if (!total) return { ...more };
+  const sum = (a: number | undefined, b: number | undefined) =>
+    a === undefined && b === undefined ? undefined : (a ?? 0) + (b ?? 0);
+  const cacheRead = sum(total.cacheReadTokens, more.cacheReadTokens);
+  const cacheCreation = sum(total.cacheCreationTokens, more.cacheCreationTokens);
+  const numTurns = sum(total.numTurns, more.numTurns);
+  const costUsd = sum(total.costUsd, more.costUsd);
+  return {
+    inputTokens: total.inputTokens + more.inputTokens,
+    outputTokens: total.outputTokens + more.outputTokens,
+    ...(cacheRead !== undefined && { cacheReadTokens: cacheRead }),
+    ...(cacheCreation !== undefined && { cacheCreationTokens: cacheCreation }),
+    ...(numTurns !== undefined && { numTurns }),
+    ...(costUsd !== undefined && { costUsd }),
+  };
 }
 
 const silent: ChatServiceLogger = { info: () => {}, warn: () => {}, error: () => {} };
@@ -110,6 +156,15 @@ export class ChatService {
   ): Promise<void> {
     const signal = controller.signal;
     const turn = this.turns.get(projectId);
+    const startedAt = Date.now();
+    const stats: TurnStats = { attempts: 0, agentMs: 0, tools: {}, outcome: 'error' };
+    const rawEmit = emit;
+    emit = (event) => {
+      if (event.type === 'tool' && event.phase === 'start') {
+        stats.tools[event.name] = (stats.tools[event.name] ?? 0) + 1;
+      }
+      rawEmit(event);
+    };
     try {
       if (!turn || turn.controller !== controller) throw new Error('turn not reserved');
       const project = await this.store.get(projectId);
@@ -119,6 +174,7 @@ export class ChatService {
           messageKey: 'errors:not_generated',
           detail: 'game not generated yet',
         });
+        stats.outcome = 'not_generated';
         return;
       }
       if (this.runner.isAvailable && !this.runner.isAvailable()) {
@@ -127,6 +183,7 @@ export class ChatService {
           messageKey: 'errors:agent_unavailable',
           detail: 'no Claude credentials (set CLAUDE_CODE_OAUTH_TOKEN)',
         });
+        stats.outcome = 'unavailable';
         return;
       }
       emit({ type: 'status', phase: 'queued' });
@@ -137,9 +194,12 @@ export class ChatService {
         emit({ type: 'status', phase: 'thinking' });
         turn.state = 'running';
 
+        const attemptStart = Date.now();
+        stats.attempts++;
         const outcome = await this.store.withLock(projectId, () =>
-          this.attempt(projectId, project, request, signal, emit),
+          this.attempt(projectId, project, request, signal, emit, stats),
         );
+        stats.agentMs += Date.now() - attemptStart;
         turn.state = 'waiting';
 
         if (outcome.kind === 'quota_exceeded') {
@@ -151,6 +211,7 @@ export class ChatService {
         if (outcome.kind === 'rate_limited') {
           this.guard.reportRateLimitError(outcome.result.error ?? outcome.result.detail);
           if (attempt >= this.maxRetries) {
+            stats.outcome = 'rate_limited';
             emit({
               type: 'error',
               messageKey: 'errors:quota_paused',
@@ -163,25 +224,35 @@ export class ChatService {
         }
         if (outcome.kind === 'aborted') {
           // Cancelled: the game is back to how it was (ignored by the stream if the client left).
+          stats.outcome = 'aborted';
           emit({ type: 'done', step: null, reloadGame: false });
           return;
         }
         if (outcome.kind === 'error') {
+          stats.outcome = 'error';
+          stats.detail = outcome.detail;
           emit({ type: 'error', messageKey: 'errors:agent_failed', detail: outcome.detail });
           return;
         }
         if (outcome.kind === 'invalid') {
+          stats.outcome = 'invalid';
+          stats.detail = outcome.detail?.slice(0, 300);
           emit({ type: 'error', messageKey: 'errors:game_invalid', detail: outcome.detail });
           return;
         }
+        stats.outcome = outcome.step ? 'committed' : 'no_change';
+        if (outcome.step) stats.stepId = outcome.step.id;
         emit({ type: 'done', step: outcome.step, reloadGame: outcome.step !== null });
         return;
       }
     } catch (err) {
       if (signal.aborted) {
+        stats.outcome = 'aborted';
         emit({ type: 'done', step: null, reloadGame: false });
         return;
       }
+      stats.outcome = 'error';
+      stats.detail = err instanceof Error ? err.message : String(err);
       this.logger.error({ err, projectId }, 'chat turn failed');
       if (turn?.state === 'running') {
         await this.store
@@ -192,7 +263,29 @@ export class ChatService {
       emit({ type: 'error', messageKey, detail: err instanceof Error ? err.message : String(err) });
     } finally {
       if (this.turns.get(projectId)?.controller === controller) this.turns.delete(projectId);
+      this.logTurn(projectId, startedAt, stats);
     }
+  }
+
+  /** One structured line per AI turn: duration, tools used, outcome, tokens when known. */
+  private logTurn(projectId: string, startedAt: number, stats: TurnStats): void {
+    const toolCalls = Object.values(stats.tools).reduce((a, b) => a + b, 0);
+    this.logger.info(
+      {
+        event: 'ai_turn',
+        projectId,
+        outcome: stats.outcome,
+        durationMs: Date.now() - startedAt,
+        agentMs: stats.agentMs,
+        attempts: stats.attempts,
+        toolCalls,
+        tools: stats.tools,
+        ...(stats.stepId && { stepId: stats.stepId }),
+        ...(stats.usage && { usage: stats.usage }),
+        ...(stats.detail && { detail: stats.detail }),
+      },
+      `ai turn ${stats.outcome} in ${Math.round((Date.now() - startedAt) / 100) / 10}s`,
+    );
   }
 
   private async waitForQuota(emit: (e: ChatEvent) => void, signal: AbortSignal): Promise<void> {
@@ -214,6 +307,7 @@ export class ChatService {
     request: ChatRequest,
     signal: AbortSignal,
     emit: (e: ChatEvent) => void,
+    stats: TurnStats,
   ): Promise<
     | { kind: 'ok'; step: Step | null }
     | { kind: 'rate_limited'; result: AgentTurnResult }
@@ -276,6 +370,7 @@ export class ChatService {
       };
     }
     signal.removeEventListener('abort', forwardAbort);
+    stats.usage = addUsage(stats.usage, result.usage);
     if (result.sessionId) await this.sessions.set(projectId, result.sessionId);
 
     if (quotaExceeded && !signal.aborted) {

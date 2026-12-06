@@ -1,3 +1,4 @@
+import { IDLE_ACTIVITY } from '../hooks/chatActivity';
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatController } from '../hooks/useChat';
@@ -7,7 +8,7 @@ import { ChatPanel } from './ChatPanel';
 const idleChat = (overrides: Partial<ChatController> = {}): ChatController => ({
   messages: [],
   streaming: false,
-  activity: { phase: null, tool: null },
+  activity: IDLE_ACTIVITY,
   quotaPause: null,
   send: vi.fn(),
   notice: vi.fn(),

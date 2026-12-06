@@ -17,6 +17,17 @@ export interface AgentTurnInput {
   onSdkMessage(message: unknown): void;
 }
 
+/** Token figures of a turn, when the SDK reports them (summed over the model calls of the turn). */
+export interface AgentUsage {
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens?: number;
+  cacheCreationTokens?: number;
+  /** Model calls the agent made during the turn. */
+  numTurns?: number;
+  costUsd?: number;
+}
+
 export type AgentOutcome = 'success' | 'error' | 'rate_limited' | 'aborted';
 
 export interface AgentTurnResult {
@@ -28,6 +39,32 @@ export interface AgentTurnResult {
   error?: unknown;
   /** English detail for logs. */
   detail?: string;
+  /** Token usage reported by the SDK, for the structured turn log. */
+  usage?: AgentUsage;
+}
+
+/** Usage figures of an SDK `result` message (all fields optional in practice). */
+export function usageOfResult(message: unknown): AgentUsage | undefined {
+  const m = message as {
+    usage?: Record<string, unknown> | null;
+    num_turns?: unknown;
+    total_cost_usd?: unknown;
+  } | null;
+  const u = m?.usage;
+  if (!u || typeof u !== 'object') return undefined;
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+  const cacheRead = num(u.cache_read_input_tokens);
+  const cacheCreation = num(u.cache_creation_input_tokens);
+  const turns = num(m?.num_turns);
+  const cost = num(m?.total_cost_usd);
+  return {
+    inputTokens: num(u.input_tokens) ?? 0,
+    outputTokens: num(u.output_tokens) ?? 0,
+    ...(cacheRead !== undefined && { cacheReadTokens: cacheRead }),
+    ...(cacheCreation !== undefined && { cacheCreationTokens: cacheCreation }),
+    ...(turns !== undefined && { numTurns: turns }),
+    ...(cost !== undefined && { costUsd: cost }),
+  };
 }
 
 /** Runs one AI turn on a project. Implemented with the Agent SDK; mocked in tests. */

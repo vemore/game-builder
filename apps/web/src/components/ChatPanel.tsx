@@ -1,5 +1,4 @@
 import type { UploadResponse } from '@game-builder/shared';
-import type { TFunction } from 'i18next';
 import {
   useCallback,
   useEffect,
@@ -17,6 +16,7 @@ import { translateErrorKey } from '../i18n/keys';
 import { speechLang, useLocale } from '../i18n/useLocale';
 import { GlossaryText, useGlossaryNodes } from '../learning';
 import { renderMarkdown } from '../utils/markdown';
+import { GenerationProgress } from './GenerationProgress';
 import { UploadButton } from './UploadButton';
 
 interface ChatPanelProps {
@@ -26,17 +26,6 @@ interface ChatPanelProps {
   quotaPaused: boolean;
   /** Called after an uploaded image has been set as the hero (reload the game, refresh steps). */
   onHeroSet: () => void;
-}
-
-const TOOL_KEYS: [RegExp, string][] = [
-  [/edit|write/i, 'studio:tool.editing'],
-  [/read|glob|grep/i, 'studio:tool.reading'],
-  [/asset|search/i, 'studio:tool.searching'],
-];
-
-function toolLabel(t: TFunction, tool: { name: string; path?: string }): string {
-  const match = TOOL_KEYS.find(([re]) => re.test(tool.name));
-  return match ? t(match[1], { path: tool.path ?? '' }) : t('studio:tool.working');
 }
 
 export function ChatPanel({ projectId, chat, quotaPaused, onHeroSet }: ChatPanelProps) {
@@ -158,25 +147,15 @@ export function ChatPanel({ projectId, chat, quotaPaused, onHeroSet }: ChatPanel
             )}
           </div>
         ))}
-        {chat.streaming && (
-          <div className="activity" role="status">
-            <span className="activity__dots" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-            <span>
-              {quotaPaused
-                ? t('studio:chat.waitingQuota')
-                : chat.activity.tool
-                  ? toolLabel(t, chat.activity.tool)
-                  : chat.activity.phase
-                    ? t(`studio:status.${chat.activity.phase}`)
-                    : t('studio:status.thinking')}
-            </span>
-          </div>
-        )}
       </div>
+
+      {chat.streaming && (
+        <GenerationProgress
+          activity={chat.activity}
+          quotaPaused={quotaPaused}
+          onStop={chat.cancel}
+        />
+      )}
 
       {uploaded && (
         <div className="upload-card">
@@ -251,15 +230,13 @@ export function ChatPanel({ projectId, chat, quotaPaused, onHeroSet }: ChatPanel
             </button>
           )}
           <span className="composer__spacer" />
-          {chat.streaming ? (
-            <button type="button" className="btn btn--ghost" onClick={chat.cancel}>
-              {t('studio:chat.stop')}
-            </button>
-          ) : (
-            <button type="submit" className="btn btn--primary" disabled={!draft.trim()}>
-              {t('studio:chat.send')}
-            </button>
-          )}
+          <button
+            type="submit"
+            className="btn btn--primary"
+            disabled={chat.streaming || !draft.trim()}
+          >
+            {t('studio:chat.send')}
+          </button>
         </div>
         {speech.error && (
           <p className="field-error" role="alert">

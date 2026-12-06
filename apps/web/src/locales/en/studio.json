@@ -15,7 +15,6 @@
   "chat": {
     "placeholder": "Tell the companion what you want to change…",
     "send": "Send",
-    "stop": "Stop",
     "voice": "Speak",
     "voiceStop": "Stop listening",
     "voiceListening": "I'm listening…",
@@ -108,17 +107,51 @@
   "toast": {
     "close": "Close the message"
   },
-  "status": {
-    "queued": "The companion is getting ready…",
-    "thinking": "The companion is thinking…",
-    "writing": "The companion is writing your game…",
-    "validating": "The companion is checking that everything works…",
-    "committing": "The companion is saving your work…"
-  },
-  "tool": {
-    "editing": "I'm editing {{path}}",
-    "reading": "I'm looking at {{path}}",
-    "searching": "I'm looking for pictures and sounds",
-    "working": "I'm working on your game"
+  "progress": {
+    "title": "Your companion is building your game",
+    "elapsedLabel": "Time elapsed",
+    "stepsLabel": "Building steps",
+    "steps": {
+      "understand": "Understand",
+      "imagine": "Imagine",
+      "write": "Write",
+      "verify": "Check",
+      "save": "Save"
+    },
+    "starting": "I am getting ready…",
+    "showLog": "See what I am doing in detail",
+    "hideLog": "Hide the details",
+    "logLabel": "What the companion did",
+    "stop": "Stop",
+    "stopHint": "If you stop, your game stays exactly as it was.",
+    "playHint": "You can keep playing: the game will reload by itself at the end.",
+    "log": {
+      "read": "I am reading {{what}}",
+      "edit": "I am changing {{what}}",
+      "write": "I am writing {{what}}",
+      "find": "I am looking through your game",
+      "search": "I am looking for images and sounds",
+      "copy": "I am putting an image or a sound in your game",
+      "other": "I am working on your game",
+      "writing": "I am starting to write the code",
+      "validating": "I am checking that your game starts well",
+      "committing": "I am saving your work"
+    },
+    "target": {
+      "config": "your game settings",
+      "assets": "the list of images and sounds",
+      "page": "the page that starts your game",
+      "notes": "my notes about what I changed",
+      "texts": "the texts of your game",
+      "hero": "the file that looks after your hero",
+      "enemies": "the file of the enemies",
+      "customers": "the file of the customers",
+      "world": "the file that builds the scenery",
+      "ui": "the file that shows the score and lives",
+      "sounds": "the file of the sounds",
+      "scene": "the main file of your game",
+      "media": "an image or a sound of your game",
+      "other": "a file of your game"
+    }
   }
 }

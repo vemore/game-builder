@@ -2,6 +2,9 @@ import type { Locale, Step } from '@game-builder/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, streamChat } from '../api/client';
 import { errorKeyOf, isApiError } from '../api/errors';
+import { IDLE_ACTIVITY, applyChatEvent, startActivity, type ChatActivity } from './chatActivity';
+
+export type { ChatActivity } from './chatActivity';
 
 export interface ChatMessage {
   id: number;
@@ -9,11 +12,6 @@ export interface ChatMessage {
   text: string;
   /** i18n key of an error that ended this turn. */
   errorKey?: string;
-}
-
-export interface ChatActivity {
-  phase: 'queued' | 'thinking' | 'writing' | 'validating' | 'committing' | null;
-  tool: { name: string; path?: string } | null;
 }
 
 export interface ChatQuotaPause {
@@ -25,8 +23,6 @@ interface UseChatOptions {
   locale: Locale;
   onDone: (result: { step: Step | null; reloadGame: boolean; text: string }) => void;
 }
-
-const IDLE: ChatActivity = { phase: null, tool: null };
 
 export interface ChatController {
   messages: ChatMessage[];
@@ -46,7 +42,7 @@ export interface ChatController {
 export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatController {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [streaming, setStreaming] = useState(false);
-  const [activity, setActivity] = useState<ChatActivity>(IDLE);
+  const [activity, setActivity] = useState<ChatActivity>(IDLE_ACTIVITY);
   const [quotaPause, setQuotaPause] = useState<ChatQuotaPause | null>(null);
   const abort = useRef<AbortController | null>(null);
   const nextId = useRef(1);
@@ -73,7 +69,7 @@ export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatCont
         { id: assistantId, role: 'assistant', text: '' },
       ]);
       setStreaming(true);
-      setActivity(IDLE);
+      setActivity(startActivity(Date.now()));
       const controller = new AbortController();
       abort.current = controller;
 
@@ -88,16 +84,8 @@ export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatCont
               patchAssistant(assistantId, (m) => ({ ...m, text: m.text + event.delta }));
               break;
             case 'tool':
-              setActivity((a) => ({
-                ...a,
-                tool:
-                  event.phase === 'start'
-                    ? { name: event.name, ...(event.path ? { path: event.path } : {}) }
-                    : null,
-              }));
-              break;
             case 'status':
-              setActivity((a) => ({ ...a, phase: event.phase }));
+              setActivity((a) => applyChatEvent(a, event, Date.now()));
               break;
             case 'quota_paused':
               setQuotaPause({ resumeAt: event.resumeAt });
@@ -126,7 +114,7 @@ export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatCont
           busy.current = false;
           abort.current = null;
           setStreaming(false);
-          setActivity(IDLE);
+          setActivity(IDLE_ACTIVITY);
           setQuotaPause(null);
           // Drop an assistant bubble that stayed empty (the turn only edited files).
           setMessages((list) =>

@@ -15,7 +15,6 @@
   "chat": {
     "placeholder": "Dis au compagnon ce que tu veux changer…",
     "send": "Envoyer",
-    "stop": "Arrêter",
     "voice": "Parler",
     "voiceStop": "Arrêter d'écouter",
     "voiceListening": "Je t'écoute…",
@@ -108,17 +107,51 @@
   "toast": {
     "close": "Fermer le message"
   },
-  "status": {
-    "queued": "Le compagnon se prépare…",
-    "thinking": "Le compagnon réfléchit…",
-    "writing": "Le compagnon écrit le jeu…",
-    "validating": "Le compagnon vérifie que tout marche…",
-    "committing": "Le compagnon range ton travail…"
-  },
-  "tool": {
-    "editing": "Je modifie {{path}}",
-    "reading": "Je regarde {{path}}",
-    "searching": "Je cherche des images et des sons",
-    "working": "Je travaille sur ton jeu"
+  "progress": {
+    "title": "Ton compagnon construit ton jeu",
+    "elapsedLabel": "Temps écoulé",
+    "stepsLabel": "Étapes de la construction",
+    "steps": {
+      "understand": "Comprendre",
+      "imagine": "Imaginer",
+      "write": "Écrire",
+      "verify": "Vérifier",
+      "save": "Enregistrer"
+    },
+    "starting": "Je me prépare…",
+    "showLog": "Voir ce que je fais en détail",
+    "hideLog": "Masquer le détail",
+    "logLabel": "Ce que le compagnon a fait",
+    "stop": "Arrêter",
+    "stopHint": "Si tu arrêtes, ton jeu reste exactement comme avant.",
+    "playHint": "Tu peux continuer à jouer : le jeu se rechargera tout seul à la fin.",
+    "log": {
+      "read": "Je lis {{what}}",
+      "edit": "Je modifie {{what}}",
+      "write": "J'écris {{what}}",
+      "find": "Je cherche dans ton jeu",
+      "search": "Je cherche des images et des sons",
+      "copy": "Je range une image ou un son dans ton jeu",
+      "other": "Je travaille sur ton jeu",
+      "writing": "Je commence à écrire le code",
+      "validating": "Je vérifie que ton jeu se lance bien",
+      "committing": "Je range ton travail"
+    },
+    "target": {
+      "config": "les réglages de ton jeu",
+      "assets": "la liste des images et des sons",
+      "page": "la page qui lance ton jeu",
+      "notes": "mes notes sur ce que j'ai changé",
+      "texts": "les textes de ton jeu",
+      "hero": "le fichier qui s'occupe de ton héros",
+      "enemies": "le fichier des ennemis",
+      "customers": "le fichier des clients",
+      "world": "le fichier qui construit le décor",
+      "ui": "le fichier qui affiche le score et les vies",
+      "sounds": "le fichier des sons",
+      "scene": "le fichier principal de ton jeu",
+      "media": "une image ou un son de ton jeu",
+      "other": "un fichier de ton jeu"
+    }
   }
 }

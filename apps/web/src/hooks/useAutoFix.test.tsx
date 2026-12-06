@@ -1,3 +1,4 @@
+import { IDLE_ACTIVITY } from './chatActivity';
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { I18nextProvider } from 'react-i18next';
@@ -14,7 +15,7 @@ function fakeChat(overrides: Partial<ChatController> = {}): ChatController {
   return {
     messages: [],
     streaming: false,
-    activity: { phase: null, tool: null },
+    activity: IDLE_ACTIVITY,
     quotaPause: null,
     send: vi.fn(),
     notice: vi.fn(),

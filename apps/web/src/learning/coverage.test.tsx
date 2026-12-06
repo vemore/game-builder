@@ -1,3 +1,4 @@
+import { IDLE_ACTIVITY, applyChatEvent, startActivity } from '../hooks/chatActivity';
 import type { GameConfig, Project, Step } from '@game-builder/shared';
 import { WIZARD_STEP_IDS } from '@game-builder/shared';
 import { fireEvent, screen } from '@testing-library/react';
@@ -30,7 +31,7 @@ const chat: ChatController = {
     },
   ],
   streaming: false,
-  activity: { phase: null, tool: null },
+  activity: IDLE_ACTIVITY,
   quotaPause: null,
   send: vi.fn(),
   notice: vi.fn(),
@@ -143,6 +144,28 @@ describe.each(['fr', 'en'] as const)('no unlinked glossary word on screen (%s)',
     );
     expect(unlinkedGlossaryWords(withMessages.container, lng)).toEqual([]);
     expect(withMessages.container.querySelectorAll('button.gloss').length).toBeGreaterThan(4);
+  });
+
+  it('chat: progress card while the companion works, with its log open', async () => {
+    await setLanguage(lng);
+    let activity = startActivity(Date.now());
+    for (const path of ['game.config.json', 'src/customers.js', 'src/hud.js', 'uploads/a.png']) {
+      activity = applyChatEvent(activity, { type: 'tool', name: 'Read', phase: 'start', path }, 1);
+      activity = applyChatEvent(activity, { type: 'tool', name: 'Edit', phase: 'start', path }, 2);
+    }
+    activity = applyChatEvent(activity, { type: 'status', phase: 'validating' }, 3);
+    const { container } = renderApp(
+      <ChatPanel
+        projectId="my-game"
+        chat={{ ...chat, streaming: true, activity }}
+        quotaPaused={false}
+        onHeroSet={vi.fn()}
+      />,
+    );
+    fireEvent.click(container.querySelector('.progress__toggle') as HTMLElement);
+    expect(container.querySelectorAll('.progress__log li').length).toBeGreaterThan(5);
+    expect(container.querySelector('.did-you-know')).not.toBeNull();
+    expect(unlinkedGlossaryWords(container, lng)).toEqual([]);
   });
 
   it('sliders: labels, explanations and options', async () => {

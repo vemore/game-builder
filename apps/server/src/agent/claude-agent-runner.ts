@@ -14,8 +14,10 @@ import { renderPrompt } from './prompts';
 import { buildSystemPrompt } from './system-prompt';
 import {
   looksLikeRateLimit,
+  usageOfResult,
   type AgentRunner,
   type AgentTurnInput,
+  type AgentUsage,
   type AgentTurnResult,
 } from './types';
 
@@ -182,6 +184,7 @@ export class ClaudeAgentRunner implements AgentRunner {
     let streamedThisMessage = false;
     let didWork = false;
     let wroteFiles = false;
+    let usage: AgentUsage | undefined;
     const toolUses = new Map<string, { name: string; path?: string }>();
 
     const emitText = (delta: string) => {
@@ -285,9 +288,16 @@ export class ClaudeAgentRunner implements AgentRunner {
             break;
           }
           case 'result': {
+            usage = usageOfResult(message);
             if (message.subtype === 'success' && !message.is_error) {
               const resultText = typeof message.result === 'string' ? message.result : '';
-              return { outcome: 'success', sessionId, finalText: lastText || resultText, didWork };
+              return {
+                outcome: 'success',
+                sessionId,
+                finalText: lastText || resultText,
+                didWork,
+                ...(usage && { usage }),
+              };
             }
             const errors = 'errors' in message ? message.errors : [];
             const detail = errors.join('; ') || message.subtype;
@@ -302,6 +312,7 @@ export class ClaudeAgentRunner implements AgentRunner {
                 error: detail,
                 detail,
                 didWork,
+                ...(usage && { usage }),
               };
             }
             return {
@@ -311,6 +322,7 @@ export class ClaudeAgentRunner implements AgentRunner {
               error: detail,
               detail,
               didWork,
+              ...(usage && { usage }),
             };
           }
           default:

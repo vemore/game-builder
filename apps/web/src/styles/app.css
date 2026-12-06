@@ -2687,3 +2687,132 @@ button {
     transform: translateX(-50%);
   }
 }
+
+/* Generation progress (GB-004) */
+.progress {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--paper-2);
+  border-top: var(--border);
+  max-height: 60%;
+  overflow-y: auto;
+}
+
+.progress__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.progress__title {
+  flex: 1;
+}
+
+.progress__time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.progress__stop {
+  padding: 8px 16px;
+  font-size: 1.05rem;
+}
+
+.progress__steps {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress__step {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.progress__dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  font-weight: 800;
+}
+
+.progress__step--done .progress__dot {
+  background: var(--mint, #5ac8a0);
+  color: #fff;
+  border-color: var(--mint, #5ac8a0);
+}
+
+.progress__step--current {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.progress__step--current .progress__dot {
+  border-color: var(--tomato);
+  animation: progress-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes progress-pulse {
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress__step--current .progress__dot {
+    animation: none;
+  }
+}
+
+.progress__last {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-weight: 700;
+}
+
+.progress__toggle {
+  justify-self: start;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.progress__log {
+  max-height: 140px;
+  margin: 0;
+  padding: 6px 10px 6px 28px;
+  overflow-y: auto;
+  font-size: 0.9rem;
+  background: var(--paper);
+  border: 2px dashed var(--line);
+  border-radius: 8px;
+}
+
+.progress__log-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.progress__hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
