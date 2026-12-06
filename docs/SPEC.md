@@ -131,6 +131,17 @@ Dans l'application, une pause affiche un message bienveillant à l'enfant (« Le
 - `.gitignore` strict : `.env*` (sauf `.env.example`), `data/`, `node_modules`, `dist`, les assets téléchargés et les jetons. Un hook ou script de recherche de secrets est lancé avant chaque commit (par exemple gitleaks si disponible, sinon un grep de motifs).
 - README (FR et EN) : présentation, installation, configuration du jeton, configuration du quota, déploiement, licences des assets.
 
-## 9. Hors périmètre du MVP
+## 9. Dimension didactique (GB-006)
+
+L'application explique les concepts du jeu vidéo et de la programmation. Contrats détaillés dans [CONTRACTS.md](CONTRACTS.md), section F.
+
+- **Glossaire** : 26 mots (asset, sprite, bibliothèque, moteur de jeu, rendu, HTML, JavaScript, Canvas, Phaser, Three.js, 2D, 3D, pixel art, low-poly, gravité, collision, boucle de jeu, variable, paramètre, fichier de configuration, IA, prompt, historique, bug, difficulté, récompense), relus et versionnés dans `locales/{fr,en}/glossary.json`. Partout (assistant, curseurs, chat, historique, fiches), un mot du glossaire est souligné ; un clic ouvre une info-bulle (définition simple, exemple tiré du jeu, « En savoir plus »).
+- **Suivi léger** : pages « Mes mots » et « Ce que j'ai appris », neuf badges (premier jeu, premier jeu 3D, 10 mots, première modification de code…), stockés dans le navigateur, sans note ni comparaison.
+- **« Comment est fait ton jeu »** : fiche par projet (onglet « Comprendre ») : technologie et raison du choix, schéma page web → JavaScript → bibliothèque → écran.
+- **L'IA professeur** : à chaque changement, un paragraphe 💡 explique un concept, les mots du glossaire sont employés tels quels, et l'IA propose d'approfondir.
+- **Le code expliqué** : le code modifié par la dernière étape de l'IA, avec une explication par ligne (notes de l'IA, sinon règles simples) ; l'enfant peut changer un nombre, une couleur ou un vrai/faux. Le changement est une étape de l'historique (type `code`) et s'annule comme n'importe quelle étape.
+- **« Le sais-tu ? »** : faits contextuels selon l'activité du compagnon (lecture, écriture, réflexion, vérification) et selon l'étape de l'assistant, avec une petite API réutilisable (GB-004).
+
+## 10. Hors périmètre du MVP
 
 Multi-profils, export .zip, publication dans www-data, modération de contenu, génération d'images par IA.

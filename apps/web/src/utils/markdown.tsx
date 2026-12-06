@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CONCEPT_MARK } from '../learning/concepts';
 
 /**
  * Minimal, safe Markdown renderer for the chat. It builds React elements only (never HTML
@@ -10,23 +11,27 @@ import type { ReactNode } from 'react';
 const INLINE =
   /`([^`\n]+)`|\*\*([^*\n]+?)\*\*|__([^_\n]+?)__|\*([^*\s][^*\n]*?)\*|(?<![\p{L}\p{N}_])_([^_\s][^_\n]*?)_(?![\p{L}\p{N}_])|\[([^\]\n]+)\]\([^)\n]*\)/gu;
 
-export function renderInline(text: string, keyPrefix = 'i'): ReactNode[] {
+/** Turns a plain piece of text into nodes (the chat uses it to underline glossary words). */
+export type TextLinker = (text: string, key: string) => ReactNode[];
+
+export function renderInline(text: string, keyPrefix = 'i', link?: TextLinker): ReactNode[] {
   const out: ReactNode[] = [];
+  const plain = (slice: string, key: string) => (link ? link(slice, key) : [slice]);
   let last = 0;
   let n = 0;
   for (const m of text.matchAll(INLINE)) {
     const index = m.index ?? 0;
-    if (index > last) out.push(text.slice(last, index));
+    if (index > last) out.push(...plain(text.slice(last, index), `${keyPrefix}-t${n}`));
     const key = `${keyPrefix}-${n++}`;
-    if (m[1] !== undefined) out.push(<code key={key}>{m[1]}</code>);
+    if (m[1] !== undefined) out.push(<code key={key}>{plain(m[1], key)}</code>);
     else if (m[2] !== undefined || m[3] !== undefined)
-      out.push(<strong key={key}>{renderInline(m[2] ?? m[3] ?? '', key)}</strong>);
+      out.push(<strong key={key}>{renderInline(m[2] ?? m[3] ?? '', key, link)}</strong>);
     else if (m[4] !== undefined || m[5] !== undefined)
-      out.push(<em key={key}>{renderInline(m[4] ?? m[5] ?? '', key)}</em>);
-    else if (m[6] !== undefined) out.push(m[6]);
+      out.push(<em key={key}>{renderInline(m[4] ?? m[5] ?? '', key, link)}</em>);
+    else if (m[6] !== undefined) out.push(...plain(m[6], key));
     last = index + m[0].length;
   }
-  if (last < text.length) out.push(text.slice(last));
+  if (last < text.length) out.push(...plain(text.slice(last), `${keyPrefix}-t${n}`));
   return out;
 }
 
@@ -90,14 +95,14 @@ export function parseBlocks(source: string): Block[] {
   return blocks;
 }
 
-export function renderMarkdown(source: string): ReactNode[] {
+export function renderMarkdown(source: string, link?: TextLinker): ReactNode[] {
   return parseBlocks(source).map((block, b) => {
     const key = `b${b}`;
     switch (block.kind) {
       case 'heading':
         return (
           <p key={key}>
-            <strong>{renderInline(block.text, key)}</strong>
+            <strong>{renderInline(block.text, key, link)}</strong>
           </p>
         );
       case 'ul':
@@ -106,7 +111,7 @@ export function renderMarkdown(source: string): ReactNode[] {
         return (
           <Tag key={key}>
             {block.items.map((item, k) => (
-              <li key={k}>{renderInline(item, `${key}-${k}`)}</li>
+              <li key={k}>{renderInline(item, `${key}-${k}`, link)}</li>
             ))}
           </Tag>
         );
@@ -119,10 +124,13 @@ export function renderMarkdown(source: string): ReactNode[] {
         );
       case 'p':
         return (
-          <p key={key}>
+          <p
+            key={key}
+            className={block.lines[0]?.trimStart().startsWith(CONCEPT_MARK) ? 'concept' : undefined}
+          >
             {block.lines.flatMap((line, k) => [
               ...(k > 0 ? [<br key={`${key}-br${k}`} />] : []),
-              ...renderInline(line, `${key}-${k}`),
+              ...renderInline(line, `${key}-${k}`, link),
             ])}
           </p>
         );

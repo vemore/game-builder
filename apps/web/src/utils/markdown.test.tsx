@@ -37,4 +37,21 @@ describe('renderMarkdown', () => {
   it('keeps snake_case words intact', () => {
     expect(html('my_var_name')).toBe('<div><p>my_var_name</p></div>');
   });
+
+  it('passes plain text through a linker, also inside bold and code, but not code blocks', () => {
+    const { container } = render(
+      <div>
+        {renderMarkdown('Le **bug** et `bug` ici\n\n```\nbug\n```', (text, key) => [
+          <mark key={key}>{text.toUpperCase()}</mark>,
+        ])}
+      </div>,
+    );
+    expect(container.querySelector('strong mark')?.textContent).toBe('BUG');
+    expect(container.querySelector('code mark')?.textContent).toBe('BUG');
+    expect(container.querySelector('pre code')?.innerHTML).toBe('bug');
+  });
+
+  it('marks the paragraph that starts with the light bulb as a concept', () => {
+    expect(html('Salut\n\n💡 Une idée')).toContain('<p class="concept">💡 Une idée</p>');
+  });
 });

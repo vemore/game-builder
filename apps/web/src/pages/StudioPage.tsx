@@ -1,5 +1,6 @@
 import {
   configToValues,
+  type CodeEditResponse,
   type GameConfig,
   type GameConfigValues,
   type Step,
@@ -25,6 +26,7 @@ import { useQuota } from '../hooks/useQuota';
 import { useStudio } from '../hooks/useStudio';
 import { translateErrorKey } from '../i18n/keys';
 import { useLocale } from '../i18n/useLocale';
+import { extractConcepts, useGlossaryGame, useLearning } from '../learning';
 
 export function StudioPage() {
   const { id } = useParams<{ id: string }>();
@@ -95,6 +97,8 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
   const [restoring, setRestoring] = useState(false);
   const quota = useQuota();
   const { project, config, steps } = studio;
+  const { record } = useLearning();
+  useGlossaryGame(project?.name ?? null);
 
   // The game is rebuilt on disk by the AI, a restore or a hero change: reload the iframe.
   const reloadGame = useCallback(() => setReloadKey((k) => k + 1), []);
@@ -107,8 +111,12 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
   const chat = useChat({
     projectId: id,
     locale,
-    onDone: ({ step, reloadGame: mustReload }) => {
-      if (step) void afterChange();
+    onDone: ({ step, reloadGame: mustReload, text }) => {
+      if (step) {
+        void afterChange();
+        record({ type: 'aiChange' });
+        for (const concept of extractConcepts(text)) record({ type: 'concept', text: concept });
+      }
       if (mustReload) reloadGame();
       turnDone.current(mustReload);
     },
@@ -177,6 +185,23 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
     void studio.refreshSteps();
   }, [reloadGame, studio, toast, t]);
 
+  // The child changed a value in the code view: the game and the timeline follow.
+  const onCodeEdited = useCallback(
+    async (_result: CodeEditResponse) => {
+      record({ type: 'codeEdit' });
+      reloadGame();
+      await afterChange();
+    },
+    [record, reloadGame, afterChange],
+  );
+
+  const onCodeUndo = useCallback(
+    async (step: Step) => {
+      await onRestore(step);
+    },
+    [onRestore],
+  );
+
   const onFixRequest = useCallback(
     (message: string) => {
       chat.send(t('studio:chat.gameFixRequest', { message }));
@@ -188,6 +213,7 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
 
   const left = config ? (
     <Companion
+      project={project}
       projectId={id}
       config={config}
       steps={steps}
@@ -198,6 +224,8 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
       onSaved={onSaved}
       onRestore={onRestore}
       onHeroSet={onHeroSet}
+      onCodeEdited={onCodeEdited}
+      onCodeUndo={onCodeUndo}
     />
   ) : (
     <div className="companion companion--wizard">
@@ -207,6 +235,7 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
         onGenerating={setGenerating}
         onGenerated={(result) => {
           if (result) {
+            record({ type: 'game', dimension: result.project.dimension });
             studio.setProject(result.project);
             studio.setConfig(result.config);
             void studio.refreshSteps();

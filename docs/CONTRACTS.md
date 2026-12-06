@@ -56,6 +56,8 @@ All JSON bodies are validated with the zod schemas exported by `@game-builder/sh
 | `POST /api/projects/:id/history/:stepId/restore` | -                        | `RestoreResponse`         | restores the content of that step and commits a NEW `restore` step; resets the AI session                                                                                           |
 | `GET /api/projects/:id/config`                   | -                        | `ConfigResponse`          | reads `game/game.config.json`                                                                                                                                                       |
 | `PATCH /api/projects/:id/config`                 | `PatchConfigRequest`     | `PatchConfigResponse`     | validates with `applyValues`; no AI, no quota. `commit` defaults to true (`slider` step)                                                                                            |
+| `GET /api/projects/:id/code`                     | -                        | `CodeViewResponse`        | code changed by the last AI step with line notes (section F.3); no AI, no quota                                                                                                     |
+| `POST /api/projects/:id/code/edit`               | `CodeEditRequest`        | `CodeEditResponse`        | the child changes one value (number, true/false, colour); 409 `errors:code_stale`, 400 `errors:code_value_invalid` / `errors:code_invalid`; commits a `code` step                   |
 | `PUT /api/projects/:id/slots/:slot`              | `SetSlotRequest`         | `SetSlotResponse`         | fills an asset slot in `game/assets.json`                                                                                                                                           |
 | `POST /api/projects/:id/uploads`                 | multipart, field `file`  | `UploadResponse`          | png/jpeg/webp/gif, max 5 MB (`UPLOAD_MAX_BYTES`), file name sanitised, stored in `game/uploads/`, `upload` step. SVG is refused                                                     |
 | `POST /api/projects/:id/chat`                    | `ChatRequest`            | SSE stream of `ChatEvent` | below                                                                                                                                                                               |
@@ -107,7 +109,7 @@ When the guard is paused, everything that does not use the AI (config PATCH, his
 
 ### A.2 History / step titles
 
-A step is one commit. `StepSchema.title` is `{ text, key?, params? }`: `text` is always present (written in the project language, used verbatim for AI-written titles); `key` + `params` let the UI re-render the title in the current UI language (`projects:step.*`). Git vocabulary (commit, sha, branch) never appears in UI strings. `index` is 1-based, oldest first. `restore` never rewrites history.
+A step is one commit; its `kind` is `wizard | slider | ai | restore | upload | code` (`code` = the child changed a value in the code view, title key `projects:step.code`). `StepSchema.title` is `{ text, key?, params? }`: `text` is always present (written in the project language, used verbatim for AI-written titles); `key` + `params` let the UI re-render the title in the current UI language (`projects:step.*`). Git vocabulary (commit, sha, branch) never appears in UI strings. `index` is 1-based, oldest first. `restore` never rewrites history.
 
 ---
 
@@ -226,7 +228,7 @@ Every template is playable on a phone or tablet and on a keyboard:
 
 ### B.6 What the AI may touch
 
-The AI edits files under `game/` only: `src/*`, `index.html`, `game.config.json` (add parameters following the same schema), `assets.json`. It must keep `ready()`/`reportError()` wiring, the import map, and the touch controls. Files in `uploads/` are read-only for it. It may write library copies into `game/assets/` (see B.2).
+The AI edits files under `game/` only: `src/*`, `index.html`, `game.config.json` (add parameters following the same schema), `assets.json`. It must keep `ready()`/`reportError()` wiring, the import map, and the touch controls. Files in `uploads/` are read-only for it. It may write library copies into `game/assets/` (see B.2). Each turn that changes code it also writes `game/code-notes.json` (see F.3).
 
 ---
 
@@ -256,14 +258,45 @@ Integration notes (MVP):
 
 ## D. Internationalisation conventions
 
-- **Web**: i18next + react-i18next. Files `apps/web/src/locales/{fr,en}/<namespace>.json`, one file per namespace: `common`, `studio`, `wizard`, `projects`, `params`, `templates`, `quota`, `errors`. `params.json` and `templates.json` are generated from the templates (see B.1). Default and fallback language: `fr`; the language selector (header) stores the choice in `localStorage` (`gb.lang`). Keys are written `namespace:path.to.key` (i18next `nsSeparator: ':'`, `keySeparator: '.'`), identical in `fr` and `en`. Interpolation uses `{{name}}`. No user-facing string in components: not even "OK" or tooltips.
+- **Web**: i18next + react-i18next. Files `apps/web/src/locales/{fr,en}/<namespace>.json`, one file per namespace: `common`, `studio`, `wizard`, `projects`, `params`, `templates`, `quota`, `errors`, `glossary`, `facts`, `learn` (didactic layer, section F). `params.json` and `templates.json` are generated from the templates (see B.1). Default and fallback language: `fr`; the language selector (header) stores the choice in `localStorage` (`gb.lang`). Keys are written `namespace:path.to.key` (i18next `nsSeparator: ':'`, `keySeparator: '.'`), identical in `fr` and `en`. Interpolation uses `{{name}}`. No user-facing string in components: not even "OK" or tooltips.
 - **Keys sent by the server** (`messageKey`, `labelKey`, `titleKey`...) are always full `namespace:path` keys resolved by the web app, never rendered text. The only server-produced text is AI output and `StepTitle.text`.
-- **Server prompts**: `apps/server/src/prompts/{fr,en}/*.md`, same file names in both languages (`system.md` is the AgentRunner system prompt; builders may add `chat-turn.md`, `generate.md`, `repair.md`...). Placeholders use `{{name}}`. The server loads the language of the request (`ChatRequest.locale`, default `fr`) and falls back to `fr`. The AI answers in that language; code and code comments stay in English in both.
+- **Server prompts**: `apps/server/src/prompts/{fr,en}/*.md`, same file names in both languages (`system.md` is the AgentRunner system prompt and includes `teacher.md` through `{{teacher}}`; builders may add `chat-turn.md`, `generate.md`, `repair.md`...). Placeholders use `{{name}}`. The server loads the language of the request (`ChatRequest.locale`, default `fr`) and falls back to `fr`. The AI answers in that language; code and code comments stay in English in both.
 - **Games** (templates): in-game strings in `game/src/strings.js` (`fr` and `en` maps), language from `?lang=`.
 - **Docs**: SPEC and CLAUDE.md are French; code-facing docs (this file, READMEs for developers) are English.
 - Adding a language later means adding `locales/<lng>/` and `prompts/<lng>/` and extending `LocaleSchema`.
 
 ---
+
+## F. Didactic layer (GB-006)
+
+The app explains the concepts and the vocabulary of game making. Everything below is reviewed content in the repository, never generated on the fly; the AI may propose to explain a word, but the definition shown always comes from the glossary.
+
+### F.1 Glossary
+
+- Catalogue of ids and categories: `GLOSSARY_TERMS` in `packages/shared/src/glossary.ts` (categories `build | art | code | play | studio`).
+- Texts: `apps/web/src/locales/{fr,en}/glossary.json`, `{ terms: { <id>: { term, match, short, example, more } } }`. `match` lists the words to underline, separated by `|` (whole words, any case, longest first). `example` may use `{{game}}` (name of the child's game). A test keeps ids, fields and both languages in sync.
+- `<GlossaryText text nested? />` (`apps/web/src/learning`) is the ONLY way to render a user-facing string that may contain a glossary word: each word becomes a button that opens a tooltip (definition, example, "learn more", link to "My words") and marks the word as learned. `nested` is for text inside a button or link (choice cards, timeline entries): the word is then a clickable span. `renderMarkdown(text, linker)` takes `useGlossaryNodes()` as linker for AI answers. `apps/web/src/learning/coverage.test.tsx` renders the main screens in FR and EN and fails when a glossary word is visible outside a `.gloss` element.
+- The server reads the same files (`apps/server/src/learning/glossary.ts`) to give the AI the vocabulary (`{{glossary}}` of `teacher.md`).
+
+### F.2 Progress ("My words", "What I learned")
+
+Stored in the browser, per install (`localStorage` key `gb.learning`, `apps/web/src/learning/store.ts`): words opened (word id -> date), counters (games, 3D games, AI changes, code edits, sheet views), the concepts explained by the companion (the paragraphs that start with 💡, last 30) and the badges earned (`BADGES`: first word, 10 words, all words, first game, first 3D game, first AI change, first sheet, first code edit, 5 concepts). No grade, no comparison. Pages: `/words` ("Mes mots") and `/learned` ("Ce que j'ai appris").
+
+### F.3 Code explained
+
+- `GET /api/projects/:id/code` -> `CodeViewResponse`: `step` = the newest step of kind `ai` (null before the first one); `files` = the files of game/ that step touched (code files only: `.js .mjs .json .html .css`; not `uploads/`, `assets/`, `assets.json`, `code-notes.json`; at most 8 files, 220 lines each), as a unified diff between the state before that step and the working tree (so the child's later value edits show). Lines are `add | del | context` with their number in the current file. Added lines carry `annotation` and, in `.js` / `.json` files, `literals` (the editable values: `number`, `boolean`, `color` as `'#rrggbb'` or `0xrrggbb`; strings and comments are never offered).
+- Annotation = AI note when `game/code-notes.json` was changed by that step, else a rule-based note `{ key: 'learn:code.note.<kind>', params }` (`apps/server/src/code/annotate.ts`, texts in `locales/*/learn.json`). `code-notes.json`: `{ "schemaVersion": 1, "notes": [ { "file": "src/enemy.js", "line": 12, "fr": "...", "en": "..." } ] }`, `line` counted in the final version of the file.
+- `POST /api/projects/:id/code/edit` `{ file, line, column, oldValue, newValue }`: the file must be an editable code file of game/ (no hidden path, no `..`), `oldValue` must still be at `line`/`column` and be a literal (else 409 `errors:code_stale`), `newValue` must fit the literal kind (number up to 1e9, `true|false`, `#rrggbb`; else 400 `errors:code_value_invalid`), the game must still pass the load check (else the file is put back, 400 `errors:code_invalid`). Success commits a step of kind `code`. Undo is the ordinary history restore of the step before it. The route refuses while an AI turn runs (409 `busy`).
+- Prompts: `apps/server/src/prompts/{fr,en}/teacher.md` (one 💡 concept paragraph per change, glossary vocabulary, offer to say more, game design principles, `code-notes.json`).
+
+### F.4 "Le sais-tu ?" facts (reused by GB-004)
+
+Texts: `locales/{fr,en}/facts.json`, `activity.<reading|writing|thinking|validating>.<f1..fn>` and `wizard.<dimension|genre|style|hero|rules>.<f1..fn>` (a test requires at least 3 facts per activity and 2 per wizard step in both languages). API (`apps/web/src/learning`, no React needed for the first three):
+
+- `listFacts(i18n, locale, context)` -> `Fact[]` (`{ id, key, text }`), `context` = `{ activity }` or `{ wizardStep }`;
+- `pickFact(facts, { exclude?, random? })` -> one fact other than the excluded ones;
+- `factActivityOf(chat.activity)` maps the chat activity (`phase` + current tool) to a fact activity;
+- `useDidYouKnow(context, { rotateMs? })` and `<DidYouKnow context canSkip? rotateMs? />` display a fact with its glossary words linked. The wizard shows one on each step; GB-004 shows them while the companion works.
 
 ## E. Quota guard (`packages/quota`)
 

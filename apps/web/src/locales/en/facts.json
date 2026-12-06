@@ -1,0 +1,55 @@
+{
+  "activity": {
+    "reading": {
+      "f1": "Before changing your game, the companion reads its code, like you re-read homework before changing something.",
+      "f2": "A game is made of several files, kept like the dividers of a binder: one for the hero, one for the enemies, one for the settings.",
+      "f3": "The companion also looks for images and sounds in the asset library: there are thousands, all free to use.",
+      "f4": "Programmers spend far more time reading code than writing it. Reading is half the job!"
+    },
+    "writing": {
+      "f1": "The companion writes JavaScript, the language of web pages. Your whole game is a web page!",
+      "f2": "A variable is a small box that keeps a value, like your score. The companion uses dozens of them.",
+      "f3": "A game repeats its game loop about 60 times per second: read the keys, move things, redraw.",
+      "f4": "When the companion adds an enemy, it also has to decide what happens when it touches your hero: that is a collision."
+    },
+    "thinking": {
+      "f1": "The companion looks for the simplest way to make your idea real. The best programmers love simple solutions.",
+      "f2": "An AI like your companion learns from huge amounts of text. It can be wrong: always try the game!",
+      "f3": "The more precise your prompt, the better the result. Say the colours, the numbers, what you want to see.",
+      "f4": "A good game is neither too easy nor too hard. Creators raise the difficulty bit by bit."
+    },
+    "validating": {
+      "f1": "The companion checks that your game has no bug, meaning no mistake that would stop it from starting.",
+      "f2": "The word \"bug\" means \"insect\". The first famous bug was a real moth stuck inside a computer!",
+      "f3": "Every step of your game is kept in the history: you can always go back if a change does not suit you.",
+      "f4": "The browser reads your game line by line. A single forgotten comma can stop everything: that is why we check!"
+    }
+  },
+  "wizard": {
+    "dimension": {
+      "f1": "2D is like a picture book: you see the world from the side or from above. 3D adds depth, like in real life.",
+      "f2": "A 3D world is made of shapes described with numbers. Rendering turns them into a picture 60 times per second.",
+      "f3": "Mario is a 2D game, Minecraft is a 3D game. Both are loved: the idea is what matters most!"
+    },
+    "genre": {
+      "f1": "A game genre is a family: platformer, racing, adventure... Each family has its usual rules, and you can mix them!",
+      "f2": "Many great games started from a very simple idea, like dodging obstacles or collecting objects.",
+      "f3": "Behind every game, whether platformer, racing or adventure, a game loop is running non-stop."
+    },
+    "style": {
+      "f1": "Pixel art is made of small squares of colour. With so few pixels, every dot counts!",
+      "f2": "Low-poly is a 3D style with few facets: simple shapes that keep the game light and recognisable.",
+      "f3": "The visual style changes the mood: the same game can feel cute, mysterious or retro depending on its pictures."
+    },
+    "hero": {
+      "f1": "The images and sounds of a game are called assets. The ones in the library are free to use.",
+      "f2": "A sprite is a small image that moves. Your drawing can become the sprite of your hero!",
+      "f3": "A good hero is recognised at once, even when tiny. Think about its shape and its colours."
+    },
+    "rules": {
+      "f1": "A good reward makes you want to play again: a coin, a happy sound, a new level.",
+      "f2": "A fun game raises the difficulty bit by bit: easy at first to learn, harder later.",
+      "f3": "Lives add a little risk: you fear losing, so winning tastes better."
+    }
+  }
+}

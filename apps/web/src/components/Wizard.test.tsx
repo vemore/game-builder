@@ -54,4 +54,16 @@ describe('Wizard', () => {
     // 2D genres only.
     expect(screen.queryByRole('radio', { name: /Course 3D/ })).toBeNull();
   });
+
+  it('shows a "Le sais-tu ?" fact on each step, with clickable glossary words', () => {
+    vi.spyOn(api, 'searchAssets').mockResolvedValue({ total: 0, entries: [] });
+    const { container } = renderApp(<Harness onProjectChange={vi.fn()} />);
+    expect(screen.getByText('Le sais-tu ?')).toBeInTheDocument();
+    const fact = container.querySelector('.wizard__fact .did-you-know__text');
+    expect(fact?.textContent).toMatch(/2D|3D/);
+    // The words of the explanations are underlined (here "2D" and "3D" of the first step).
+    expect(
+      container.querySelectorAll('.wizard__explain button.gloss, .choice .gloss').length,
+    ).toBeGreaterThan(0);
+  });
 });

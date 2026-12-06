@@ -8,10 +8,10 @@ import {
 } from '@anthropic-ai/claude-agent-sdk';
 import type { AssetIndex } from '../assets/asset-index';
 import type { TemplateRegistry } from '../templates/template-registry';
-import { t } from '../i18n';
 import { createAssetMcpServer, ASSET_MCP_SERVER } from './asset-tools';
 import { ALLOWED_TOOLS, BUILTIN_TOOLS, DISALLOWED_TOOLS, checkToolCall } from './path-guard';
 import { renderPrompt } from './prompts';
+import { buildSystemPrompt } from './system-prompt';
 import {
   looksLikeRateLimit,
   type AgentRunner,
@@ -125,26 +125,7 @@ export class ClaudeAgentRunner implements AgentRunner {
   private async systemPrompt(input: AgentTurnInput): Promise<string> {
     const { project, locale } = input;
     const meta = project.templateId ? await this.options.templates.get(project.templateId) : null;
-    const wizard = project.wizard;
-    const rules = (wizard.rules ?? '')
-      .split(',')
-      .filter(Boolean)
-      .map((r) => t(locale, `wizard:rules.choices.${r}.label`, {}, r))
-      .join(', ');
-    return renderPrompt('system', locale, {
-      projectName: project.name,
-      templateId: project.templateId ?? '-',
-      engine: meta?.engine ?? '-',
-      dimension: project.dimension ?? '-',
-      genre: project.genre
-        ? t(locale, `wizard:genre.choices.${project.genre}.label`, {}, project.genre)
-        : '-',
-      style: project.style
-        ? t(locale, `wizard:style.choices.${project.style}.label`, {}, project.style)
-        : '-',
-      rules: rules || '-',
-      customIdea: wizard['genre.customText'] ?? '-',
-    });
+    return buildSystemPrompt(project, meta, locale);
   }
 
   private async runOnce(

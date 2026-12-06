@@ -18,6 +18,9 @@ import {
   answerIds,
   DEFAULT_LOCALE,
   type AssetSlotsFile,
+  type CodeEditRequest,
+  type CodeEditResponse,
+  type CodeViewResponse,
   type CreateProjectRequest,
   type GameConfig,
   type GameConfigValues,
@@ -33,7 +36,10 @@ import {
   type WizardStepId,
   type Dimension,
 } from '@game-builder/shared';
+import { validateGame, type ValidationResult } from '../agent/validate-game';
 import type { AssetIndex } from '../assets/asset-index';
+import { buildCodeView } from '../code/code-view';
+import { applyEdit, planCodeEdit, revertEdit } from '../code/code-edit';
 import { HttpError, conflict, invalid, notFound, notGenerated } from '../errors';
 import { hasKey, t } from '../i18n';
 import type { TemplateRegistry } from '../templates/template-registry';
@@ -48,6 +54,8 @@ export interface ProjectStoreOptions {
   templates: TemplateRegistry;
   assets: AssetIndex;
   now?: () => Date;
+  /** Load check run after a code edit (defaults to `validateGame`). */
+  validate?: (gameDir: string) => Promise<ValidationResult>;
 }
 
 /** Per-project upload budget (the data volume is shared by every project). */
@@ -75,6 +83,7 @@ export class ProjectStore {
   private readonly templates: TemplateRegistry;
   private readonly assets: AssetIndex;
   private readonly now: () => Date;
+  private readonly validate: (gameDir: string) => Promise<ValidationResult>;
   private readonly mutex = new KeyedMutex();
 
   constructor(options: ProjectStoreOptions) {
@@ -82,6 +91,7 @@ export class ProjectStore {
     this.templates = options.templates;
     this.assets = options.assets;
     this.now = options.now ?? (() => new Date());
+    this.validate = options.validate ?? validateGame;
   }
 
   // -------------------------------------------------------------------------------------------
@@ -413,6 +423,56 @@ export class ProjectStore {
       });
       await this.touch(project);
       return { config: next, step };
+    });
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Code, explained
+  // -------------------------------------------------------------------------------------------
+
+  /** The code changed by the last AI step, with explanations (empty before the first AI step). */
+  async codeView(id: string): Promise<CodeViewResponse> {
+    await this.get(id);
+    if (!this.isGenerated(id)) throw notGenerated();
+    return buildCodeView(this.repo(id));
+  }
+
+  /**
+   * The child changes one value of the code. Written, checked (the game must still load, else the
+   * file is put back) and recorded as a step of kind 'code' that the history can restore past.
+   */
+  async editCode(id: string, req: CodeEditRequest): Promise<CodeEditResponse> {
+    return this.withLock(id, async () => {
+      const project = await this.get(id);
+      if (!this.isGenerated(id)) throw notGenerated();
+      const gameDir = this.gameDir(id);
+      const repo = this.repo(id);
+      // Pending slider values (commit:false) become their own step first, so the code step
+      // contains only this edit.
+      if (await repo.hasChanges()) {
+        await repo.commit({
+          kind: 'slider',
+          title: this.title(project.locale, 'server:step.pending'),
+        });
+      }
+      const edit = await planCodeEdit(gameDir, req);
+      await applyEdit(gameDir, edit);
+      const check = await this.validate(gameDir);
+      if (!check.ok) {
+        await revertEdit(gameDir, edit);
+        throw new HttpError('invalid_request', check.problems.join('\n').slice(0, 1000), {
+          messageKey: 'errors:code_invalid',
+        });
+      }
+      await this.touch(project);
+      const step = await repo.commit({
+        kind: 'code',
+        title: this.title(project.locale, 'projects:step.code', {
+          file: edit.file,
+          line: edit.line,
+        }),
+      });
+      return { step, value: edit.newValue };
     });
   }
 

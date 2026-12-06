@@ -3,6 +3,8 @@ import {
   ApiErrorSchema,
   AssetSearchResponseSchema,
   ChatEventSchema,
+  CodeEditResponseSchema,
+  CodeViewResponseSchema,
   ConfigResponseSchema,
   GenerateResponseSchema,
   HistoryResponseSchema,
@@ -10,6 +12,7 @@ import {
   ProjectListResponseSchema,
   ProjectResponseSchema,
   QuotaStatusSchema,
+  TemplateListResponseSchema,
   RestoreResponseSchema,
   SetSlotResponseSchema,
   UploadResponseSchema,
@@ -17,6 +20,7 @@ import {
   type AssetKind,
   type ChatEvent,
   type ChatRequest,
+  type CodeEditRequest,
   type CreateProjectRequest,
   type GameConfigValues,
   type SetSlotRequest,
@@ -155,6 +159,14 @@ export const api = {
     request('GET', `${API.assets}${assetQueryString(params)}`, AssetSearchResponseSchema, {
       signal,
     }),
+
+  codeView: (id: string) => request('GET', API.code(id), CodeViewResponseSchema),
+
+  editCode: (id: string, body: CodeEditRequest) =>
+    request('POST', API.codeEdit(id), CodeEditResponseSchema, { body }),
+
+  templates: async () =>
+    (await request('GET', API.templates, TemplateListResponseSchema)).templates,
 
   getQuota: () => request('GET', API.quota, QuotaStatusSchema),
 

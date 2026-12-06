@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '../i18n/useLocale';
 import { formatRelative } from '../utils/time';
+import { GlossaryText } from '../learning';
 import { ConfirmDialog } from './Modal';
 
 const KIND_EMOJI: Record<Step['kind'], string> = {
@@ -11,6 +12,7 @@ const KIND_EMOJI: Record<Step['kind'], string> = {
   ai: '✨',
   restore: '⏪',
   upload: '🖼️',
+  code: '🧑‍💻',
 };
 
 interface HistoryTimelineProps {
@@ -65,7 +67,10 @@ export function HistoryTimeline({ steps, busy, onRestore }: HistoryTimelineProps
                 </span>
                 <span className="timeline__text">
                   <span className="timeline__title">
-                    {t('studio:history.step', { index: step.index, title: titleOf(step) })}
+                    <GlossaryText
+                      nested
+                      text={t('studio:history.step', { index: step.index, title: titleOf(step) })}
+                    />
                   </span>
                   <span className="timeline__meta">
                     {isCurrent ? (

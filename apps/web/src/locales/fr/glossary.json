@@ -1,0 +1,186 @@
+{
+  "terms": {
+    "asset": {
+      "term": "asset",
+      "match": "asset|assets",
+      "short": "Un asset, c'est un élément tout prêt qu'on ajoute à un jeu : une image, un modèle 3D, un son ou une musique.",
+      "example": "Dans {{game}}, ton héros, les pièces et le bruit du saut sont des assets.",
+      "more": "Le mot vient de l'anglais et veut dire « ressource ». Les jeux utilisent des centaines d'assets. Ici, ceux de la bibliothèque sont libres de droits (licence CC0) : tu peux les utiliser sans demander la permission."
+    },
+    "sprite": {
+      "term": "sprite",
+      "match": "sprite|sprites",
+      "short": "Un sprite est une petite image qui bouge dans un jeu en 2D : un héros, un ennemi, une pièce.",
+      "example": "Le héros de {{game}} est un sprite qu'on déplace à l'écran.",
+      "more": "Un sprite peut être une seule image ou plusieurs images qui défilent vite, comme un dessin animé, pour donner l'impression que le personnage marche."
+    },
+    "library": {
+      "term": "bibliothèque",
+      "match": "bibliothèque|bibliothèques",
+      "short": "Une bibliothèque, c'est une boîte à outils de code déjà écrit par d'autres, qu'on réutilise au lieu de tout refaire.",
+      "example": "{{game}} utilise une bibliothèque pour dessiner son monde à l'écran.",
+      "more": "Les programmeurs réutilisent beaucoup de code déjà écrit. Phaser et Three.js sont des bibliothèques. Dans le studio, on parle aussi de « bibliothèque d'assets » : un grand rangement d'images et de sons prêts à l'emploi."
+    },
+    "game-engine": {
+      "term": "moteur de jeu",
+      "match": "moteur de jeu|moteurs de jeu",
+      "short": "Un moteur de jeu est un grand outil qui fait le travail de base à ta place : afficher les images, gérer les touches, les collisions et le son.",
+      "example": "Phaser est le moteur de jeu des jeux 2D du studio.",
+      "more": "Grâce à un moteur de jeu, on peut se concentrer sur les idées (les règles, les ennemis, le score) plutôt que sur les détails techniques de l'affichage. Unity et Godot sont d'autres moteurs célèbres."
+    },
+    "rendering": {
+      "term": "rendu graphique",
+      "match": "moteur de rendu|rendu graphique|le rendu|du rendu",
+      "short": "Le rendu, c'est le moment où l'ordinateur dessine l'image du jeu sur ton écran à partir de toutes les informations du jeu.",
+      "example": "À chaque instant, {{game}} refait son rendu : il redessine le héros à sa nouvelle place.",
+      "more": "Un jeu refait son rendu environ 60 fois par seconde. C'est comme les pages d'un folioscope qui défilent : tout va si vite que tu vois un mouvement fluide."
+    },
+    "html": {
+      "term": "HTML",
+      "match": "html",
+      "short": "HTML est le langage qui décrit une page web : ses titres, ses images, ses zones. C'est le point de départ de ton jeu.",
+      "example": "Le fichier index.html de {{game}} est la page web qui contient ton jeu.",
+      "more": "HTML ne fait pas bouger les choses tout seul : il décrit la page. C'est JavaScript qui ajoute les actions. Ensemble, ils forment la base de tout ce que tu vois sur Internet."
+    },
+    "javascript": {
+      "term": "JavaScript",
+      "match": "javascript",
+      "short": "JavaScript est le langage de programmation des pages web : c'est lui qui dit au jeu ce qu'il doit faire.",
+      "example": "Les règles de {{game}} (le saut, le score, les ennemis) sont écrites en JavaScript.",
+      "more": "JavaScript est l'un des langages les plus utilisés au monde. Il tourne dans ton navigateur, sans rien installer, ce qui est idéal pour des jeux que tu peux partager avec un simple lien."
+    },
+    "canvas": {
+      "term": "Canvas",
+      "match": "canvas",
+      "short": "Le Canvas est une zone de dessin dans une page web : un grand tableau blanc sur lequel le programme peut dessiner des formes et des images.",
+      "example": "Dans les jeux simples du studio, tout est dessiné sur un Canvas, sans bibliothèque.",
+      "more": "Phaser et Three.js dessinent eux aussi sur un Canvas, mais ils s'occupent des détails. Dessiner à la main sur un Canvas donne plus de contrôle, mais demande plus de code."
+    },
+    "phaser": {
+      "term": "Phaser",
+      "match": "phaser",
+      "short": "Phaser est une bibliothèque de jeux en 2D : elle sait afficher des sprites, détecter les collisions et jouer des sons.",
+      "example": "Si ton jeu est en 2D, c'est sûrement Phaser qui le dessine.",
+      "more": "Phaser est gratuit et utilisé par beaucoup de créateurs de jeux sur navigateur. Il gère pour toi les images, les animations, les touches et la physique."
+    },
+    "threejs": {
+      "term": "Three.js",
+      "match": "three.js|threejs|three js",
+      "short": "Three.js est une bibliothèque qui dessine des objets en 3D dans ton navigateur : des personnages, des décors, une caméra, des lumières.",
+      "example": "Si ton jeu est en 3D, c'est Three.js qui construit le monde de {{game}}.",
+      "more": "Three.js transforme un monde fabriqué avec des chiffres (positions, tailles, couleurs) en une image sur ton écran. Il s'occupe de la caméra, des lumières et des ombres."
+    },
+    "2d": {
+      "term": "2D",
+      "match": "2d",
+      "short": "La 2D, ce sont des jeux plats, avec deux directions : gauche-droite et haut-bas, comme dans un livre d'images.",
+      "example": "Un jeu de plateforme comme Mario est un jeu en 2D.",
+      "more": "Les jeux 2D sont plus simples à fabriquer que les jeux 3D : il y a moins de choses à calculer, et on peut partir de dessins."
+    },
+    "3d": {
+      "term": "3D",
+      "match": "3d",
+      "short": "La 3D ajoute la profondeur : on peut aller devant, derrière, tourner autour des objets, comme dans le vrai monde.",
+      "example": "Dans un jeu 3D, tu peux déplacer la caméra pour regarder le monde sous plusieurs angles.",
+      "more": "Un monde en 3D est fait de formes (des triangles) placées dans l'espace. L'ordinateur calcule ensuite ce que la caméra voit pour l'afficher sur l'écran plat."
+    },
+    "pixel-art": {
+      "term": "pixel art",
+      "match": "pixel art|pixel-art|pixelart",
+      "short": "Le pixel art est un style de dessin fait de tout petits carrés (les pixels), comme les jeux d'autrefois.",
+      "example": "Choisir le pixel art pour {{game}} donne un air de jeu rétro.",
+      "more": "Chaque pixel est un petit carré de couleur. Avec peu de pixels, chaque point compte : les artistes choisissent avec soin chacun d'eux."
+    },
+    "low-poly": {
+      "term": "low-poly",
+      "match": "low-poly|low poly|lowpoly",
+      "short": "Le low-poly est un style 3D avec peu de facettes : les objets sont faits de grandes formes simples et un peu anguleuses.",
+      "example": "Les arbres et les personnages de ton monde 3D sont faits de quelques facettes seulement.",
+      "more": "« Poly » vient de polygone, une forme à plusieurs côtés. Moins il y en a, plus le jeu est léger pour l'ordinateur, et plus le style est reconnaissable."
+    },
+    "gravity": {
+      "term": "gravité",
+      "match": "gravité|gravity",
+      "short": "La gravité, c'est la force qui tire les choses vers le bas. Dans un jeu, plus elle est forte, plus ton héros retombe vite après un saut.",
+      "example": "Dans {{game}}, essaie de changer la gravité avec le curseur : ton héros saute plus haut ou retombe plus vite.",
+      "more": "Dans un jeu, la gravité est juste un nombre ajouté à la vitesse de chute à chaque image. Sur la Lune, elle est six fois plus faible que sur Terre : on y saute très haut !"
+    },
+    "collision": {
+      "term": "collision",
+      "match": "collision|collisions",
+      "short": "Une collision, c'est quand deux objets du jeu se touchent. Le jeu s'en aperçoit et réagit : tu ramasses une pièce, tu perds une vie.",
+      "example": "Quand ton héros touche une pièce dans {{game}}, le jeu détecte une collision et ajoute des points.",
+      "more": "Pour repérer une collision, le jeu compare les zones occupées par les objets (souvent des rectangles ou des cercles invisibles) et regarde si elles se chevauchent."
+    },
+    "game-loop": {
+      "term": "boucle de jeu",
+      "match": "boucle de jeu|boucles de jeu|game loop",
+      "short": "La boucle de jeu est un petit programme qui se répète sans arrêt, des dizaines de fois par seconde : lire les touches, faire bouger les choses, redessiner.",
+      "example": "Dans {{game}}, c'est la boucle de jeu qui fait avancer ton héros un petit peu, encore et encore.",
+      "more": "À chaque tour de boucle, le jeu fait trois choses : il regarde ce que tu fais, il met à jour le monde, puis il dessine. Tout le mouvement vient de la répétition."
+    },
+    "variable": {
+      "term": "variable",
+      "match": "variable|variables",
+      "short": "Une variable est une petite boîte avec un nom, dans laquelle le programme range une valeur qui peut changer : un score, un nombre de vies, une vitesse.",
+      "example": "Dans {{game}}, le score est une variable : elle augmente chaque fois que tu ramasses une pièce.",
+      "more": "On peut lire une variable, la changer, et s'en servir dans des calculs. Quand tu bouges un curseur du studio, tu changes en fait la valeur d'une variable du jeu."
+    },
+    "parameter": {
+      "term": "paramètre",
+      "match": "paramètre|paramètres|parametre",
+      "short": "Un paramètre est une valeur qu'on peut régler pour changer le comportement du jeu, sans réécrire le programme.",
+      "example": "La vitesse de ton héros est un paramètre : tu le règles avec un curseur.",
+      "more": "Les curseurs du studio modifient des paramètres. Les bons programmeurs mettent les chiffres importants dans des paramètres pour pouvoir les essayer facilement."
+    },
+    "config-file": {
+      "term": "fichier de configuration",
+      "match": "fichier de configuration|game.config.json",
+      "short": "Un fichier de configuration est un fichier qui contient les réglages d'un programme, séparés du code.",
+      "example": "Le fichier game.config.json de {{game}} garde la valeur de chaque curseur.",
+      "more": "Séparer les réglages du code permet de les changer facilement, même sans comprendre tout le programme. Quand tu bouges un curseur, c'est ce fichier qui est mis à jour."
+    },
+    "bug": {
+      "term": "bug",
+      "match": "bug|bugs",
+      "short": "Un bug est une erreur dans un programme : le jeu fait autre chose que ce qu'on voulait, ou s'arrête.",
+      "example": "Si ton héros traverse un mur par erreur dans {{game}}, c'est un bug.",
+      "more": "Le mot « bug » veut dire « insecte » en anglais. Tous les programmeurs en rencontrent : chercher et corriger les bugs fait partie du métier. Tu peux demander au compagnon de réparer un bug."
+    },
+    "ai": {
+      "term": "IA",
+      "match": "ia|intelligence artificielle",
+      "short": "L'IA (intelligence artificielle) est un programme capable de comprendre ce qu'on lui écrit et de produire du texte ou du code. C'est elle, ton compagnon.",
+      "example": "Ton compagnon est une IA : elle écrit du code pour modifier {{game}} quand tu le lui demandes.",
+      "more": "Une IA apprend à partir d'énormes quantités de textes. Elle peut se tromper : c'est pourquoi on essaie toujours le jeu après chaque changement."
+    },
+    "prompt": {
+      "term": "prompt",
+      "match": "prompt|prompts",
+      "short": "Un prompt, c'est le message qu'on écrit à une IA pour lui demander quelque chose.",
+      "example": "Ce que tu écris dans le chat pour changer {{game}} est un prompt.",
+      "more": "Plus un prompt est précis, meilleur est le résultat. « Ajoute trois ennemis rouges qui sautent » marche mieux que « fais un truc »."
+    },
+    "history": {
+      "term": "historique",
+      "match": "historique|historiques|frise des étapes",
+      "short": "L'historique garde toutes les versions de ton jeu, étape par étape, pour pouvoir revenir en arrière.",
+      "example": "Chaque changement de {{game}} est une étape de ton historique : tu peux retourner à n'importe laquelle.",
+      "more": "Les programmeurs utilisent un outil appelé « gestion de versions ». Grâce à lui, on peut essayer des idées audacieuses sans risque : on peut toujours revenir à la version d'avant."
+    },
+    "difficulty": {
+      "term": "difficulté",
+      "match": "difficulté|difficultés",
+      "short": "La difficulté, c'est à quel point un jeu est dur. Un bon jeu est ni trop facile (on s'ennuie) ni trop dur (on abandonne).",
+      "example": "Pour rendre {{game}} plus difficile, tu peux ajouter des ennemis ou en accélérer un.",
+      "more": "Les créateurs de jeux font monter la difficulté petit à petit : le début est facile pour apprendre, puis les défis grandissent. On appelle ça une difficulté progressive."
+    },
+    "reward": {
+      "term": "récompense",
+      "match": "récompense|récompenses",
+      "short": "Une récompense, c'est ce que le joueur gagne quand il réussit : des points, une pièce, un nouveau niveau, un bruit joyeux.",
+      "example": "Dans {{game}}, chaque pièce ramassée est une petite récompense qui donne envie de continuer.",
+      "more": "Les récompenses donnent envie de rejouer. Un jeu mêle souvent petites récompenses (une pièce) et grandes (finir le niveau), surtout quand elles demandent un peu de risque."
+    }
+  }
+}

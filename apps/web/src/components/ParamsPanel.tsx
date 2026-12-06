@@ -13,6 +13,7 @@ import { errorKeyOf } from '../api/errors';
 import { humanizeKey, translateErrorKey } from '../i18n/keys';
 import { useLocale } from '../i18n/useLocale';
 import { defaultValues, groupParams, withValues } from '../utils/config';
+import { GlossaryText } from '../learning';
 import { useToast } from './Toast';
 
 const SAVE_DELAY_MS = 800;
@@ -153,7 +154,7 @@ function ParamRow({
     <div className="param">
       <div className="param__top">
         <label className="param__label" htmlFor={id}>
-          {label}
+          <GlossaryText text={label} />
         </label>
         {hasExplain && (
           <button
@@ -171,7 +172,7 @@ function ParamRow({
       </div>
       {open && hasExplain && (
         <p id={`${id}-explain`} className="param__explain">
-          {explain}
+          <GlossaryText text={explain ?? ''} />
         </p>
       )}
       <ParamControl id={id} param={param} onChange={onChange} />
@@ -232,9 +233,12 @@ function ParamControl({
               className="segmented__btn"
               onClick={() => onChange(param.key, option.value)}
             >
-              {t(option.labelKey, {
-                defaultValue: pickText(option.label, locale) ?? humanizeKey(option.labelKey),
-              })}
+              <GlossaryText
+                nested
+                text={t(option.labelKey, {
+                  defaultValue: pickText(option.label, locale) ?? humanizeKey(option.labelKey),
+                })}
+              />
             </button>
           ))}
         </div>

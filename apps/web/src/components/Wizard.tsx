@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { errorKeyOf, isApiError } from '../api/errors';
 import { translateErrorKey } from '../i18n/keys';
+import { DidYouKnow, GlossaryText } from '../learning';
 import { Spinner } from './Spinner';
 import { UploadButton } from './UploadButton';
 
@@ -201,8 +202,12 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
         <p className="wizard__count">
           {t('wizard:ui.progress', { current: viewIndex + 1, total: WIZARD_STEPS.length })}
         </p>
-        <h2 className="wizard__title">{t(step.titleKey)}</h2>
-        <p className="wizard__explain">{t(step.explainKey)}</p>
+        <h2 className="wizard__title">
+          <GlossaryText text={t(step.titleKey)} />
+        </h2>
+        <p className="wizard__explain">
+          <GlossaryText text={t(step.explainKey)} />
+        </p>
       </header>
 
       <div
@@ -275,7 +280,13 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
         </div>
       )}
 
-      {step.kind === 'multi' && <p className="muted">{t('wizard:ui.rulesHint')}</p>}
+      {step.kind === 'multi' && (
+        <p className="muted">
+          <GlossaryText text={t('wizard:ui.rulesHint')} />
+        </p>
+      )}
+
+      <DidYouKnow className="wizard__fact" context={{ wizardStep: step.id }} />
 
       {isLast && (
         <section className="wizard__summary" aria-label={t('wizard:ui.summary.title')}>
@@ -287,9 +298,13 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
                 const custom = s.id === 'genre' && value === 'custom';
                 return (
                   <li key={s.id}>
-                    {custom
-                      ? (project.wizard['genre.customText'] ?? value)
-                      : t(`wizard:${s.id}.choices.${value}.label`, { defaultValue: value })}
+                    <GlossaryText
+                      text={
+                        custom
+                          ? (project.wizard['genre.customText'] ?? value)
+                          : t(`wizard:${s.id}.choices.${value}.label`, { defaultValue: value })
+                      }
+                    />
                   </li>
                 );
               },
@@ -422,8 +437,12 @@ function ChoiceCard({
           <span className="choice__emoji">{choice.emoji}</span>
         )}
       </span>
-      <span className="choice__label">{t(choice.labelKey)}</span>
-      <span className="choice__explain">{t(choice.explainKey)}</span>
+      <span className="choice__label">
+        <GlossaryText nested text={t(choice.labelKey)} />
+      </span>
+      <span className="choice__explain">
+        <GlossaryText nested text={t(choice.explainKey)} />
+      </span>
       {selected && (
         <span className="choice__badge">{kind === 'multi' ? '✓' : t('wizard:ui.selected')}</span>
       )}
@@ -503,7 +522,11 @@ function HeroPicker({ projectId, dimension, onDone, onError }: HeroPickerProps) 
       {entries === null && <Spinner label={t('wizard:ui.hero.loading')} />}
       {entries !== null && entries.length === 0 && (
         <p className="muted">
-          {q.trim() ? t('wizard:ui.hero.noMatch', { q: q.trim() }) : t('wizard:ui.hero.empty')}
+          <GlossaryText
+            text={
+              q.trim() ? t('wizard:ui.hero.noMatch', { q: q.trim() }) : t('wizard:ui.hero.empty')
+            }
+          />
         </p>
       )}
       {entries !== null && entries.length > 0 && (

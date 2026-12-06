@@ -1,0 +1,55 @@
+{
+  "activity": {
+    "reading": {
+      "f1": "Avant de modifier ton jeu, le compagnon lit son code, comme tu relis un devoir avant d'y changer quelque chose.",
+      "f2": "Un jeu est fait de plusieurs fichiers, rangés comme les intercalaires d'un classeur : un pour le héros, un pour les ennemis, un pour les réglages.",
+      "f3": "Le compagnon cherche aussi des images et des sons dans la bibliothèque d'assets : il y en a des milliers, tous libres de droits.",
+      "f4": "Les programmeurs passent beaucoup plus de temps à lire du code qu'à en écrire. Lire, c'est la moitié du métier !"
+    },
+    "writing": {
+      "f1": "Le compagnon écrit du JavaScript, le langage des pages web. Tout ton jeu est une page web !",
+      "f2": "Une variable est une petite boîte qui garde une valeur, comme ton score. Le compagnon en utilise des dizaines.",
+      "f3": "Un jeu répète sa boucle de jeu environ 60 fois par seconde : lire les touches, déplacer les choses, redessiner.",
+      "f4": "Quand le compagnon ajoute un ennemi, il doit aussi décider ce qui arrive quand il touche ton héros : c'est une collision."
+    },
+    "thinking": {
+      "f1": "Le compagnon cherche la façon la plus simple de réaliser ton idée. Les meilleurs programmeurs adorent les solutions simples.",
+      "f2": "Une IA comme ton compagnon apprend avec d'énormes quantités de textes. Elle peut se tromper : essaie toujours le jeu !",
+      "f3": "Plus ton prompt est précis, meilleur est le résultat. Dis les couleurs, les nombres, ce que tu veux voir.",
+      "f4": "Un bon jeu n'est ni trop facile ni trop dur. Les créateurs font monter la difficulté petit à petit."
+    },
+    "validating": {
+      "f1": "Le compagnon vérifie que ton jeu n'a pas de bug, c'est-à-dire d'erreur qui l'empêcherait de démarrer.",
+      "f2": "Le mot « bug » veut dire « insecte » en anglais. Le premier bug célèbre était un vrai papillon de nuit coincé dans un ordinateur !",
+      "f3": "Chaque étape de ton jeu est gardée dans l'historique : tu pourras toujours revenir en arrière si un changement ne te plaît pas.",
+      "f4": "Le navigateur lit ton jeu ligne par ligne. Une seule virgule oubliée peut tout arrêter : c'est pour ça qu'on vérifie !"
+    }
+  },
+  "wizard": {
+    "dimension": {
+      "f1": "La 2D, c'est comme un livre d'images : on voit le monde de côté ou de dessus. La 3D ajoute la profondeur, comme dans la vraie vie.",
+      "f2": "Un monde en 3D est fait de formes décrites avec des chiffres. Le rendu les transforme en image 60 fois par seconde.",
+      "f3": "Mario est un jeu en 2D, Minecraft un jeu en 3D. Les deux sont adorés : le plus important, c'est l'idée !"
+    },
+    "genre": {
+      "f1": "Un genre de jeu, c'est une famille : plateforme, course, aventure… Chaque famille a ses règles habituelles, et on peut les mélanger !",
+      "f2": "Beaucoup de grands jeux sont nés d'une idée toute simple, comme éviter des obstacles ou ramasser des objets.",
+      "f3": "Derrière chaque jeu, qu'il soit de plateforme, de course ou d'aventure, il y a une boucle de jeu qui tourne sans arrêt."
+    },
+    "style": {
+      "f1": "Le pixel art est fait de petits carrés de couleur. Avec peu de pixels, chaque point compte !",
+      "f2": "Le low-poly est un style 3D avec peu de facettes : des formes simples qui rendent le jeu léger et reconnaissable.",
+      "f3": "Le style visuel change l'ambiance : le même jeu peut sembler mignon, mystérieux ou rétro selon ses images."
+    },
+    "hero": {
+      "f1": "Les images et les sons d'un jeu s'appellent des assets. Ceux de la bibliothèque sont libres de droits.",
+      "f2": "Un sprite est une petite image qui bouge. Ton dessin peut devenir le sprite de ton héros !",
+      "f3": "Un bon héros se reconnaît tout de suite, même tout petit. Pense à sa silhouette et à ses couleurs."
+    },
+    "rules": {
+      "f1": "Une bonne récompense donne envie de rejouer : une pièce, un son joyeux, un nouveau niveau.",
+      "f2": "Un jeu amusant augmente la difficulté petit à petit : facile au début pour apprendre, plus dur ensuite.",
+      "f3": "Les vies ajoutent un peu de risque : on a peur de perdre, donc la victoire a plus de goût."
+    }
+  }
+}

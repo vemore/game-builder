@@ -31,6 +31,7 @@
     "wizardNone": "I made my choices",
     "slider": "I adjusted {{param}}",
     "restore": "I went back to step {{index}}",
-    "upload": "I added your drawing"
+    "upload": "I added your drawing",
+    "code": "I changed a value in the code ({{file}}, line {{line}})"
   }
 }

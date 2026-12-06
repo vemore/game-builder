@@ -3,7 +3,8 @@
     "label": "Le compagnon",
     "chat": "Discuter",
     "sliders": "Régler",
-    "history": "Étapes"
+    "history": "Étapes",
+    "learn": "Comprendre"
   },
   "split": {
     "resize": "Changer la taille des panneaux"
@@ -88,7 +89,8 @@
       "slider": "Réglage",
       "ai": "Compagnon",
       "restore": "Retour",
-      "upload": "Dessin"
+      "upload": "Dessin",
+      "code": "Code"
     }
   },
   "upload": {

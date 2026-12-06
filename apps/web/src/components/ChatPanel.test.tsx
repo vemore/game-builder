@@ -76,4 +76,28 @@ describe('ChatPanel', () => {
     expect(container.querySelectorAll('.bubble__md li')).toHaveLength(2);
     expect(container.querySelector('.bubble__md b')).toBeNull();
   });
+
+  it('underlines glossary words in the answer and highlights the concept paragraph', () => {
+    const chat = idleChat({
+      messages: [
+        {
+          id: 1,
+          role: 'assistant',
+          text: "J'ai ajouté un ennemi.\n\n💡 Une **collision**, c'est quand deux choses se touchent.\n\nTu veux savoir ce qu'est la gravité ?",
+        },
+      ],
+    });
+    const { container } = renderApp(
+      <ChatPanel projectId="my-game" chat={chat} quotaPaused={false} onHeroSet={vi.fn()} />,
+    );
+    expect(container.querySelector('.bubble__md p.concept')?.textContent).toContain(
+      '💡 Une collision',
+    );
+    const words = [...container.querySelectorAll('.bubble__md button.gloss')].map(
+      (b) => b.textContent,
+    );
+    expect(words).toEqual(['collision', 'gravité']);
+    fireEvent.click(screen.getByRole('button', { name: 'gravité' }));
+    expect(screen.getByRole('dialog', { name: 'gravité' })).toBeInTheDocument();
+  });
 });

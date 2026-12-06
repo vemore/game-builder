@@ -15,6 +15,7 @@ import type { ChatController } from '../hooks/useChat';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { translateErrorKey } from '../i18n/keys';
 import { speechLang, useLocale } from '../i18n/useLocale';
+import { GlossaryText, useGlossaryNodes } from '../learning';
 import { renderMarkdown } from '../utils/markdown';
 import { UploadButton } from './UploadButton';
 
@@ -41,6 +42,7 @@ function toolLabel(t: TFunction, tool: { name: string; path?: string }): string 
 export function ChatPanel({ projectId, chat, quotaPaused, onHeroSet }: ChatPanelProps) {
   const { t } = useTranslation();
   const locale = useLocale();
+  const glossaryNodes = useGlossaryNodes();
   const [draft, setDraft] = useState('');
   const [uploaded, setUploaded] = useState<UploadResponse['upload'] | null>(null);
   const [heroError, setHeroError] = useState<string | null>(null);
@@ -113,7 +115,9 @@ export function ChatPanel({ projectId, chat, quotaPaused, onHeroSet }: ChatPanel
       >
         <div className="bubble bubble--assistant">
           <span className="bubble__who">{t('studio:chat.companion')}</span>
-          <p>{t('studio:chat.welcome')}</p>
+          <p>
+            <GlossaryText text={t('studio:chat.welcome')} />
+          </p>
         </div>
         {empty && (
           <div className="suggestions">
@@ -126,7 +130,7 @@ export function ChatPanel({ projectId, chat, quotaPaused, onHeroSet }: ChatPanel
                   className="chip-btn"
                   onClick={() => submit(t(`studio:chat.${key}`))}
                 >
-                  {t(`studio:chat.${key}`)}
+                  <GlossaryText nested text={t(`studio:chat.${key}`)} />
                 </button>
               ))}
             </div>
@@ -139,13 +143,17 @@ export function ChatPanel({ projectId, chat, quotaPaused, onHeroSet }: ChatPanel
             </span>
             {m.text &&
               (m.role === 'assistant' ? (
-                <div className="bubble__text bubble__md">{renderMarkdown(m.text)}</div>
+                <div className="bubble__text bubble__md">
+                  {renderMarkdown(m.text, (text, key) => glossaryNodes(text, key))}
+                </div>
               ) : (
-                <p className="bubble__text">{m.text}</p>
+                <p className="bubble__text">
+                  <GlossaryText text={m.text} />
+                </p>
               ))}
             {m.errorKey && (
               <p className="bubble__error" role="alert">
-                {translateErrorKey(t, m.errorKey)}
+                <GlossaryText text={translateErrorKey(t, m.errorKey)} />
               </p>
             )}
           </div>

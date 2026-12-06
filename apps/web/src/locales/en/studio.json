@@ -3,7 +3,8 @@
     "label": "The companion",
     "chat": "Chat",
     "sliders": "Tweak",
-    "history": "Steps"
+    "history": "Steps",
+    "learn": "Understand"
   },
   "split": {
     "resize": "Resize the panels"
@@ -88,7 +89,8 @@
       "slider": "Tweak",
       "ai": "Companion",
       "restore": "Back",
-      "upload": "Drawing"
+      "upload": "Drawing",
+      "code": "Code"
     }
   },
   "upload": {

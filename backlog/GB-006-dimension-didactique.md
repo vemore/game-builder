@@ -1,6 +1,6 @@
 # GB-006 — Dimension didactique : expliquer les concepts et le vocabulaire
 
-- **Type** : fonctionnel / pédagogie · **Priorité** : haute · **Statut** : prêt
+- **Type** : fonctionnel / pédagogie · **Priorité** : haute · **Statut** : fait
 - **Zone** : transverse — `apps/web` (glossaire, info-bulles, cartes « Le sais-tu ? »), `apps/server/src/prompts` (consignes pédagogiques de l'IA), gabarits (commentaires, explications des paramètres)
 
 ## Constat
@@ -39,6 +39,24 @@ Les « Le sais-tu ? » alimentent l'attente de GB-004. Le glossaire est un conte
 
 ## Critères d'acceptation
 
-- [ ] Aucun terme du glossaire n'apparaît à l'écran sans être cliquable vers sa définition (FR et EN).
-- [ ] Chaque projet a une fiche « Comment est fait ton jeu » correcte selon son moteur.
-- [ ] Les réponses de l'IA incluent au moins une explication de concept par modification, vérifiée sur 5 tours de test.
+- [x] Aucun terme du glossaire n'apparaît à l'écran sans être cliquable vers sa définition (FR et EN). Vérifié par `apps/web/src/learning/coverage.test.tsx` sur l'assistant (toutes les étapes), le chat, les curseurs, l'historique et les cartes de projet.
+- [x] Chaque projet a une fiche « Comment est fait ton jeu » correcte selon son moteur (Phaser, Three.js, Canvas), testée pour les trois moteurs.
+- [ ] Les réponses de l'IA incluent au moins une explication de concept par modification, vérifiée sur 5 tours de test. Consigne écrite et testée (`prompts/{fr,en}/teacher.md`, paragraphe 💡) ; la vérification sur 5 vrais tours reste à faire avec l'API Claude (interdite dans les tests).
+
+## Réalisation
+
+Fait (2026-12-06) :
+
+- **Glossaire** : 26 mots relus FR/EN dans `locales/{fr,en}/glossary.json` (catalogue d'ids dans `packages/shared/src/glossary.ts`). Composant `<GlossaryText>` (dans `apps/web/src/learning`) qui souligne les mots partout : assistant (titres, explications, cartes), curseurs, chat (Markdown de l'IA compris), historique, cartes de projet, fiches. Info-bulle : définition, exemple tiré du jeu (`{{game}}`), « En savoir plus », lien vers « Mes mots ».
+- **Suivi léger** : pages « Mes mots » (`/words`) et « Ce que j'ai appris » (`/learned`), neuf badges, stockage `localStorage` par installation, sans note ni comparaison.
+- **Fiche « Comment est fait ton jeu »** : onglet « Comprendre » du studio, schéma page web → JavaScript → bibliothèque → écran selon le moteur du projet.
+- **L'IA professeur** : `prompts/{fr,en}/teacher.md` inclus dans le prompt système (un paragraphe 💡 par modification, vocabulaire du glossaire injecté, proposition d'approfondir, principes de conception de jeu de temps en temps). Les paragraphes 💡 sont mis en valeur dans le chat et gardés dans « Ce que j'ai appris ».
+- **Le code expliqué** : `GET /api/projects/:id/code` (code de la dernière étape de l'IA, annotations de l'IA via `game/code-notes.json` sinon règles simples) et `POST /api/projects/:id/code/edit` (changer un nombre, une couleur ou un vrai/faux ; étape de type `code` ; annulable par « Annuler ce changement » ou depuis « Étapes »).
+- **« Le sais-tu ? »** : 31 faits FR/EN par activité (lecture, écriture, réflexion, vérification) et par étape de l'assistant, avec l'API `listFacts` / `pickFact` / `factActivityOf` / `useDidYouKnow` / `<DidYouKnow>` pour GB-004 ; affichés à chaque étape de l'assistant.
+- Contrats mis à jour : `docs/CONTRACTS.md` (section F, routes, type d'étape `code`), `docs/SPEC.md` (section 9).
+
+Reste à faire :
+
+- Vérifier sur 5 tours réels avec Claude que chaque réponse contient bien un paragraphe 💡 (et que `code-notes.json` est écrit avec des numéros de ligne justes) ; ajuster `teacher.md` si besoin.
+- Brancher les « Le sais-tu ? » sur l'attente du chat (GB-004), l'API est prête.
+- Dans les cartes de choix de l'assistant, un mot du glossaire est cliquable à la souris et au doigt mais pas au clavier (un bouton ne peut pas en contenir un autre) ; les mêmes mots sont atteignables au clavier dans les explications de l'étape et dans « Mes mots ».

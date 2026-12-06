@@ -23,7 +23,7 @@ export interface ChatQuotaPause {
 interface UseChatOptions {
   projectId: string;
   locale: Locale;
-  onDone: (result: { step: Step | null; reloadGame: boolean }) => void;
+  onDone: (result: { step: Step | null; reloadGame: boolean; text: string }) => void;
 }
 
 const IDLE: ChatActivity = { phase: null, tool: null };
@@ -77,12 +77,14 @@ export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatCont
       const controller = new AbortController();
       abort.current = controller;
 
+      let answer = '';
       streamChat(
         projectId,
         { message: text, locale },
         (event) => {
           switch (event.type) {
             case 'text':
+              answer += event.delta;
               patchAssistant(assistantId, (m) => ({ ...m, text: m.text + event.delta }));
               break;
             case 'tool':
@@ -107,7 +109,7 @@ export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatCont
               patchAssistant(assistantId, (m) => ({ ...m, errorKey: event.messageKey }));
               break;
             case 'done':
-              onDoneRef.current({ step: event.step, reloadGame: event.reloadGame });
+              onDoneRef.current({ step: event.step, reloadGame: event.reloadGame, text: answer });
               break;
           }
         },

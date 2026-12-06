@@ -1,0 +1,214 @@
+{
+  "nav": {
+    "words": "Mes mots",
+    "learned": "Ce que j'ai appris"
+  },
+  "gloss": {
+    "yourGame": "ton jeu",
+    "new": "Nouveau mot !",
+    "example": "Exemple :",
+    "moreInfo": "En savoir plus",
+    "lessInfo": "Réduire",
+    "seeMyWords": "Mes mots",
+    "openHint": "Clique pour comprendre ce mot"
+  },
+  "facts": {
+    "title": "Le sais-tu ?",
+    "another": "Une autre !"
+  },
+  "badges": {
+    "toast": "Nouveau badge : {{name}} !",
+    "earnedOn": "Gagné {{when}}",
+    "locked": "À gagner",
+    "items": {
+      "first-word": {
+        "name": "Curieux",
+        "description": "Tu as découvert ton premier mot."
+      },
+      "ten-words": {
+        "name": "10 mots appris",
+        "description": "Tu as découvert 10 mots du glossaire."
+      },
+      "all-words": {
+        "name": "Super vocabulaire",
+        "description": "Tu connais tous les mots du glossaire."
+      },
+      "first-game": {
+        "name": "Premier jeu",
+        "description": "Tu as fabriqué ton premier jeu."
+      },
+      "first-3d": {
+        "name": "Premier jeu 3D",
+        "description": "Tu as créé un jeu en trois dimensions."
+      },
+      "first-ai-change": {
+        "name": "Duo de choc",
+        "description": "Le compagnon a modifié ton jeu pour la première fois."
+      },
+      "first-sheet": {
+        "name": "Explorateur",
+        "description": "Tu as regardé comment ton jeu est fabriqué."
+      },
+      "first-code-edit": {
+        "name": "Première modification de code",
+        "description": "Tu as changé une valeur dans le vrai code de ton jeu."
+      },
+      "five-concepts": {
+        "name": "5 idées de programmeur",
+        "description": "Le compagnon t'a expliqué 5 idées de programmation."
+      }
+    }
+  },
+  "words": {
+    "title": "Mes mots",
+    "intro": "Voici les mots que tu as découverts en créant ton jeu. Dans toute l'application, un mot souligné est cliquable : clique dessus pour comprendre.",
+    "progress": "{{count}} mots découverts sur {{total}}",
+    "empty": "Tu n'as pas encore découvert de mot. Clique sur un mot souligné, par exemple dans les explications d'une étape de création.",
+    "toDiscover": "À découvrir",
+    "toDiscoverHint": "Clique sur un mot pour le découvrir.",
+    "discoveredOn": "Découvert {{when}}",
+    "example": "Exemple :",
+    "more": "En savoir plus",
+    "categories": {
+      "build": "Comment c'est fait",
+      "art": "Images et dessin",
+      "code": "Programmer",
+      "play": "Faire un jeu amusant",
+      "studio": "L'atelier et le compagnon"
+    }
+  },
+  "learned": {
+    "title": "Ce que j'ai appris",
+    "intro": "Ici, pas de note ni de classement : juste ce que tu as découvert en créant des jeux.",
+    "stats": {
+      "words": "mots découverts",
+      "games": "jeux créés",
+      "aiChanges": "changements avec le compagnon",
+      "codeEdits": "valeurs changées dans le code"
+    },
+    "badgesTitle": "Mes badges",
+    "conceptsTitle": "Les idées que le compagnon m'a expliquées",
+    "conceptsEmpty": "Quand le compagnon t'expliquera une idée de programmation (dans un paragraphe avec une ampoule), elle sera gardée ici.",
+    "categoriesTitle": "Mes mots, thème par thème",
+    "wordsLink": "Voir tous mes mots"
+  },
+  "sheet": {
+    "tab": "Mon jeu",
+    "title": "Comment est fait ton jeu",
+    "intro": "Voici ce qui se cache derrière {{name}}, de la page web jusqu'à ton écran.",
+    "loadError": "Je n'arrive pas à charger la fiche de ton jeu.",
+    "dimension": {
+      "2d": "Ton jeu est en 2D : le monde est plat, comme un livre d'images.",
+      "3d": "Ton jeu est en 3D : le monde a de la profondeur, on peut le regarder sous plusieurs angles."
+    },
+    "engines": {
+      "phaser": {
+        "sentence": "Ton jeu est en 2D, il utilise Phaser, une bibliothèque JavaScript qui dessine des images et des personnages qui bougent dans ton navigateur.",
+        "why": "Pourquoi Phaser ? Il sait déjà afficher les images, lire les touches et repérer les collisions : on peut donc se concentrer sur ton idée.",
+        "libName": "Phaser",
+        "libRole": "dessine tes images et gère les collisions"
+      },
+      "three": {
+        "sentence": "Ton jeu est en 3D, il utilise Three.js, une bibliothèque JavaScript qui dessine des objets 3D dans ton navigateur.",
+        "why": "Pourquoi Three.js ? Il sait construire un monde en 3D avec une caméra et des lumières, sans rien installer.",
+        "libName": "Three.js",
+        "libRole": "construit ton monde en 3D, la caméra et les lumières"
+      },
+      "canvas": {
+        "sentence": "Ton jeu est un jeu simple dessiné directement sur un Canvas, une zone de dessin de la page web, sans bibliothèque.",
+        "why": "Pourquoi le Canvas ? Pour un petit jeu comme un casse-briques, c'est suffisant : tout est dessiné à la main, ligne après ligne.",
+        "libName": "Canvas",
+        "libRole": "la zone de dessin du navigateur (pas de bibliothèque)"
+      }
+    },
+    "diagram": {
+      "title": "Le chemin de ton jeu",
+      "web": {
+        "title": "Page web",
+        "text": "HTML : la page qui contient ton jeu"
+      },
+      "js": {
+        "title": "JavaScript",
+        "text": "les règles : sauter, marquer des points…"
+      },
+      "lib": {
+        "title": "Bibliothèque"
+      },
+      "screen": {
+        "title": "Ton écran",
+        "text": "tu vois ton jeu et tu joues"
+      }
+    },
+    "files": {
+      "title": "Les fichiers de ton jeu",
+      "index": "index.html : la page web qui lance ton jeu.",
+      "src": "src/ : le code JavaScript, avec les règles, le héros et les ennemis.",
+      "config": "game.config.json : le fichier de configuration, avec les réglages que tu changes avec les curseurs.",
+      "assets": "assets.json : la liste des images et des sons choisis, des assets."
+    },
+    "yours": {
+      "title": "Tes choix",
+      "genre": "Genre : {{value}}",
+      "style": "Style : {{value}}",
+      "hero": "Héros : {{value}}"
+    },
+    "codeHint": "Tu veux voir le vrai code ? Ouvre « Le code » : le compagnon y explique ce qu'il a écrit."
+  },
+  "code": {
+    "tab": "Le code",
+    "title": "Le code, expliqué",
+    "intro": "Voici le code que le compagnon a écrit ou changé à sa dernière étape. Chaque ligne verte est nouvelle, avec son explication. Tu peux changer toi-même un chiffre, une couleur ou un vrai/faux : clique sur la valeur soulignée.",
+    "empty": "Le compagnon n'a pas encore modifié ton jeu.",
+    "emptyHint": "Demande-lui un changement dans « Discuter » : son code apparaîtra ici, expliqué ligne par ligne.",
+    "lastChange": "Dernier changement du compagnon : étape {{index}}, {{title}}",
+    "noFiles": "Les changements de cette étape ne sont plus dans ton jeu (tu es peut-être revenu en arrière).",
+    "loadError": "Je n'arrive pas à charger le code.",
+    "refresh": "Actualiser",
+    "fileAdded": "nouveau fichier",
+    "fileModified": "modifié",
+    "truncated": "La suite du fichier n'est pas montrée.",
+    "lineAdded": "Ligne ajoutée",
+    "lineRemoved": "Ligne retirée",
+    "gap": "plus loin dans le fichier",
+    "noteLabel": "Explication",
+    "edit": {
+      "open": "Changer la valeur {{value}}",
+      "title": "Changer la valeur {{value}}",
+      "label": "Nouvelle valeur",
+      "apply": "Essayer",
+      "close": "Fermer",
+      "true": "vrai",
+      "false": "faux",
+      "saved": "C'est fait : {{old}} devient {{new}}. Regarde ton jeu !",
+      "undo": "Annuler ce changement",
+      "undone": "Changement annulé : ton jeu est revenu comme avant.",
+      "history": "Ce changement est gardé dans « Étapes » : tu peux toujours revenir en arrière.",
+      "invalidNumber": "Écris un nombre, par exemple 12 ou 0.5.",
+      "failed": "Je n'ai pas pu changer cette valeur."
+    },
+    "note": {
+      "import": "Va chercher du code écrit dans un autre fichier pour pouvoir s'en servir ici.",
+      "class": "Une classe est un moule : « {{name}} » décrit comment fabriquer des objets du même genre.",
+      "function": "Une fonction est une petite recette. « {{name}} » regroupe des instructions qu'on peut lancer quand on veut.",
+      "gameLoop": "Cette ligne relance le code à chaque image : c'est la boucle de jeu, qui fait tout bouger.",
+      "gameLoopFunction": "« {{name}} » est appelée à chaque tour de la boucle de jeu, des dizaines de fois par seconde.",
+      "collision": "On vérifie ici si deux objets se touchent : c'est une collision.",
+      "gravity": "La gravité tire les choses vers le bas : plus le nombre est grand, plus ça retombe vite.",
+      "variableValue": "Une variable : « {{name}} » garde la valeur {{value}}. Change ce nombre pour changer le jeu !",
+      "variable": "On crée la variable « {{name}} » : une petite boîte qui garde un résultat.",
+      "condition": "Une condition : le jeu ne fait la suite que si c'est vrai.",
+      "else": "Sinon : ce qui se passe quand la condition d'avant n'est pas vraie.",
+      "loop": "Une boucle : on répète ces instructions plusieurs fois.",
+      "return": "La fonction s'arrête ici et renvoie son résultat.",
+      "emit": "Le jeu envoie un message au studio (un score, une victoire…).",
+      "configUpdate": "Ici, le jeu écoute les curseurs : dès que tu en bouges un, il applique la nouvelle valeur.",
+      "method": "La méthode « {{name}} » : une petite recette qui appartient à un objet du jeu.",
+      "arrow": "Une petite fonction écrite avec une flèche : elle sera lancée plus tard.",
+      "jsonValue": "La valeur actuelle de ce réglage : {{value}}. Elle change quand tu bouges le curseur.",
+      "jsonDefault": "La valeur de départ de ce réglage : {{value}}. Le bouton « Remettre par défaut » la retrouve.",
+      "jsonRange": "Une limite du curseur : il ne peut pas aller plus bas ou plus haut.",
+      "jsonStep": "De combien le curseur avance à chaque cran.",
+      "jsonKey": "Le nom du réglage dans le code : « {{name}} »."
+    }
+  }
+}

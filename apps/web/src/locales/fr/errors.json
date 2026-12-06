@@ -11,5 +11,8 @@
   "network": "Je n'arrive pas à joindre le serveur. Vérifie ta connexion et réessaie.",
   "unknown": "Oups, quelque chose s'est mal passé.",
   "not_generated": "Ton jeu n'est pas encore fabriqué : termine d'abord les étapes de création.",
-  "agent_unavailable": "Le compagnon n'est pas encore branché : il manque sa clé d'accès sur le serveur. Demande à un adulte de suivre le guide d'installation. Tu peux quand même jouer et régler les curseurs !"
+  "agent_unavailable": "Le compagnon n'est pas encore branché : il manque sa clé d'accès sur le serveur. Demande à un adulte de suivre le guide d'installation. Tu peux quand même jouer et régler les curseurs !",
+  "code_stale": "Le code a changé entre-temps. Actualise « Le code » pour voir la version à jour.",
+  "code_value_invalid": "Cette valeur n'est pas acceptée à cet endroit : écris un nombre, une couleur ou vrai/faux, selon la valeur.",
+  "code_invalid": "Avec cette valeur, le jeu ne se lance plus : je n'ai rien changé."
 }

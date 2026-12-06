@@ -2,6 +2,7 @@ import { API, type Project } from '@game-builder/shared';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useLocale } from '../i18n/useLocale';
+import { GlossaryText } from '../learning';
 import { formatRelative } from '../utils/time';
 
 interface ProjectCardProps {
@@ -35,7 +36,9 @@ export function ProjectCard({ project, index, onDelete }: ProjectCardProps) {
         <span className="project-card__name">{project.name}</span>
         <span className="project-card__meta">
           {project.dimension && (
-            <span className="chip chip--sky">{DIMENSION_LABEL[project.dimension]}</span>
+            <span className="chip chip--sky">
+              <GlossaryText nested text={DIMENSION_LABEL[project.dimension]} />
+            </span>
           )}
           <span className={`chip ${playable ? 'chip--mint' : ''}`}>
             {t(`projects:list.${playable ? 'ready' : state === 'ready' ? 'inProgress' : state}`)}

@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import type { QuotaGuard } from '@game-builder/quota';
 import {
   AssetSearchQuerySchema,
+  CodeEditRequestSchema,
   ChatRequestSchema,
   CreateProjectRequestSchema,
   PatchConfigRequestSchema,
@@ -11,6 +12,8 @@ import {
   UPLOAD_MAX_BYTES,
   WizardAnswerRequestSchema,
   type ChatEvent,
+  type CodeEditResponse,
+  type CodeViewResponse,
   type ConfigResponse,
   type GenerateResponse,
   type HealthResponse,
@@ -143,6 +146,16 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
     await mutable(req.params.id);
     const body = parse(PatchConfigRequestSchema, req.body);
     return store.patchConfig(req.params.id, body.values, body.commit);
+  });
+
+  // ----- Code, explained: no AI, no quota -----
+  app.get<IdParams>('/api/projects/:id/code', async (req): Promise<CodeViewResponse> =>
+    store.codeView(req.params.id),
+  );
+
+  app.post<IdParams>('/api/projects/:id/code/edit', async (req): Promise<CodeEditResponse> => {
+    await mutable(req.params.id);
+    return store.editCode(req.params.id, parse(CodeEditRequestSchema, req.body));
   });
 
   // ----- Asset slots and uploads -----

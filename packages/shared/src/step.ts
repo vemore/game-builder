@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** What produced a history entry. */
-export const StepKindSchema = z.enum(['wizard', 'slider', 'ai', 'restore', 'upload']);
+export const StepKindSchema = z.enum(['wizard', 'slider', 'ai', 'restore', 'upload', 'code']);
 export type StepKind = z.infer<typeof StepKindSchema>;
 
 /**

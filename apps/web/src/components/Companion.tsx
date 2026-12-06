@@ -1,19 +1,28 @@
-import type { GameConfig, GameConfigValues, Step } from '@game-builder/shared';
+import type {
+  CodeEditResponse,
+  GameConfig,
+  GameConfigValues,
+  Project,
+  Step,
+} from '@game-builder/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChatController } from '../hooks/useChat';
 import { ChatPanel } from './ChatPanel';
 import { HistoryTimeline } from './HistoryTimeline';
+import { LearnPanel } from './LearnPanel';
 import { ParamsPanel } from './ParamsPanel';
 
-type Tab = 'chat' | 'sliders' | 'history';
+type Tab = 'chat' | 'sliders' | 'history' | 'learn';
 const TABS: { id: Tab; emoji: string }[] = [
   { id: 'chat', emoji: '💬' },
   { id: 'sliders', emoji: '🎚️' },
   { id: 'history', emoji: '🕰️' },
+  { id: 'learn', emoji: '🧠' },
 ];
 
 interface CompanionProps {
+  project: Project;
   projectId: string;
   config: GameConfig;
   steps: Step[];
@@ -24,10 +33,13 @@ interface CompanionProps {
   onSaved: (config: GameConfig, step: Step | null) => void;
   onRestore: (step: Step) => Promise<void>;
   onHeroSet: () => void;
+  onCodeEdited: (result: CodeEditResponse) => void | Promise<void>;
+  onCodeUndo: (step: Step) => Promise<void>;
 }
 
 /** Left panel once the game exists: chat, sliders and history, all kept mounted. */
 export function Companion({
+  project,
   projectId,
   config,
   steps,
@@ -38,6 +50,8 @@ export function Companion({
   onSaved,
   onRestore,
   onHeroSet,
+  onCodeEdited,
+  onCodeUndo,
 }: CompanionProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('chat');
@@ -97,6 +111,23 @@ export function Companion({
       >
         <h2 className="panel-title">{t('studio:history.title')}</h2>
         <HistoryTimeline steps={steps} busy={restoring} onRestore={onRestore} />
+      </div>
+      <div
+        id="panel-learn"
+        role="tabpanel"
+        aria-labelledby="tab-learn"
+        className="companion__panel companion__panel--scroll"
+        hidden={tab !== 'learn'}
+      >
+        {tab === 'learn' && (
+          <LearnPanel
+            project={project}
+            projectId={projectId}
+            steps={steps}
+            onCodeEdited={onCodeEdited}
+            onCodeUndo={onCodeUndo}
+          />
+        )}
       </div>
     </div>
   );

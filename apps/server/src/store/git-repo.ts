@@ -22,7 +22,7 @@ const TRAILER_KEY = 'GB-Title-Key';
 const TRAILER_PARAMS = 'GB-Title-Params';
 const TRAILER_RESTORED = 'GB-Restored-From';
 
-const STEP_KINDS: readonly StepKind[] = ['wizard', 'slider', 'ai', 'restore', 'upload'];
+const STEP_KINDS: readonly StepKind[] = ['wizard', 'slider', 'ai', 'restore', 'upload', 'code'];
 
 /** Environment for git child processes: no user config, hooks or prompts leak in. */
 const GIT_ENV: Record<string, string> = {
@@ -178,6 +178,39 @@ export class GitRepo {
   /** Throw away uncommitted changes (back to the last step). */
   async discardChanges(): Promise<void> {
     await this.checkoutTree('HEAD');
+  }
+
+  /** Paths (relative to the repository) changed by step `id`, compared with the step before it. */
+  async changedFiles(id: string, pathspec: string): Promise<string[]> {
+    const out = await this.git.raw([
+      'diff',
+      '--name-only',
+      '--no-renames',
+      '--no-ext-diff',
+      `${id}^`,
+      id,
+      '--',
+      pathspec,
+    ]);
+    return out.split('\n').filter(Boolean);
+  }
+
+  /**
+   * Unified diff (3 lines of context) between step `base` and the working tree for the given
+   * paths, in git's plain format. Used to show the code a step changed in its current state.
+   */
+  async diffToWorktree(base: string, paths: string[]): Promise<string> {
+    if (paths.length === 0) return '';
+    return this.git.raw([
+      'diff',
+      '--no-color',
+      '--no-ext-diff',
+      '--no-renames',
+      '--unified=3',
+      base,
+      '--',
+      ...paths,
+    ]);
   }
 
   /** Content of a file at a given step, or null when absent. */

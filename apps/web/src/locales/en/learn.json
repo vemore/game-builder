@@ -1,0 +1,214 @@
+{
+  "nav": {
+    "words": "My words",
+    "learned": "What I learned"
+  },
+  "gloss": {
+    "yourGame": "your game",
+    "new": "New word!",
+    "example": "Example:",
+    "moreInfo": "Learn more",
+    "lessInfo": "Show less",
+    "seeMyWords": "My words",
+    "openHint": "Click to understand this word"
+  },
+  "facts": {
+    "title": "Did you know?",
+    "another": "Another one!"
+  },
+  "badges": {
+    "toast": "New badge: {{name}}!",
+    "earnedOn": "Earned {{when}}",
+    "locked": "To earn",
+    "items": {
+      "first-word": {
+        "name": "Curious",
+        "description": "You discovered your first word."
+      },
+      "ten-words": {
+        "name": "10 words learned",
+        "description": "You discovered 10 words of the glossary."
+      },
+      "all-words": {
+        "name": "Super vocabulary",
+        "description": "You know every word of the glossary."
+      },
+      "first-game": {
+        "name": "First game",
+        "description": "You built your first game."
+      },
+      "first-3d": {
+        "name": "First 3D game",
+        "description": "You created a game in three dimensions."
+      },
+      "first-ai-change": {
+        "name": "Dream team",
+        "description": "The companion changed your game for the first time."
+      },
+      "first-sheet": {
+        "name": "Explorer",
+        "description": "You looked at how your game is built."
+      },
+      "first-code-edit": {
+        "name": "First code change",
+        "description": "You changed a value in the real code of your game."
+      },
+      "five-concepts": {
+        "name": "5 programmer ideas",
+        "description": "The companion explained 5 programming ideas to you."
+      }
+    }
+  },
+  "words": {
+    "title": "My words",
+    "intro": "Here are the words you discovered while making your game. Everywhere in the app, an underlined word is clickable: click it to understand.",
+    "progress": "{{count}} words discovered out of {{total}}",
+    "empty": "You have not discovered a word yet. Click an underlined word, for example in the explanations of a creation step.",
+    "toDiscover": "To discover",
+    "toDiscoverHint": "Click a word to discover it.",
+    "discoveredOn": "Discovered {{when}}",
+    "example": "Example:",
+    "more": "Learn more",
+    "categories": {
+      "build": "How it is made",
+      "art": "Pictures and drawing",
+      "code": "Programming",
+      "play": "Making a fun game",
+      "studio": "The workshop and the companion"
+    }
+  },
+  "learned": {
+    "title": "What I learned",
+    "intro": "No grades and no ranking here: just what you discovered while creating games.",
+    "stats": {
+      "words": "words discovered",
+      "games": "games created",
+      "aiChanges": "changes with the companion",
+      "codeEdits": "values changed in the code"
+    },
+    "badgesTitle": "My badges",
+    "conceptsTitle": "The ideas the companion explained to me",
+    "conceptsEmpty": "When the companion explains a programming idea (in a paragraph with a light bulb), it will be kept here.",
+    "categoriesTitle": "My words, topic by topic",
+    "wordsLink": "See all my words"
+  },
+  "sheet": {
+    "tab": "My game",
+    "title": "How your game is built",
+    "intro": "Here is what hides behind {{name}}, from the web page to your screen.",
+    "loadError": "I cannot load the sheet of your game.",
+    "dimension": {
+      "2d": "Your game is 2D: the world is flat, like a picture book.",
+      "3d": "Your game is 3D: the world has depth, you can look at it from several angles."
+    },
+    "engines": {
+      "phaser": {
+        "sentence": "Your game is 2D, it uses Phaser, a JavaScript library that draws images and moving characters in your browser.",
+        "why": "Why Phaser? It already knows how to show images, read keys and spot collisions, so we can focus on your idea.",
+        "libName": "Phaser",
+        "libRole": "draws your images and handles collisions"
+      },
+      "three": {
+        "sentence": "Your game is 3D, it uses Three.js, a JavaScript library that draws 3D objects in your browser.",
+        "why": "Why Three.js? It knows how to build a 3D world with a camera and lights, with nothing to install.",
+        "libName": "Three.js",
+        "libRole": "builds your 3D world, the camera and the lights"
+      },
+      "canvas": {
+        "sentence": "Your game is a simple game drawn straight onto a Canvas, a drawing area of the web page, with no library.",
+        "why": "Why the Canvas? For a small game like a brick breaker it is enough: everything is drawn by hand, line after line.",
+        "libName": "Canvas",
+        "libRole": "the drawing area of the browser (no library)"
+      }
+    },
+    "diagram": {
+      "title": "The path of your game",
+      "web": {
+        "title": "Web page",
+        "text": "HTML: the page that holds your game"
+      },
+      "js": {
+        "title": "JavaScript",
+        "text": "the rules: jumping, scoring points..."
+      },
+      "lib": {
+        "title": "Library"
+      },
+      "screen": {
+        "title": "Your screen",
+        "text": "you see your game and play"
+      }
+    },
+    "files": {
+      "title": "The files of your game",
+      "index": "index.html: the web page that starts your game.",
+      "src": "src/: the JavaScript code, with the rules, the hero and the enemies.",
+      "config": "game.config.json: the configuration file, with the settings you change with the sliders.",
+      "assets": "assets.json: the list of the chosen images and sounds, the assets."
+    },
+    "yours": {
+      "title": "Your choices",
+      "genre": "Genre: {{value}}",
+      "style": "Style: {{value}}",
+      "hero": "Hero: {{value}}"
+    },
+    "codeHint": "Want to see the real code? Open \"The code\": the companion explains what it wrote there."
+  },
+  "code": {
+    "tab": "The code",
+    "title": "The code, explained",
+    "intro": "Here is the code the companion wrote or changed in its last step. Every green line is new, with its explanation. You can change a number, a colour or a true/false yourself: click the underlined value.",
+    "empty": "The companion has not changed your game yet.",
+    "emptyHint": "Ask for a change in \"Chat\": its code will show up here, explained line by line.",
+    "lastChange": "Companion's last change: step {{index}}, {{title}}",
+    "noFiles": "The changes of this step are no longer in your game (you may have gone back).",
+    "loadError": "I cannot load the code.",
+    "refresh": "Refresh",
+    "fileAdded": "new file",
+    "fileModified": "changed",
+    "truncated": "The rest of the file is not shown.",
+    "lineAdded": "Added line",
+    "lineRemoved": "Removed line",
+    "gap": "further down in the file",
+    "noteLabel": "Explanation",
+    "edit": {
+      "open": "Change the value {{value}}",
+      "title": "Change the value {{value}}",
+      "label": "New value",
+      "apply": "Try it",
+      "close": "Close",
+      "true": "true",
+      "false": "false",
+      "saved": "Done: {{old}} becomes {{new}}. Look at your game!",
+      "undo": "Undo this change",
+      "undone": "Change undone: your game is back as before.",
+      "history": "This change is kept in \"Steps\": you can always go back.",
+      "invalidNumber": "Write a number, for example 12 or 0.5.",
+      "failed": "I could not change this value."
+    },
+    "note": {
+      "import": "Fetches code written in another file so it can be used here.",
+      "class": "A class is a mould: \"{{name}}\" describes how to make objects of the same kind.",
+      "function": "A function is a small recipe. \"{{name}}\" groups instructions you can run whenever you want.",
+      "gameLoop": "This line runs the code again on every frame: it is the game loop, which makes everything move.",
+      "gameLoopFunction": "\"{{name}}\" is called on every turn of the game loop, dozens of times per second.",
+      "collision": "Here we check whether two objects touch: that is a collision.",
+      "gravity": "Gravity pulls things down: the bigger the number, the faster they fall.",
+      "variableValue": "A variable: \"{{name}}\" keeps the value {{value}}. Change this number to change the game!",
+      "variable": "We create the variable \"{{name}}\": a small box that keeps a result.",
+      "condition": "A condition: the game only does what follows if it is true.",
+      "else": "Otherwise: what happens when the previous condition is not true.",
+      "loop": "A loop: these instructions are repeated several times.",
+      "return": "The function stops here and gives back its result.",
+      "emit": "The game sends a message to the studio (a score, a win...).",
+      "configUpdate": "Here the game listens to the sliders: as soon as you move one, it applies the new value.",
+      "method": "The method \"{{name}}\": a small recipe that belongs to an object of the game.",
+      "arrow": "A small function written with an arrow: it will run later.",
+      "jsonValue": "The current value of this setting: {{value}}. It changes when you move the slider.",
+      "jsonDefault": "The starting value of this setting: {{value}}. The \"Reset\" button brings it back.",
+      "jsonRange": "A limit of the slider: it cannot go lower or higher.",
+      "jsonStep": "How far the slider moves at each notch.",
+      "jsonKey": "The name of the setting in the code: \"{{name}}\"."
+    }
+  }
+}

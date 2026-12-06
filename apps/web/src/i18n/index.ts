@@ -12,6 +12,9 @@ export const NAMESPACES = [
   'templates',
   'quota',
   'errors',
+  'glossary',
+  'facts',
+  'learn',
 ] as const;
 
 const modules = import.meta.glob('../locales/*/*.json', {
