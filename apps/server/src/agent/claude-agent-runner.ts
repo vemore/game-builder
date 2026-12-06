@@ -22,6 +22,8 @@ import { buildSystemPrompt } from './system-prompt';
 import {
   looksLikeRateLimit,
   usageOfResult,
+  type AgentCompletionInput,
+  type AgentCompletionResult,
   type AgentRunner,
   type AgentTurnInput,
   type AgentUsage,
@@ -117,6 +119,72 @@ export class ClaudeAgentRunner implements AgentRunner {
     }
   }
 
+  async complete(input: AgentCompletionInput): Promise<AgentCompletionResult> {
+    const abortController = new AbortController();
+    const onAbort = () => abortController.abort(input.signal.reason);
+    if (input.signal.aborted) onAbort();
+    else input.signal.addEventListener('abort', onAbort, { once: true });
+    let text = '';
+    let usage: AgentUsage | undefined;
+    try {
+      const options: Options = {
+        cwd: this.options.stateDir,
+        abortController,
+        tools: [],
+        permissionMode: 'dontAsk',
+        settingSources: [],
+        maxTurns: 1,
+        systemPrompt: input.system,
+        env: agentEnv(this.options.env ?? process.env, this.options.stateDir),
+        ...(this.options.model && { model: this.options.model }),
+      };
+      for await (const message of query({
+        prompt: input.prompt,
+        options,
+      }) as AsyncIterable<SDKMessage>) {
+        input.onSdkMessage(message);
+        if (message.type === 'assistant' && !message.parent_tool_use_id) {
+          if (message.error === 'rate_limit') {
+            return { outcome: 'rate_limited', text, error: message, detail: 'rate_limit' };
+          }
+          for (const block of message.message.content)
+            if (block.type === 'text') text += block.text;
+        } else if (message.type === 'result') {
+          usage = usageOfResult(message);
+          if (message.subtype === 'success' && !message.is_error) {
+            const result = typeof message.result === 'string' ? message.result : '';
+            return { outcome: 'success', text: text || result, ...(usage && { usage }) };
+          }
+          const errors = 'errors' in message ? message.errors : [];
+          const detail = errors.join('; ') || message.subtype;
+          const limited =
+            looksLikeRateLimit(detail) ||
+            ('result' in message && looksLikeRateLimit(message.result));
+          return {
+            outcome: limited ? 'rate_limited' : 'error',
+            text,
+            error: detail,
+            detail,
+            ...(usage && { usage }),
+          };
+        }
+      }
+      return { outcome: 'error', text, detail: 'stream ended without result' };
+    } catch (err) {
+      if (input.signal.aborted || abortController.signal.aborted) {
+        return { outcome: 'aborted', text, error: err, detail: 'aborted' };
+      }
+      return {
+        outcome: looksLikeRateLimit(err) ? 'rate_limited' : 'error',
+        text,
+        error: err,
+        detail: (err as Error)?.message ?? String(err),
+      };
+    } finally {
+      input.signal.removeEventListener('abort', onAbort);
+    }
+  }
+
   async run(input: AgentTurnInput): Promise<AgentTurnResult> {
     const first = await this.runOnce(input, input.resumeSessionId);
     // A stale session id (e.g. config dir wiped) fails before doing anything: start fresh once.
@@ -204,11 +272,12 @@ export class ClaudeAgentRunner implements AgentRunner {
     };
 
     const answer = advanced?.planAnswer;
-    const prompt = renderPrompt(
-      answer ? `chat-turn-plan-${answer.action}` : 'chat-turn',
-      input.locale,
-      { message: input.message, plan: answer?.plan },
-    );
+    const prompt = input.generate
+      ? renderPrompt('generate', input.locale, input.generate.brief)
+      : renderPrompt(answer ? `chat-turn-plan-${answer.action}` : 'chat-turn', input.locale, {
+          message: input.message,
+          plan: answer?.plan,
+        });
 
     let sessionId: string | null = resume;
     let lastText = '';

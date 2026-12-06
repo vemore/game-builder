@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { Project } from '@game-builder/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
+import { ApiClientError } from '../api/errors';
 import { sampleProject } from '../test/fixtures';
 import { renderApp } from '../test/render';
 import { Wizard } from './Wizard';
@@ -65,5 +66,79 @@ describe('Wizard', () => {
     expect(
       container.querySelectorAll('.wizard__explain button.gloss, .choice .gloss').length,
     ).toBeGreaterThan(0);
+  });
+
+  it('asks the AI questions about a custom idea, with buttons or a free answer (GB-003)', async () => {
+    vi.spyOn(api, 'searchAssets').mockResolvedValue({ total: 0, entries: [] });
+    const project: Project = {
+      ...sampleProject,
+      dimension: '2d',
+      genre: 'custom',
+      templateId: '_base',
+      wizard: { dimension: '2d', genre: 'custom', 'genre.customText': 'Une crêperie' },
+    };
+    vi.spyOn(api, 'ideaQuestions').mockResolvedValue({
+      project,
+      questions: [
+        {
+          id: 'q1',
+          text: 'Comment on gagne ?',
+          choices: ['Servir 20 clients', 'Gagner 100 pièces'],
+        },
+        { id: 'q2', text: "Qu'est-ce qui est difficile ?", choices: ['Ça brûle', 'Ça va vite'] },
+      ],
+    });
+    const answer = vi.spyOn(api, 'answerWizard').mockResolvedValue({ project, step: null });
+
+    function Custom() {
+      const [p, setP] = useState<Project>(project);
+      return (
+        <Wizard project={p} onProjectChange={setP} onGenerated={vi.fn()} onGenerating={vi.fn()} />
+      );
+    }
+    renderApp(<Custom />);
+
+    expect(screen.getByRole('heading', { name: 'Parle-moi de ton idée' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Servir 20 clients' }));
+    const continueBtn = screen.getByRole('button', { name: /^Continuer/ });
+    expect(continueBtn).toBeDisabled();
+    const free = screen.getAllByPlaceholderText('Ta réponse à toi…')[1]!;
+    fireEvent.change(free, { target: { value: 'Les clients partent' } });
+    fireEvent.click(continueBtn);
+    await waitFor(() =>
+      expect(answer).toHaveBeenCalledWith('my-game', {
+        stepId: 'idea',
+        value: 'answered',
+        ideaAnswers: [
+          { question: 'Comment on gagne ?', answer: 'Servir 20 clients' },
+          { question: "Qu'est-ce qui est difficile ?", answer: 'Les clients partent' },
+        ],
+      }),
+    );
+  });
+
+  it('tells the child kindly when the companion rests instead of building a default game', async () => {
+    vi.spyOn(api, 'searchAssets').mockResolvedValue({ total: 0, entries: [] });
+    vi.spyOn(api, 'getQuota').mockRejectedValue(new Error('offline'));
+    const project: Project = {
+      ...sampleProject,
+      dimension: '2d',
+      genre: 'custom',
+      templateId: '_base',
+      wizard: { dimension: '2d', genre: 'custom', 'genre.customText': 'Un quiz' },
+    };
+    vi.spyOn(api, 'ideaQuestions').mockRejectedValue(
+      new ApiClientError('quota_paused', 'errors:quota_paused', 503),
+    );
+    renderApp(
+      <Wizard
+        project={project}
+        onProjectChange={vi.fn()}
+        onGenerated={vi.fn()}
+        onGenerating={vi.fn()}
+      />,
+    );
+    expect(await screen.findByText(/Le compagnon se repose un peu/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
   });
 });

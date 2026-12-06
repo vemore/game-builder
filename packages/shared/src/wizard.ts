@@ -1,5 +1,6 @@
 import type { Dimension } from './project';
 import type { TemplateId } from './template';
+import { readCustomRules } from './idea';
 
 /**
  * Wizard step catalogue. Pure data: ids, i18n keys and which templates match. The UI renders it
@@ -12,7 +13,7 @@ import type { TemplateId } from './template';
  *   choice help   : wizard:<stepId>.choices.<choiceId>.explain   (one simple sentence + example)
  */
 
-export const WIZARD_STEP_IDS = ['dimension', 'genre', 'style', 'hero', 'rules'] as const;
+export const WIZARD_STEP_IDS = ['dimension', 'genre', 'idea', 'style', 'hero', 'rules'] as const;
 export type WizardStepId = (typeof WIZARD_STEP_IDS)[number];
 
 export const GENRE_IDS = [
@@ -43,6 +44,12 @@ export type RuleId = (typeof RULE_IDS)[number];
 /** Answers collected so far, keyed by wizard step id. Multi-choice values are joined by ','. */
 export type WizardAnswers = Partial<Record<WizardStepId, string>>;
 
+/**
+ * The whole wizard record of a project (`project.wizard`): step answers plus extra keys such as
+ * `genre.customText`, `slot.<key>` or the `idea.*` keys of a custom idea (see idea.ts).
+ */
+export type WizardRecord = Readonly<Record<string, string | undefined>>;
+
 export interface WizardChoice {
   id: string;
   labelKey: string;
@@ -66,7 +73,12 @@ export type WizardStepKind =
   /** Exactly one choice. */
   | 'single'
   /** Zero or more choices (answer = ids joined by ','). */
-  | 'multi';
+  | 'multi'
+  /**
+   * Questions written by the AI about the child's own idea (GB-003). The answer is the single
+   * choice 'answered'; the answers themselves are stored in `idea.answers`.
+   */
+  | 'questions';
 
 export interface WizardStep {
   id: WizardStepId;
@@ -81,6 +93,8 @@ export interface WizardStep {
   allowCustomText?: boolean;
   /** An image upload is accepted as the answer (hero step). */
   allowUpload?: boolean;
+  /** The step exists only when the genre answer is one of these (always if omitted). */
+  genres?: readonly GenreId[];
 }
 
 const key = (step: WizardStepId, choice: string, part: 'label' | 'explain') =>
@@ -121,6 +135,15 @@ export const WIZARD_STEPS: readonly WizardStep[] = [
       choice('genre', 'explore-3d', '🏝️', { dimensions: ['3d'], templates: ['explore-3d'] }),
       choice('genre', 'custom', '💡'),
     ],
+  },
+  {
+    // "Autre idée" only: the AI asks 2 or 3 questions about the idea (GB-003).
+    id: 'idea',
+    kind: 'questions',
+    titleKey: 'wizard:idea.title',
+    explainKey: 'wizard:idea.explain',
+    genres: ['custom'],
+    choices: [choice('idea', 'answered', '💬')],
   },
   {
     id: 'style',
@@ -176,43 +199,76 @@ export function answerIds(answer: string | undefined): string[] {
   return answer ? answer.split(',').filter(Boolean) : [];
 }
 
-/** Template used when the genre is "custom": a minimal base the AI then reshapes. */
-export const CUSTOM_GENRE_FALLBACK: Record<Dimension, TemplateId> = {
-  '2d': 'arcade-canvas',
-  '3d': 'explore-3d',
-};
+/**
+ * Folder of the neutral base used by "Autre idée" (templates/_base/game): no genre, the AI builds
+ * the whole game on it and chooses the technology (GB-003). It is not a template of the catalogue.
+ */
+export const CUSTOM_BASE_TEMPLATE = '_base';
+export type ResolvedTemplateId = TemplateId | typeof CUSTOM_BASE_TEMPLATE;
+
+/** True when the project is a custom idea built from scratch by the AI. */
+export function isCustomBuild(project: { templateId: string | null }): boolean {
+  return project.templateId === CUSTOM_BASE_TEMPLATE;
+}
 
 /** Resolve the template for a set of answers, or null while genre is unknown. */
-export function resolveTemplateId(answers: WizardAnswers): TemplateId | null {
-  const dimension = answers.dimension as Dimension | undefined;
+export function resolveTemplateId(answers: WizardRecord): ResolvedTemplateId | null {
   const genre = answers.genre;
   if (!genre) return null;
-  if (genre === 'custom') return dimension ? CUSTOM_GENRE_FALLBACK[dimension] : null;
+  if (genre === 'custom') return answers.dimension ? CUSTOM_BASE_TEMPLATE : null;
   const genreChoice = getWizardStep('genre').choices.find((c) => c.id === genre);
   return genreChoice?.templates?.[0] ?? null;
+}
+
+/** True when `step` is part of the wizard for these answers (the idea step needs "custom"). */
+export function isStepVisible(step: WizardStep, answers: WizardRecord): boolean {
+  if (!step.genres) return true;
+  return answers.genre !== undefined && (step.genres as readonly string[]).includes(answers.genre);
+}
+
+/** The wizard steps the child goes through for these answers. */
+export function wizardStepsFor(answers: WizardRecord): WizardStep[] {
+  return WIZARD_STEPS.filter((s) => isStepVisible(s, answers));
 }
 
 /**
  * Choices of `step` that must be displayed given the answers so far (filters on dimension,
  * genre and the resolved template).
  */
-export function visibleChoices(step: WizardStep, answers: WizardAnswers): WizardChoice[] {
+export function visibleChoices(step: WizardStep, answers: WizardRecord): WizardChoice[] {
   const dimension = answers.dimension as Dimension | undefined;
   const genre = answers.genre as GenreId | undefined;
   const templateId = resolveTemplateId(answers);
   return step.choices.filter((c) => {
     if (c.dimensions && dimension && !c.dimensions.includes(dimension)) return false;
     if (c.genres && genre && !c.genres.includes(genre)) return false;
-    if (c.templates && templateId && step.id !== 'genre' && !c.templates.includes(templateId)) {
+    if (
+      c.templates &&
+      templateId &&
+      step.id !== 'genre' &&
+      !(c.templates as readonly string[]).includes(templateId)
+    ) {
       return false;
     }
     return true;
   });
 }
 
+/**
+ * Ids a step accepts given the answers so far. With "Autre idée", the rules are the custom rules
+ * the AI proposed (`idea.rules`) instead of the catalogue.
+ */
+export function validChoiceIds(step: WizardStep, answers: WizardRecord): string[] {
+  if (step.id === 'rules' && answers.genre === 'custom') {
+    return readCustomRules(answers).map((r) => r.id);
+  }
+  return visibleChoices(step, answers).map((c) => c.id);
+}
+
 /** True when `value` is a valid answer for `step` given previous answers. */
-export function isValidAnswer(step: WizardStep, value: string, answers: WizardAnswers): boolean {
-  const ids = visibleChoices(step, answers).map((c) => c.id);
-  if (step.kind === 'single') return ids.includes(value);
+export function isValidAnswer(step: WizardStep, value: string, answers: WizardRecord): boolean {
+  if (!isStepVisible(step, answers)) return false;
+  const ids = validChoiceIds(step, answers);
+  if (step.kind !== 'multi') return ids.includes(value);
   return answerIds(value).every((v) => ids.includes(v));
 }

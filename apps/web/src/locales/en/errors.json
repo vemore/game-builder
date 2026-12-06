@@ -15,5 +15,6 @@
   "code_stale": "The code changed in the meantime. Refresh \"The code\" to see the up-to-date version.",
   "code_value_invalid": "This value is not accepted here: write a number, a colour or true/false, depending on the value.",
   "code_invalid": "With this value the game no longer starts: I changed nothing.",
-  "plan_unavailable": "This plan is no longer available. Tell me again what you want to do."
+  "plan_unavailable": "This plan is no longer available. Tell me again what you want to do.",
+  "build_unavailable": "This game is already built: ask the companion for a change instead."
 }

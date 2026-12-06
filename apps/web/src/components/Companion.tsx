@@ -8,6 +8,7 @@ import type {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChatController } from '../hooks/useChat';
+import { GlossaryText } from '../learning';
 import { ChatPanel } from './ChatPanel';
 import { FilesPanel } from './FilesPanel';
 import { HistoryTimeline } from './HistoryTimeline';
@@ -37,6 +38,9 @@ interface CompanionProps {
   onHeroSet: () => void;
   onCodeEdited: (result: CodeEditResponse) => void | Promise<void>;
   onCodeUndo: (step: Step) => Promise<void>;
+  /** "Autre idée": the game is still the neutral base (GB-003); `onBuild` asks the AI to build it. */
+  buildPending?: boolean;
+  onBuild?: () => void;
 }
 
 /** Left panel once the game exists: chat, sliders and history, all kept mounted. */
@@ -54,6 +58,8 @@ export function Companion({
   onHeroSet,
   onCodeEdited,
   onCodeUndo,
+  buildPending = false,
+  onBuild,
 }: CompanionProps) {
   const { t } = useTranslation();
   const [chosenTab, setTab] = useState<Tab>('chat');
@@ -103,6 +109,17 @@ export function Companion({
         className="companion__panel"
         hidden={tab !== 'chat'}
       >
+        {buildPending && !chat.streaming && onBuild && (
+          <div className="build-notice" role="status">
+            <strong>{t('studio:build.pendingTitle')}</strong>
+            <p>
+              <GlossaryText text={t('studio:build.pendingText')} />
+            </p>
+            <button type="button" className="btn btn--primary" onClick={onBuild}>
+              🚀 {t('studio:build.button')}
+            </button>
+          </div>
+        )}
         <ChatPanel
           projectId={projectId}
           chat={chat}

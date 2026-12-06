@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "params": [
+    {
+      "key": "gameSpeed",
+      "type": "number",
+      "min": 0.5,
+      "max": 2,
+      "step": 0.1,
+      "default": 1,
+      "value": 1,
+      "group": "world",
+      "labelKey": "params:_base.gameSpeed.label",
+      "explainKey": "params:_base.gameSpeed.explain",
+      "label": { "fr": "Vitesse du jeu", "en": "Game speed" },
+      "explain": {
+        "fr": "Plus c'est haut, plus tout va vite, comme un film en accéléré.",
+        "en": "The higher it is, the faster everything goes, like a fast-forwarded film."
+      }
+    }
+  ]
+}

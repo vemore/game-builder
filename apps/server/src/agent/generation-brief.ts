@@ -1,0 +1,52 @@
+import { join } from 'node:path';
+import {
+  AssetSlotsFileSchema,
+  humanizeAssetName,
+  type Locale,
+  type Project,
+} from '@game-builder/shared';
+import { t } from '../i18n';
+import { readJson } from '../util/fs';
+import { describeIdeaAnswers, describeRules } from './system-prompt';
+
+/** The hero chosen in the wizard, as the generation prompt describes it. */
+async function describeHero(gameDir: string, locale: Locale): Promise<string> {
+  try {
+    const slots = AssetSlotsFileSchema.parse(await readJson(join(gameDir, 'assets.json')));
+    const hero = slots.slots.hero;
+    if (!hero) return t(locale, 'server:brief.noHero');
+    if (hero.assetId) {
+      return t(locale, 'server:brief.hero', {
+        name: humanizeAssetName(hero.assetId, locale),
+        url: hero.url,
+      });
+    }
+    return t(locale, 'server:brief.upload', { url: hero.url });
+  } catch {
+    return t(locale, 'server:brief.noHero');
+  }
+}
+
+/**
+ * Variables of prompts/<lng>/generate.md ("Autre idée", GB-003): everything the child chose in the
+ * wizard. Hero and style are imposed on the AI; the rules are the custom rules it proposed and
+ * the child ticked.
+ */
+export async function buildGenerationBrief(
+  project: Project,
+  gameDir: string,
+  locale: Locale,
+): Promise<Record<string, string>> {
+  const rules = describeRules(project, locale, true);
+  const answers = describeIdeaAnswers(project);
+  return {
+    idea: project.wizard['genre.customText'] ?? '-',
+    dimension: project.dimension === '3d' ? '3D' : '2D',
+    answers: answers || t(locale, 'server:brief.noAnswers'),
+    rules: rules.length ? rules.map((r) => `- ${r}`).join('\n') : t(locale, 'server:brief.noRules'),
+    style: project.style
+      ? t(locale, `wizard:style.choices.${project.style}.label`, {}, project.style)
+      : t(locale, 'server:brief.noStyle'),
+    hero: await describeHero(gameDir, locale),
+  };
+}

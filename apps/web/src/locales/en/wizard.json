@@ -43,6 +43,16 @@
       }
     }
   },
+  "idea": {
+    "title": "Tell me about your idea",
+    "explain": "The companion asks you a few questions to understand your game. Pick an answer or write your own.",
+    "choices": {
+      "answered": {
+        "label": "I answered",
+        "explain": "Your answers help the companion imagine the rules of your game."
+      }
+    }
+  },
   "style": {
     "title": "Which visual style do you like?",
     "explain": "The style changes the colours and shapes of the art, not how the game plays.",
@@ -138,7 +148,28 @@
       "settingError": "I couldn't put this hero in your game."
     },
     "summary": {
-      "title": "Your choices"
-    }
+      "title": "Your choices",
+      "idea": "Your idea: {{idea}}"
+    },
+    "idea": {
+      "loading": "The companion is thinking about your idea…",
+      "question": "Question {{index}}",
+      "freeLabel": "Or write your answer",
+      "freePlaceholder": "Your own answer…",
+      "continue": "Continue",
+      "other": "Other questions",
+      "paused": "The companion is taking a little rest. It comes back around {{time}} to help with your idea: you can wait here, I will try again by myself.",
+      "pausedNoTime": "The companion is taking a little rest. You can wait here, I will try again as soon as it is back.",
+      "unavailable": "The companion is not connected right now: ask an adult to check the setup.",
+      "failed": "Oops, the companion could not prepare its questions.",
+      "retry": "Try again"
+    },
+    "customRules": {
+      "loading": "The companion is inventing rules for your game…",
+      "explain": "Here are rules imagined for your idea. Tick the ones you want.",
+      "failed": "Oops, the companion could not invent rules.",
+      "other": "Other rule ideas"
+    },
+    "buildHint": "The companion will build your game from scratch. It takes a few minutes: you will be able to follow its work."
   }
 }

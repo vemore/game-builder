@@ -25,6 +25,11 @@ export interface AgentTurnInput {
   locale: Locale;
   /** Set in advanced mode only. */
   advanced?: AdvancedTurn;
+  /**
+   * "Autre idée" (GB-003): build the whole game on the neutral base. `brief` holds the prompt
+   * variables (idea, answers, rules, style, hero...) rendered into prompts/<lng>/generate.md.
+   */
+  generate?: { brief: Record<string, string> };
   /** Session to resume (per-project conversation), null for a fresh one. */
   resumeSessionId: string | null;
   signal: AbortSignal;
@@ -83,6 +88,22 @@ export function usageOfResult(message: unknown): AgentUsage | undefined {
   };
 }
 
+/** One short model call without tools (questions and rules about a custom idea, GB-003). */
+export interface AgentCompletionInput {
+  system: string;
+  prompt: string;
+  signal: AbortSignal;
+  onSdkMessage(message: unknown): void;
+}
+
+export interface AgentCompletionResult {
+  outcome: AgentOutcome;
+  text: string;
+  error?: unknown;
+  detail?: string;
+  usage?: AgentUsage;
+}
+
 /** Runs one AI turn on a project. Implemented with the Agent SDK; mocked in tests. */
 export interface AgentRunner {
   run(input: AgentTurnInput): Promise<AgentTurnResult>;
@@ -93,6 +114,8 @@ export interface AgentRunner {
    * (`rate_limit_event`) when the guard has no measurement yet. Optional.
    */
   probeUsage?(input: { signal: AbortSignal; onSdkMessage(message: unknown): void }): Promise<void>;
+  /** One short model call without any tool. Optional: absent means the idea helpers are off. */
+  complete?(input: AgentCompletionInput): Promise<AgentCompletionResult>;
 }
 
 /** Heuristic for "usage limit" / HTTP 429 failures reported as errors or text. */

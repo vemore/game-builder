@@ -3,9 +3,23 @@
     "generated": "I built your game: {{template}}",
     "ai": "The companion changed the game",
     "slot": "I picked a picture for {{slot}}",
-    "pending": "I kept your latest settings"
+    "pending": "I kept your latest settings",
+    "baseReady": "I prepared the building site of your game",
+    "built": "I built your game"
   },
   "slot": {
     "hero": "the hero"
+  },
+  "base": {
+    "name": "none: neutral base, you build the whole game",
+    "engine": "for you to choose"
+  },
+  "brief": {
+    "hero": "{{name}} (\"hero\" slot of assets.json: {{url}})",
+    "upload": "the child's drawing or photo (\"hero\" slot of assets.json: {{url}})",
+    "noHero": "no hero chosen",
+    "noAnswers": "(no answer)",
+    "noRules": "(no rule ticked: choose a simple goal that fits the idea)",
+    "noStyle": "no style chosen: pick the one that suits the idea best"
   }
 }

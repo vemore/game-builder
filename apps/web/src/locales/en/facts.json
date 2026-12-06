@@ -50,6 +50,10 @@
       "f1": "A good reward makes you want to play again: a coin, a happy sound, a new level.",
       "f2": "A fun game raises the difficulty bit by bit: easy at first to learn, harder later.",
       "f3": "Lives add a little risk: you fear losing, so winning tastes better."
+    },
+    "idea": {
+      "f1": "Game makers often write a “design document”: a page that says how you win, what is hard and what is fun.",
+      "f2": "A good question before making a game: what does the player do again and again? That is the heart of the game."
     }
   }
 }

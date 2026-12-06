@@ -10,6 +10,7 @@ import { SessionStore } from './agent/session-store';
 import type { AgentRunner } from './agent/types';
 import { ChatService } from './chat/chat-service';
 import { ConversationStore } from './chat/conversation-store';
+import { IdeaService } from './idea/idea-service';
 import type { ServerConfig } from './config';
 import { HttpError } from './errors';
 import { QuotaMonitor } from './quota/quota-monitor';
@@ -78,6 +79,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
       logger: log,
     });
   const chat = new ChatService({ store, runner, guard, sessions, conversations, logger: log });
+  const ideas = new IdeaService({ store, runner, guard, logger: log });
 
   registerSecurity(app, config.allowedHosts);
 
@@ -123,6 +125,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     assets,
     guard,
     chat,
+    ideas,
     sessions,
     conversations,
   });

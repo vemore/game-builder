@@ -1,6 +1,6 @@
 # GB-003 — « Autre idée » : construire un jeu de zéro au lieu d'un gabarit par défaut
 
-- **Type** : fonctionnel · **Priorité** : haute · **Statut** : prêt
+- **Type** : fonctionnel · **Priorité** : haute · **Statut** : fait
 - **Zone** : `packages/shared/src/wizard.ts`, `apps/server` (génération, AgentRunner), `apps/web` (assistant)
 
 ## Constat
@@ -37,5 +37,16 @@ Parcours de test : 2D → « Autre idée » avec le texte « Un jeu de cuisine o
 ## Critères d'acceptation
 
 - [ ] Avec 3 idées libres variées (crêperie, chat volant, jeu de quiz), le jeu généré correspond à l'idée sans aucun message de chat supplémentaire.
-- [ ] Pas de casse-briques par défaut avec « Autre idée ».
-- [ ] Aucune étape de l'historique avec un libellé vide.
+- [x] Pas de casse-briques par défaut avec « Autre idée ».
+- [x] Aucune étape de l'historique avec un libellé vide.
+
+## Réalisation
+
+- **Questions** : nouvelle étape `idea` de l'assistant (seulement avec « Autre idée ») ; un appel court à l'IA, sans outil (`POST /idea/questions`), écrit 2 ou 3 questions ciblées avec des réponses en boutons, et l'enfant peut écrire sa propre réponse. Questions et réponses sont gardées dans le projet.
+- **Règles sur mesure** : à l'étape « Règles », l'IA propose 3 à 6 règles cochables faites pour l'idée (`POST /idea/rules`), à la place des règles génériques.
+- **Socle neutre** `templates/_base` (structure, pont postMessage, contrôles tactiles, `game.config.json`, emplacement `hero`, `game-info.json`) : « Créer mon jeu » le copie, puis lance tout de suite une génération par l'IA (`ChatRequest.generate`) qui passe par le chat, donc avec la progression de GB-004, le bouton Arrêter et l'attente du quota. Prompt `generate.md` : idée, réponses, règles cochées, style et héros imposés ; le héros est le personnage du joueur, jamais un autre objet (clôt GB-007 point 3). L'IA choisit Canvas, Phaser ou Three.js et explique son choix (réponse 💡, `game-info.json`, fiche « Comment est fait ton jeu »).
+- Plus de repli sur `arcade-canvas` ou `explore-3d` : le serveur refuse un résultat qui est encore le socle ; tant que le jeu n'est pas construit, le chat propose « Construire mon jeu ». Quand le compagnon se repose (quota), l'assistant l'explique gentiment, affiche l'heure de retour et réessaie tout seul.
+- Historique : titres « Mon idée : … », « J'ai répondu aux questions sur mon idée », libellés des règles sur mesure, « J'ai préparé le chantier de ton jeu ».
+- Tests : parcours serveur complet avec un faux agent (questions, règles, socle, génération, titres, pause de quota), analyse des réponses de l'IA, étape des questions et message de pause dans l'assistant, fiche du jeu sur mesure.
+
+Reste : le premier critère (3 idées variées réellement générées) demande de vrais appels à Claude ; il est à vérifier à la main après le déploiement.

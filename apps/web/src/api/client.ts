@@ -13,6 +13,8 @@ import {
   ConfigResponseSchema,
   GenerateResponseSchema,
   HistoryResponseSchema,
+  IdeaQuestionsResponseSchema,
+  IdeaRulesResponseSchema,
   PatchConfigResponseSchema,
   ProjectListResponseSchema,
   ProjectResponseSchema,
@@ -28,6 +30,7 @@ import {
   type CodeEditRequest,
   type CreateProjectRequest,
   type GameConfigValues,
+  type IdeaRequest,
   type SetSlotRequest,
   type UpdateProjectRequest,
   type WizardAnswerRequest,
@@ -138,6 +141,10 @@ export const api = {
     request('POST', API.wizard(id), WizardAnswerResponseSchema, { body }),
 
   generate: (id: string) => request('POST', API.generate(id), GenerateResponseSchema),
+  ideaQuestions: (id: string, body: IdeaRequest) =>
+    request('POST', API.ideaQuestions(id), IdeaQuestionsResponseSchema, { body }),
+  ideaRules: (id: string, body: IdeaRequest) =>
+    request('POST', API.ideaRules(id), IdeaRulesResponseSchema, { body }),
 
   history: async (id: string) =>
     (await request('GET', API.history(id), HistoryResponseSchema)).steps,

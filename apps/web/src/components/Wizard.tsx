@@ -3,7 +3,11 @@ import {
   WIZARD_STEP_IDS,
   assetUrl,
   humanizeAssetName,
+  validChoiceIds,
   visibleChoices,
+  wizardStepsFor,
+  type CustomRule,
+  type IdeaAnswer,
   type AssetManifestEntry,
   type Dimension,
   type GenerateResponse,
@@ -18,6 +22,7 @@ import { api } from '../api/client';
 import { errorKeyOf, isApiError } from '../api/errors';
 import { translateErrorKey } from '../i18n/keys';
 import { DidYouKnow, GlossaryText } from '../learning';
+import { CustomRules, IdeaQuestions } from './IdeaSteps';
 import { Spinner } from './Spinner';
 import { UploadButton } from './UploadButton';
 
@@ -40,8 +45,9 @@ function toAnswers(project: Project): WizardAnswers {
 }
 
 function firstUnanswered(answers: WizardAnswers): number {
-  const index = WIZARD_STEPS.findIndex((s) => answers[s.id] === undefined);
-  return index === -1 ? WIZARD_STEPS.length - 1 : index;
+  const steps = wizardStepsFor(answers);
+  const index = steps.findIndex((s) => answers[s.id] === undefined);
+  return index === -1 ? steps.length - 1 : index;
 }
 
 const splitIds = (value: string | undefined) => (value ? value.split(',').filter(Boolean) : []);
@@ -63,19 +69,29 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
   const [generating, setGenerating] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
 
-  const step = WIZARD_STEPS[viewIndex] ?? WIZARD_STEPS[0]!;
+  // "Autre idée" adds the idea step (questions of the AI) and custom rules (GB-003).
+  const steps = wizardStepsFor(answers);
+  const step = steps[viewIndex] ?? steps[0]!;
+  const custom = answers.genre === 'custom';
+  const customRules = custom && step.id === 'rules';
   const choices = visibleChoices(step, answers);
   const furthest = firstUnanswered(answers);
-  const isLast = viewIndex === WIZARD_STEPS.length - 1;
+  const isLast = viewIndex === steps.length - 1;
 
   const goTo = (index: number) => {
     setErrorKey(null);
+    // The list may grow by one step ("Autre idée" just saved): clamp on the full catalogue.
     setViewIndex(Math.max(0, Math.min(WIZARD_STEPS.length - 1, index)));
   };
 
   /** Save one answer. Changing an earlier answer drops the later ones (they may no longer apply). */
   const save = useCallback(
-    async (target: WizardStep, value: string, text?: string): Promise<Project | null> => {
+    async (
+      target: WizardStep,
+      value: string,
+      text?: string,
+      ideaAnswers?: IdeaAnswer[],
+    ): Promise<Project | null> => {
       const index = WIZARD_STEPS.findIndex((s) => s.id === target.id);
       const stored = project.wizard[target.id];
       let working = project;
@@ -99,6 +115,7 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
         stepId: target.id,
         value,
         ...(text ? { customText: text } : {}),
+        ...(ideaAnswers ? { ideaAnswers } : {}),
       });
       onProjectChange(res.project);
       return res.project;
@@ -138,9 +155,25 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
       goTo(viewIndex + 1);
     });
 
+  const answerIdea = (ideaAnswers: IdeaAnswer[]) =>
+    run(async () => {
+      await save(step, 'answered', undefined, ideaAnswers);
+      goTo(viewIndex + 1);
+    });
+
+  /** Custom rules arrived: tick them all unless the child already chose. */
+  const onCustomRules = (list: CustomRule[]) => {
+    const ids = list.map((r) => r.id);
+    setRules((current) => {
+      const kept = current.filter((r) => ids.includes(r));
+      return project.wizard.rules !== undefined && kept.length ? kept : ids;
+    });
+  };
+
   const generate = () =>
     run(async () => {
-      await save(step, rules.filter((r) => choices.some((c) => c.id === r)).join(','));
+      const valid = validChoiceIds(step, project.wizard);
+      await save(step, rules.filter((r) => valid.includes(r)).join(','));
       setGenerating(true);
       onGenerating(true);
       try {
@@ -181,9 +214,9 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
     <div className="wizard">
       <nav
         className="wizard__progress"
-        aria-label={t('wizard:ui.progress', { current: viewIndex + 1, total: WIZARD_STEPS.length })}
+        aria-label={t('wizard:ui.progress', { current: viewIndex + 1, total: steps.length })}
       >
-        {WIZARD_STEPS.map((s, i) => (
+        {steps.map((s, i) => (
           <button
             key={s.id}
             type="button"
@@ -200,7 +233,7 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
 
       <header className="wizard__head">
         <p className="wizard__count">
-          {t('wizard:ui.progress', { current: viewIndex + 1, total: WIZARD_STEPS.length })}
+          {t('wizard:ui.progress', { current: viewIndex + 1, total: steps.length })}
         </p>
         <h2 className="wizard__title">
           <GlossaryText text={t(step.titleKey)} />
@@ -210,25 +243,66 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
         </p>
       </header>
 
-      <div
-        className={`choices choices--${step.kind}`}
-        role={step.kind === 'multi' ? 'group' : 'radiogroup'}
-        aria-label={t(step.titleKey)}
-      >
-        {choices.map((choice, i) => (
-          <ChoiceCard
-            key={choice.id}
-            choice={choice}
-            index={i}
-            kind={step.kind}
-            stepId={step.id}
-            selected={isSelected(choice)}
-            disabled={busy}
-            dimension={answers.dimension as Dimension | undefined}
-            onClick={() => (step.kind === 'multi' ? toggleRule(choice.id) : pickSingle(choice))}
-          />
-        ))}
-      </div>
+      {step.kind !== 'questions' && !customRules && (
+        <div
+          className={`choices choices--${step.kind}`}
+          role={step.kind === 'multi' ? 'group' : 'radiogroup'}
+          aria-label={t(step.titleKey)}
+        >
+          {choices.map((choice, i) => (
+            <ChoiceCard
+              key={choice.id}
+              choice={choice}
+              index={i}
+              kind={step.kind === 'multi' ? 'multi' : 'single'}
+              stepId={step.id}
+              selected={isSelected(choice)}
+              disabled={busy}
+              dimension={answers.dimension as Dimension | undefined}
+              onClick={() => (step.kind === 'multi' ? toggleRule(choice.id) : pickSingle(choice))}
+            />
+          ))}
+        </div>
+      )}
+
+      {step.kind === 'questions' && (
+        <IdeaQuestions
+          key={project.wizard['genre.customText'] ?? ''}
+          project={project}
+          disabled={busy}
+          onProjectChange={onProjectChange}
+          onAnswered={(list) => void answerIdea(list)}
+        />
+      )}
+
+      {customRules && (
+        <CustomRules
+          key={project.wizard['idea.answers'] ?? ''}
+          project={project}
+          disabled={busy}
+          onProjectChange={onProjectChange}
+          onLoaded={onCustomRules}
+        >
+          {(list) => (
+            <div className="choices choices--multi" role="group" aria-label={t(step.titleKey)}>
+              {list.map((rule, i) => (
+                <ChoiceCard
+                  key={rule.id}
+                  choice={{ id: rule.id, emoji: rule.emoji, labelKey: '', explainKey: '' }}
+                  text={{ label: rule.label, explain: rule.explain }}
+                  index={i}
+                  kind="multi"
+                  stepId={step.id}
+                  selected={rules.includes(rule.id)}
+                  disabled={busy}
+                  dimension={answers.dimension as Dimension | undefined}
+                  onClick={() => toggleRule(rule.id)}
+                />
+              ))}
+            </div>
+          )}
+        </CustomRules>
+      )}
 
       {step.id === 'genre' && genrePick === 'custom' && (
         <div className="wizard__custom">
@@ -285,6 +359,11 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
           <GlossaryText text={t('wizard:ui.rulesHint')} />
         </p>
       )}
+      {isLast && custom && (
+        <p className="muted">
+          <GlossaryText text={t('wizard:ui.buildHint')} />
+        </p>
+      )}
 
       <DidYouKnow className="wizard__fact" context={{ wizardStep: step.id }} />
 
@@ -292,23 +371,27 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
         <section className="wizard__summary" aria-label={t('wizard:ui.summary.title')}>
           <h3>{t('wizard:ui.summary.title')}</h3>
           <ul>
-            {WIZARD_STEPS.filter((s) => s.id !== step.id && answers[s.id] !== undefined).map(
-              (s) => {
+            {steps
+              .filter(
+                (s) => s.id !== step.id && s.kind !== 'questions' && answers[s.id] !== undefined,
+              )
+              .map((s) => {
                 const value = answers[s.id] as string;
-                const custom = s.id === 'genre' && value === 'custom';
+                const customIdea = s.id === 'genre' && value === 'custom';
                 return (
                   <li key={s.id}>
                     <GlossaryText
                       text={
-                        custom
-                          ? (project.wizard['genre.customText'] ?? value)
+                        customIdea
+                          ? t('wizard:ui.summary.idea', {
+                              idea: project.wizard['genre.customText'] ?? value,
+                            })
                           : t(`wizard:${s.id}.choices.${value}.label`, { defaultValue: value })
                       }
                     />
                   </li>
                 );
-              },
-            )}
+              })}
           </ul>
         </section>
       )}
@@ -336,7 +419,8 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
           <button
             type="button"
             className="btn btn--primary btn--big"
-            disabled={busy}
+            // A custom idea is built only once its rules are known (never a default game).
+            disabled={busy || (customRules && !project.wizard['idea.rules'])}
             onClick={() => void generate()}
           >
             🚀 {t('wizard:ui.create')}
@@ -379,6 +463,8 @@ function usePreviewAsset(tags: readonly string[] | undefined, enabled: boolean) 
 
 interface ChoiceCardProps {
   choice: WizardChoice;
+  /** Literal texts (custom rules written by the AI) instead of the i18n keys of the choice. */
+  text?: { label: string; explain: string };
   index: number;
   kind: 'single' | 'multi';
   stepId: string;
@@ -402,6 +488,7 @@ function thumbnailTemplate(
 
 function ChoiceCard({
   choice,
+  text,
   index,
   kind,
   stepId,
@@ -438,10 +525,10 @@ function ChoiceCard({
         )}
       </span>
       <span className="choice__label">
-        <GlossaryText nested text={t(choice.labelKey)} />
+        <GlossaryText nested text={text ? text.label : t(choice.labelKey)} />
       </span>
       <span className="choice__explain">
-        <GlossaryText nested text={t(choice.explainKey)} />
+        <GlossaryText nested text={text ? text.explain : t(choice.explainKey)} />
       </span>
       {selected && (
         <span className="choice__badge">{kind === 'multi' ? '✓' : t('wizard:ui.selected')}</span>

@@ -1,5 +1,16 @@
 import type { QuotaGuard } from '@game-builder/quota';
-import type { ChatEvent, ChatRequest, ConversationPlan, Step } from '@game-builder/shared';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import {
+  isCustomBuild,
+  type ChatEvent,
+  type ChatRequest,
+  type ConversationPlan,
+  type ProjectBuild,
+  type Step,
+} from '@game-builder/shared';
+import { z } from 'zod';
+import { buildGenerationBrief } from '../agent/generation-brief';
 import type { SessionStore } from '../agent/session-store';
 import type { AgentRunner, AgentTurnResult, AgentUsage } from '../agent/types';
 import { validateGame, type ValidationResult } from '../agent/validate-game';
@@ -67,6 +78,8 @@ interface TurnCapture {
 /** How the turn was asked for: mode and the child's answer to a plan. */
 interface TurnMode {
   advanced: boolean;
+  /** "Autre idée": build the whole game on the neutral base (GB-003). */
+  generate?: boolean;
   /** False while the child modifies or refuses a plan: the game must not change. */
   allowWrite: boolean;
   planAnswer?: { action: 'approve' | 'modify' | 'refuse'; plan: string };
@@ -260,20 +273,36 @@ export class ChatService {
         return;
       }
 
+      if (request.generate && !(isCustomBuild(project) && project.build?.status === 'pending')) {
+        stats.outcome = 'error';
+        stats.detail = 'nothing to build';
+        emit({
+          type: 'error',
+          messageKey: 'errors:build_unavailable',
+          detail: 'not a custom game waiting to be built',
+        });
+        return;
+      }
+
       // Advanced mode (GB-005): the request wins over the stored switch and is remembered.
       const stored = await this.conversations?.get(projectId);
-      const advanced = request.advanced ?? stored?.advanced ?? false;
+      // A generation is always a guided turn: the child already validated everything in the wizard.
+      const advanced = request.generate ? false : (request.advanced ?? stored?.advanced ?? false);
       // An automatic (hidden) request never changes the child's choice.
       if (
         this.conversations &&
         !request.hidden &&
+        !request.generate &&
         request.advanced !== undefined &&
         request.advanced !== stored?.advanced
       ) {
         await this.safely(projectId, () => this.conversations?.setAdvanced(projectId, advanced));
       }
-      mode = { advanced, allowWrite: true };
-      if (request.planAction) {
+      mode = { advanced, allowWrite: true, ...(request.generate && { generate: true }) };
+      if (request.generate) {
+        // A fresh AI session: the game is built from the wizard answers only.
+        await this.sessions.reset(projectId);
+      } else if (request.planAction) {
         const target = stored?.messages.find((m) => m.id === request.planAction?.messageId);
         if (!advanced || !target?.plan || target.plan.status !== 'pending') {
           stats.outcome = 'error';
@@ -501,18 +530,22 @@ export class ChatService {
 
     let result: AgentTurnResult;
     try {
+      const generate = mode.generate
+        ? { brief: await buildGenerationBrief(project, gameDir, request.locale) }
+        : undefined;
       result = await this.runner.run({
         project,
         gameDir,
         message: request.message,
         locale: request.locale,
+        ...(generate && { generate }),
         ...(mode.advanced && {
           advanced: {
             allowWrite: mode.allowWrite,
             ...(mode.planAnswer && { planAnswer: mode.planAnswer }),
           },
         }),
-        resumeSessionId: await this.sessions.get(projectId),
+        resumeSessionId: mode.generate ? null : await this.sessions.get(projectId),
         signal: turnAbort.signal,
         onEvent: (e) => emit(e),
         onSdkMessage: (m) => {
@@ -551,10 +584,21 @@ export class ChatService {
       return { kind: 'ok', step: null };
     }
 
-    if (!(await this.store.hasChanges(projectId))) return { kind: 'ok', step: null };
+    if (!(await this.store.hasChanges(projectId))) {
+      // A generation that wrote nothing leaves the child with the building site: say so.
+      if (mode.generate) return { kind: 'error', detail: 'the AI did not build the game' };
+      return { kind: 'ok', step: null };
+    }
 
     emit({ type: 'status', phase: 'validating' });
     const validation = await this.validate(gameDir);
+    if (mode.generate) {
+      const html = await readFile(join(gameDir, 'index.html'), 'utf8').catch(() => '');
+      if (/<meta[^>]+name=["']gb-base["']/i.test(html)) {
+        validation.ok = false;
+        validation.problems.push('index.html still is the neutral base (gb-base marker present)');
+      }
+    }
     if (!validation.ok) {
       this.logger.warn({ projectId, problems: validation.problems }, 'AI produced an invalid game');
       await this.store.discardChanges(projectId);
@@ -562,10 +606,12 @@ export class ChatService {
     }
 
     emit({ type: 'status', phase: 'committing' });
+    if (mode.generate) await this.store.markBuilt(projectId, await readGameInfo(gameDir));
     const step = await this.store.commitAiStep(
       projectId,
       summaryTitle(result.finalText),
       request.locale,
+      mode.generate ? 'server:step.built' : 'server:step.ai',
     );
     return { kind: 'ok', step };
   }
@@ -586,4 +632,35 @@ export function summaryTitle(text: string): string {
   if (sentence.length <= 100) return sentence;
   const cut = sentence.slice(0, 99);
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 60))}…`;
+}
+
+const GameInfoSchema = z.object({
+  engine: z.enum(['phaser', 'three', 'canvas']).optional().catch(undefined),
+  why: z
+    .object({
+      fr: z.string().trim().min(1).max(400).optional().catch(undefined),
+      en: z.string().trim().min(1).max(400).optional().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
+});
+
+/**
+ * Technology the AI chose for a custom game and its reason (game/game-info.json, GB-003). Lenient:
+ * a missing or malformed file never fails the turn.
+ */
+export async function readGameInfo(gameDir: string): Promise<Omit<ProjectBuild, 'status'>> {
+  try {
+    const raw = JSON.parse(await readFile(join(gameDir, 'game-info.json'), 'utf8')) as unknown;
+    const info = GameInfoSchema.parse(raw);
+    const why = info.why && (info.why.fr || info.why.en) ? info.why : undefined;
+    return {
+      ...(info.engine && { engine: info.engine }),
+      ...(why && {
+        why: { ...(why.fr && { fr: why.fr }), ...(why.en && { en: why.en }) },
+      }),
+    };
+  } catch {
+    return {};
+  }
 }

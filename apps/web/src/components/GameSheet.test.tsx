@@ -64,4 +64,34 @@ describe('GameSheet', () => {
       expect(testLearningStore.getState().counters.sheetViews).toBe(1);
     },
   );
+
+  it('explains the technology the AI chose for a custom idea (GB-003)', async () => {
+    const templates = vi.spyOn(api, 'templates');
+    const project: Project = {
+      ...sampleProject,
+      templateId: '_base',
+      dimension: '2d',
+      genre: 'custom',
+      wizard: { genre: 'custom', 'genre.customText': 'Une crêperie' },
+      build: { status: 'built', engine: 'phaser', why: { fr: 'Il y a beaucoup de clients.' } },
+    };
+    const { container } = renderApp(<GameSheet project={project} />);
+    await screen.findByRole('heading', { name: 'Comment est fait ton jeu' });
+    expect(container.querySelector('.sheet__sentence')?.textContent).toMatch(/il utilise Phaser/);
+    expect(container.querySelector('.sheet__why')?.textContent).toContain(
+      'Il y a beaucoup de clients.',
+    );
+    expect(templates).not.toHaveBeenCalled();
+  });
+
+  it('says a custom game is not built yet', async () => {
+    const project: Project = {
+      ...sampleProject,
+      templateId: '_base',
+      genre: 'custom',
+      build: { status: 'pending' },
+    };
+    renderApp(<GameSheet project={project} />);
+    expect(await screen.findByText(/pas encore construit/)).toBeInTheDocument();
+  });
 });

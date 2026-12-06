@@ -16,7 +16,11 @@ import {
   isValidAnswer,
   resolveTemplateId,
   answerIds,
+  readCustomRules,
+  CUSTOM_BASE_TEMPLATE,
+  IDEA_KEYS,
   DEFAULT_LOCALE,
+  type ProjectBuild,
   type AssetSlotsFile,
   type CodeEditRequest,
   type CodeEditResponse,
@@ -217,8 +221,11 @@ export class ProjectStore {
       const wizardStep = getWizardStep(stepId);
       const answers = this.answersOf(project);
       const value = wizardStep.kind === 'multi' ? normaliseMulti(req.value) : req.value;
-      if (!isValidAnswer(wizardStep, value, answers)) {
+      if (!isValidAnswer(wizardStep, value, project.wizard)) {
         throw invalid(`invalid answer "${req.value}" for step ${stepId}`);
+      }
+      if (wizardStep.kind === 'questions' && !req.ideaAnswers?.length) {
+        throw invalid('ideaAnswers expected for the idea step');
       }
 
       const generated = this.isGenerated(id);
@@ -233,16 +240,32 @@ export class ProjectStore {
       // New answers; later answers that became invalid are dropped (e.g. 2D -> 3D resets genre).
       const wizard: Record<string, string> = { ...project.wizard, [stepId]: value };
       const customKey = `${stepId}${CUSTOM_TEXT_SUFFIX}`;
+      const previousText = project.wizard[customKey];
       if (wizardStep.allowCustomText && value === 'custom' && req.customText?.trim()) {
         wizard[customKey] = req.customText.trim();
       } else if (wizardStep.allowCustomText && value !== 'custom') {
         delete wizard[customKey];
       }
+      // A new or different idea: the AI's questions, the answers and the custom rules are stale.
+      if (stepId === 'genre' && (answers.genre !== value || wizard[customKey] !== previousText)) {
+        for (const k of Object.values(IDEA_KEYS)) delete wizard[k];
+        delete wizard.idea;
+        if (answers.genre === 'custom' || value === 'custom') delete wizard.rules;
+      }
+      if (stepId === 'idea' && req.ideaAnswers) {
+        const before = wizard[IDEA_KEYS.answers];
+        wizard[IDEA_KEYS.answers] = JSON.stringify(req.ideaAnswers);
+        // Other answers: the custom rules must be imagined again.
+        if (before !== wizard[IDEA_KEYS.answers]) {
+          delete wizard[IDEA_KEYS.rules];
+          delete wizard.rules;
+        }
+      }
       const order = WIZARD_STEP_IDS.indexOf(stepId);
       for (const later of WIZARD_STEP_IDS.slice(order + 1)) {
         const current = wizard[later];
         if (current === undefined) continue;
-        const valid = isValidAnswer(getWizardStep(later), current, wizard as WizardAnswers);
+        const valid = isValidAnswer(getWizardStep(later), current, wizard);
         if (!valid) delete wizard[later];
       }
 
@@ -255,7 +278,7 @@ export class ProjectStore {
       await this.writeProject(next);
 
       // After generation, style / rules answers are applied to the live config right away.
-      if (generated && next.templateId) {
+      if (generated && next.templateId && next.templateId !== CUSTOM_BASE_TEMPLATE) {
         const meta = await this.templates.get(next.templateId);
         if (meta) {
           const config = await this.readConfig(id);
@@ -264,16 +287,8 @@ export class ProjectStore {
         }
       }
 
-      const choiceLabels = answerIds(value).map((c) =>
-        t(next.locale, `wizard:${stepId}.choices.${c}.label`, {}, c),
-      );
       const step = await this.repo(id).commit(
-        {
-          kind: 'wizard',
-          title: choiceLabels.length
-            ? this.title(next.locale, 'projects:step.wizard', { choice: choiceLabels.join(', ') })
-            : this.title(next.locale, 'projects:step.wizardNone'),
-        },
+        { kind: 'wizard', title: this.wizardTitle(next, stepId, value) },
         { allowEmpty: true },
       );
       return { project: next, step };
@@ -287,8 +302,10 @@ export class ProjectStore {
       const answers = this.answersOf(project);
       const templateId = project.templateId ?? resolveTemplateId(answers);
       if (!templateId) throw conflict('choose a genre first');
-      const meta = await this.templates.get(templateId);
-      if (!meta) throw notFound(`template ${templateId}`);
+      // "Autre idée": the neutral base, no genre template (GB-003). The AI builds the game next.
+      const custom = templateId === CUSTOM_BASE_TEMPLATE;
+      const meta = custom ? null : await this.templates.get(templateId);
+      if (!custom && !meta) throw notFound(`template ${templateId}`);
       const source = this.templates.gameDir(templateId);
       if (!existsSync(join(source, 'index.html')))
         throw notFound(`template ${templateId} has no game`);
@@ -298,7 +315,9 @@ export class ProjectStore {
       // Merge-copy: uploads made during the wizard (game/uploads/) are kept.
       await cp(source, gameDir, { recursive: true, force: true, errorOnExist: false });
 
-      const config = applyLenient(await this.readConfig(id), computeWizardValues(meta, answers));
+      const config = meta
+        ? applyLenient(await this.readConfig(id), computeWizardValues(meta, answers))
+        : await this.readConfig(id);
       await this.writeConfig(id, config);
 
       // Asset slots chosen before the game existed.
@@ -323,17 +342,16 @@ export class ProjectStore {
         ...project,
         ...this.derive(answers, project),
         templateId,
+        ...(custom && { build: { status: 'pending' } satisfies ProjectBuild }),
         updatedAt: this.stamp(),
       });
       await this.writeProject(next);
-      const templateName = t(next.locale, meta.nameKey, {}, templateId);
-      const step = await this.repo(id).commit(
-        {
-          kind: 'wizard',
-          title: this.title(next.locale, 'server:step.generated', { template: templateName }),
-        },
-        { allowEmpty: true },
-      );
+      const title = meta
+        ? this.title(next.locale, 'server:step.generated', {
+            template: t(next.locale, meta.nameKey, {}, templateId),
+          })
+        : this.title(next.locale, 'server:step.baseReady');
+      const step = await this.repo(id).commit({ kind: 'wizard', title }, { allowEmpty: true });
       return { project: next, step, config };
     });
   }
@@ -645,20 +663,87 @@ export class ProjectStore {
     await this.repo(id).discardChanges();
   }
 
+  /**
+   * Store data the AI wrote about a custom idea (questions, custom rules) in project.wizard, without
+   * a step: it is not a choice of the child. The next step records it.
+   */
+  async setIdeaData(
+    id: string,
+    key: (typeof IDEA_KEYS)['questions'] | (typeof IDEA_KEYS)['rules'],
+    value: unknown,
+    expectText: string | undefined,
+  ): Promise<Project> {
+    return this.withLock(id, async () => {
+      const project = await this.get(id);
+      // The idea changed while the AI was thinking: drop this stale result.
+      if (project.wizard[`genre${CUSTOM_TEXT_SUFFIX}`] !== expectText) {
+        throw conflict('the idea changed meanwhile');
+      }
+      const next = ProjectSchema.parse({
+        ...project,
+        wizard: { ...project.wizard, [key]: JSON.stringify(value) },
+        updatedAt: this.stamp(),
+      });
+      await this.writeProject(next);
+      return next;
+    });
+  }
+
+  /** A custom game was built by the AI: remember it and the technology it chose (call inside withLock). */
+  async markBuilt(id: string, build: Omit<ProjectBuild, 'status'>): Promise<Project> {
+    const project = await this.get(id);
+    const next = ProjectSchema.parse({
+      ...project,
+      build: { ...build, status: 'built' },
+      updatedAt: this.stamp(),
+    });
+    await this.writeProject(next);
+    return next;
+  }
+
   /** Commit the AI's work with a child-readable title (written by the AI, used verbatim). */
-  async commitAiStep(id: string, text: string, locale: Locale): Promise<Step | null> {
+  async commitAiStep(
+    id: string,
+    text: string,
+    locale: Locale,
+    fallbackKey = 'server:step.ai',
+  ): Promise<Step | null> {
     const repo = this.repo(id);
     if (!(await repo.hasChanges())) return null;
     const project = await this.get(id);
     await this.touch(project);
     const clean = text.replace(/\s+/g, ' ').trim().slice(0, 200);
-    const title: StepTitle = clean ? { text: clean } : this.title(locale, 'server:step.ai');
+    const title: StepTitle = clean ? { text: clean } : this.title(locale, fallbackKey);
     return repo.commit({ kind: 'ai', title });
   }
 
   // -------------------------------------------------------------------------------------------
   // Internals
   // -------------------------------------------------------------------------------------------
+
+  /** Title of a wizard step, never empty (custom idea, custom rules, no choice at all). */
+  private wizardTitle(project: Project, stepId: WizardStepId, value: string): StepTitle {
+    const locale = project.locale;
+    if (stepId === 'genre' && value === 'custom' && project.wizard[`genre${CUSTOM_TEXT_SUFFIX}`]) {
+      const idea = project.wizard[`genre${CUSTOM_TEXT_SUFFIX}`] ?? '';
+      return this.title(locale, 'projects:step.customIdea', {
+        idea: idea.length > 80 ? `${idea.slice(0, 79)}…` : idea,
+      });
+    }
+    if (stepId === 'idea') return this.title(locale, 'projects:step.ideaAnswered');
+    const custom = stepId === 'rules' && project.wizard.genre === 'custom';
+    const customRules = custom ? readCustomRules(project.wizard) : [];
+    const labels = answerIds(value)
+      .map((c) =>
+        custom
+          ? customRules.find((r) => r.id === c)?.label
+          : t(locale, `wizard:${stepId}.choices.${c}.label`, {}, c),
+      )
+      .filter((l): l is string => Boolean(l?.trim()));
+    return labels.length
+      ? this.title(locale, 'projects:step.wizard', { choice: labels.join(', ') })
+      : this.title(locale, 'projects:step.wizardNone');
+  }
 
   private answersOf(project: Project): WizardAnswers {
     return project.wizard as WizardAnswers;

@@ -8,6 +8,9 @@ import {
   SetConversationModeRequestSchema,
   StepDiffQuerySchema,
   ChatRequestSchema,
+  IdeaRequestSchema,
+  type IdeaQuestionsResponse,
+  type IdeaRulesResponse,
   CreateProjectRequestSchema,
   PatchConfigRequestSchema,
   SetSlotRequestSchema,
@@ -40,6 +43,7 @@ import type { AssetIndex } from '../assets/asset-index';
 import type { SessionStore } from '../agent/session-store';
 import type { ChatService } from '../chat/chat-service';
 import type { ConversationStore } from '../chat/conversation-store';
+import type { IdeaService } from '../idea/idea-service';
 import { HttpError, invalid } from '../errors';
 import type { ProjectStore } from '../store/project-store';
 import type { TemplateRegistry } from '../templates/template-registry';
@@ -52,6 +56,7 @@ export interface ApiDeps {
   assets: AssetIndex;
   guard: QuotaGuard;
   chat: ChatService;
+  ideas: IdeaService;
   sessions: SessionStore;
   conversations: ConversationStore;
 }
@@ -69,7 +74,7 @@ function parse<S extends z.ZodType>(schema: S, data: unknown): z.infer<S> {
 type IdParams = { Params: { id: string } };
 
 export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Promise<void> {
-  const { store, templates, assets, guard, chat, sessions, conversations } = deps;
+  const { store, templates, assets, guard, chat, ideas, sessions, conversations } = deps;
   /** Long-lived quota streams, closed when the server shuts down. */
   const openStreams = new Set<() => void>();
   app.addHook('preClose', async () => {
@@ -125,6 +130,22 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
     await mutable(req.params.id);
     const body = parse(WizardAnswerRequestSchema, req.body);
     return store.answerWizard(req.params.id, body);
+  });
+
+  // "Autre idée" (GB-003): questions about the idea, then custom rules (one short AI call each).
+  app.post<IdParams>(
+    '/api/projects/:id/idea/questions',
+    async (req): Promise<IdeaQuestionsResponse> => {
+      await mutable(req.params.id);
+      const body = parse(IdeaRequestSchema, req.body);
+      return ideas.questions(req.params.id, body.locale, body.refresh);
+    },
+  );
+
+  app.post<IdParams>('/api/projects/:id/idea/rules', async (req): Promise<IdeaRulesResponse> => {
+    await mutable(req.params.id);
+    const body = parse(IdeaRequestSchema, req.body);
+    return ideas.rules(req.params.id, body.locale, body.refresh);
   });
 
   app.post<IdParams>('/api/projects/:id/generate', async (req): Promise<GenerateResponse> => {

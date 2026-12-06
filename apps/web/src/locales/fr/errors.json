@@ -15,5 +15,6 @@
   "code_stale": "Le code a changé entre-temps. Actualise « Le code » pour voir la version à jour.",
   "code_value_invalid": "Cette valeur n'est pas acceptée à cet endroit : écris un nombre, une couleur ou vrai/faux, selon la valeur.",
   "code_invalid": "Avec cette valeur, le jeu ne se lance plus : je n'ai rien changé.",
-  "plan_unavailable": "Ce plan n'est plus disponible. Redis-moi ce que tu veux faire."
+  "plan_unavailable": "Ce plan n'est plus disponible. Redis-moi ce que tu veux faire.",
+  "build_unavailable": "Ce jeu est déjà construit : demande plutôt un changement au compagnon."
 }

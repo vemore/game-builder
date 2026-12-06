@@ -152,7 +152,9 @@
       "style": "Style: {{value}}",
       "hero": "Hero: {{value}}"
     },
-    "codeHint": "Want to see the real code? Open \"The code\": the companion explains what it wrote there."
+    "codeHint": "Want to see the real code? Open \"The code\": the companion explains what it wrote there.",
+    "notBuilt": "Your game is not built yet: the companion will choose the technology that fits your idea best and explain why.",
+    "chosenBy": "Why this choice? The companion chose it for your idea: {{why}}"
   },
   "code": {
     "tab": "The code",

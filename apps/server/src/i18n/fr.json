@@ -3,9 +3,23 @@
     "generated": "J'ai fabriqué ton jeu : {{template}}",
     "ai": "Le compagnon a modifié le jeu",
     "slot": "J'ai choisi une image pour {{slot}}",
-    "pending": "J'ai gardé tes derniers réglages"
+    "pending": "J'ai gardé tes derniers réglages",
+    "baseReady": "J'ai préparé le chantier de ton jeu",
+    "built": "J'ai construit ton jeu"
   },
   "slot": {
     "hero": "le héros"
+  },
+  "base": {
+    "name": "aucun : socle neutre, tu construis tout le jeu",
+    "engine": "à choisir par toi"
+  },
+  "brief": {
+    "hero": "{{name}} (emplacement « hero » de assets.json : {{url}})",
+    "upload": "le dessin ou la photo de l'enfant (emplacement « hero » de assets.json : {{url}})",
+    "noHero": "aucun héros choisi",
+    "noAnswers": "(pas de réponse)",
+    "noRules": "(aucune règle cochée : choisis un but simple qui colle à l'idée)",
+    "noStyle": "aucun style choisi : choisis celui qui va le mieux avec l'idée"
   }
 }

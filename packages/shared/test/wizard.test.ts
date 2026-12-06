@@ -10,6 +10,12 @@ import {
   visibleChoices,
   getWizardStep,
   computeWizardValues,
+  isStepVisible,
+  wizardStepsFor,
+  readCustomRules,
+  CUSTOM_BASE_TEMPLATE,
+  IDEA_KEYS,
+  type CustomRule,
   type TemplateMeta,
 } from '../src';
 
@@ -39,8 +45,43 @@ describe('wizard catalogue', () => {
     expect(resolveTemplateId({ dimension: '2d', genre: 'platformer' })).toBe('platformer-2d');
     expect(resolveTemplateId({ dimension: '2d', genre: 'topdown-adventure' })).toBe('topdown-2d');
     expect(resolveTemplateId({ dimension: '3d', genre: 'race-3d' })).toBe('explore-3d');
-    expect(resolveTemplateId({ dimension: '2d', genre: 'custom' })).toBe('arcade-canvas');
-    expect(resolveTemplateId({ dimension: '3d', genre: 'custom' })).toBe('explore-3d');
+    // "Autre idée" never falls back to a genre template: the neutral base (GB-003).
+    expect(resolveTemplateId({ dimension: '2d', genre: 'custom' })).toBe(CUSTOM_BASE_TEMPLATE);
+    expect(resolveTemplateId({ dimension: '3d', genre: 'custom' })).toBe(CUSTOM_BASE_TEMPLATE);
+  });
+
+  it('shows the idea step only for a custom idea', () => {
+    const idea = getWizardStep('idea');
+    expect(isStepVisible(idea, { dimension: '2d', genre: 'platformer' })).toBe(false);
+    expect(isStepVisible(idea, { dimension: '2d', genre: 'custom' })).toBe(true);
+    expect(wizardStepsFor({ genre: 'arcade' }).map((s) => s.id)).toEqual([
+      'dimension',
+      'genre',
+      'style',
+      'hero',
+      'rules',
+    ]);
+    expect(wizardStepsFor({ genre: 'custom' }).map((s) => s.id)).toContain('idea');
+    expect(isValidAnswer(idea, 'answered', { genre: 'custom' })).toBe(true);
+    expect(isValidAnswer(idea, 'answered', { genre: 'arcade' })).toBe(false);
+  });
+
+  it('validates the custom rules of an idea instead of the catalogue', () => {
+    const rules = getWizardStep('rules');
+    const custom: CustomRule[] = [
+      { id: 'r1', label: 'Servir vite', explain: 'Les clients partent.', emoji: '🥞' },
+      { id: 'r2', label: 'Pourboires', explain: 'Des pièces en plus.', emoji: '🪙' },
+    ];
+    const answers = {
+      dimension: '2d',
+      genre: 'custom',
+      [IDEA_KEYS.rules]: JSON.stringify(custom),
+    };
+    expect(readCustomRules(answers)).toEqual(custom);
+    expect(isValidAnswer(rules, 'r1,r2', answers)).toBe(true);
+    expect(isValidAnswer(rules, '', answers)).toBe(true);
+    expect(isValidAnswer(rules, 'enemies', answers)).toBe(false);
+    expect(readCustomRules({ [IDEA_KEYS.rules]: 'not json' })).toEqual([]);
   });
 
   it('every genre choice maps to a known template', () => {

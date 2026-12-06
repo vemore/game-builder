@@ -152,7 +152,9 @@
       "style": "Style : {{value}}",
       "hero": "Héros : {{value}}"
     },
-    "codeHint": "Tu veux voir le vrai code ? Ouvre « Le code » : le compagnon y explique ce qu'il a écrit."
+    "codeHint": "Tu veux voir le vrai code ? Ouvre « Le code » : le compagnon y explique ce qu'il a écrit.",
+    "notBuilt": "Ton jeu n'est pas encore construit : le compagnon choisira la technologie la plus adaptée à ton idée et t'expliquera pourquoi.",
+    "chosenBy": "Pourquoi ce choix ? Le compagnon l'a choisi pour ton idée : {{why}}"
   },
   "code": {
     "tab": "Le code",

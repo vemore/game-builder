@@ -13,6 +13,21 @@ export type Locale = z.infer<typeof LocaleSchema>;
 export const DEFAULT_LOCALE: Locale = 'fr';
 
 /**
+ * State of a game the AI builds from scratch ("Autre idée", GB-003). `pending` from the copy of
+ * the neutral base until an AI generation turn succeeds; `built` afterwards, with the technology
+ * the AI chose and its one-sentence reason (both languages).
+ */
+export const ProjectBuildSchema = z.object({
+  status: z.enum(['pending', 'built']),
+  engine: z.enum(['phaser', 'three', 'canvas']).optional(),
+  why: z
+    .object({ fr: z.string().max(400), en: z.string().max(400) })
+    .partial()
+    .optional(),
+});
+export type ProjectBuild = z.infer<typeof ProjectBuildSchema>;
+
+/**
  * Project metadata, stored in data/projects/<id>/project.json.
  *
  * Fields filled by the wizard (dimension, genre, style, templateId) are null until the child has
@@ -28,8 +43,13 @@ export const ProjectSchema = z.object({
   genre: z.string().nullable(),
   /** Visual style id from the wizard catalogue (see STYLE_IDS). */
   style: z.string().nullable(),
-  /** Template folder name under templates/, null until a template has been instantiated. */
+  /**
+   * Template folder name under templates/ (`_base` for "Autre idée"), set once the genre is
+   * known; the template is copied into game/ by POST /generate.
+   */
   templateId: z.string().nullable(),
+  /** Only for "Autre idée" once generated: see ProjectBuildSchema. */
+  build: ProjectBuildSchema.optional(),
   /** Wizard answers keyed by wizard step id (value = choice id, or ids joined by ',' for multi). */
   wizard: z.record(z.string(), z.string()).default({}),
   /** Language used for AI answers in this project (follows the UI language at creation). */

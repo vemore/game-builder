@@ -206,5 +206,12 @@
     "noFiles": "There is no code file yet.",
     "size": "{{size}} kB",
     "stepTitled": "Step {{index}}: {{title}}"
+  },
+  "build": {
+    "request": "Build my game: {{idea}}",
+    "pendingTitle": "Your game is not built yet",
+    "pendingText": "The companion will build it from scratch from your idea, your answers and your rules.",
+    "button": "Build my game",
+    "started": "Here we go: the companion is building your game!"
   }
 }

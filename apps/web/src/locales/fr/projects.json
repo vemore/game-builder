@@ -32,6 +32,8 @@
     "slider": "J'ai réglé {{param}}",
     "restore": "Je suis revenu à l'étape {{index}}",
     "upload": "J'ai ajouté ton dessin",
-    "code": "J'ai changé une valeur dans le code ({{file}}, ligne {{line}})"
+    "code": "J'ai changé une valeur dans le code ({{file}}, ligne {{line}})",
+    "ideaAnswered": "J'ai répondu aux questions sur mon idée",
+    "customIdea": "Mon idée : {{idea}}"
   }
 }

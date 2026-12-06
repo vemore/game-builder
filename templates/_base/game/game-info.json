@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "engine": "canvas",
+  "why": {
+    "fr": "Pour l'instant, ton jeu n'est qu'un chantier : une simple page qui dessine sur un Canvas.",
+    "en": "For now your game is just a building site: a simple page that draws on a Canvas."
+  }
+}

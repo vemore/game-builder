@@ -2992,3 +2992,81 @@ button {
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   font-size: 0.88rem;
 }
+
+/* "Autre idée" (GB-003): the AI's questions about the idea, custom rules, build notice. */
+.idea {
+  display: grid;
+  gap: 14px;
+}
+
+.idea__question {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--card);
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+}
+
+.idea__question legend {
+  font-family: var(--font-display);
+  font-weight: 600;
+  padding: 0 4px;
+}
+
+.idea__index {
+  color: var(--ink-soft);
+  font-size: 0.9em;
+}
+
+.idea__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-btn.is-selected {
+  background: var(--sun);
+}
+
+.idea__free {
+  display: grid;
+  gap: 4px;
+  font-size: 0.95em;
+}
+
+.idea__free input {
+  width: 100%;
+  padding: 8px 12px;
+  background: #fff;
+  border: var(--border);
+  border-radius: 12px;
+  min-height: var(--touch);
+}
+
+.idea__status {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+}
+
+.build-notice {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin: 8px 12px;
+  padding: 12px 14px;
+  background: var(--paper-2);
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+}
+
+.build-notice p {
+  margin: 0;
+}

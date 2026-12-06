@@ -50,6 +50,10 @@
       "f1": "Une bonne récompense donne envie de rejouer : une pièce, un son joyeux, un nouveau niveau.",
       "f2": "Un jeu amusant augmente la difficulté petit à petit : facile au début pour apprendre, plus dur ensuite.",
       "f3": "Les vies ajoutent un peu de risque : on a peur de perdre, donc la victoire a plus de goût."
+    },
+    "idea": {
+      "f1": "Les créateurs de jeux écrivent souvent un « document de conception » : une page qui dit comment on gagne, ce qui est difficile et ce qui est amusant.",
+      "f2": "Une bonne question avant de créer : qu'est-ce que le joueur fait encore et encore ? C'est le cœur du jeu."
     }
   }
 }

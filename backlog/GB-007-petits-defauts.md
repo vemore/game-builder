@@ -21,4 +21,4 @@ Faits : 1 (rendu Markdown sûr dans le chat : gras, italique, listes, code, titr
 
 6 (conversation enregistrée par projet et réaffichée à la réouverture, dans les deux modes : traité avec GB-005).
 
-Reste : point 3, traité par GB-003.
+Point 3 : fait avec GB-003 (le héros va dans l’emplacement `hero` du socle neutre et le prompt de génération impose qu’il soit le personnage du joueur).

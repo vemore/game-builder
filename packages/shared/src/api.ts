@@ -8,6 +8,7 @@ import {
   UpdateProjectRequestSchema,
 } from './project';
 import { StepSchema } from './step';
+import { CustomRuleSchema, IDEA_QUESTIONS_MAX, IdeaAnswerSchema, IdeaQuestionSchema } from './idea';
 import { TemplateMetaSchema } from './template';
 
 /**
@@ -23,6 +24,8 @@ export const API = {
   project: (id: string) => `/api/projects/${id}`,
   wizard: (id: string) => `/api/projects/${id}/wizard`,
   generate: (id: string) => `/api/projects/${id}/generate`,
+  ideaQuestions: (id: string) => `/api/projects/${id}/idea/questions`,
+  ideaRules: (id: string) => `/api/projects/${id}/idea/rules`,
   history: (id: string) => `/api/projects/${id}/history`,
   restore: (id: string, stepId: string) => `/api/projects/${id}/history/${stepId}/restore`,
   config: (id: string) => `/api/projects/${id}/config`,
@@ -110,6 +113,8 @@ export const WizardAnswerRequestSchema = z.object({
   value: z.string(),
   /** Free text when the "custom" choice is selected (see WizardStep.allowCustomText). */
   customText: z.string().max(500).optional(),
+  /** Step "idea" (value 'answered'): the child's answers to the AI's questions. */
+  ideaAnswers: z.array(IdeaAnswerSchema).min(1).max(IDEA_QUESTIONS_MAX).optional(),
 });
 export type WizardAnswerRequest = z.infer<typeof WizardAnswerRequestSchema>;
 
@@ -132,6 +137,31 @@ export const GenerateResponseSchema = z.object({
   config: GameConfigSchema,
 });
 export type GenerateResponse = z.infer<typeof GenerateResponseSchema>;
+
+/**
+ * POST /api/projects/:id/idea/questions and /idea/rules ("Autre idée", GB-003): one short AI call
+ * (no tools) that writes questions about the idea, or custom rules once the questions are
+ * answered. The result is stored in project.wizard (`idea.*`) and returned again without AI call
+ * unless `refresh`. 503 `quota_paused` while the guard pauses the AI (the UI waits and retries),
+ * 503 `errors:agent_unavailable` without credentials, 500 `errors:agent_failed` otherwise.
+ */
+export const IdeaRequestSchema = z.object({
+  locale: LocaleSchema,
+  refresh: z.boolean().optional(),
+});
+export type IdeaRequest = z.infer<typeof IdeaRequestSchema>;
+
+export const IdeaQuestionsResponseSchema = z.object({
+  project: ProjectSchema,
+  questions: z.array(IdeaQuestionSchema).min(1).max(IDEA_QUESTIONS_MAX),
+});
+export type IdeaQuestionsResponse = z.infer<typeof IdeaQuestionsResponseSchema>;
+
+export const IdeaRulesResponseSchema = z.object({
+  project: ProjectSchema,
+  rules: z.array(CustomRuleSchema).min(1),
+});
+export type IdeaRulesResponse = z.infer<typeof IdeaRulesResponseSchema>;
 
 // ---------------------------------------------------------------------------------------------
 // History
@@ -285,6 +315,11 @@ export const ChatRequestSchema = z.object({
   hidden: z.boolean().optional(),
   /** Answer to a pending plan (advanced mode only). */
   planAction: PlanActionSchema.optional(),
+  /**
+   * "Autre idée" (GB-003): build the whole game from the wizard answers on the neutral base
+   * (project.build.status must be 'pending'). Always a guided turn on a fresh AI session.
+   */
+  generate: z.boolean().optional(),
 });
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 

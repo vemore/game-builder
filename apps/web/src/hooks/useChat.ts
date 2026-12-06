@@ -52,6 +52,13 @@ interface UseChatOptions {
   onDone: (result: { step: Step | null; reloadGame: boolean; text: string }) => void;
 }
 
+export interface ChatSendOptions {
+  hidden?: boolean;
+  planAction?: PlanAction;
+  /** "Autre idée": build the whole game from the wizard answers (GB-003). */
+  generate?: boolean;
+}
+
 export interface ChatController {
   messages: ChatMessage[];
   /** False until the recorded conversation of the project has been loaded. */
@@ -67,7 +74,7 @@ export interface ChatController {
    * `hidden` skips the child's bubble and the recorded conversation (automatic requests that the
    * child did not type). `planAction` answers a plan of the AI (advanced mode).
    */
-  send: (text: string, options?: { hidden?: boolean; planAction?: PlanAction }) => void;
+  send: (text: string, options?: ChatSendOptions) => void;
   /** Add a local companion message (no AI call). */
   notice: (text: string) => void;
   cancel: () => void;
@@ -134,7 +141,7 @@ export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatCont
   }, []);
 
   const send = useCallback(
-    (raw: string, options?: { hidden?: boolean; planAction?: PlanAction }) => {
+    (raw: string, options?: ChatSendOptions) => {
       const text = raw.trim();
       if (!text || busy.current || !loadedRef.current) return;
       busy.current = true;
@@ -169,9 +176,10 @@ export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatCont
         {
           message: text,
           locale,
-          // An automatic repair request always acts, whatever the mode.
-          advanced: options?.hidden ? false : advancedRef.current,
+          // An automatic repair request (or a generation) always acts, whatever the mode.
+          advanced: options?.hidden || options?.generate ? false : advancedRef.current,
           ...(options?.hidden && { hidden: true }),
+          ...(options?.generate && { generate: true }),
           ...(planAction && { planAction }),
         },
         (event) => {

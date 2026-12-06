@@ -206,5 +206,12 @@
     "noFiles": "Il n'y a pas encore de fichier de code.",
     "size": "{{size}} ko",
     "stepTitled": "Étape {{index}} : {{title}}"
+  },
+  "build": {
+    "request": "Construis mon jeu : {{idea}}",
+    "pendingTitle": "Ton jeu n'est pas encore construit",
+    "pendingText": "Le compagnon va le construire de zéro à partir de ton idée, de tes réponses et de tes règles.",
+    "button": "Construire mon jeu",
+    "started": "C'est parti : le compagnon construit ton jeu !"
   }
 }

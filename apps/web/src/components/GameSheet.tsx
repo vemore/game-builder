@@ -1,7 +1,8 @@
-import type { Project, TemplateMeta } from '@game-builder/shared';
+import { isCustomBuild, type Project, type TemplateMeta } from '@game-builder/shared';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
+import { useLocale } from '../i18n/useLocale';
 import { GlossaryText, useLearning } from '../learning';
 import { Spinner } from './Spinner';
 
@@ -28,11 +29,15 @@ type EngineKey = (typeof ENGINE_KEYS)[number];
  */
 export function GameSheet({ project }: GameSheetProps) {
   const { t } = useTranslation();
+  const locale = useLocale();
   const { record } = useLearning();
   const [meta, setMeta] = useState<TemplateMeta | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
+  // "Autre idée" (GB-003): no template, the AI chose the technology and said why.
+  const custom = isCustomBuild(project);
 
   useEffect(() => {
+    if (custom) return;
     let cancelled = false;
     loadTemplates()
       .then((list) => {
@@ -44,20 +49,37 @@ export function GameSheet({ project }: GameSheetProps) {
     return () => {
       cancelled = true;
     };
-  }, [project.templateId]);
+  }, [project.templateId, custom]);
 
   useEffect(() => {
     record({ type: 'sheetView' });
     // Once per time the sheet is opened.
   }, []);
 
-  if (failed) return <p className="field-error">{t('learn:sheet.loadError')}</p>;
-  if (meta === undefined) return <Spinner label={t('common:loading')} />;
-  if (meta === null) return <p className="empty">{t('learn:sheet.loadError')}</p>;
+  if (custom && project.build?.status !== 'built') {
+    return (
+      <div className="sheet">
+        <h2 className="panel-title">{t('learn:sheet.title')}</h2>
+        <p className="muted">
+          <GlossaryText text={t('learn:sheet.notBuilt')} />
+        </p>
+      </div>
+    );
+  }
+  if (!custom) {
+    if (failed) return <p className="field-error">{t('learn:sheet.loadError')}</p>;
+    if (meta === undefined) return <Spinner label={t('common:loading')} />;
+    if (meta === null) return <p className="empty">{t('learn:sheet.loadError')}</p>;
+  }
 
-  const engine: EngineKey = ENGINE_KEYS.includes(meta.engine as EngineKey)
-    ? (meta.engine as EngineKey)
+  const rawEngine = custom ? project.build?.engine : meta?.engine;
+  const engine: EngineKey = ENGINE_KEYS.includes(rawEngine as EngineKey)
+    ? (rawEngine as EngineKey)
     : 'canvas';
+  const dimension = (custom ? project.dimension : meta?.dimension) ?? '2d';
+  const customWhy = custom
+    ? (project.build?.why?.[locale] ?? project.build?.why?.[locale === 'fr' ? 'en' : 'fr'])
+    : undefined;
   const style = project.style
     ? t(`wizard:style.choices.${project.style}.label`, { defaultValue: project.style })
     : null;
@@ -78,10 +100,16 @@ export function GameSheet({ project }: GameSheetProps) {
         <GlossaryText text={t(`learn:sheet.engines.${engine}.sentence`)} />
       </p>
       <p>
-        <GlossaryText text={t(`learn:sheet.dimension.${meta.dimension}`)} />
+        <GlossaryText text={t(`learn:sheet.dimension.${dimension}`)} />
       </p>
       <p className="sheet__why">
-        <GlossaryText text={t(`learn:sheet.engines.${engine}.why`)} />
+        <GlossaryText
+          text={
+            customWhy
+              ? t('learn:sheet.chosenBy', { why: customWhy })
+              : t(`learn:sheet.engines.${engine}.why`)
+          }
+        />
       </p>
 
       <section aria-label={t('learn:sheet.diagram.title')}>

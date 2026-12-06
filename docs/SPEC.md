@@ -35,6 +35,7 @@ L'enfant n'est jamais face à une page blanche ni à du jargon : chaque notion (
 1. **Nouveau projet** : nom et emoji ou icône.
 2. **Dimension** : 2D ou 3D, sur des cartes avec un aperçu animé ou une image et une phrase (« En 2D, ton héros se déplace sur un plan, comme dans un livre d'images »).
 3. **Genre** : plateforme 2D, aventure vue de dessus 2D, course ou exploration 3D, et « autre idée » (texte libre traité par l'IA).
+   - Avec « autre idée » (GB-003), l'IA pose ensuite 2 ou 3 questions ciblées sur l'idée (boutons ou réponse libre), puis propose à l'étape « Règles » des règles sur mesure, cochables, à la place des règles génériques. « Créer mon jeu » copie un **socle neutre** (`templates/_base` : structure, pont postMessage, contrôles tactiles, `game.config.json`, emplacements d'assets) et lance aussitôt une génération par l'IA, avec la progression de GB-004 : l'IA construit tout le jeu, choisit la technologie (Canvas, Phaser ou Three.js) et l'explique ; le héros (personnage du joueur) et le style sont imposés dans le prompt. Jamais de gabarit de genre par défaut : si le compagnon se repose (quota), l'assistant le dit gentiment et réessaie tout seul à son retour.
 4. **Style visuel** : pixel art, cartoon, low-poly, dessin à la main… Chaque carte d'exemple est construite à partir des assets réels.
 5. **Héros et monde** : choix dans la bibliothèque d'assets ou upload d'un dessin.
 6. **Règles et gameplay** : objectif, ennemis, score, vies. Chaque idée s'accompagne d'une explication simple de ce qu'elle implique.

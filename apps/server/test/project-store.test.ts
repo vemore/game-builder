@@ -96,7 +96,7 @@ describe('ProjectStore', () => {
       customText: 'Un chat dans l’espace',
     });
     expect(p4.wizard['genre.customText']).toBe('Un chat dans l’espace');
-    expect(p4.templateId).toBe('explore-3d');
+    expect(p4.templateId).toBe('_base');
   });
 
   it('generates the game from the template and applies the wizard mapping', async () => {

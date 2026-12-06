@@ -43,6 +43,16 @@
       }
     }
   },
+  "idea": {
+    "title": "Parle-moi de ton idée",
+    "explain": "Le compagnon te pose quelques questions pour bien comprendre ton jeu. Choisis une réponse ou écris la tienne.",
+    "choices": {
+      "answered": {
+        "label": "J'ai répondu",
+        "explain": "Tes réponses aident le compagnon à imaginer les règles de ton jeu."
+      }
+    }
+  },
   "style": {
     "title": "Quel style visuel te plaît ?",
     "explain": "Le style change les couleurs et la forme des dessins, pas la façon de jouer.",
@@ -138,7 +148,28 @@
       "settingError": "Je n'ai pas pu placer ce héros dans ton jeu."
     },
     "summary": {
-      "title": "Tes choix"
-    }
+      "title": "Tes choix",
+      "idea": "Ton idée : {{idea}}"
+    },
+    "idea": {
+      "loading": "Le compagnon réfléchit à ton idée…",
+      "question": "Question {{index}}",
+      "freeLabel": "Ou écris ta réponse",
+      "freePlaceholder": "Ta réponse à toi…",
+      "continue": "Continuer",
+      "other": "Autres questions",
+      "paused": "Le compagnon se repose un peu. Il revient vers {{time}} pour t'aider avec ton idée : tu peux attendre ici, je réessaierai tout seul.",
+      "pausedNoTime": "Le compagnon se repose un peu. Tu peux attendre ici, je réessaierai tout seul dès son retour.",
+      "unavailable": "Le compagnon n'est pas branché pour l'instant : demande à un adulte de vérifier la configuration.",
+      "failed": "Oups, le compagnon n'a pas réussi à préparer ses questions.",
+      "retry": "Réessayer"
+    },
+    "customRules": {
+      "loading": "Le compagnon invente des règles pour ton jeu…",
+      "explain": "Voici des règles imaginées pour ton idée. Coche celles que tu veux.",
+      "failed": "Oups, le compagnon n'a pas réussi à inventer des règles.",
+      "other": "D'autres idées de règles"
+    },
+    "buildHint": "Le compagnon va construire ton jeu de zéro. Ça prend quelques minutes : tu pourras suivre son travail."
   }
 }

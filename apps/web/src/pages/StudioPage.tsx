@@ -114,6 +114,11 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
     onDone: ({ step, reloadGame: mustReload, text }) => {
       if (step) {
         void afterChange();
+        // A custom game may just have been built: its technology is in the project (GB-003).
+        api
+          .getProject(id)
+          .then(studio.setProject)
+          .catch(() => undefined);
         record({ type: 'aiChange' });
         for (const concept of extractConcepts(text)) record({ type: 'concept', text: concept });
       }
@@ -210,6 +215,20 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
     [chat, t],
   );
 
+  // "Autre idée" (GB-003): right after the neutral base is in place, the AI builds the game.
+  const buildPending = project?.build?.status === 'pending';
+  const autoBuild = useRef(false);
+  const startBuild = useCallback(() => {
+    chat.send(t('studio:build.request', { idea: project?.wizard['genre.customText'] ?? '' }), {
+      generate: true,
+    });
+  }, [chat, t, project]);
+  useEffect(() => {
+    if (!autoBuild.current || !config || !buildPending || !chat.loaded || chat.streaming) return;
+    autoBuild.current = false;
+    startBuild();
+  }, [config, buildPending, chat.loaded, chat.streaming, startBuild]);
+
   if (!project) return null;
 
   const left = config ? (
@@ -227,6 +246,8 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
       onHeroSet={onHeroSet}
       onCodeEdited={onCodeEdited}
       onCodeUndo={onCodeUndo}
+      buildPending={buildPending}
+      onBuild={startBuild}
     />
   ) : (
     <div className="companion companion--wizard">
@@ -236,6 +257,7 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
         onGenerating={setGenerating}
         onGenerated={(result) => {
           if (result) {
+            if (result.project.build?.status === 'pending') autoBuild.current = true;
             record({ type: 'game', dimension: result.project.dimension });
             studio.setProject(result.project);
             studio.setConfig(result.config);
