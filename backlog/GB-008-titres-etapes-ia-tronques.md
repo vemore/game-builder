@@ -1,0 +1,12 @@
+# GB-008 — Titres d'étapes de l'IA coupés à 100 caractères
+
+- **Type** : Amélioration · **Priorité** : basse · **Statut** : à affiner
+- **Origine** : constat remonté par un agent pendant le traitement de GB-001 à GB-007 (2026-12-06)
+
+## Constat
+
+`summaryTitle` (serveur) coupe à 100 caractères, avec des points de suspension, les titres d'étapes écrits par l'IA. Cela contribue aux titres tronqués de l'historique (GB-007, point 5).
+
+## Piste de correction
+
+Relever la limite, ou afficher le titre complet dans la vue détaillée de l'étape sélectionnée.

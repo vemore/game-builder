@@ -1,0 +1,12 @@
+# GB-012 — « Autre idée » : style et recherche de héros adaptés à l'idée
+
+- **Type** : UX · **Priorité** : basse · **Statut** : à affiner
+- **Origine** : constat remonté par un agent pendant le traitement de GB-001 à GB-007 (2026-12-06)
+
+## Constat
+
+Avec « Autre idée », l'étape Style propose les styles génériques (le style choisi est bien imposé à la génération), et le sélecteur de héros cherche toujours le tag `player` au lieu des mots de l'idée (par exemple « cuisinier » pour une crêperie).
+
+## Piste de correction
+
+Faire suggérer à l'IA 1 ou 2 styles adaptés à l'idée lors de l'appel des règles, et préremplir la recherche de héros avec des mots-clés tirés de l'idée.
