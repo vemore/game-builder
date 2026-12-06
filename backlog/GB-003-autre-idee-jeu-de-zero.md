@@ -50,3 +50,7 @@ Parcours de test : 2D → « Autre idée » avec le texte « Un jeu de cuisine o
 - Tests : parcours serveur complet avec un faux agent (questions, règles, socle, génération, titres, pause de quota), analyse des réponses de l'IA, étape des questions et message de pause dans l'assistant, fiche du jeu sur mesure.
 
 Reste : le premier critère (3 idées variées réellement générées) demande de vrais appels à Claude ; il est à vérifier à la main après le déploiement.
+
+## Vérification en conditions réelles (2026-12-06)
+
+Après déploiement, test avec le vrai modèle sur le projet « Test crêperie » : 3 questions et 6 règles propres à la crêperie, jeu généré en Canvas en 122 s (aucune trace de casse-briques), héros utilisé comme cuisinier, 10 étapes d'historique toutes titrées, un paragraphe 💡 dans chaque réponse (2 tours sur 2), `code-notes.json` présent. Restent à vérifier : 2 autres idées (GB-003) et 3 autres tours (GB-006).

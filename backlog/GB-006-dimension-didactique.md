@@ -60,3 +60,7 @@ Reste à faire :
 - Vérifier sur 5 tours réels avec Claude que chaque réponse contient bien un paragraphe 💡 (et que `code-notes.json` est écrit avec des numéros de ligne justes) ; ajuster `teacher.md` si besoin.
 - Brancher les « Le sais-tu ? » sur l'attente du chat (GB-004), l'API est prête.
 - Dans les cartes de choix de l'assistant, un mot du glossaire est cliquable à la souris et au doigt mais pas au clavier (un bouton ne peut pas en contenir un autre) ; les mêmes mots sont atteignables au clavier dans les explications de l'étape et dans « Mes mots ».
+
+## Vérification en conditions réelles (2026-12-06)
+
+Après déploiement, test avec le vrai modèle sur le projet « Test crêperie » : 3 questions et 6 règles propres à la crêperie, jeu généré en Canvas en 122 s (aucune trace de casse-briques), héros utilisé comme cuisinier, 10 étapes d'historique toutes titrées, un paragraphe 💡 dans chaque réponse (2 tours sur 2), `code-notes.json` présent. Restent à vérifier : 2 autres idées (GB-003) et 3 autres tours (GB-006).
