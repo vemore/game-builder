@@ -10,9 +10,9 @@ const DARK: Rgba = [20, 20, 30, 255];
 
 /** A little character: a body, a head and two feet, `size` wide at most. */
 function sprite(lx: number, ly: number, body: Rgba = BLUE): Rgba | null {
-  if (ly >= 3 && ly <= 12 && lx >= 2 && lx <= 9) return body;
-  if (ly >= 0 && ly <= 2 && lx >= 4 && lx <= 7) return DARK;
-  if (ly >= 13 && ly <= 15 && (lx === 3 || lx === 4 || lx === 7 || lx === 8)) return DARK;
+  if (ly >= 3 && ly <= 12 && lx >= 2 && lx <= 13) return body;
+  if (ly >= 0 && ly <= 2 && lx >= 5 && lx <= 10) return DARK;
+  if (ly >= 13 && ly <= 15 && (lx === 5 || lx === 10)) return DARK;
   return null;
 }
 
@@ -43,17 +43,33 @@ function sheet(opts: {
 
 describe('cutSprites', () => {
   it('keeps a single transparent picture untouched', () => {
-    const png = makePng(40, 40, (x, y) => (x > 8 && x < 32 && y > 5 && y < 36 ? BLUE : CLEAR));
+    const png = makePng(40, 40, (x, y) =>
+      x > 8 && x < 32 && y > 5 && y < 36 ? (y > 30 ? DARK : BLUE) : CLEAR,
+    );
     const result = cutSprites(png);
     expect(result.kind).toBe('single');
     expect(result.frames).toHaveLength(1);
     expect(result.frames[0]!.equals(png)).toBe(true);
   });
 
-  it('keeps tiny pictures as they are (a 1x1 icon)', () => {
-    const result = cutSprites(PNG_1X1);
-    expect(result.kind).toBe('single');
-    expect(result.frames[0]!.equals(PNG_1X1)).toBe(true);
+  it('refuses tiny pictures (a 1x1 icon, a 10 px glyph)', () => {
+    expect(() => cutSprites(PNG_1X1)).toThrow(SpriteUnsupportedError);
+    expect(() => cutSprites(makePng(10, 10, (x) => (x < 5 ? BLUE : DARK)))).toThrow(
+      SpriteUnsupportedError,
+    );
+  });
+
+  it('refuses flat single-colour shapes (letters of a font) but not shaded ones', () => {
+    const glyphs = makePng(80, 24, (x, y) =>
+      y > 4 && y < 20 && x % 10 < 6 && x >= 4 && x < 76 && !(y > 10 && y < 14 && x % 10 > 1)
+        ? DARK
+        : CLEAR,
+    );
+    expect(() => cutSprites(glyphs)).toThrow(SpriteUnsupportedError);
+    const shaded = makePng(40, 40, (x, y) =>
+      x > 8 && x < 32 && y > 5 && y < 36 ? (x < 20 ? BLUE : DARK) : CLEAR,
+    );
+    expect(cutSprites(shaded).kind).toBe('single');
   });
 
   it('makes the plain background of a single picture transparent and crops it', () => {
@@ -78,14 +94,14 @@ describe('cutSprites', () => {
     const result = cutSprites(sheet({ cols: 4, rows: 2, cell: 20, gap: 4, bg: PINK }));
     expect(result.kind).toBe('sheet');
     expect(result.frames).toHaveLength(4); // first row only
-    expect(result.width).toBe(8);
+    expect(result.width).toBe(12);
     expect(result.height).toBe(16);
     for (const frame of result.frames) {
       const png = PNG.sync.read(frame);
-      expect(png.width).toBe(8);
+      expect(png.width).toBe(12);
       expect(png.height).toBe(16);
       expect(png.data[3]).toBe(0); // corner: background made transparent
-      expect(png.data[(8 * 16 - 1) * 4 + 3]).toBe(0);
+      expect(png.data[(12 * 16 - 1) * 4 + 3]).toBe(0);
     }
   });
 
@@ -161,7 +177,7 @@ describe('cutSprites', () => {
 
     it('keeps a character that has a small caption under it', () => {
       const png = makePng(120, 100, (x, y) => {
-        if (x >= 40 && x < 80 && y >= 10 && y < 80) return BLUE;
+        if (x >= 40 && x < 80 && y >= 10 && y < 80) return y < 30 ? DARK : BLUE;
         if (y >= 90 && y < 94 && x >= 20 && x < 100 && (x - 20) % 8 < 5) return DARK;
         return CLEAR;
       });
@@ -213,7 +229,7 @@ describe('cutSprites', () => {
         const cy = y - 3;
         if (x < 3 || cy < 0 || cy >= 32 || cx >= 24 || cx < 0) return LINE;
         const lx = cx - 7;
-        if (lx >= 0 && lx < 10 && cy >= 8 && cy < 30) return lx < 5 ? BLUE : DARK;
+        if (lx >= 0 && lx < 12 && cy >= 8 && cy < 30) return lx < 6 ? BLUE : DARK;
         return PURPLE;
       });
 
@@ -221,14 +237,14 @@ describe('cutSprites', () => {
       const result = cutSprites(gridSheet(5));
       expect(result.kind).toBe('sheet');
       expect(result.frames).toHaveLength(5);
-      expect(result.width).toBe(10);
+      expect(result.width).toBe(12);
       expect(result.height).toBe(22);
       for (const frame of result.frames) {
         const png = PNG.sync.read(frame);
         const opaque = [...Array(png.width * png.height).keys()].filter(
           (i) => png.data[i * 4 + 3]! > 0,
         );
-        expect(opaque).toHaveLength(10 * 22); // the sprite only: no purple left
+        expect(opaque).toHaveLength(12 * 22); // the sprite only: no purple left
         for (const i of opaque) {
           expect([BLUE[0], DARK[0]]).toContain(png.data[i * 4]!);
         }
@@ -239,7 +255,7 @@ describe('cutSprites', () => {
       const png = makePng(96, 48, (x, y) => {
         const lx = (x % 24) - 6;
         const ly = (y % 24) - 4;
-        return lx >= 0 && lx < 10 && ly >= 0 && ly < 14 ? BLUE : PINK;
+        return lx >= 0 && lx < 12 && ly >= 0 && ly < 14 ? (ly < 4 ? DARK : BLUE) : PINK;
       });
       expect(cutSprites(png).frames).toHaveLength(4);
     });
@@ -272,7 +288,7 @@ describe('cutSprites', () => {
 
     /** A pose of a 16 x 20 character; `variant` moves the feet and a hand. */
     const pose = (lx: number, ly: number, variant: number, body: Rgba): Rgba | null => {
-      if (ly >= 2 && ly < 14 && lx >= 3 && lx < 13) return body;
+      if (ly >= 2 && ly < 14 && lx >= 2 && lx < 14) return body;
       if (ly >= 0 && ly < 2 && lx >= 5 && lx < 11) return DARK;
       const stride = variant % 2 === 0 ? 0 : 1;
       if (
@@ -325,7 +341,7 @@ describe('cutSprites', () => {
       const result = cutSprites(rowSheet([['walk', 'other', 'big', 'other', 'big']]));
       expect(result.kind).toBe('single');
       expect(result.frames).toHaveLength(1);
-      expect(result.width).toBe(10);
+      expect(result.width).toBe(12);
     });
   });
 });

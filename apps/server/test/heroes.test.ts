@@ -15,10 +15,11 @@ import {
   parseAssetPage,
   parseSearchResults,
   pickFiles,
+  looksLikeCharacter,
   toEnglishQuery,
   type OnlineHttp,
 } from '../src/assets/online-source';
-import { PNG_1X1, makePng, makeTempRoot, writeHeroes, writeManifest } from './helpers';
+import { makePng, makeTempRoot, writeHeroes, writeManifest } from './helpers';
 
 const runner: AgentRunner = {
   async run() {
@@ -85,10 +86,19 @@ function storedZip(files: { name: string; data: Buffer }[]): Buffer {
   return Buffer.concat([...locals, cd, eocd]);
 }
 
+/** A small two-colour character, the default download (a 1x1 picture is refused as an icon). */
+const HERO_PNG = makePng(24, 32, (x, y) =>
+  x >= 4 && x < 20 && y >= 2 && y < 30
+    ? y < 10
+      ? [220, 60, 60, 255]
+      : [40, 90, 220, 255]
+    : [0, 0, 0, 0],
+);
+
 class FakeHttp implements OnlineHttp {
   urls: string[] = [];
   fail = false;
-  /** Downloadable files by URL (default: a 1x1 PNG). */
+  /** Downloadable files by URL (default: a small hero PNG). */
   files: Record<string, Buffer> = {};
   /** HTML answered to a search, by its `keys` (default: SEARCH_HTML). */
   searches: Record<string, string> = {};
@@ -107,7 +117,7 @@ class FakeHttp implements OnlineHttp {
   async getBuffer(url: string): Promise<Buffer> {
     this.urls.push(url);
     if (this.fail) throw new HttpError('online_unavailable', 'offline');
-    return this.files[url] ?? PNG_1X1;
+    return this.files[url] ?? HERO_PNG;
   }
 }
 
@@ -148,6 +158,81 @@ describe('online source parsing', () => {
         { name: 'a/idle.png', size: 1 },
       ]),
     ).toBe('a/idle.png');
+  });
+});
+
+/** A page reduced to what the relevance filter reads: its title and its tags. */
+const taggedPage = (title: string, tags: string[]) =>
+  parseAssetPage(
+    `<title>${title} | OpenGameArt.org</title><div class="field field-name-field-art-tags"><div class="field-items">` +
+      tags
+        .map(
+          (t) =>
+            `<div class="field-item"><a href="/art-search-advanced?field_art_tags_tid=${t}">${t}</a></div>`,
+        )
+        .join('') +
+      `</div></div><div class="field field-name-field-art-licenses">`,
+  );
+
+describe('online hero relevance filter', () => {
+  const refused: [string, string, string[], string[]][] = [
+    ['font', 'Boxy Bold Font+', ['font', 'boxy', 'bold', 'bitmap', 'pixel'], ['fox']],
+    ['effects', 'Lots of game effects', ['aura', 'blast', 'fire'], ['dragon']],
+    ['gui', 'New Blue Gui', ['gui', 'tech', 'ui', 'interface'], ['dragon']],
+    [
+      'gui with the word in the title',
+      'Tiny RPG - Dragon Regalia GUI',
+      ['interface', 'ui', 'hud', 'Pixel Art', 'jrpg', 'Fantasy', 'Icon'],
+      ['dragon'],
+    ],
+    [
+      'tilesets',
+      'Zelda-like tilesets and sprites',
+      ['pixelart', 'zelda', 'Top-down', 'RPG'],
+      ['dragon'],
+    ],
+    [
+      'mixed pack',
+      'Dungeon Crawl Selected Upscale',
+      ['RPG', 'Sprite', 'ogre', 'dragon', 'monster', 'Enemy', 'Icon', 'Item', 'sword'],
+      ['dragon'],
+    ],
+    [
+      'foliage',
+      'Foliage Pack (100x)',
+      ['Platformer', 'tiles', 'tree', 'foliage', 'nature'],
+      ['cat'],
+    ],
+    ['items', 'Pixel Art Dungeon Items', ['dungeon', 'Item', 'items', 'potion', 'cat'], ['cat']],
+  ];
+  it.each(refused)('refuses %s', (_why, title, tags, words) => {
+    expect(looksLikeCharacter(taggedPage(title, tags), words)).toBe(false);
+  });
+
+  const kept: [string, string[], string[]][] = [
+    ['Fox', ['animal', 'Pixel Art', 'fox'], ['fox']],
+    ['Cat & Dog - Free Sprites', ['Sprite', 'animal', 'cat', 'dog', 'Platformer'], ['cat']],
+    ['Icy Tower Fairy Sprites', ['icy tower', 'fairy', 'Fantasy', 'Pixel Art'], ['fairy']],
+    ['Gum Bot sprites', ['pixelart', 'Platformer'], ['robot']],
+    ['Classic Hero', ['Platformer', 'hero'], ['hero']],
+    ['Animated Wild Animals', ['animals', 'animal', 'deer', 'fox', 'forest'], ['fox']],
+    ['Xenia the Linux Fox sprites', ['Xenia', 'Portrait', 'linux', 'furry'], ['fox']],
+    [
+      'Flappy Dragon Sprite Sheets',
+      ['flappy', 'dragon', 'monster', 'creature', 'Sprite'],
+      ['dragon'],
+    ],
+    ['Dragons', ['dragon', 'monster', 'pixelart', 'creature', 'Sprite'], ['dragon']],
+    ['Dragon icons', ['dragon', 'icon', 'creature'], ['dragon']],
+    ['Cat', ['icon', 'cat'], ['cat']],
+  ];
+  it.each(kept)('keeps %s', (title, tags, words) => {
+    expect(looksLikeCharacter(taggedPage(title, tags), words)).toBe(true);
+  });
+
+  it('reads the tags of a page', () => {
+    expect(taggedPage('Fox', ['animal', 'fox']).tags).toEqual(['animal', 'fox']);
+    expect(parseAssetPage(pageHtml({})).tags).toEqual([]);
   });
 });
 
@@ -414,12 +499,34 @@ describe('heroes API and online downloads', () => {
     expect(http.urls.some((u) => u.endsWith('/content/fbx-dragon'))).toBe(true);
   });
 
+  it('does not offer or download a font page', async () => {
+    http.pages['https://opengameart.org/content/a-cat'] = pageHtml({ title: 'Boxy Font' }).replace(
+      "<div class='license-icon'>",
+      '<div class="field-name-field-art-tags"><a href="/x">font</a></div><div class="field-name-field-art-licenses"></div><div class=\'license-icon\'>',
+    );
+    const found = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/online-assets/search?q=cat&dimension=2d',
+    });
+    expect(found.json().results.map((r: { id: string }) => r.id)).not.toContain('a-cat');
+    const res = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/online-assets/download',
+      payload: { id: 'a-cat', dimension: '2d' },
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
   it('cuts a downloaded sprite sheet into walking frames and names the hero cleanly', async () => {
     const PINK: [number, number, number, number] = [255, 120, 200, 255];
     const sheet = makePng(96, 48, (x, y) => {
       const lx = (x % 24) - 6;
       const ly = (y % 24) - 4;
-      return lx >= 0 && lx < 10 && ly >= 0 && ly < 14 ? [40, 90, 220, 255] : PINK;
+      return lx >= 0 && lx < 12 && ly >= 0 && ly < 14
+        ? ly < 4
+          ? [20, 20, 30, 255]
+          : [40, 90, 220, 255]
+        : PINK;
     });
     http.pages['https://opengameart.org/content/gum-bot-sprites'] = pageHtml({
       title: 'Gum Bot sprites',
@@ -438,7 +545,7 @@ describe('heroes API and online downloads', () => {
     expect(hero.frames.walk).toHaveLength(4);
     expect(hero.frames.idle).toEqual([hero.frames.walk[0]]);
     expect(hero.image).toBe(hero.frames.walk[0]);
-    expect(hero).toMatchObject({ width: 10, height: 14, pixelArt: true });
+    expect(hero).toMatchObject({ width: 12, height: 14, pixelArt: true });
     for (const frame of hero.frames.walk) {
       expect(existsSync(join(env.config.assetsDir, frame))).toBe(true);
     }
@@ -457,7 +564,7 @@ describe('heroes API and online downloads', () => {
     const BLUE: [number, number, number, number] = [40, 90, 220, 255];
     const GRASS: [number, number, number, number] = [110, 190, 90, 255];
     const hero = makePng(60, 60, (x, y) =>
-      x > 15 && x < 45 && y > 8 && y < 55 ? BLUE : [0, 0, 0, 0],
+      x > 15 && x < 45 && y > 8 && y < 55 ? (y < 20 ? [20, 20, 30, 255] : BLUE) : [0, 0, 0, 0],
     );
     // A scene: fenced grass with several animals, not one subject.
     const scene = makePng(200, 120, (x, y) => {

@@ -540,7 +540,7 @@ function hasTextLine(blobs: Box[], main: Box): boolean {
  * Turns a PNG into hero frames. Throws `SpriteUnsupportedError` when it cannot be cut sensibly
  * or is not a PNG.
  */
-export function cutSprites(data: Buffer): SpriteResult {
+function cutRaw(data: Buffer): SpriteResult {
   let png: PNG;
   try {
     png = PNG.sync.read(data);
@@ -667,4 +667,39 @@ export function cutSprites(data: Buffer): SpriteResult {
     height: canvasH,
     pixelArt: Math.max(canvasW, canvasH) <= 64,
   };
+}
+
+/** A hero smaller than this in width or height is an icon or a glyph, not a character. */
+const MIN_HERO_SIDE = 12;
+
+/** True when every visible pixel of every frame has the same colour (a flat glyph or icon). */
+function isFlatColour(frames: readonly Buffer[]): boolean {
+  let first: number | null = null;
+  for (const frame of frames) {
+    const { data } = PNG.sync.read(frame);
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3]! < ALPHA_VISIBLE) continue;
+      // Compare on 4 bits per channel so anti-aliasing noise does not count as shading.
+      const key = ((data[i]! >> 4) << 8) | ((data[i + 1]! >> 4) << 4) | (data[i + 2]! >> 4);
+      if (first === null) first = key;
+      else if (key !== first) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Turns a PNG into hero frames (see `cutRaw`), then refuses what cannot be a character: a hero
+ * under 12 px in either dimension (an icon), and frames that are all one flat colour with no
+ * shading, which is what the letters and digits of a font look like once cut.
+ */
+export function cutSprites(data: Buffer): SpriteResult {
+  const result = cutRaw(data);
+  if (Math.min(result.width, result.height) < MIN_HERO_SIDE) {
+    throw new SpriteUnsupportedError('too small to be a character');
+  }
+  if (isFlatColour(result.frames)) {
+    throw new SpriteUnsupportedError('flat single-colour shapes (glyphs, not a character)');
+  }
+  return result;
 }

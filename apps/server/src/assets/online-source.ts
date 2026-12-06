@@ -158,6 +158,8 @@ export interface ParsedAssetPage {
   /** Every licence listed on the page ("CC0", "CC-BY 3.0"...). */
   licenses: string[];
   artType: string | undefined;
+  /** Tags of the page, lowercase ("sprite", "fox", "gui"...). */
+  tags: string[];
   files: OnlineFile[];
   preview?: string;
 }
@@ -167,6 +169,11 @@ export function parseAssetPage(html: string): ParsedAssetPage {
   const licenses = [...html.matchAll(/license-name'>([^<]*)</g)].map((m) => stripTags(m[1]!));
   const typeBlock = /field-name-field-art-type[\s\S]*?<a [^>]*>([^<]*)<\/a>/.exec(html);
   const title = /<title>([^|<]*)/.exec(html);
+  const tagsBlock =
+    /field-name-field-art-tags([\s\S]*?)field-name-field-art-licenses/.exec(html)?.[1] ?? '';
+  const tags = [...tagsBlock.matchAll(/<a [^>]*>([^<]*)<\/a>/g)]
+    .map((m) => stripTags(m[1]!).toLowerCase())
+    .filter(Boolean);
   const author = /property="foaf:name"[^>]*>([^<]*)</.exec(html);
   const filesBlock = /field-name-field-art-files([\s\S]*?)<ul class="links/.exec(html)?.[1] ?? '';
   const files: OnlineFile[] = [];
@@ -193,6 +200,7 @@ export function parseAssetPage(html: string): ParsedAssetPage {
     ...(author ? { author: stripTags(author[1]!) } : {}),
     licenses,
     artType: typeBlock ? stripTags(typeBlock[1]!) : undefined,
+    tags,
     files,
     ...(preview ? { preview: decodeHtml(preview) } : {}),
   };
@@ -243,6 +251,53 @@ export function isUsablePage(page: ParsedAssetPage, dimension: '2d' | '3d'): boo
     page.artType === (dimension === '3d' ? '3D Art' : '2D Art') &&
     hasUsableFile(page, dimension)
   );
+}
+
+/**
+ * Kinds of art that are not characters, with the words that reveal them in a title or a tag.
+ * A page is "mixed" when it matches two kinds or more (a pack of icons, items and tiles).
+ */
+const NOT_CHARACTER_KINDS: Record<string, RegExp> = {
+  font: /\b(?:fonts?|typeface|alphabet|letters?)\b/,
+  ui: /\b(?:gui|ui|hud|interface|menus?|buttons?|panels?)\b/,
+  icon: /\bicons?\b/,
+  item: /\bitems?\b/,
+  effect: /\b(?:effects?|particles?|vfx|explosions?)\b/,
+  tile: /\b(?:tiles?|tilesets?|tilemaps?)\b/,
+  background: /\bbackgrounds?\b/,
+  texture: /\btextures?\b/,
+  terrain: /\b(?:terrains?|landscapes?)\b/,
+  plant: /\b(?:foliage|plants?|trees?|flowers?|bush(?:es)?)\b/,
+};
+
+/** Tags that say the page holds characters. */
+const CHARACTER_TAG =
+  /\b(?:characters?|creatures?|animals?|heroe?s?|enem(?:y|ies)|players?|monsters?|npcs?|mobs?|bosses|boss)\b/;
+
+/**
+ * Whether an OpenGameArt page is plausibly a character (a hero), judged on its title and tags:
+ *  - it names no non-character kind (font, ui, icon, item, effect, tile, background, texture,
+ *    terrain, plant): kept;
+ *  - it names two kinds or more (a mixed pack of icons, items, tiles...): refused;
+ *  - it names exactly one: kept only when a tag says character/creature/animal/hero/enemy/...,
+ *    or when the title holds a searched word and the kind appears only in the tags. A title
+ *    such as "Dragon Regalia GUI" is therefore not saved by the word "dragon".
+ * `words` are the (English and typed) search words; the download passes none.
+ */
+export function looksLikeCharacter(
+  page: Pick<ParsedAssetPage, 'title' | 'tags'>,
+  words: readonly string[] = [],
+): boolean {
+  const title = page.title.toLowerCase();
+  const tags = page.tags.join(' ');
+  const kinds = Object.entries(NOT_CHARACTER_KINDS).filter(
+    ([, re]) => re.test(title) || re.test(tags),
+  );
+  if (kinds.length === 0) return true;
+  if (kinds.length >= 2) return false;
+  if (CHARACTER_TAG.test(tags)) return true;
+  const inTitle = NOT_CHARACTER_KINDS[kinds[0]![0]]!.test(title);
+  return !inTitle && words.some((w) => w.length >= 3 && title.includes(w.toLowerCase()));
 }
 
 /** English words for a search typed in French (words without a translation are kept). */
@@ -382,6 +437,7 @@ export class OnlineAssets {
       `https://${HOST}/art-search-advanced?keys=${encodeURIComponent(q)}` +
       `&field_art_type_tid%5B%5D=${ART_TYPE[dimension]}` +
       `&field_art_licenses_tid%5B%5D=${CC0_LICENSE_TID}&sort_by=count&sort_order=DESC`;
+    const words = [...q.toLowerCase().split(/[\s,]+/), ...toEnglishQuery(q).split(' ')];
     const candidates = parseSearchResults(await this.http.getText(url)).slice(0, SEARCH_CANDIDATES);
     const usable: (OnlineAssetResult | null)[] = new Array(candidates.length).fill(null);
     let next = 0;
@@ -393,6 +449,7 @@ export class OnlineAssets {
         if (
           page &&
           isUsablePage(page, dimension) &&
+          (dimension === '3d' || looksLikeCharacter(page, words)) &&
           (await this.isBuildable(candidate.id, page, dimension))
         ) {
           usable[index] = candidate;
@@ -474,6 +531,9 @@ export class OnlineAssets {
       });
     }
 
+    if (dimension === '2d' && !looksLikeCharacter(page)) {
+      throw unsupportedFile('the page is not a character (font, interface, tiles...)');
+    }
     const piece =
       dimension === '2d'
         ? await this.build2d(slug, page)
