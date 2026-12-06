@@ -1,7 +1,7 @@
 # Déploiement (Docker, réseau local)
 
 - `Dockerfile` : build multi-étapes (Node 24), image finale avec git, utilisateur non-root, healthcheck sur `/api/health`, port 8098.
-- `docker-compose.yml` : service `game-builder`, port `8098:8098`, données dans `./data`, `config/quota.json` monté en lecture seule.
+- `docker-compose.yml` : service `game-builder`, port 8098 publié sur `GB_BIND_ADDR` (loopback par défaut), rootfs en lecture seule, `cap_drop: ALL`, `no-new-privileges`, limites mémoire/processus, données dans `./data`, `config/quota.json` monté en lecture seule.
 - `.env.example` : modèle du fichier `.env` (jeton `CLAUDE_CODE_OAUTH_TOKEN`).
 
 Le déploiement réel se trouve dans `~/docker/game-builder/` (hors dépôt) ; son `docker-compose.yml` construit l'image depuis `~/workspace/game-builder`.
@@ -11,7 +11,8 @@ Le déploiement réel se trouve dans `~/docker/game-builder/` (hors dépôt) ; s
 1. `cp .env.example .env && chmod 600 .env`, puis renseigner `CLAUDE_CODE_OAUTH_TOKEN` (obtenu avec `claude setup-token`).
 2. Copier `config/quota.json` du dépôt dans `config/quota.json` à côté du compose.
 3. `docker compose up -d --build`
-4. Ouvrir http://<ip-du-serveur>:8098
+4. Pour l'ouvrir depuis le réseau local, mettre `GB_BIND_ADDR=<ip-lan-du-serveur>` dans le `.env` (le port n'est jamais publié sur 0.0.0.0, l'application n'a pas d'authentification) ; si les clients utilisent un nom d'hôte, le lister dans `GB_ALLOWED_HOSTS` (liste séparée par des virgules ; localhost et les adresses IP sont toujours acceptés).
+5. Ouvrir http://<ip-du-serveur>:8098
 
 Arrêt : `docker compose down`. Mise à jour : `git pull` dans le dépôt, puis `docker compose up -d --build`.
 Les données (projets, assets, état) vivent dans `./data` et survivent aux mises à jour.

@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   AssetSlotsFileSchema,
@@ -7,6 +7,7 @@ import {
   ProjectIdSchema,
   ProjectSchema,
   UPLOAD_MAX_BYTES,
+  humanizeAssetName,
   WIZARD_STEP_IDS,
   applyValues,
   assetUrl,
@@ -48,6 +49,10 @@ export interface ProjectStoreOptions {
   assets: AssetIndex;
   now?: () => Date;
 }
+
+/** Per-project upload budget (the data volume is shared by every project). */
+const UPLOAD_MAX_FILES = 50;
+const UPLOAD_MAX_TOTAL_BYTES = 50 * 1024 * 1024;
 
 /** Project wizard keys used to remember asset slots chosen before the game exists. */
 const PENDING_SLOT_PREFIX = 'slot.';
@@ -436,7 +441,7 @@ export class ProjectStore {
         }
         value = { url: assetUrl(entry), assetId: entry.id };
         kind = 'wizard';
-        choice = entry.id.split('/').pop() ?? entry.id;
+        choice = humanizeAssetName(entry.id, project.locale);
       } else {
         const uploadPath = (req.uploadPath ?? '').replace(/^\.\//, '');
         const abs = join(this.gameDir(id), uploadPath);
@@ -466,7 +471,8 @@ export class ProjectStore {
         };
       }
       await this.writeProject(nextProject);
-      const slotLabelKey = `server:slot.${slot}`;
+      const slotMeta = meta?.assetSlots.find((s) => s.key === slot);
+      const slotLabelKey = slotMeta?.labelKey ?? `server:slot.${slot}`;
       const slotLabel = hasKey(project.locale, slotLabelKey)
         ? t(project.locale, slotLabelKey)
         : slot;
@@ -501,6 +507,15 @@ export class ProjectStore {
       const project = await this.get(id);
       const dir = join(this.gameDir(id), 'uploads');
       await mkdir(dir, { recursive: true });
+      const existing = await readdir(dir, { withFileTypes: true });
+      let total = 0;
+      for (const f of existing) if (f.isFile()) total += (await stat(join(dir, f.name))).size;
+      if (existing.length >= UPLOAD_MAX_FILES || total + data.length > UPLOAD_MAX_TOTAL_BYTES) {
+        throw new HttpError('upload_rejected', 'too many uploads in this project', {
+          status: 413,
+          messageKey: 'errors:upload_rejected',
+        });
+      }
       const base = sanitizeFileBase(originalName);
       let name = `${base}.${info.ext}`;
       for (let i = 2; existsSync(join(dir, name)); i++) name = `${base}-${i}.${info.ext}`;

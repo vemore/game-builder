@@ -72,7 +72,11 @@ export function evaluate(
   }
 
   if (blocks.length === 0) {
-    if (!five && !week) return unknownDecision(config);
+    // Only measurements that are still valid count: a window that has reset, or a weekly window
+    // without a reset time (the reserve rule cannot be applied), is no usable data.
+    const fiveFresh = Boolean(five && !isStale(five, now));
+    const weekFresh = Boolean(week && !isStale(week, now) && week.resetsAt !== null);
+    if (!fiveFresh && !weekFresh) return unknownDecision(config);
     return { go: true, reason: 'under limits', resumeAt: null, blocks, unknown: false };
   }
   return {

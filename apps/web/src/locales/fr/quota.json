@@ -6,6 +6,11 @@
     "queued": "Ta demande partira toute seule quand il reviendra."
   },
   "resumed": "Le compagnon est de retour !",
+  "sources": {
+    "sdk": "mesures du compagnon",
+    "oauth-usage": "compte Claude",
+    "other": "mesure locale"
+  },
   "statusPage": {
     "title": "État du compagnon",
     "available": "Le compagnon est en forme.",

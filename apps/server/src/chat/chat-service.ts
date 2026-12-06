@@ -142,6 +142,12 @@ export class ChatService {
         );
         turn.state = 'waiting';
 
+        if (outcome.kind === 'quota_exceeded') {
+          // The turn crossed the configured limit while running: its work was discarded, the loop
+          // pauses at the top (waitForQuota) and starts it again once usage allows.
+          this.logger.warn({ projectId }, 'quota limit crossed during the turn, pausing');
+          continue;
+        }
         if (outcome.kind === 'rate_limited') {
           this.guard.reportRateLimitError(outcome.result.error ?? outcome.result.detail);
           if (attempt >= this.maxRetries) {
@@ -212,6 +218,7 @@ export class ChatService {
     | { kind: 'ok'; step: Step | null }
     | { kind: 'rate_limited'; result: AgentTurnResult }
     | { kind: 'aborted'; detail?: string }
+    | { kind: 'quota_exceeded' }
     | { kind: 'error'; detail?: string }
     | { kind: 'invalid'; detail?: string }
   > {
@@ -219,6 +226,31 @@ export class ChatService {
     // exactly what the child had.
     await this.store.commitPending(projectId, request.locale);
     const gameDir = this.store.gameDir(projectId);
+
+    // Usage figures arrive during the turn (rate_limit_event): when they cross the configured
+    // limit, stop the turn instead of letting it run on up to the max-turns cap.
+    const turnAbort = new AbortController();
+    const forwardAbort = () => turnAbort.abort(signal.reason);
+    if (signal.aborted) forwardAbort();
+    else signal.addEventListener('abort', forwardAbort, { once: true });
+    let quotaExceeded = false;
+    let checking = false;
+    const recheckQuota = () => {
+      if (checking || quotaExceeded || turnAbort.signal.aborted) return;
+      checking = true;
+      this.guard
+        .check(turnAbort.signal)
+        .then((decision) => {
+          if (!decision.go && !decision.unknown && !turnAbort.signal.aborted) {
+            quotaExceeded = true;
+            turnAbort.abort(new Error('quota exceeded'));
+          }
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          checking = false;
+        });
+    };
 
     let result: AgentTurnResult;
     try {
@@ -228,9 +260,11 @@ export class ChatService {
         message: request.message,
         locale: request.locale,
         resumeSessionId: await this.sessions.get(projectId),
-        signal,
+        signal: turnAbort.signal,
         onEvent: (e) => emit(e),
-        onSdkMessage: (m) => this.guard.ingestSdkMessage(m),
+        onSdkMessage: (m) => {
+          if (this.guard.ingestSdkMessage(m)) recheckQuota();
+        },
       });
     } catch (err) {
       result = {
@@ -241,7 +275,13 @@ export class ChatService {
         detail: (err as Error)?.message,
       };
     }
+    signal.removeEventListener('abort', forwardAbort);
     if (result.sessionId) await this.sessions.set(projectId, result.sessionId);
+
+    if (quotaExceeded && !signal.aborted) {
+      await this.store.discardChanges(projectId);
+      return { kind: 'quota_exceeded' };
+    }
 
     if (result.outcome !== 'success') {
       await this.store.discardChanges(projectId);

@@ -211,7 +211,7 @@ describe('ChatService + QuotaGuard', () => {
           rate_limit_info: {
             status: 'allowed_warning',
             rateLimitType: 'five_hour',
-            utilization: 0.97,
+            utilization: 0.4,
             resetsAt: Math.floor(clock.t / 1000) + 600,
           },
         });
@@ -222,8 +222,43 @@ describe('ChatService + QuotaGuard', () => {
     await runTurn(chat);
     // Same instant: the SDK figures (first provider) win the tie against the mock source.
     const decision = await guard.check();
-    expect(decision.go).toBe(false);
-    expect(guard.getStatus()).toMatchObject({ available: false, source: 'sdk' });
+    expect(decision.go).toBe(true);
+    expect(guard.getStatus()).toMatchObject({ source: 'sdk' });
+  });
+
+  it('stops a running turn when a rate_limit_event crosses the limit, then resumes it', async () => {
+    const runner = new ScriptedRunner([
+      async (input) => {
+        writeFileSync(join(input.gameDir, 'src', 'half.js'), 'export const half = 1;\n');
+        input.onSdkMessage({
+          type: 'rate_limit_event',
+          rate_limit_info: {
+            status: 'allowed_warning',
+            rateLimitType: 'five_hour',
+            utilization: 0.97,
+            resetsAt: Math.floor(clock.t / 1000) + 600,
+          },
+        });
+        // A long turn: it only ends when the service aborts it.
+        await new Promise<void>((resolve) => {
+          if (input.signal.aborted) resolve();
+          input.signal.addEventListener('abort', () => resolve(), { once: true });
+        });
+        return { outcome: 'aborted', sessionId: null, finalText: '' };
+      },
+      addCoinFile,
+    ]);
+    const chat = new ChatService({ store, runner, guard, sessions });
+    const events = await runTurn(chat);
+    const types = events.map((e) => e.type);
+    expect(types).toContain('quota_paused');
+    expect(types).toContain('quota_resumed');
+    expect(types.at(-1)).toBe('done');
+    expect(runner.calls).toHaveLength(2);
+    expect(() => readFileSync(join(store.gameDir(projectId), 'src', 'half.js'))).toThrow();
+    expect(readFileSync(join(store.gameDir(projectId), 'src', 'coin.js'), 'utf8')).toContain(
+      'coin',
+    );
   });
 
   it('rolls back and reports game_invalid when the AI breaks the game', async () => {

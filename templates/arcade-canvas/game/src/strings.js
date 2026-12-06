@@ -2,6 +2,7 @@
 
 const STRINGS = {
   fr: {
+    title: 'Casse-briques',
     'hud.score': 'Score',
     'hud.lives': 'Vies',
     'hud.time': 'Temps',
@@ -15,6 +16,7 @@ const STRINGS = {
     'power.wide': 'Raquette géante !',
   },
   en: {
+    title: 'Brick breaker',
     'hud.score': 'Score',
     'hud.lives': 'Lives',
     'hud.time': 'Time',
@@ -37,3 +39,7 @@ export function t(key, params = {}) {
   const text = STRINGS[lang][key] ?? STRINGS.fr[key] ?? key;
   return text.replace(/\{\{(\w+)\}\}/g, (_, name) => String(params[name] ?? ''));
 }
+
+// Tab title and document language follow the studio language.
+document.title = t('title');
+document.documentElement.lang = lang;

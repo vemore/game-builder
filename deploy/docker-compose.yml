@@ -1,4 +1,7 @@
 # Usage from the repo: docker compose -f deploy/docker-compose.yml up -d --build
+# The app has no authentication: it is published on loopback by default. To expose it on the
+# local network, set GB_BIND_ADDR to the server's LAN address (e.g. in the .env next to this file)
+# and, if clients reach it by a host name, list it in GB_ALLOWED_HOSTS.
 services:
   game-builder:
     build:
@@ -6,9 +9,18 @@ services:
       dockerfile: deploy/Dockerfile
     container_name: game-builder
     ports:
-      - '8098:8098'
+      - '${GB_BIND_ADDR:-127.0.0.1}:8098:8098'
     env_file: .env
     volumes:
       - ./data:/data
       - ./config/quota.json:/app/config/quota.json:ro
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    mem_limit: 2g

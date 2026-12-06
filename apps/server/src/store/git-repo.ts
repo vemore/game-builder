@@ -1,4 +1,5 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import { simpleGit, type SimpleGit } from 'simple-git';
 import type { Step, StepKind, StepTitle } from '@game-builder/shared';
 
@@ -49,6 +50,30 @@ export interface CommitInput {
   restoredFromId?: string;
 }
 
+/**
+ * Delete every hidden file or folder inside the game tree, except the repository's own top-level
+ * .git. The AI cannot create them (path guard), this is defence in depth: a nested repository, a
+ * .gitignore or a .gitattributes would make history and restore diverge from the files on disk,
+ * or run configured commands.
+ */
+async function removeHidden(dir: string, top = true): Promise<void> {
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    const full = join(dir, entry.name);
+    if (entry.name.startsWith('.')) {
+      if (top && entry.name === '.git') continue;
+      await rm(full, { recursive: true, force: true });
+    } else if (entry.isDirectory()) {
+      await removeHidden(full, false);
+    }
+  }
+}
+
 export class GitRepo {
   private client: SimpleGit | null = null;
 
@@ -77,12 +102,14 @@ export class GitRepo {
 
   /** True when the working tree differs from the last step (new, changed or deleted files). */
   async hasChanges(): Promise<boolean> {
+    await removeHidden(this.dir);
     const out = await this.git.raw(['status', '--porcelain', '--untracked-files=all']);
     return out.trim().length > 0;
   }
 
   /** Stage everything and record a step. `allowEmpty` records it even without changes. */
   async commit(input: CommitInput, options: { allowEmpty?: boolean } = {}): Promise<Step> {
+    await removeHidden(this.dir);
     await this.git.raw(['add', '-A']);
     const lines = [input.title.text.replace(/\s+/g, ' ').trim() || input.kind, ''];
     lines.push(`${TRAILER_KIND}: ${input.kind}`);
@@ -142,8 +169,10 @@ export class GitRepo {
    * deleted since come back). History is not touched: the caller commits a new step afterwards.
    */
   async checkoutTree(id: string): Promise<void> {
+    await removeHidden(this.dir);
     await this.git.raw(['read-tree', '-u', '--reset', id]);
-    await this.git.raw(['clean', '-fdq']);
+    await this.git.raw(['clean', '-ffdxq']);
+    await removeHidden(this.dir);
   }
 
   /** Throw away uncommitted changes (back to the last step). */

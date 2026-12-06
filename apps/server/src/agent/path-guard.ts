@@ -33,6 +33,16 @@ function realish(path: string): string {
   return resolve(realpathSync(current), ...suffix);
 }
 
+/** Shell-like expansions the Claude Code tools may apply to a path before using it. */
+function hasExpansion(p: string): boolean {
+  return p.startsWith('~') || /[$%`\0]/.test(p);
+}
+
+/** True when any segment is a dot-file or dot-folder (.git, .gitignore, .env...), relative to root. */
+function touchesDotSegment(p: string): boolean {
+  return p.split(/[\\/]/).some((seg) => seg.startsWith('.') && seg !== '.' && seg !== '..');
+}
+
 function str(input: unknown, key: string): string | undefined {
   if (!input || typeof input !== 'object') return undefined;
   const v = (input as Record<string, unknown>)[key];
@@ -49,11 +59,20 @@ export function checkToolCall(toolName: string, input: unknown, gameDir: string)
 
   const root = realish(resolve(gameDir));
   const inside = (p: string) => isInside(root, realish(resolve(gameDir, p)));
+  // A hidden file or folder inside the game folder (.git, .gitignore, .gitattributes...) would let
+  // the AI tamper with the history repository, so those are off limits.
+  const hidden = (p: string) => {
+    const abs = realish(resolve(gameDir, p));
+    return isInside(root, abs) && touchesDotSegment(abs.slice(root.length + 1));
+  };
 
   if (toolName === 'Read' || WRITE_TOOLS.has(toolName)) {
     const filePath = str(input, 'file_path');
     if (!filePath) return 'file_path is required.';
+    if (hasExpansion(filePath)) return 'Use plain relative paths inside the game folder.';
     if (!inside(filePath)) return 'You can only work inside the game folder.';
+    if (hidden(filePath))
+      return 'Hidden files and folders (starting with a dot) are not available.';
     if (WRITE_TOOLS.has(toolName)) {
       const rel = realish(resolve(gameDir, filePath)).slice(root.length + 1);
       if (rel === 'uploads' || rel.startsWith('uploads/')) {
@@ -65,10 +84,19 @@ export function checkToolCall(toolName: string, input: unknown, gameDir: string)
 
   // Glob / Grep
   const path = str(input, 'path');
+  if (path && hasExpansion(path)) return 'Use plain relative paths inside the game folder.';
   if (path && !inside(path)) return 'You can only search inside the game folder.';
+  if (path && hidden(path))
+    return 'Hidden files and folders (starting with a dot) are not available.';
   for (const key of ['pattern', 'glob']) {
     const pattern = toolName === 'Grep' && key === 'pattern' ? undefined : str(input, key);
-    if (pattern && (isAbsolute(pattern) || pattern.split(/[\\/]/).includes('..'))) {
+    if (
+      pattern &&
+      (isAbsolute(pattern) ||
+        hasExpansion(pattern) ||
+        pattern.split(/[\\/]/).includes('..') ||
+        touchesDotSegment(pattern))
+    ) {
       return 'Search patterns must stay inside the game folder.';
     }
   }

@@ -75,7 +75,13 @@ export function StatusPage() {
               <Meter label={t('quota:statusPage.sevenDay')} window={status.sevenDay} />
             </div>
             {status.source && (
-              <p className="muted">{t('quota:statusPage.source', { source: status.source })}</p>
+              <p className="muted">
+                {t('quota:statusPage.source', {
+                  source: t(`quota:sources.${status.source}`, {
+                    defaultValue: t('quota:sources.other'),
+                  }),
+                })}
+              </p>
             )}
           </div>
         )}

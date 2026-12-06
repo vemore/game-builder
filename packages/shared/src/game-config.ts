@@ -3,6 +3,28 @@ import { z } from 'zod';
 /** i18n key, "namespace:path.to.key" (see docs/CONTRACTS.md, section i18n). */
 const I18nKey = z.string().min(1);
 
+/**
+ * Literal text written by the AI: either one string (project language, older projects) or both
+ * languages, `{ "fr": "...", "en": "..." }`, so the sliders keep reading well after a language switch.
+ */
+const textOf = (max: number) =>
+  z.union([
+    z.string().min(1).max(max),
+    z
+      .object({
+        fr: z.string().min(1).max(max).optional(),
+        en: z.string().min(1).max(max).optional(),
+      })
+      .refine((v) => v.fr !== undefined || v.en !== undefined, 'fr or en is required'),
+  ]);
+export type LocalizedText = string | { fr?: string; en?: string };
+
+/** Pick the text for a locale, falling back to the other language. */
+export function pickText(text: LocalizedText | undefined, locale: 'fr' | 'en'): string | undefined {
+  if (text === undefined || typeof text === 'string') return text;
+  return text[locale] ?? text[locale === 'fr' ? 'en' : 'fr'];
+}
+
 const ParamBase = {
   /** Stable machine name, unique inside a config (e.g. "gravity"). */
   key: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]*$/),
@@ -16,8 +38,8 @@ const ParamBase = {
    * Optional literal label / explanation in the project language. Used for parameters the AI adds
    * (it cannot edit the web locale files): the UI renders `labelKey` when it exists, else `label`.
    */
-  label: z.string().min(1).max(80).optional(),
-  explain: z.string().min(1).max(300).optional(),
+  label: textOf(80).optional(),
+  explain: textOf(300).optional(),
 };
 
 export const NumberParamSchema = z.object({
@@ -41,7 +63,7 @@ export const SelectOptionSchema = z.object({
   value: z.string().min(1),
   labelKey: I18nKey,
   /** Optional literal label, used when `labelKey` does not exist (AI-added options). */
-  label: z.string().min(1).max(80).optional(),
+  label: textOf(80).optional(),
 });
 
 export const SelectParamSchema = z.object({

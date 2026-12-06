@@ -98,7 +98,7 @@ export function readEntries(fd) {
   return entries;
 }
 
-function crcChecker(expected) {
+function crcChecker(expected, onBytes) {
   let crc = 0;
   let bytes = 0;
   return {
@@ -107,6 +107,11 @@ function crcChecker(expected) {
         crc = zlib.crc32(chunk, crc);
         bytes += chunk.length;
         if (bytes > LIMITS.maxEntryBytes) return cb(new Error('Entry too large'));
+        try {
+          onBytes?.(chunk.length);
+        } catch (err) {
+          return cb(err);
+        }
         cb(null, chunk);
       },
       flush(cb) {
@@ -162,6 +167,7 @@ export async function extractZip(zipFile, destDir, { stripSingleRoot = false, pr
 
     let files = 0;
     let bytes = 0;
+    let streamed = 0; // bytes really written, whatever the headers declare
     const skipped = [];
     for (const { e, rel: full } of planned) {
       const rel = prefix && full.startsWith(prefix) ? full.slice(prefix.length) : full;
@@ -186,7 +192,10 @@ export async function extractZip(zipFile, destDir, { stripSingleRoot = false, pr
         start: dataStart,
         end: dataStart + e.compressedSize - 1,
       });
-      const chk = crcChecker(e.crc);
+      const chk = crcChecker(e.crc, (n) => {
+        streamed += n;
+        if (streamed > LIMITS.maxTotalBytes) throw new Error('Archive too large when extracted');
+      });
       const streams =
         e.method === 0
           ? [raw, chk.stream, fs.createWriteStream(target, { flags: 'w' })]

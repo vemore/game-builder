@@ -21,6 +21,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "check:secrets": "node tools/scan-secrets.mjs --all",
+    "hooks:install": "git config core.hooksPath tools/git-hooks",
     "i18n:templates": "node tools/sync-template-locales.mjs",
     "assets:download": "node assets-tools/src/download.mjs",
     "assets:download:full": "node assets-tools/src/download.mjs --profile full",

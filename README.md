@@ -130,7 +130,7 @@ npm run dev            # server on 8098 + Vite on 5173
 
 **Quota**: `config/quota.json` (`fiveHourMaxPercent`, `weeklyReservePercentPerRemainingDay`, `pollIntervalSeconds`, `failOpenWhenUnknown`).
 
-**Deploy**: `cd ~/docker/game-builder && docker compose up -d --build`, then open `http://<server-ip>:8098`. LAN only: there is no authentication.
+**Deploy**: `cd ~/docker/game-builder && docker compose up -d --build`, then open `http://<server-ip>:8098`. LAN only: there is no authentication, so the port is published on loopback unless `GB_BIND_ADDR` is set to the LAN address. The server also rejects requests whose `Host` is neither localhost, an IP address nor listed in `GB_ALLOWED_HOSTS`, and cross-site state-changing requests.
 
 **Assets**: CC0 only (Kenney, Quaternius, OpenGameArt CC0 music), downloaded into `data/assets/`, never committed. See [assets-tools/README.md](assets-tools/README.md).
 

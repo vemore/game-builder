@@ -2,6 +2,7 @@
 
 const STRINGS = {
   fr: {
+    title: 'Jeu de plateformes',
     'hud.score': 'Score',
     'hud.coins': 'Pièces',
     'hud.time': 'Temps',
@@ -24,6 +25,7 @@ const STRINGS = {
     'error.noCanvas': 'Ton navigateur ne peut pas afficher le jeu.',
   },
   en: {
+    title: 'Platformer game',
     'hud.score': 'Score',
     'hud.coins': 'Coins',
     'hud.time': 'Time',
@@ -55,3 +57,7 @@ export function t(key, params = {}) {
   const text = STRINGS[lang][key] ?? STRINGS.fr[key] ?? key;
   return text.replace(/\{\{(\w+)\}\}/g, (_, name) => String(params[name] ?? ''));
 }
+
+// Tab title and document language follow the studio language.
+document.title = t('title');
+document.documentElement.lang = lang;

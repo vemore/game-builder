@@ -19,7 +19,7 @@ export function sniffImage(buf: Buffer): ImageInfo | null {
       height: buf.readUInt32BE(20),
     };
   }
-  if (buf.length >= 10 && buf.toString('ascii', 0, 3) === 'GIF') {
+  if (buf.length >= 10 && /^GIF8[79]a$/.test(buf.toString('ascii', 0, 6))) {
     return {
       mime: 'image/gif',
       ext: 'gif',

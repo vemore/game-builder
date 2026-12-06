@@ -14,6 +14,7 @@ import { HttpError } from './errors';
 import { QuotaMonitor } from './quota/quota-monitor';
 import { registerApiRoutes } from './routes/api';
 import { registerStaticRoutes } from './routes/static';
+import { registerSecurity } from './security';
 import { ProjectStore } from './store/project-store';
 import { TemplateRegistry } from './templates/template-registry';
 
@@ -74,6 +75,8 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
       logger: log,
     });
   const chat = new ChatService({ store, runner, guard, sessions, logger: log });
+
+  registerSecurity(app, config.allowedHosts);
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof HttpError) {

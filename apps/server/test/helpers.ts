@@ -101,6 +101,7 @@ export function makeTempRoot(): { root: string; config: ServerConfig; cleanup: (
     webDistDir: join(root, 'web-dist'),
     agentModel: undefined,
     agentMaxTurns: 10,
+    allowedHosts: [],
     logLevel: 'silent',
   };
   mkdirSync(config.assetsDir, { recursive: true });

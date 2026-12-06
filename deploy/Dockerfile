@@ -22,7 +22,8 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     DATA_DIR=/data
 WORKDIR /app
-COPY --from=build --chown=node:node /app /app
+# Code stays root-owned and read-only for the app user; only /data is writable.
+COPY --from=build /app /app
 # Git identity for project commits (the 'node' user is uid 1000).
 RUN git config --system user.name "Game Builder" \
  && git config --system user.email "studio@game-builder.local" \

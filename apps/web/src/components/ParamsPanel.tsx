@@ -1,9 +1,10 @@
-import type {
-  GameConfig,
-  GameConfigValue,
-  GameConfigValues,
-  GameParam,
-  Step,
+import {
+  type GameConfig,
+  type GameConfigValue,
+  type GameConfigValues,
+  type GameParam,
+  type Step,
+  pickText,
 } from '@game-builder/shared';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -133,10 +134,15 @@ function ParamRow({
   onChange: (key: string, value: GameConfigValue) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const locale = i18n.language.startsWith('en') ? 'en' : 'fr';
   const [open, setOpen] = useState(false);
   const id = useId();
-  const label = t(param.labelKey, { defaultValue: param.label ?? humanizeKey(param.labelKey) });
-  const explain = i18n.exists(param.explainKey) ? t(param.explainKey) : param.explain;
+  const label = t(param.labelKey, {
+    defaultValue: pickText(param.label, locale) ?? humanizeKey(param.labelKey),
+  });
+  const explain = i18n.exists(param.explainKey)
+    ? t(param.explainKey)
+    : pickText(param.explain, locale);
   const hasExplain = Boolean(explain);
 
   return (
@@ -178,7 +184,8 @@ function ParamControl({
   param: GameParam;
   onChange: (key: string, value: GameConfigValue) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language.startsWith('en') ? 'en' : 'fr';
   switch (param.type) {
     case 'number':
       return (
@@ -221,7 +228,9 @@ function ParamControl({
               className="segmented__btn"
               onClick={() => onChange(param.key, option.value)}
             >
-              {t(option.labelKey, { defaultValue: option.label ?? humanizeKey(option.labelKey) })}
+              {t(option.labelKey, {
+                defaultValue: pickText(option.label, locale) ?? humanizeKey(option.labelKey),
+              })}
             </button>
           ))}
         </div>

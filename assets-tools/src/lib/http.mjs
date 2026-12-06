@@ -16,6 +16,28 @@ export function assertAllowedUrl(url) {
   return u;
 }
 
+const MAX_REDIRECTS = 5;
+
+/**
+ * fetch() that follows redirects by hand, re-checking the allowlist (https + known hosts) on every
+ * hop so an allowed host cannot bounce us to another host or to plain http.
+ */
+export async function fetchChecked(url, init = {}) {
+  let current = assertAllowedUrl(url).href;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const res = await fetch(current, { ...init, redirect: 'manual' });
+    if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+      await res.body?.cancel();
+      current = assertAllowedUrl(new URL(res.headers.get('location'), current).href).href;
+      continue;
+    }
+    return res;
+  }
+  const e = new Error(`Too many redirects for ${url}`);
+  e.fatal = true;
+  throw e;
+}
+
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function withRetry(fn, { retries = 4, label = '' } = {}) {
@@ -43,7 +65,7 @@ export async function fetchText(url) {
   assertAllowedUrl(url);
   return withRetry(
     async () => {
-      const res = await fetch(url, { headers: { 'user-agent': USER_AGENT }, redirect: 'follow' });
+      const res = await fetchChecked(url, { headers: { 'user-agent': USER_AGENT } });
       if (!res.ok) throw statusError(res, url);
       return res.text();
     },
@@ -55,7 +77,10 @@ export async function headSize(url) {
   assertAllowedUrl(url);
   return withRetry(
     async () => {
-      const res = await fetch(url, { method: 'HEAD', headers: { 'user-agent': USER_AGENT } });
+      const res = await fetchChecked(url, {
+        method: 'HEAD',
+        headers: { 'user-agent': USER_AGENT },
+      });
       if (!res.ok) throw statusError(res, url);
       const n = Number(res.headers.get('content-length'));
       return Number.isFinite(n) && n > 0 ? n : null;
@@ -76,7 +101,7 @@ export async function downloadFile(url, dest, { onProgress } = {}) {
       let offset = fs.existsSync(part) ? fs.statSync(part).size : 0;
       const headers = { 'user-agent': USER_AGENT };
       if (offset > 0) headers.range = `bytes=${offset}-`;
-      const res = await fetch(url, { headers, redirect: 'follow' });
+      const res = await fetchChecked(url, { headers });
       if (res.status === 416) {
         // Part file is already complete or corrupt: start over.
         fs.rmSync(part, { force: true });

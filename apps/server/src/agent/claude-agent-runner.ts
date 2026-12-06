@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
   query,
@@ -34,7 +34,6 @@ export interface ClaudeAgentRunnerOptions {
 function agentEnv(base: NodeJS.ProcessEnv, stateDir: string): Record<string, string | undefined> {
   const keep = [
     'PATH',
-    'HOME',
     'LANG',
     'LC_ALL',
     'TMPDIR',
@@ -46,6 +45,12 @@ function agentEnv(base: NodeJS.ProcessEnv, stateDir: string): Record<string, str
   ];
   const env: Record<string, string | undefined> = {};
   for (const k of keep) if (base[k] !== undefined) env[k] = base[k];
+  // HOME is a throwaway empty folder: the real home (SSH keys, other projects' .env, a logged-in
+  // Claude config) must never be reachable through "~" expansion. Credentials come from
+  // CLAUDE_CODE_OAUTH_TOKEN or CLAUDE_CONFIG_DIR, both set explicitly below.
+  const home = join(stateDir, 'agent-home');
+  mkdirSync(home, { recursive: true });
+  env.HOME = home;
   env.CLAUDE_CODE_OAUTH_TOKEN = base.CLAUDE_CODE_OAUTH_TOKEN;
   env.CLAUDE_CONFIG_DIR = base.CLAUDE_CONFIG_DIR ?? join(stateDir, 'claude');
   env.CLAUDE_AGENT_SDK_CLIENT_APP = 'game-builder/0.1.0';

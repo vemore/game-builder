@@ -9,6 +9,10 @@ import { buildVendorMap } from './vendor';
 
 /** Recommended CSP for game files (docs/CONTRACTS.md, section A). */
 export const GAME_CSP = [
+  // Header-level sandbox: a game opened directly in a tab also gets an opaque origin, so it can
+  // never call the studio API. Same flags as the iframe in GameFrame.tsx.
+  'sandbox allow-scripts allow-pointer-lock',
+  "frame-ancestors 'self'",
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
@@ -25,6 +29,9 @@ function crossOrigin(reply: FastifyReply): FastifyReply {
     .header('Cross-Origin-Resource-Policy', 'cross-origin')
     .header('X-Content-Type-Options', 'nosniff');
 }
+
+/** Library files (CC0 packs, vendor libs) never run as documents of the app origin. */
+const LIBRARY_CSP = "sandbox; frame-ancestors 'self'";
 
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg']);
 
@@ -99,7 +106,9 @@ export async function registerStaticRoutes(
     }
     if (!file || !existsSync(file) || !statSync(file).isFile())
       throw new HttpError('not_found', 'unknown vendor file');
-    crossOrigin(reply).header('Cache-Control', 'public, max-age=3600');
+    crossOrigin(reply)
+      .header('Content-Security-Policy', LIBRARY_CSP)
+      .header('Cache-Control', 'public, max-age=3600');
     return reply.sendFile(basename(file), dirname(file), { cacheControl: false });
   });
 
@@ -112,7 +121,9 @@ export async function registerStaticRoutes(
     if (top.startsWith('_') && top !== '_thumbs')
       throw new HttpError('not_found', 'asset not found');
     if (existsSync(join(config.assetsDir, rel))) {
-      crossOrigin(reply).header('Cache-Control', 'public, max-age=86400');
+      crossOrigin(reply)
+        .header('Content-Security-Policy', LIBRARY_CSP)
+        .header('Cache-Control', 'public, max-age=86400');
       return reply.sendFile(rel, config.assetsDir, { cacheControl: false });
     }
     // Fallback for SPA bundles if the web build still emits into dist/assets/.
@@ -135,7 +146,9 @@ export async function registerStaticRoutes(
       throw new HttpError('not_found', 'not an image');
     const dir = join(config.templatesDir, id);
     if (!existsSync(join(dir, file))) throw new HttpError('not_found', 'file not found');
-    crossOrigin(reply).header('Cache-Control', 'public, max-age=3600');
+    crossOrigin(reply)
+      .header('Content-Security-Policy', LIBRARY_CSP)
+      .header('Cache-Control', 'public, max-age=3600');
     return reply.sendFile(file, dir, { cacheControl: false });
   });
 

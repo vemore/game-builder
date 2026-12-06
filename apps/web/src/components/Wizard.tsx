@@ -2,6 +2,7 @@ import {
   WIZARD_STEPS,
   WIZARD_STEP_IDS,
   assetUrl,
+  humanizeAssetName,
   visibleChoices,
   type AssetManifestEntry,
   type Dimension,
@@ -215,6 +216,7 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
             choice={choice}
             index={i}
             kind={step.kind}
+            stepId={step.id}
             selected={isSelected(choice)}
             disabled={busy}
             dimension={answers.dimension as Dimension | undefined}
@@ -274,6 +276,27 @@ export function Wizard({ project, onProjectChange, onGenerated, onGenerating }: 
       )}
 
       {step.kind === 'multi' && <p className="muted">{t('wizard:ui.rulesHint')}</p>}
+
+      {isLast && (
+        <section className="wizard__summary" aria-label={t('wizard:ui.summary.title')}>
+          <h3>{t('wizard:ui.summary.title')}</h3>
+          <ul>
+            {WIZARD_STEPS.filter((s) => s.id !== step.id && answers[s.id] !== undefined).map(
+              (s) => {
+                const value = answers[s.id] as string;
+                const custom = s.id === 'genre' && value === 'custom';
+                return (
+                  <li key={s.id}>
+                    {custom
+                      ? (project.wizard['genre.customText'] ?? value)
+                      : t(`wizard:${s.id}.choices.${value}.label`, { defaultValue: value })}
+                  </li>
+                );
+              },
+            )}
+          </ul>
+        </section>
+      )}
 
       {errorKey && (
         <p className="field-error" role="alert">
@@ -343,16 +366,30 @@ interface ChoiceCardProps {
   choice: WizardChoice;
   index: number;
   kind: 'single' | 'multi';
+  stepId: string;
   selected: boolean;
   disabled: boolean;
   dimension: Dimension | undefined;
   onClick: () => void;
 }
 
+/** Template whose thumbnail illustrates a card when no real asset does (dimension, genre, 3D styles). */
+function thumbnailTemplate(
+  stepId: string,
+  choice: WizardChoice,
+  dimension: Dimension | undefined,
+): string | undefined {
+  if (stepId === 'dimension') return choice.id === '3d' ? 'explore-3d' : 'platformer-2d';
+  if (stepId === 'genre') return choice.templates?.[0];
+  if (stepId === 'style' && dimension === '3d') return 'explore-3d';
+  return undefined;
+}
+
 function ChoiceCard({
   choice,
   index,
   kind,
+  stepId,
   selected,
   disabled,
   dimension,
@@ -360,6 +397,7 @@ function ChoiceCard({
 }: ChoiceCardProps) {
   const { t } = useTranslation();
   const preview = usePreviewAsset(choice.previewTags, dimension !== '3d');
+  const thumbnail = thumbnailTemplate(stepId, choice, dimension);
   return (
     <button
       type="button"
@@ -373,6 +411,13 @@ function ChoiceCard({
       <span className="choice__art" aria-hidden="true">
         {preview ? (
           <img src={assetUrl(preview)} alt="" className="choice__img" />
+        ) : thumbnail ? (
+          <img
+            src={`/templates/${thumbnail}/thumbnail.svg`}
+            alt=""
+            className="choice__thumb"
+            loading="lazy"
+          />
         ) : (
           <span className="choice__emoji">{choice.emoji}</span>
         )}
@@ -397,7 +442,8 @@ interface HeroPickerProps {
 const HERO_TAG = { sprite: 'player', model: 'character' } as const;
 
 function HeroPicker({ projectId, dimension, onDone, onError }: HeroPickerProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language.startsWith('en') ? 'en' : 'fr';
   const [q, setQ] = useState('');
   const [entries, setEntries] = useState<AssetManifestEntry[] | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
@@ -436,8 +482,8 @@ function HeroPicker({ projectId, dimension, onDone, onError }: HeroPickerProps) 
     try {
       await api.setSlot(projectId, 'hero', { assetId: entry.id });
       onDone();
-    } catch (e) {
-      onError(errorKeyOf(e));
+    } catch {
+      onError('wizard:ui.hero.settingError');
     } finally {
       setSaving(null);
     }
@@ -456,12 +502,14 @@ function HeroPicker({ projectId, dimension, onDone, onError }: HeroPickerProps) 
       </label>
       {entries === null && <Spinner label={t('wizard:ui.hero.loading')} />}
       {entries !== null && entries.length === 0 && (
-        <p className="muted">{t('wizard:ui.hero.empty')}</p>
+        <p className="muted">
+          {q.trim() ? t('wizard:ui.hero.noMatch', { q: q.trim() }) : t('wizard:ui.hero.empty')}
+        </p>
       )}
       {entries !== null && entries.length > 0 && (
         <ul className="hero-grid">
           {entries.map((entry) => {
-            const name = entry.id.split('/').pop() ?? entry.id;
+            const name = humanizeAssetName(entry.id, locale);
             return (
               <li key={entry.id}>
                 <button

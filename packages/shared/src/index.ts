@@ -5,3 +5,4 @@ export * from './assets';
 export * from './template';
 export * from './wizard';
 export * from './api';
+export * from './asset-labels';

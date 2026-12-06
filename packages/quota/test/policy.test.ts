@@ -135,4 +135,16 @@ describe('combined and unknown', () => {
       unknown: true,
     });
   });
+
+  it('is unknown (fail-closed pauses) when every window is stale or lacks a reset time', () => {
+    const closed = { ...config, failOpenWhenUnknown: false };
+    const staleBoth = snap({
+      fiveHour: { utilizationPercent: 10, resetsAt: inHours(-1) },
+      sevenDay: { utilizationPercent: 10, resetsAt: inDays(-1) },
+    });
+    expect(evaluate(staleBoth, closed, now)).toMatchObject({ go: false, unknown: true });
+    expect(evaluate(staleBoth, config, now)).toMatchObject({ go: true, unknown: true });
+    const weekNoReset = snap({ sevenDay: { utilizationPercent: 10, resetsAt: null } });
+    expect(evaluate(weekNoReset, closed, now)).toMatchObject({ go: false, unknown: true });
+  });
 });

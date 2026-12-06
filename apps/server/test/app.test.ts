@@ -221,6 +221,9 @@ describe('HTTP API', () => {
     expect(res.headers['cross-origin-resource-policy']).toBe('cross-origin');
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.headers['content-security-policy']).toContain("connect-src 'self'");
+    expect(res.headers['content-security-policy']).toContain(
+      'sandbox allow-scripts allow-pointer-lock',
+    );
     expect((await ctx.app.inject(`/games/${id}/`)).statusCode).toBe(200);
     expect((await ctx.app.inject(`/games/${id}/game.config.json`)).json().schemaVersion).toBe(1);
     expect((await ctx.app.inject(`/games/${id}/../project.json`)).statusCode).toBe(404);
@@ -251,5 +254,50 @@ describe('HTTP API', () => {
     const play = await ctx.app.inject('/play/some-game');
     expect(play.statusCode).toBe(200);
     expect(play.body).toContain('id="root"');
+  });
+
+  it('refuses unknown Host headers (DNS rebinding) and cross-site mutations', async () => {
+    const evil = await ctx.app.inject({
+      url: '/api/health',
+      headers: { host: 'evil.example' },
+    });
+    expect(evil.statusCode).toBe(403);
+    expect(
+      (await ctx.app.inject({ url: '/api/health', headers: { host: '192.168.1.147:8098' } }))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (await ctx.app.inject({ url: '/api/health', headers: { host: 'localhost:8098' } }))
+        .statusCode,
+    ).toBe(200);
+
+    const post = (headers: Record<string, string>) =>
+      ctx.app.inject({
+        method: 'POST',
+        url: '/api/projects',
+        headers: { host: 'localhost:8098', ...headers },
+        payload: { name: 'X', emoji: '🎮' },
+      });
+    expect((await post({ 'sec-fetch-site': 'cross-site' })).statusCode).toBe(403);
+    expect((await post({ origin: 'https://evil.example' })).statusCode).toBe(403);
+    expect((await post({ origin: 'null' })).statusCode).toBe(403);
+    expect(
+      (await post({ origin: 'http://localhost:8098', 'sec-fetch-site': 'same-origin' })).statusCode,
+    ).toBe(201);
+  });
+
+  it('finds assets with French words', async () => {
+    const res = await ctx.app.inject('/api/assets?q=chevalier&kind=sprite');
+    expect(res.statusCode).toBe(200);
+    expect(res.json().entries.map((e: { id: string }) => e.id)).toContain('kenney-test/knight');
+  });
+
+  it('sandboxes library files and forbids framing by other sites', async () => {
+    const assets = await ctx.app.inject('/vendor/phaser.js');
+    expect(assets.headers['content-security-policy']).toContain('sandbox');
+    expect(assets.headers['x-content-type-options']).toBe('nosniff');
+    const api = await ctx.app.inject('/api/health');
+    expect(api.headers['x-frame-options']).toBe('SAMEORIGIN');
+    expect(api.headers['content-security-policy']).toContain("frame-ancestors 'self'");
   });
 });

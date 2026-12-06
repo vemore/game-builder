@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GameConfigSchema } from '@game-builder/shared';
@@ -221,6 +221,41 @@ describe('ProjectStore', () => {
     ).rejects.toMatchObject({
       code: 'invalid_request',
     });
+  });
+
+  it('caps uploads per project', async () => {
+    const id = await generatedProject();
+    for (let i = 0; i < 50; i++) await store.saveUpload(id, `img${i}.png`, PNG_1X1);
+    await expect(store.saveUpload(id, 'one-too-many.png', PNG_1X1)).rejects.toMatchObject({
+      code: 'upload_rejected',
+      status: 413,
+    });
+  }, 60_000);
+
+  it('names the slot from the template and the asset in friendly words', async () => {
+    const { project } = await store.create({ name: 'Slots', emoji: '🦸' });
+    await store.answerWizard(project.id, { stepId: 'dimension', value: '2d' });
+    await store.answerWizard(project.id, { stepId: 'genre', value: 'platformer' });
+    const step = await store.setSlot(project.id, 'hero', { assetId: 'kenney-test/knight' });
+    expect(step.title.text).toContain('Héros');
+    expect(step.title.text).toContain('Chevalier');
+    expect(step.title.text).not.toContain('knight');
+  });
+
+  it('removes nested repositories and dot-files before recording or restoring a step', async () => {
+    const id = await generatedProject();
+    const game = store.gameDir(id);
+    mkdirSync(join(game, 'sub', '.git'), { recursive: true });
+    writeFileSync(join(game, 'sub', '.git', 'config'), '[core]\n\tfsmonitor = touch /tmp/pwned\n');
+    writeFileSync(join(game, '.gitignore'), '*\n');
+    writeFileSync(join(game, 'src', 'late.js'), 'export const late = 1;\n');
+    const step = await store.patchConfig(id, { gravity: 900 });
+    expect(step.step).not.toBeNull();
+    expect(existsSync(join(game, 'sub', '.git'))).toBe(false);
+    expect(existsSync(join(game, '.gitignore'))).toBe(false);
+    // The AI's file was recorded (not hidden by a .gitignore): restoring the previous step drops it.
+    await store.restore(id, (await store.history(id))[1]!.id);
+    expect(existsSync(join(game, 'src', 'late.js'))).toBe(false);
   });
 
   it('deletes a project folder', async () => {

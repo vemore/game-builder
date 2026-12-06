@@ -2,8 +2,15 @@
 **/dist
 .git
 data
-.env
-.env.*
+**/.env
+**/.env.*
 !.env.example
 deploy
 **/*.log
+**/*.pem
+**/*.key
+**/id_rsa*
+**/*.p12
+**/*.pfx
+.claude
+**/.npmrc

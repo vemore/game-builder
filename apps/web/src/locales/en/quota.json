@@ -6,6 +6,11 @@
     "queued": "Your request will go out on its own when it comes back."
   },
   "resumed": "The companion is back!",
+  "sources": {
+    "sdk": "companion measurements",
+    "oauth-usage": "Claude account",
+    "other": "local measurement"
+  },
   "statusPage": {
     "title": "Companion status",
     "available": "The companion is doing great.",

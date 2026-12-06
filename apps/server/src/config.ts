@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseAllowedHosts } from './security';
 
 /** Runtime configuration of the server, read from the environment. */
 export interface ServerConfig {
@@ -20,6 +21,8 @@ export interface ServerConfig {
   agentModel: string | undefined;
   /** Safety cap on agent turns per chat request. */
   agentMaxTurns: number;
+  /** Extra Host header names accepted besides localhost and IP addresses (GB_ALLOWED_HOSTS). */
+  allowedHosts: string[];
   logLevel: string;
 }
 
@@ -58,6 +61,7 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
     webDistDir: resolve(env.GB_WEB_DIST ?? join(rootDir, 'apps', 'web', 'dist')),
     agentModel: env.GB_AGENT_MODEL?.trim() || undefined,
     agentMaxTurns: intFromEnv(env.GB_AGENT_MAX_TURNS, 40),
+    allowedHosts: parseAllowedHosts(env.GB_ALLOWED_HOSTS),
     logLevel: env.LOG_LEVEL ?? 'info',
   };
 }
