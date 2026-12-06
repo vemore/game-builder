@@ -1,0 +1,629 @@
+import { existsSync } from 'node:fs';
+import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import {
+  AssetSlotsFileSchema,
+  GameConfigSchema,
+  ProjectIdSchema,
+  ProjectSchema,
+  UPLOAD_MAX_BYTES,
+  WIZARD_STEP_IDS,
+  applyValues,
+  assetUrl,
+  computeWizardValues,
+  getWizardStep,
+  isValidAnswer,
+  resolveTemplateId,
+  answerIds,
+  DEFAULT_LOCALE,
+  type AssetSlotsFile,
+  type CreateProjectRequest,
+  type GameConfig,
+  type GameConfigValues,
+  type Locale,
+  type Project,
+  type SetSlotRequest,
+  type Step,
+  type StepKind,
+  type StepTitle,
+  type UpdateProjectRequest,
+  type WizardAnswerRequest,
+  type WizardAnswers,
+  type WizardStepId,
+  type Dimension,
+} from '@game-builder/shared';
+import type { AssetIndex } from '../assets/asset-index';
+import { HttpError, conflict, invalid, notFound, notGenerated } from '../errors';
+import { hasKey, t } from '../i18n';
+import type { TemplateRegistry } from '../templates/template-registry';
+import { isInside, readJson, writeJson } from '../util/fs';
+import { cleanSize, sniffImage } from '../util/image';
+import { KeyedMutex } from '../util/keyed-mutex';
+import { newProjectId, sanitizeFileBase } from '../util/names';
+import { GitRepo } from './git-repo';
+
+export interface ProjectStoreOptions {
+  projectsDir: string;
+  templates: TemplateRegistry;
+  assets: AssetIndex;
+  now?: () => Date;
+}
+
+/** Project wizard keys used to remember asset slots chosen before the game exists. */
+const PENDING_SLOT_PREFIX = 'slot.';
+const CUSTOM_TEXT_SUFFIX = '.customText';
+
+export interface UploadResult {
+  path: string;
+  width?: number;
+  height?: number;
+  step: Step;
+}
+
+/**
+ * Projects on disk: data/projects/<id>/ is a git repository holding project.json and game/.
+ * Every change the child can see in the timeline is one commit (a "step"); restoring a step
+ * creates a new step and never rewrites history. All mutations of a project are serialised.
+ */
+export class ProjectStore {
+  readonly projectsDir: string;
+  private readonly templates: TemplateRegistry;
+  private readonly assets: AssetIndex;
+  private readonly now: () => Date;
+  private readonly mutex = new KeyedMutex();
+
+  constructor(options: ProjectStoreOptions) {
+    this.projectsDir = options.projectsDir;
+    this.templates = options.templates;
+    this.assets = options.assets;
+    this.now = options.now ?? (() => new Date());
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Paths
+  // -------------------------------------------------------------------------------------------
+
+  /** Validate a project id (slug) and return it; refuses anything path-like. */
+  checkId(id: string): string {
+    if (!ProjectIdSchema.safeParse(id).success) throw notFound(`invalid project id`);
+    return id;
+  }
+
+  projectDir(id: string): string {
+    return join(this.projectsDir, this.checkId(id));
+  }
+
+  gameDir(id: string): string {
+    return join(this.projectDir(id), 'game');
+  }
+
+  private repo(id: string): GitRepo {
+    return new GitRepo(this.projectDir(id));
+  }
+
+  /** Run `fn` with exclusive access to the project (used by the AI turn too). */
+  withLock<T>(id: string, fn: () => Promise<T>): Promise<T> {
+    return this.mutex.run(this.checkId(id), fn);
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Projects
+  // -------------------------------------------------------------------------------------------
+
+  async list(): Promise<Project[]> {
+    if (!existsSync(this.projectsDir)) return [];
+    const dirs = await readdir(this.projectsDir, { withFileTypes: true });
+    const projects: Project[] = [];
+    for (const d of dirs) {
+      if (!d.isDirectory() || !ProjectIdSchema.safeParse(d.name).success) continue;
+      const p = await this.readProject(d.name).catch(() => null);
+      if (p) projects.push(p);
+    }
+    return projects.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  async get(id: string): Promise<Project> {
+    const project = await this.readProject(this.checkId(id)).catch(() => null);
+    if (!project) throw notFound(`project ${id}`);
+    return project;
+  }
+
+  async create(req: CreateProjectRequest): Promise<{ project: Project; step: Step }> {
+    await mkdir(this.projectsDir, { recursive: true });
+    let id = newProjectId(req.name);
+    for (let i = 0; existsSync(join(this.projectsDir, id)); i++) {
+      if (i > 20) throw new HttpError('internal', 'could not allocate a project id');
+      id = newProjectId(req.name);
+    }
+    return this.mutex.run(id, async () => {
+      const now = this.now().toISOString();
+      const project = ProjectSchema.parse({
+        id,
+        name: req.name,
+        emoji: req.emoji,
+        dimension: null,
+        genre: null,
+        style: null,
+        templateId: null,
+        wizard: {},
+        locale: req.locale ?? DEFAULT_LOCALE,
+        createdAt: now,
+        updatedAt: now,
+      });
+      const repo = this.repo(id);
+      await repo.init();
+      await this.writeProject(project);
+      const step = await repo.commit({
+        kind: 'wizard',
+        title: this.title(project.locale, 'projects:step.created'),
+      });
+      return { project, step };
+    });
+  }
+
+  async update(id: string, patch: UpdateProjectRequest): Promise<Project> {
+    return this.withLock(id, async () => {
+      const project = await this.get(id);
+      const next = ProjectSchema.parse({ ...project, ...patch, updatedAt: this.stamp() });
+      await this.writeProject(next);
+      return next;
+    });
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.withLock(id, async () => {
+      await this.get(id);
+      await rm(this.projectDir(id), { recursive: true, force: true });
+    });
+  }
+
+  /** True once the template has been copied into game/. */
+  isGenerated(id: string): boolean {
+    return existsSync(join(this.gameDir(id), 'index.html'));
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Wizard and generation
+  // -------------------------------------------------------------------------------------------
+
+  async answerWizard(
+    id: string,
+    req: WizardAnswerRequest,
+  ): Promise<{ project: Project; step: Step | null }> {
+    return this.withLock(id, async () => {
+      const project = await this.get(id);
+      if (!(WIZARD_STEP_IDS as readonly string[]).includes(req.stepId)) {
+        throw invalid(`unknown wizard step ${req.stepId}`);
+      }
+      const stepId = req.stepId as WizardStepId;
+      const wizardStep = getWizardStep(stepId);
+      const answers = this.answersOf(project);
+      const value = wizardStep.kind === 'multi' ? normaliseMulti(req.value) : req.value;
+      if (!isValidAnswer(wizardStep, value, answers)) {
+        throw invalid(`invalid answer "${req.value}" for step ${stepId}`);
+      }
+
+      const generated = this.isGenerated(id);
+      if (
+        generated &&
+        (stepId === 'dimension' || stepId === 'genre') &&
+        answers[stepId] !== value
+      ) {
+        throw conflict('dimension and genre cannot change once the game is generated');
+      }
+
+      // New answers; later answers that became invalid are dropped (e.g. 2D -> 3D resets genre).
+      const wizard: Record<string, string> = { ...project.wizard, [stepId]: value };
+      const customKey = `${stepId}${CUSTOM_TEXT_SUFFIX}`;
+      if (wizardStep.allowCustomText && value === 'custom' && req.customText?.trim()) {
+        wizard[customKey] = req.customText.trim();
+      } else if (wizardStep.allowCustomText && value !== 'custom') {
+        delete wizard[customKey];
+      }
+      const order = WIZARD_STEP_IDS.indexOf(stepId);
+      for (const later of WIZARD_STEP_IDS.slice(order + 1)) {
+        const current = wizard[later];
+        if (current === undefined) continue;
+        const valid = isValidAnswer(getWizardStep(later), current, wizard as WizardAnswers);
+        if (!valid) delete wizard[later];
+      }
+
+      const next = ProjectSchema.parse({
+        ...project,
+        ...this.derive(wizard as WizardAnswers, project),
+        wizard,
+        updatedAt: this.stamp(),
+      });
+      await this.writeProject(next);
+
+      // After generation, style / rules answers are applied to the live config right away.
+      if (generated && next.templateId) {
+        const meta = await this.templates.get(next.templateId);
+        if (meta) {
+          const config = await this.readConfig(id);
+          const values = computeWizardValues(meta, wizard as WizardAnswers);
+          if (Object.keys(values).length) await this.writeConfig(id, applyLenient(config, values));
+        }
+      }
+
+      const choiceLabels = answerIds(value).map((c) =>
+        t(next.locale, `wizard:${stepId}.choices.${c}.label`, {}, c),
+      );
+      const step = await this.repo(id).commit(
+        {
+          kind: 'wizard',
+          title: this.title(next.locale, 'projects:step.wizard', {
+            choice: choiceLabels.join(', ') || '-',
+          }),
+        },
+        { allowEmpty: true },
+      );
+      return { project: next, step };
+    });
+  }
+
+  async generate(id: string): Promise<{ project: Project; step: Step; config: GameConfig }> {
+    return this.withLock(id, async () => {
+      const project = await this.get(id);
+      if (this.isGenerated(id)) throw conflict('game already generated');
+      const answers = this.answersOf(project);
+      const templateId = project.templateId ?? resolveTemplateId(answers);
+      if (!templateId) throw conflict('choose a genre first');
+      const meta = await this.templates.get(templateId);
+      if (!meta) throw notFound(`template ${templateId}`);
+      const source = this.templates.gameDir(templateId);
+      if (!existsSync(join(source, 'index.html')))
+        throw notFound(`template ${templateId} has no game`);
+
+      const gameDir = this.gameDir(id);
+      await mkdir(gameDir, { recursive: true });
+      // Merge-copy: uploads made during the wizard (game/uploads/) are kept.
+      await cp(source, gameDir, { recursive: true, force: true, errorOnExist: false });
+
+      const config = applyLenient(await this.readConfig(id), computeWizardValues(meta, answers));
+      await this.writeConfig(id, config);
+
+      // Asset slots chosen before the game existed.
+      const pending = Object.entries(project.wizard).filter(([k]) =>
+        k.startsWith(PENDING_SLOT_PREFIX),
+      );
+      if (pending.length) {
+        const slots = await this.readSlots(id);
+        for (const [k, raw] of pending) {
+          try {
+            slots.slots[k.slice(PENDING_SLOT_PREFIX.length)] = JSON.parse(
+              raw,
+            ) as AssetSlotsFile['slots'][string];
+          } catch {
+            // ignore a malformed pending slot
+          }
+        }
+        await writeJson(join(gameDir, 'assets.json'), AssetSlotsFileSchema.parse(slots));
+      }
+
+      const next = ProjectSchema.parse({
+        ...project,
+        ...this.derive(answers, project),
+        templateId,
+        updatedAt: this.stamp(),
+      });
+      await this.writeProject(next);
+      const templateName = t(next.locale, meta.nameKey, {}, templateId);
+      const step = await this.repo(id).commit(
+        {
+          kind: 'wizard',
+          title: this.title(next.locale, 'server:step.generated', { template: templateName }),
+        },
+        { allowEmpty: true },
+      );
+      return { project: next, step, config };
+    });
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // History
+  // -------------------------------------------------------------------------------------------
+
+  async history(id: string): Promise<Step[]> {
+    await this.get(id);
+    return this.repo(id).steps();
+  }
+
+  async restore(
+    id: string,
+    stepId: string,
+  ): Promise<{ project: Project; step: Step; config: GameConfig | null }> {
+    return this.withLock(id, async () => {
+      const current = await this.get(id);
+      const repo = this.repo(id);
+      const target = await repo.resolveStep(stepId);
+      if (!target) throw notFound(`step ${stepId}`);
+      const steps = await repo.steps();
+      const restored = steps.find((s) => s.id === target);
+      if (!restored) throw notFound(`step ${stepId}`);
+
+      await repo.checkoutTree(target);
+      // Keep identity fields (name, icon, language) of the current project: only the game and
+      // the wizard choices travel back in time.
+      const old = await this.readProject(id).catch(() => current);
+      const next = ProjectSchema.parse({
+        ...old,
+        id: current.id,
+        name: current.name,
+        emoji: current.emoji,
+        locale: current.locale,
+        createdAt: current.createdAt,
+        updatedAt: this.stamp(),
+      });
+      await this.writeProject(next);
+      const step = await repo.commit(
+        {
+          kind: 'restore',
+          title: this.title(next.locale, 'projects:step.restore', { index: restored.index }),
+          restoredFromId: target,
+        },
+        { allowEmpty: true },
+      );
+      const config = this.isGenerated(id) ? await this.readConfig(id).catch(() => null) : null;
+      return { project: next, step, config };
+    });
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Config (sliders)
+  // -------------------------------------------------------------------------------------------
+
+  async getConfig(id: string): Promise<GameConfig> {
+    await this.get(id);
+    if (!this.isGenerated(id)) throw notGenerated();
+    return this.readConfig(id);
+  }
+
+  async patchConfig(
+    id: string,
+    values: GameConfigValues,
+    commit = true,
+  ): Promise<{ config: GameConfig; step: Step | null }> {
+    return this.withLock(id, async () => {
+      const project = await this.get(id);
+      if (!this.isGenerated(id)) throw notGenerated();
+      const config = await this.readConfig(id);
+      let next: GameConfig;
+      try {
+        next = applyValues(config, values);
+      } catch (err) {
+        throw invalid((err as Error).message);
+      }
+      await this.writeConfig(id, next);
+      if (!commit) return { config: next, step: null };
+      const repo = this.repo(id);
+      if (!(await repo.hasChanges())) return { config: next, step: null };
+      const changed = next.params.filter((p) => p.key in values);
+      const labels = changed.map((p) => t(project.locale, p.labelKey, {}, p.key));
+      const step = await repo.commit({
+        kind: 'slider',
+        title: this.title(project.locale, 'projects:step.slider', {
+          param: labels.join(', ') || '-',
+        }),
+      });
+      await this.touch(project);
+      return { config: next, step };
+    });
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Asset slots and uploads
+  // -------------------------------------------------------------------------------------------
+
+  async setSlot(id: string, slot: string, req: SetSlotRequest): Promise<Step> {
+    return this.withLock(id, async () => {
+      const project = await this.get(id);
+      if (!/^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/.test(slot)) throw invalid('invalid slot name');
+      const meta = project.templateId ? await this.templates.get(project.templateId) : null;
+      if (meta && meta.assetSlots.length && !meta.assetSlots.some((s) => s.key === slot)) {
+        throw invalid(`unknown slot ${slot}`);
+      }
+
+      let value: AssetSlotsFile['slots'][string];
+      let kind: StepKind;
+      let choice: string;
+      if (req.assetId !== undefined) {
+        const entry = await this.assets.get(req.assetId);
+        if (!entry) throw notFound(`asset ${req.assetId}`);
+        const slotMeta = meta?.assetSlots.find((s) => s.key === slot);
+        if (slotMeta && slotMeta.kinds.length && !slotMeta.kinds.includes(entry.kind)) {
+          throw invalid(`asset kind ${entry.kind} not accepted by slot ${slot}`);
+        }
+        value = { url: assetUrl(entry), assetId: entry.id };
+        kind = 'wizard';
+        choice = entry.id.split('/').pop() ?? entry.id;
+      } else {
+        const uploadPath = (req.uploadPath ?? '').replace(/^\.\//, '');
+        const abs = join(this.gameDir(id), uploadPath);
+        if (
+          !uploadPath.startsWith('uploads/') ||
+          !isInside(join(this.gameDir(id), 'uploads'), abs) ||
+          !existsSync(abs)
+        ) {
+          throw invalid('uploadPath must be an existing file under uploads/');
+        }
+        value = { url: uploadPath };
+        kind = 'upload';
+        choice = uploadPath.slice('uploads/'.length);
+      }
+
+      let nextProject: Project;
+      if (this.isGenerated(id)) {
+        const slots = await this.readSlots(id);
+        slots.slots[slot] = value;
+        await writeJson(join(this.gameDir(id), 'assets.json'), AssetSlotsFileSchema.parse(slots));
+        nextProject = { ...project, updatedAt: this.stamp() };
+      } else {
+        nextProject = {
+          ...project,
+          wizard: { ...project.wizard, [`${PENDING_SLOT_PREFIX}${slot}`]: JSON.stringify(value) },
+          updatedAt: this.stamp(),
+        };
+      }
+      await this.writeProject(nextProject);
+      const slotLabelKey = `server:slot.${slot}`;
+      const slotLabel = hasKey(project.locale, slotLabelKey)
+        ? t(project.locale, slotLabelKey)
+        : slot;
+      return this.repo(id).commit(
+        {
+          kind,
+          title:
+            kind === 'upload'
+              ? this.title(project.locale, 'projects:step.upload')
+              : this.title(project.locale, 'projects:step.wizard', {
+                  choice: `${slotLabel} : ${choice}`,
+                }),
+        },
+        { allowEmpty: true },
+      );
+    });
+  }
+
+  /** Store an uploaded image in game/uploads/ (type sniffed from the bytes, name sanitised). */
+  async saveUpload(id: string, originalName: string, data: Buffer): Promise<UploadResult> {
+    if (data.length > UPLOAD_MAX_BYTES) {
+      throw new HttpError('upload_rejected', 'file too large', {
+        status: 413,
+        messageKey: 'errors:upload_rejected',
+      });
+    }
+    const info = sniffImage(data);
+    if (!info) {
+      throw new HttpError('upload_rejected', 'unsupported file type', { status: 415 });
+    }
+    return this.withLock(id, async () => {
+      const project = await this.get(id);
+      const dir = join(this.gameDir(id), 'uploads');
+      await mkdir(dir, { recursive: true });
+      const base = sanitizeFileBase(originalName);
+      let name = `${base}.${info.ext}`;
+      for (let i = 2; existsSync(join(dir, name)); i++) name = `${base}-${i}.${info.ext}`;
+      await writeFile(join(dir, name), data, { flag: 'wx' });
+      await this.touch(project);
+      const step = await this.repo(id).commit({
+        kind: 'upload',
+        title: this.title(project.locale, 'projects:step.upload'),
+      });
+      return { path: `uploads/${name}`, ...cleanSize(info), step };
+    });
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Hooks used by the AI turn (call inside withLock)
+  // -------------------------------------------------------------------------------------------
+
+  /** Commit leftovers (e.g. slider values saved with commit:false) before an AI turn. */
+  async commitPending(id: string, locale: Locale): Promise<Step | null> {
+    const repo = this.repo(id);
+    if (!(await repo.hasChanges())) return null;
+    return repo.commit({ kind: 'slider', title: this.title(locale, 'server:step.pending') });
+  }
+
+  async hasChanges(id: string): Promise<boolean> {
+    return this.repo(id).hasChanges();
+  }
+
+  /** Throw away uncommitted changes (failed or cancelled AI turn). */
+  async discardChanges(id: string): Promise<void> {
+    await this.repo(id).discardChanges();
+  }
+
+  /** Commit the AI's work with a child-readable title (written by the AI, used verbatim). */
+  async commitAiStep(id: string, text: string, locale: Locale): Promise<Step | null> {
+    const repo = this.repo(id);
+    if (!(await repo.hasChanges())) return null;
+    const project = await this.get(id);
+    await this.touch(project);
+    const clean = text.replace(/\s+/g, ' ').trim().slice(0, 200);
+    const title: StepTitle = clean ? { text: clean } : this.title(locale, 'server:step.ai');
+    return repo.commit({ kind: 'ai', title });
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Internals
+  // -------------------------------------------------------------------------------------------
+
+  private answersOf(project: Project): WizardAnswers {
+    return project.wizard as WizardAnswers;
+  }
+
+  private derive(answers: WizardAnswers, project: Project): Partial<Project> {
+    const generated = this.isGenerated(project.id);
+    const dimension = (answers.dimension as Dimension | undefined) ?? null;
+    return {
+      dimension,
+      genre: answers.genre ?? null,
+      style: answers.style ?? null,
+      // The template is frozen once the game exists.
+      templateId: generated ? project.templateId : resolveTemplateId(answers),
+    };
+  }
+
+  private title(locale: Locale, key: string, params?: Record<string, string | number>): StepTitle {
+    const text = t(locale, key, params ?? {}).slice(0, 200) || key;
+    // Only keys the web app knows are exposed (server:* titles stay text-only).
+    return key.startsWith('server:') ? { text } : { text, key, ...(params && { params }) };
+  }
+
+  private stamp(): string {
+    return this.now().toISOString();
+  }
+
+  private async touch(project: Project): Promise<void> {
+    await this.writeProject({ ...project, updatedAt: this.stamp() });
+  }
+
+  private async readProject(id: string): Promise<Project> {
+    return ProjectSchema.parse(await readJson(join(this.projectsDir, id, 'project.json')));
+  }
+
+  private async writeProject(project: Project): Promise<void> {
+    await writeJson(join(this.projectsDir, project.id, 'project.json'), project);
+  }
+
+  private async readConfig(id: string): Promise<GameConfig> {
+    try {
+      return GameConfigSchema.parse(await readJson(join(this.gameDir(id), 'game.config.json')));
+    } catch (err) {
+      throw new HttpError('internal', `game.config.json unreadable: ${(err as Error).message}`);
+    }
+  }
+
+  private async writeConfig(id: string, config: GameConfig): Promise<void> {
+    await writeJson(join(this.gameDir(id), 'game.config.json'), config);
+  }
+
+  private async readSlots(id: string): Promise<AssetSlotsFile> {
+    try {
+      return AssetSlotsFileSchema.parse(await readJson(join(this.gameDir(id), 'assets.json')));
+    } catch {
+      return { schemaVersion: 1, slots: {} };
+    }
+  }
+}
+
+function normaliseMulti(value: string): string {
+  return [...new Set(answerIds(value))].join(',');
+}
+
+/**
+ * Apply wizard-derived values one by one, skipping keys the config does not have or values of the
+ * wrong type (a wizard rule must never break generation).
+ */
+function applyLenient(config: GameConfig, values: GameConfigValues): GameConfig {
+  let next = config;
+  for (const [key, value] of Object.entries(values)) {
+    try {
+      next = applyValues(next, { [key]: value });
+    } catch {
+      // unknown key or invalid value: ignored
+    }
+  }
+  return next;
+}

@@ -14,21 +14,21 @@ L'enfant n'est jamais face à une page blanche ni à du jargon : chaque notion (
 
 ## 2. Décisions validées
 
-| Sujet | Décision |
-|---|---|
-| Moteur IA | **Claude Code par abonnement**, en headless via le **Claude Agent SDK (TypeScript)** dans le conteneur. Authentification par **jeton longue durée** (`claude setup-token`) dans `CLAUDE_CODE_OAUTH_TOKEN`, stocké dans `~/docker/game-builder/.env`, **jamais commité**. |
-| Génération | **Hybride.** Des gabarits de genre paramétrables, que les curseurs modifient sans appel IA, et l'IA qui écrit du code seulement pour les nouveautés demandées. |
-| Utilisateurs | **Un seul utilisateur**, sans profils ni authentification (accès limité au réseau local). |
-| Historique | **Un dépôt git interne par projet**, avec un commit à chaque étape et une frise visuelle (« Étape 3 : j'ai ajouté des ennemis ») qui permet de revenir à n'importe quel point. Le jargon git reste invisible. |
-| Assets | Bibliothèques **CC0 uniquement**, partagées entre projets : Kenney (2D, 3D, sons, interface), Quaternius et Poly Pizza (3D low-poly), OpenGameArt (filtré CC0), sons Freesound CC0. Un index (manifest) permet la recherche par tags. |
-| Images de l'enfant | **Upload autorisé** (dessins, photos utilisés comme sprites), stockés dans le dossier du projet. |
-| Modération | Aucune consigne de contenu supplémentaire : l'outil est utilisé avec les parents. |
-| Partage | Un **mode joueur plein écran** (URL sans l'éditeur), jouable depuis un autre appareil du réseau local. |
-| Dialogue | Cartes de choix illustrées, chat libre, curseurs de paramètres et saisie vocale (Web Speech API, `fr-FR`). |
-| Stack | Monorepo **TypeScript** (npm workspaces) : `apps/web` (React, Vite, i18next), `apps/server` (Node, Fastify, SSE, Agent SDK), `packages/shared` (types, schéma des projets), `packages/quota` (garde-fou de quota). |
-| Moteurs de jeu | **Phaser 4** pour la 2D, **Three.js** pour la 3D et HTML5 Canvas brut pour les jeux minimalistes. L'IA ou le gabarit choisit selon le thème. Les bibliothèques sont servies localement (pas de CDN). |
-| Déploiement | Conteneur Docker, dossier `~/docker/game-builder`, port **8098**, réseau local uniquement. Les volumes de données (projets, assets) sont séparés du code. |
-| Dépôt | GitHub **vemore/game-builder**, public, **licence MIT**. Aucun secret commité (`.env`, jetons, données de projets). |
+| Sujet              | Décision                                                                                                                                                                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Moteur IA          | **Claude Code par abonnement**, en headless via le **Claude Agent SDK (TypeScript)** dans le conteneur. Authentification par **jeton longue durée** (`claude setup-token`) dans `CLAUDE_CODE_OAUTH_TOKEN`, stocké dans `~/docker/game-builder/.env`, **jamais commité**. |
+| Génération         | **Hybride.** Des gabarits de genre paramétrables, que les curseurs modifient sans appel IA, et l'IA qui écrit du code seulement pour les nouveautés demandées.                                                                                                           |
+| Utilisateurs       | **Un seul utilisateur**, sans profils ni authentification (accès limité au réseau local).                                                                                                                                                                                |
+| Historique         | **Un dépôt git interne par projet**, avec un commit à chaque étape et une frise visuelle (« Étape 3 : j'ai ajouté des ennemis ») qui permet de revenir à n'importe quel point. Le jargon git reste invisible.                                                            |
+| Assets             | Bibliothèques **CC0 uniquement**, partagées entre projets : Kenney (2D, 3D, sons, interface), Quaternius et Poly Pizza (3D low-poly), OpenGameArt (filtré CC0), sons Freesound CC0. Un index (manifest) permet la recherche par tags.                                    |
+| Images de l'enfant | **Upload autorisé** (dessins, photos utilisés comme sprites), stockés dans le dossier du projet.                                                                                                                                                                         |
+| Modération         | Aucune consigne de contenu supplémentaire : l'outil est utilisé avec les parents.                                                                                                                                                                                        |
+| Partage            | Un **mode joueur plein écran** (URL sans l'éditeur), jouable depuis un autre appareil du réseau local.                                                                                                                                                                   |
+| Dialogue           | Cartes de choix illustrées, chat libre, curseurs de paramètres et saisie vocale (Web Speech API, `fr-FR`).                                                                                                                                                               |
+| Stack              | Monorepo **TypeScript** (npm workspaces) : `apps/web` (React, Vite, i18next), `apps/server` (Node, Fastify, SSE, Agent SDK), `packages/shared` (types, schéma des projets), `packages/quota` (garde-fou de quota).                                                       |
+| Moteurs de jeu     | **Phaser 4** pour la 2D, **Three.js** pour la 3D et HTML5 Canvas brut pour les jeux minimalistes. L'IA ou le gabarit choisit selon le thème. Les bibliothèques sont servies localement (pas de CDN).                                                                     |
+| Déploiement        | Conteneur Docker, dossier `~/docker/game-builder`, port **8098**, réseau local uniquement. Les volumes de données (projets, assets) sont séparés du code.                                                                                                                |
+| Dépôt              | GitHub **vemore/game-builder**, public, **licence MIT**. Aucun secret commité (`.env`, jetons, données de projets).                                                                                                                                                      |
 
 ## 3. Parcours guidé (assistant de création)
 
@@ -45,11 +45,13 @@ Chaque étape validée produit un commit dans le git du projet. La frise des ét
 ## 4. Gabarits du MVP
 
 Chaque gabarit est un mini-jeu complet, jouable et lisible, qui comprend :
+
 - `game.config.json`, les paramètres exposés : nom, type, min/max, libellé i18n, explication pour l'enfant ;
 - un code source structuré, que l'IA peut étendre (fichiers séparés, commentaires en anglais) ;
 - des contrôles clavier et tactiles.
 
 Les gabarits retenus :
+
 1. **Plateforme 2D** (Phaser) : gravité, vitesse, hauteur de saut, ennemis, pièces, drapeau d'arrivée.
 2. **Aventure vue de dessus 2D** (Phaser) : déplacement 8 directions, objets à collecter, PNJ, portes.
 3. **Course ou exploration 3D** (Three.js) : véhicule ou personnage, piste ou île, collectibles, chronomètre.
@@ -70,6 +72,7 @@ deploy/         Dockerfile, docker-compose.yml, .env.example (copiés ou référ
 ```
 
 **Stockage (volume `data/`)** :
+
 ```
 data/projects/<project-id>/   dépôt git ; project.json (métadonnées) ; game/ (index.html, src/, game.config.json, uploads/)
 data/assets/<library>/...     bibliothèques partagées (lecture seule pour l'IA)
@@ -78,6 +81,7 @@ data/state/                   état du quota, journal des sessions IA
 ```
 
 **Agent IA (AgentRunner)** :
+
 - Le prompt système est en français. Il décrit le gabarit, les conventions du projet et la consigne d'expliquer simplement ce qui a été fait.
 - Le répertoire de travail est **limité à `data/projects/<id>/game/`**. Les assets sont accessibles en lecture seule.
 - Outils autorisés : Read, Write, Edit, Glob, Grep, et un outil d'assets personnalisé qui recherche dans le manifest. **Pas de Bash ni d'accès réseau** (le jeu doit rester sain et sous contrôle).
@@ -87,6 +91,7 @@ data/state/                   état du quota, journal des sessions IA
 ## 6. Garde-fou de quota (application et workflow de dev)
 
 Configuration statique : `config/quota.json` (commité, sans secret).
+
 ```json
 {
   "fiveHourMaxPercent": 50,
@@ -95,16 +100,19 @@ Configuration statique : `config/quota.json` (commité, sans secret).
   "failOpenWhenUnknown": true
 }
 ```
+
 Règles :
+
 - **Session 5 h** : pause si l'utilisation est ≥ `fiveHourMaxPercent`.
 - **Semaine** : pause si l'utilisation est ≥ `100 − weeklyReservePercentPerRemainingDay × joursRestantsAvantRéinitialisation` (jours restants en fractions de jour). Exemple : à 3 jours de la réinitialisation, on s'arrête à 70 %.
 - La reprise est **automatique** : au plus tard à la réinitialisation concernée, ou dès qu'une nouvelle mesure repasse sous les seuils.
 
 Sources de mesure, par ordre de priorité, à implémenter derrière une interface `UsageProvider` :
+
 1. Les événements de limite d'usage émis par l'Agent SDK pendant les requêtes (`rate_limit` : utilisation et heure de réinitialisation), mis en cache dans `data/state/`.
 2. L'endpoint d'utilisation de l'abonnement (`GET https://api.anthropic.com/api/oauth/usage`, en-tête `anthropic-beta: oauth-2025-04-20`), avec le jeton OAuth fourni par variable d'environnement. Il faut vérifier que le jeton `setup-token` y a accès ; sinon, la source est désactivée proprement.
 3. Une erreur de limite atteinte (429 ou message « usage limit ») : l'heure de réinitialisation est extraite et la pause dure jusqu'à cette heure.
-Si aucune source n'est disponible : `failOpenWhenUnknown` (avertissement dans les journaux).
+   Si aucune source n'est disponible : `failOpenWhenUnknown` (avertissement dans les journaux).
 
 Dans l'application, une pause affiche un message bienveillant à l'enfant (« Le compagnon se repose, il revient vers 16 h 30. Tu peux continuer à jouer et à régler les curseurs ! »). Les fonctions sans IA (curseurs, jeu, historique) restent disponibles, et les demandes en attente repartent automatiquement.
 

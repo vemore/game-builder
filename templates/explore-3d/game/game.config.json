@@ -1,0 +1,301 @@
+{
+  "schemaVersion": 1,
+  "params": [
+    {
+      "key": "heroMode",
+      "type": "select",
+      "group": "hero",
+      "labelKey": "params:explore-3d.heroMode.label",
+      "explainKey": "params:explore-3d.heroMode.explain",
+      "options": [
+        {
+          "value": "character",
+          "labelKey": "params:explore-3d.heroMode.options.character"
+        },
+        {
+          "value": "vehicle",
+          "labelKey": "params:explore-3d.heroMode.options.vehicle"
+        }
+      ],
+      "default": "character",
+      "value": "character"
+    },
+    {
+      "key": "heroColor",
+      "type": "color",
+      "group": "hero",
+      "labelKey": "params:explore-3d.heroColor.label",
+      "explainKey": "params:explore-3d.heroColor.explain",
+      "default": "#ff7a3d",
+      "value": "#ff7a3d"
+    },
+    {
+      "key": "moveSpeed",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:explore-3d.moveSpeed.label",
+      "explainKey": "params:explore-3d.moveSpeed.explain",
+      "min": 3,
+      "max": 20,
+      "step": 0.5,
+      "default": 9,
+      "value": 9
+    },
+    {
+      "key": "acceleration",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:explore-3d.acceleration.label",
+      "explainKey": "params:explore-3d.acceleration.explain",
+      "min": 2,
+      "max": 40,
+      "step": 1,
+      "default": 14,
+      "value": 14
+    },
+    {
+      "key": "jumpPower",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:explore-3d.jumpPower.label",
+      "explainKey": "params:explore-3d.jumpPower.explain",
+      "min": 0,
+      "max": 16,
+      "step": 0.5,
+      "default": 8,
+      "value": 8
+    },
+    {
+      "key": "gravity",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:explore-3d.gravity.label",
+      "explainKey": "params:explore-3d.gravity.explain",
+      "min": 8,
+      "max": 50,
+      "step": 1,
+      "default": 24,
+      "value": 24
+    },
+    {
+      "key": "islandSize",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:explore-3d.islandSize.label",
+      "explainKey": "params:explore-3d.islandSize.explain",
+      "min": 20,
+      "max": 60,
+      "step": 2,
+      "default": 36,
+      "value": 36
+    },
+    {
+      "key": "hilliness",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:explore-3d.hilliness.label",
+      "explainKey": "params:explore-3d.hilliness.explain",
+      "min": 0,
+      "max": 5,
+      "step": 0.25,
+      "default": 2,
+      "value": 2
+    },
+    {
+      "key": "terrainSeed",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:explore-3d.terrainSeed.label",
+      "explainKey": "params:explore-3d.terrainSeed.explain",
+      "min": 1,
+      "max": 99,
+      "step": 1,
+      "default": 7,
+      "value": 7
+    },
+    {
+      "key": "treeCount",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:explore-3d.treeCount.label",
+      "explainKey": "params:explore-3d.treeCount.explain",
+      "min": 0,
+      "max": 80,
+      "step": 2,
+      "default": 30,
+      "value": 30
+    },
+    {
+      "key": "coinCount",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:explore-3d.coinCount.label",
+      "explainKey": "params:explore-3d.coinCount.explain",
+      "min": 3,
+      "max": 30,
+      "step": 1,
+      "default": 12,
+      "value": 12
+    },
+    {
+      "key": "collectCoins",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:explore-3d.collectCoins.label",
+      "explainKey": "params:explore-3d.collectCoins.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "reachTheEnd",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:explore-3d.reachTheEnd.label",
+      "explainKey": "params:explore-3d.reachTheEnd.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "showScore",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:explore-3d.showScore.label",
+      "explainKey": "params:explore-3d.showScore.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "useLives",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:explore-3d.useLives.label",
+      "explainKey": "params:explore-3d.useLives.explain",
+      "default": false,
+      "value": false
+    },
+    {
+      "key": "livesCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:explore-3d.livesCount.label",
+      "explainKey": "params:explore-3d.livesCount.explain",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "useTimer",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:explore-3d.useTimer.label",
+      "explainKey": "params:explore-3d.useTimer.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "timeLimit",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:explore-3d.timeLimit.label",
+      "explainKey": "params:explore-3d.timeLimit.explain",
+      "min": 20,
+      "max": 180,
+      "step": 5,
+      "default": 90,
+      "value": 90
+    },
+    {
+      "key": "visualStyle",
+      "type": "select",
+      "group": "look",
+      "labelKey": "params:explore-3d.visualStyle.label",
+      "explainKey": "params:explore-3d.visualStyle.explain",
+      "options": [
+        {
+          "value": "low-poly",
+          "labelKey": "params:explore-3d.visualStyle.options.low-poly"
+        },
+        {
+          "value": "cartoon-3d",
+          "labelKey": "params:explore-3d.visualStyle.options.cartoon-3d"
+        }
+      ],
+      "default": "low-poly",
+      "value": "low-poly"
+    },
+    {
+      "key": "skyColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:explore-3d.skyColor.label",
+      "explainKey": "params:explore-3d.skyColor.explain",
+      "default": "#8fd3ff",
+      "value": "#8fd3ff"
+    },
+    {
+      "key": "groundColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:explore-3d.groundColor.label",
+      "explainKey": "params:explore-3d.groundColor.explain",
+      "default": "#6bbf59",
+      "value": "#6bbf59"
+    },
+    {
+      "key": "waterColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:explore-3d.waterColor.label",
+      "explainKey": "params:explore-3d.waterColor.explain",
+      "default": "#2f8fd8",
+      "value": "#2f8fd8"
+    },
+    {
+      "key": "fogAmount",
+      "type": "number",
+      "group": "look",
+      "labelKey": "params:explore-3d.fogAmount.label",
+      "explainKey": "params:explore-3d.fogAmount.explain",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.3,
+      "value": 0.3
+    },
+    {
+      "key": "shadows",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:explore-3d.shadows.label",
+      "explainKey": "params:explore-3d.shadows.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "cameraDistance",
+      "type": "number",
+      "group": "look",
+      "labelKey": "params:explore-3d.cameraDistance.label",
+      "explainKey": "params:explore-3d.cameraDistance.explain",
+      "min": 4,
+      "max": 16,
+      "step": 0.5,
+      "default": 8,
+      "value": 8
+    },
+    {
+      "key": "cameraHeight",
+      "type": "number",
+      "group": "look",
+      "labelKey": "params:explore-3d.cameraHeight.label",
+      "explainKey": "params:explore-3d.cameraHeight.explain",
+      "min": 2,
+      "max": 10,
+      "step": 0.5,
+      "default": 4,
+      "value": 4
+    }
+  ]
+}

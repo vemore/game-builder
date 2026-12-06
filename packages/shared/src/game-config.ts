@@ -12,6 +12,12 @@ const ParamBase = {
   explainKey: I18nKey,
   /** Group used to organise sliders in the UI (e.g. "hero", "world", "rules", "look"). */
   group: z.string().min(1),
+  /**
+   * Optional literal label / explanation in the project language. Used for parameters the AI adds
+   * (it cannot edit the web locale files): the UI renders `labelKey` when it exists, else `label`.
+   */
+  label: z.string().min(1).max(80).optional(),
+  explain: z.string().min(1).max(300).optional(),
 };
 
 export const NumberParamSchema = z.object({
@@ -34,6 +40,8 @@ export const BooleanParamSchema = z.object({
 export const SelectOptionSchema = z.object({
   value: z.string().min(1),
   labelKey: I18nKey,
+  /** Optional literal label, used when `labelKey` does not exist (AI-added options). */
+  label: z.string().min(1).max(80).optional(),
 });
 
 export const SelectParamSchema = z.object({

@@ -3,14 +3,33 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "React SPA: studio (two panels), project list, player mode. Placeholder: the web builder replaces this.",
+  "description": "React SPA: project gallery, studio (companion + live game), player mode.",
   "scripts": {
-    "dev": "echo \"apps/web: dev script not implemented yet\"",
-    "build": "echo \"apps/web: build script not implemented yet\"",
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@game-builder/shared": "*"
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@game-builder/shared": "*",
+    "i18next": "^27.2.11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3",
+    "react-router-dom": "^7.18.7",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^29.1.1",
+    "vite": "^8.4.1"
   }
 }

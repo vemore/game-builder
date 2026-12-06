@@ -1,14 +1,21 @@
 {
   "paused": {
     "title": "The companion is resting",
-    "withTime": "The companion is resting and will be back around {{time}}. You can keep playing and tuning the sliders!",
-    "noTime": "The companion is resting for a while. You can keep playing and tuning the sliders!"
+    "withTime": "The companion is resting, it will be back around {{time}}. You can keep playing and adjusting the sliders!",
+    "noTime": "The companion is resting for a while. You can keep playing and adjusting the sliders!",
+    "queued": "Your request will go out on its own when it comes back."
   },
   "resumed": "The companion is back!",
   "statusPage": {
     "title": "Companion status",
+    "available": "The companion is doing great.",
+    "paused": "The companion is resting.",
     "fiveHour": "5-hour session",
     "sevenDay": "Week",
-    "unknown": "Usage unknown"
+    "unknown": "Usage unknown",
+    "usage": "{{percent}}% used (limit {{limit}}%)",
+    "resetsAt": "Resets: {{time}}",
+    "source": "Source: {{source}}",
+    "loadError": "I can't read the companion's status."
   }
 }

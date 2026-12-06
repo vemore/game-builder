@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Game Builder",
-    "tagline": "Make your own video game, with a companion to help you."
+    "tagline": "Create your own video game, with a companion to help you."
   },
   "actions": {
     "save": "Save",
@@ -11,11 +11,25 @@
     "next": "Next",
     "delete": "Delete",
     "retry": "Try again",
-    "close": "Close"
+    "close": "Close",
+    "home": "My games"
   },
   "language": {
     "label": "Language",
     "fr": "Français",
     "en": "English"
+  },
+  "loading": "One moment…",
+  "notFound": {
+    "title": "I can't find this game",
+    "body": "It may have been deleted. Go back to your list to pick another one."
+  },
+  "crash": {
+    "title": "Oops, the app ran into a problem",
+    "body": "Reload the page to carry on. Your games are safe."
+  },
+  "time": {
+    "now": "just now",
+    "tomorrow": "tomorrow"
   }
 }

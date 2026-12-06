@@ -1,0 +1,109 @@
+import type { Step } from '@game-builder/shared';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useLocale } from '../i18n/useLocale';
+import { formatRelative } from '../utils/time';
+import { ConfirmDialog } from './Modal';
+
+const KIND_EMOJI: Record<Step['kind'], string> = {
+  wizard: '🧭',
+  slider: '🎚️',
+  ai: '✨',
+  restore: '⏪',
+  upload: '🖼️',
+};
+
+interface HistoryTimelineProps {
+  /** Newest first. */
+  steps: Step[];
+  busy?: boolean;
+  onRestore: (step: Step) => Promise<void> | void;
+}
+
+/** Child-friendly title: re-rendered in the UI language when the step carries an i18n key. */
+export function useStepTitle() {
+  const { t, i18n } = useTranslation();
+  return (step: Step): string => {
+    const { key, params, text } = step.title;
+    if (key && i18n.exists(key)) return t(key, params ?? {});
+    return text;
+  };
+}
+
+export function HistoryTimeline({ steps, busy, onRestore }: HistoryTimelineProps) {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const titleOf = useStepTitle();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<Step | null>(null);
+
+  const newestId = steps[0]?.id;
+
+  return (
+    <div className="history">
+      <p className="muted">{t('studio:history.intro')}</p>
+      {steps.length === 0 && <p className="empty">{t('studio:history.empty')}</p>}
+      <ol className="timeline">
+        {steps.map((step) => {
+          const selected = step.id === selectedId;
+          const isCurrent = step.id === newestId;
+          return (
+            <li key={step.id} className={`timeline__item${selected ? ' is-selected' : ''}`}>
+              <button
+                type="button"
+                className="timeline__btn"
+                aria-expanded={selected}
+                aria-current={isCurrent ? 'step' : undefined}
+                onClick={() => setSelectedId(selected ? null : step.id)}
+              >
+                <span className="timeline__node" aria-hidden="true">
+                  {KIND_EMOJI[step.kind]}
+                </span>
+                <span className="timeline__text">
+                  <span className="timeline__title">
+                    {t('studio:history.step', { index: step.index, title: titleOf(step) })}
+                  </span>
+                  <span className="timeline__meta">
+                    {isCurrent ? (
+                      <span className="chip chip--mint">{t('studio:history.now')}</span>
+                    ) : (
+                      <span className="chip">{t(`studio:history.kind.${step.kind}`)}</span>
+                    )}
+                    <time dateTime={step.createdAt}>{formatRelative(step.createdAt, locale)}</time>
+                  </span>
+                </span>
+              </button>
+              {selected && !isCurrent && (
+                <div className="timeline__detail">
+                  <button
+                    type="button"
+                    className="btn btn--small btn--primary"
+                    disabled={busy}
+                    onClick={() => setConfirming(step)}
+                  >
+                    ⏪ {t('studio:history.restore')}
+                  </button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {confirming && (
+        <ConfirmDialog
+          title={t('studio:history.restoreTitle')}
+          message={t('studio:history.restoreConfirm', { index: confirming.index })}
+          confirmLabel={t('studio:history.restore')}
+          busy={busy}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            const step = confirming;
+            setConfirming(null);
+            setSelectedId(null);
+            void onRestore(step);
+          }}
+        />
+      )}
+    </div>
+  );
+}

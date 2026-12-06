@@ -7,5 +7,9 @@
   "upload_rejected": "Cette image n'a pas pu être envoyée.",
   "internal": "Oups, quelque chose s'est mal passé. Réessaie dans un instant.",
   "agent_failed": "Le compagnon n'a pas réussi cette fois. Essaie de reformuler.",
-  "game_invalid": "Le jeu ne se lance pas : je reviens à la version précédente."
+  "game_invalid": "Le jeu ne se lance pas : je reviens à la version précédente.",
+  "network": "Je n'arrive pas à joindre le serveur. Vérifie ta connexion et réessaie.",
+  "unknown": "Oups, quelque chose s'est mal passé.",
+  "not_generated": "Ton jeu n'est pas encore fabriqué : termine d'abord les étapes de création.",
+  "agent_unavailable": "Le compagnon n'est pas encore branché : il manque sa clé d'accès sur le serveur. Demande à un adulte de suivre le guide d'installation. Tu peux quand même jouer et régler les curseurs !"
 }

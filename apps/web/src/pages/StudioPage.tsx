@@ -1,0 +1,243 @@
+import {
+  configToValues,
+  type GameConfig,
+  type GameConfigValues,
+  type Step,
+} from '@game-builder/shared';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useParams } from 'react-router-dom';
+import { api } from '../api/client';
+import { errorKeyOf } from '../api/errors';
+import { Companion } from '../components/Companion';
+import { GamePanel } from '../components/GamePanel';
+import { GamePlaceholder } from '../components/GamePlaceholder';
+import type { GameFrameHandle } from '../components/GameFrame';
+import { Header } from '../components/Header';
+import { QuotaBanner } from '../components/QuotaBanner';
+import { Spinner } from '../components/Spinner';
+import { SplitPane } from '../components/SplitPane';
+import { useToast } from '../components/Toast';
+import { Wizard } from '../components/Wizard';
+import { useChat } from '../hooks/useChat';
+import { useQuota } from '../hooks/useQuota';
+import { useStudio } from '../hooks/useStudio';
+import { translateErrorKey } from '../i18n/keys';
+import { useLocale } from '../i18n/useLocale';
+
+export function StudioPage() {
+  const { id } = useParams<{ id: string }>();
+  const { t } = useTranslation();
+  const studio = useStudio(id);
+  const { load } = studio;
+
+  const title = studio.project && (
+    <span className="project-title">
+      <span aria-hidden="true">{studio.project.emoji}</span> {studio.project.name}
+    </span>
+  );
+
+  if (load.state === 'loading') {
+    return (
+      <div className="app">
+        <Header />
+        <main className="center-screen">
+          <Spinner label={t('common:loading')} />
+        </main>
+      </div>
+    );
+  }
+  if (load.state === 'not_found' || load.state === 'error' || !studio.project || !id) {
+    return (
+      <div className="app">
+        <Header />
+        <main className="center-screen">
+          <div className="card card--notice">
+            <h1>{load.state === 'error' ? t('errors:internal') : t('common:notFound.title')}</h1>
+            <p>
+              {load.state === 'error'
+                ? translateErrorKey(t, load.messageKey)
+                : t('common:notFound.body')}
+            </p>
+            <div className="row">
+              {load.state === 'error' && (
+                <button type="button" className="btn" onClick={studio.reload}>
+                  {t('common:actions.retry')}
+                </button>
+              )}
+              <Link to="/" className="btn btn--primary">
+                {t('common:actions.home')}
+              </Link>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  return <StudioWorkspace id={id} studio={studio} headerTitle={title} />;
+}
+
+interface WorkspaceProps {
+  id: string;
+  studio: ReturnType<typeof useStudio>;
+  headerTitle: React.ReactNode;
+}
+
+function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const toast = useToast();
+  const frame = useRef<GameFrameHandle>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [generating, setGenerating] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const quota = useQuota();
+  const { project, config, steps } = studio;
+
+  // The game is rebuilt on disk by the AI, a restore or a hero change: reload the iframe.
+  const reloadGame = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  const afterChange = useCallback(async () => {
+    await Promise.all([studio.refreshSteps(), studio.refreshConfig()]);
+  }, [studio]);
+
+  const chat = useChat({
+    projectId: id,
+    locale,
+    onDone: ({ step, reloadGame: mustReload }) => {
+      if (step) void afterChange();
+      if (mustReload) reloadGame();
+    },
+  });
+
+  // Toast when the companion comes back.
+  const wasPaused = useRef(false);
+  const paused = quota.status ? !quota.status.available : false;
+  const chatPaused = chat.quotaPause !== null;
+  const effectivePause = paused || chatPaused;
+  useEffect(() => {
+    if (wasPaused.current && !effectivePause) toast.show(t('quota:resumed'), 'success');
+    wasPaused.current = effectivePause;
+  }, [effectivePause, toast, t]);
+
+  const resumeAt = chat.quotaPause?.resumeAt ?? quota.status?.resumeAt ?? null;
+
+  const values: GameConfigValues | null = useMemo(
+    () => (config ? configToValues(config) : null),
+    [config],
+  );
+
+  const onLiveChange = useCallback(
+    (changed: GameConfigValues) => {
+      studio.patchValues(changed);
+      frame.current?.sendConfig(changed);
+    },
+    [studio],
+  );
+
+  const onSaved = useCallback(
+    (saved: GameConfig, step: Step | null) => {
+      studio.setConfig(saved);
+      if (step) void studio.refreshSteps();
+    },
+    [studio],
+  );
+
+  const onRestore = useCallback(
+    async (step: Step) => {
+      setRestoring(true);
+      try {
+        const res = await api.restore(id, step.id);
+        studio.setProject(res.project);
+        // Restoring a step from before generation leaves no game: back to the wizard.
+        studio.setConfig(res.config.params.length ? res.config : null);
+        await studio.refreshSteps();
+        chat.clear();
+        reloadGame();
+        toast.show(t('studio:history.restored', { index: step.index }), 'success');
+      } catch (e) {
+        toast.show(translateErrorKey(t, errorKeyOf(e)), 'error');
+      } finally {
+        setRestoring(false);
+      }
+    },
+    [id, studio, chat, reloadGame, toast, t],
+  );
+
+  const onHeroSet = useCallback(() => {
+    toast.show(t('studio:upload.heroSet'), 'success');
+    reloadGame();
+    void studio.refreshSteps();
+  }, [reloadGame, studio, toast, t]);
+
+  const onFixRequest = useCallback(
+    (message: string) => {
+      chat.send(t('studio:chat.gameFixRequest', { message }));
+    },
+    [chat, t],
+  );
+
+  if (!project) return null;
+
+  const left = config ? (
+    <Companion
+      projectId={id}
+      config={config}
+      steps={steps}
+      chat={chat}
+      quotaPaused={effectivePause}
+      restoring={restoring}
+      onLiveChange={onLiveChange}
+      onSaved={onSaved}
+      onRestore={onRestore}
+      onHeroSet={onHeroSet}
+    />
+  ) : (
+    <div className="companion companion--wizard">
+      <Wizard
+        project={project}
+        onProjectChange={studio.setProject}
+        onGenerating={setGenerating}
+        onGenerated={(result) => {
+          if (result) {
+            studio.setProject(result.project);
+            studio.setConfig(result.config);
+            void studio.refreshSteps();
+          } else {
+            void studio.refreshConfig();
+            void studio.refreshSteps();
+          }
+          reloadGame();
+        }}
+      />
+    </div>
+  );
+
+  const right = config ? (
+    <GamePanel
+      frameRef={frame}
+      projectId={id}
+      reloadKey={reloadKey}
+      locale={locale}
+      values={values}
+      onFixRequest={onFixRequest}
+    />
+  ) : (
+    <GamePlaceholder project={project} generating={generating} />
+  );
+
+  return (
+    <div className="app app--studio">
+      <Header title={headerTitle} />
+      <QuotaBanner
+        paused={effectivePause}
+        resumeAt={resumeAt}
+        queued={chat.streaming && chatPaused}
+      />
+      <main className="studio">
+        <SplitPane left={left} right={right} />
+      </main>
+    </div>
+  );
+}

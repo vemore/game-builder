@@ -1,0 +1,268 @@
+{
+  "schemaVersion": 1,
+  "params": [
+    {
+      "key": "playerSpeed",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:platformer-2d.playerSpeed.label",
+      "explainKey": "params:platformer-2d.playerSpeed.explain",
+      "min": 100,
+      "max": 420,
+      "step": 10,
+      "default": 230,
+      "value": 230
+    },
+    {
+      "key": "jumpHeight",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:platformer-2d.jumpHeight.label",
+      "explainKey": "params:platformer-2d.jumpHeight.explain",
+      "min": 80,
+      "max": 260,
+      "step": 5,
+      "default": 130,
+      "value": 130
+    },
+    {
+      "key": "gravity",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:platformer-2d.gravity.label",
+      "explainKey": "params:platformer-2d.gravity.explain",
+      "min": 400,
+      "max": 2200,
+      "step": 50,
+      "default": 1100,
+      "value": 1100
+    },
+    {
+      "key": "doubleJump",
+      "type": "boolean",
+      "group": "hero",
+      "labelKey": "params:platformer-2d.doubleJump.label",
+      "explainKey": "params:platformer-2d.doubleJump.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "heroColor",
+      "type": "color",
+      "group": "hero",
+      "labelKey": "params:platformer-2d.heroColor.label",
+      "explainKey": "params:platformer-2d.heroColor.explain",
+      "default": "#ff7a3d",
+      "value": "#ff7a3d"
+    },
+    {
+      "key": "levelLength",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:platformer-2d.levelLength.label",
+      "explainKey": "params:platformer-2d.levelLength.explain",
+      "min": 40,
+      "max": 160,
+      "step": 5,
+      "default": 90,
+      "value": 90
+    },
+    {
+      "key": "pitCount",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:platformer-2d.pitCount.label",
+      "explainKey": "params:platformer-2d.pitCount.explain",
+      "min": 0,
+      "max": 14,
+      "step": 1,
+      "default": 6,
+      "value": 6
+    },
+    {
+      "key": "levelSeed",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:platformer-2d.levelSeed.label",
+      "explainKey": "params:platformer-2d.levelSeed.explain",
+      "min": 1,
+      "max": 99,
+      "step": 1,
+      "default": 7,
+      "value": 7
+    },
+    {
+      "key": "collectCoins",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:platformer-2d.collectCoins.label",
+      "explainKey": "params:platformer-2d.collectCoins.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "coinCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:platformer-2d.coinCount.label",
+      "explainKey": "params:platformer-2d.coinCount.explain",
+      "min": 1,
+      "max": 60,
+      "step": 1,
+      "default": 20,
+      "value": 20
+    },
+    {
+      "key": "enemies",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:platformer-2d.enemies.label",
+      "explainKey": "params:platformer-2d.enemies.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "enemyCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:platformer-2d.enemyCount.label",
+      "explainKey": "params:platformer-2d.enemyCount.explain",
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "default": 6,
+      "value": 6
+    },
+    {
+      "key": "enemySpeed",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:platformer-2d.enemySpeed.label",
+      "explainKey": "params:platformer-2d.enemySpeed.explain",
+      "min": 30,
+      "max": 220,
+      "step": 5,
+      "default": 70,
+      "value": 70
+    },
+    {
+      "key": "reachTheEnd",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:platformer-2d.reachTheEnd.label",
+      "explainKey": "params:platformer-2d.reachTheEnd.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "showScore",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:platformer-2d.showScore.label",
+      "explainKey": "params:platformer-2d.showScore.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "useLives",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:platformer-2d.useLives.label",
+      "explainKey": "params:platformer-2d.useLives.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "livesCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:platformer-2d.livesCount.label",
+      "explainKey": "params:platformer-2d.livesCount.explain",
+      "min": 1,
+      "max": 9,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "useTimer",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:platformer-2d.useTimer.label",
+      "explainKey": "params:platformer-2d.useTimer.explain",
+      "default": false,
+      "value": false
+    },
+    {
+      "key": "timeLimit",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:platformer-2d.timeLimit.label",
+      "explainKey": "params:platformer-2d.timeLimit.explain",
+      "min": 20,
+      "max": 300,
+      "step": 5,
+      "default": 120,
+      "value": 120
+    },
+    {
+      "key": "visualStyle",
+      "type": "select",
+      "group": "look",
+      "labelKey": "params:platformer-2d.visualStyle.label",
+      "explainKey": "params:platformer-2d.visualStyle.explain",
+      "options": [
+        {
+          "value": "pixel-art",
+          "labelKey": "params:platformer-2d.visualStyle.options.pixel-art"
+        },
+        {
+          "value": "cartoon",
+          "labelKey": "params:platformer-2d.visualStyle.options.cartoon"
+        },
+        {
+          "value": "hand-drawn",
+          "labelKey": "params:platformer-2d.visualStyle.options.hand-drawn"
+        }
+      ],
+      "default": "cartoon",
+      "value": "cartoon"
+    },
+    {
+      "key": "skyColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:platformer-2d.skyColor.label",
+      "explainKey": "params:platformer-2d.skyColor.explain",
+      "default": "#8fd3ff",
+      "value": "#8fd3ff"
+    },
+    {
+      "key": "groundColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:platformer-2d.groundColor.label",
+      "explainKey": "params:platformer-2d.groundColor.explain",
+      "default": "#5cc15a",
+      "value": "#5cc15a"
+    },
+    {
+      "key": "useLibraryArt",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:platformer-2d.useLibraryArt.label",
+      "explainKey": "params:platformer-2d.useLibraryArt.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "sound",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:platformer-2d.sound.label",
+      "explainKey": "params:platformer-2d.sound.explain",
+      "default": true,
+      "value": true
+    }
+  ]
+}

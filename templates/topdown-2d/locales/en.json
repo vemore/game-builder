@@ -1,0 +1,126 @@
+{
+  "params": {
+    "topdown-2d": {
+      "playerSpeed": {
+        "label": "Walking speed",
+        "explain": "The higher the speed, the faster your hero explores, like an adventurer running through a forest."
+      },
+      "acceleration": {
+        "label": "Slide",
+        "explain": "With a low value your hero slides like on ice. With a high value he starts and stops instantly."
+      },
+      "swordRange": {
+        "label": "Sword reach",
+        "explain": "A long reach lets you hit enemies from far away, like with a big spear."
+      },
+      "heroColor": {
+        "label": "Hero colour",
+        "explain": "This is the colour of your character’s outfit: blue like a knight or red like a firefighter."
+      },
+      "worldSize": {
+        "label": "Map size",
+        "explain": "A bigger map takes longer to explore, like going from a village to a continent."
+      },
+      "obstacleCount": {
+        "label": "Trees and rocks",
+        "explain": "The more trees and rocks there are, the more the map feels like a dense forest with winding paths."
+      },
+      "pondCount": {
+        "label": "Number of ponds",
+        "explain": "Ponds are obstacles: you cannot cross them, you have to walk around."
+      },
+      "levelSeed": {
+        "label": "Map number",
+        "explain": "Each number builds a different map, like a new island to discover."
+      },
+      "cameraZoom": {
+        "label": "Camera zoom",
+        "explain": "A big zoom shows your hero up close, like with a magnifying glass. A small zoom shows more scenery."
+      },
+      "collectCoins": {
+        "label": "Gems to collect",
+        "explain": "Turns on gems to collect, like hidden treasure. To win you must pick them all up."
+      },
+      "gemCount": {
+        "label": "Number of gems",
+        "explain": "The more gems there are, the longer the treasure hunt takes."
+      },
+      "enemies": {
+        "label": "Enemies",
+        "explain": "Turns on monsters roaming the map. Hit them with your sword to defeat them!"
+      },
+      "enemyCount": {
+        "label": "Number of enemies",
+        "explain": "The more enemies there are, the more dangerous the adventure, like in a dungeon."
+      },
+      "enemySpeed": {
+        "label": "Enemy speed",
+        "explain": "Fast enemies catch you easily. If they are slower than you, you can always run away."
+      },
+      "chaseRange": {
+        "label": "Chase distance",
+        "explain": "When you come within this distance, enemies start chasing you, like a dog that smells you. At zero they never chase."
+      },
+      "reachTheEnd": {
+        "label": "Reach the portal",
+        "explain": "To win you must reach the magic portal at the far end of the map."
+      },
+      "showScore": {
+        "label": "Show score",
+        "explain": "Shows your points at the top of the screen: +10 per gem, +25 per defeated enemy."
+      },
+      "useLives": {
+        "label": "Use lives",
+        "explain": "With lives you lose one on every hit, and the game ends at zero, like in an arcade game."
+      },
+      "livesCount": {
+        "label": "Number of lives",
+        "explain": "How many hearts you start with. The more you have, the more mistakes you can make."
+      },
+      "useTimer": {
+        "label": "Timer",
+        "explain": "Turns on a countdown: you must finish before time runs out, like a time trial."
+      },
+      "timeLimit": {
+        "label": "Time available",
+        "explain": "The number of seconds to finish the adventure when the timer is on."
+      },
+      "visualStyle": {
+        "label": "Visual style",
+        "explain": "Pixel art is made of big squares like retro games. Cartoon is smooth like an animated film. Hand-drawn looks like a sketch.",
+        "options": {
+          "pixel-art": "Pixel art",
+          "cartoon": "Cartoon",
+          "hand-drawn": "Hand-drawn"
+        }
+      },
+      "grassColor": {
+        "label": "Grass colour",
+        "explain": "Green for a meadow, yellow for a savannah, white for a snowfield."
+      },
+      "waterColor": {
+        "label": "Water colour",
+        "explain": "Blue for a normal pond, green for a swamp, red for lava."
+      },
+      "useLibraryArt": {
+        "label": "Library images",
+        "explain": "Uses the nice images from the library (hero, enemy, gem) when available, instead of the simple drawings."
+      },
+      "sound": {
+        "label": "Sounds",
+        "explain": "Turns on sound effects: sword, gem, victory. Turn them off to play in silence."
+      }
+    }
+  },
+  "templates": {
+    "topdown-2d": {
+      "name": "Top-down adventure",
+      "description": "Explore a map seen from above, collect gems, defeat monsters with your sword and find the portal.",
+      "slots": {
+        "hero": "Hero (image)",
+        "enemy": "Enemy (image)",
+        "gem": "Gem (image)"
+      }
+    }
+  }
+}

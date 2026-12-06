@@ -1,0 +1,229 @@
+import type { FastifyInstance } from 'fastify';
+import type { z } from 'zod';
+import type { QuotaGuard } from '@game-builder/quota';
+import {
+  AssetSearchQuerySchema,
+  ChatRequestSchema,
+  CreateProjectRequestSchema,
+  PatchConfigRequestSchema,
+  SetSlotRequestSchema,
+  UpdateProjectRequestSchema,
+  UPLOAD_MAX_BYTES,
+  WizardAnswerRequestSchema,
+  type ChatEvent,
+  type ConfigResponse,
+  type GenerateResponse,
+  type HealthResponse,
+  type HistoryResponse,
+  type PatchConfigResponse,
+  type ProjectListResponse,
+  type ProjectResponse,
+  type QuotaStatus,
+  type RestoreResponse,
+  type SetSlotResponse,
+  type TemplateListResponse,
+  type UploadResponse,
+  type WizardAnswerResponse,
+} from '@game-builder/shared';
+import type { AssetIndex } from '../assets/asset-index';
+import type { SessionStore } from '../agent/session-store';
+import type { ChatService } from '../chat/chat-service';
+import { HttpError, invalid } from '../errors';
+import type { ProjectStore } from '../store/project-store';
+import type { TemplateRegistry } from '../templates/template-registry';
+import { openSse } from './sse';
+
+export interface ApiDeps {
+  version: string;
+  store: ProjectStore;
+  templates: TemplateRegistry;
+  assets: AssetIndex;
+  guard: QuotaGuard;
+  chat: ChatService;
+  sessions: SessionStore;
+}
+
+function parse<S extends z.ZodType>(schema: S, data: unknown): z.infer<S> {
+  const result = schema.safeParse(data);
+  if (!result.success) {
+    throw invalid(
+      result.error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; '),
+    );
+  }
+  return result.data;
+}
+
+type IdParams = { Params: { id: string } };
+
+export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Promise<void> {
+  const { store, templates, assets, guard, chat, sessions } = deps;
+  /** Long-lived quota streams, closed when the server shuts down. */
+  const openStreams = new Set<() => void>();
+  app.addHook('preClose', async () => {
+    for (const stop of [...openStreams]) stop();
+    chat.cancelAll();
+  });
+
+  /** Validate the id, check the project exists and refuse while the AI edits it. */
+  const mutable = async (id: string) => {
+    store.checkId(id);
+    chat.assertNotRunning(id);
+  };
+
+  app.get('/api/health', async (): Promise<HealthResponse> => ({
+    ok: true,
+    version: deps.version,
+    agentReady: chat.isAgentAvailable(),
+  }));
+
+  // ----- Projects -----
+  app.get('/api/projects', async (): Promise<ProjectListResponse> => ({
+    projects: await store.list(),
+  }));
+
+  app.post('/api/projects', async (req, reply): Promise<ProjectResponse> => {
+    const body = parse(CreateProjectRequestSchema, req.body);
+    const { project } = await store.create(body);
+    reply.code(201);
+    return { project };
+  });
+
+  app.get<IdParams>('/api/projects/:id', async (req): Promise<ProjectResponse> => ({
+    project: await store.get(req.params.id),
+  }));
+
+  app.patch<IdParams>('/api/projects/:id', async (req): Promise<ProjectResponse> => {
+    await mutable(req.params.id);
+    const body = parse(UpdateProjectRequestSchema, req.body ?? {});
+    return { project: await store.update(req.params.id, body) };
+  });
+
+  app.delete<IdParams>('/api/projects/:id', async (req, reply) => {
+    store.checkId(req.params.id);
+    chat.cancel(req.params.id);
+    await store.delete(req.params.id);
+    await sessions.reset(req.params.id);
+    return reply.code(204).send();
+  });
+
+  // ----- Wizard and generation -----
+  app.post<IdParams>('/api/projects/:id/wizard', async (req): Promise<WizardAnswerResponse> => {
+    await mutable(req.params.id);
+    const body = parse(WizardAnswerRequestSchema, req.body);
+    return store.answerWizard(req.params.id, body);
+  });
+
+  app.post<IdParams>('/api/projects/:id/generate', async (req): Promise<GenerateResponse> => {
+    await mutable(req.params.id);
+    return store.generate(req.params.id);
+  });
+
+  // ----- History -----
+  app.get<IdParams>('/api/projects/:id/history', async (req): Promise<HistoryResponse> => ({
+    steps: await store.history(req.params.id),
+  }));
+
+  app.post<{ Params: { id: string; stepId: string } }>(
+    '/api/projects/:id/history/:stepId/restore',
+    async (req): Promise<RestoreResponse> => {
+      await mutable(req.params.id);
+      const { project, step, config } = await store.restore(req.params.id, req.params.stepId);
+      await sessions.reset(req.params.id);
+      // Restoring a step from before the generation leaves no game: empty parameter list.
+      return { project, step, config: config ?? { schemaVersion: 1, params: [] } };
+    },
+  );
+
+  // ----- Config (sliders): no AI, no quota -----
+  app.get<IdParams>('/api/projects/:id/config', async (req): Promise<ConfigResponse> => ({
+    config: await store.getConfig(req.params.id),
+  }));
+
+  app.patch<IdParams>('/api/projects/:id/config', async (req): Promise<PatchConfigResponse> => {
+    await mutable(req.params.id);
+    const body = parse(PatchConfigRequestSchema, req.body);
+    return store.patchConfig(req.params.id, body.values, body.commit);
+  });
+
+  // ----- Asset slots and uploads -----
+  app.put<{ Params: { id: string; slot: string } }>(
+    '/api/projects/:id/slots/:slot',
+    async (req): Promise<SetSlotResponse> => {
+      await mutable(req.params.id);
+      const body = parse(SetSlotRequestSchema, req.body);
+      return { step: await store.setSlot(req.params.id, req.params.slot, body) };
+    },
+  );
+
+  app.post<IdParams>('/api/projects/:id/uploads', async (req): Promise<UploadResponse> => {
+    await mutable(req.params.id);
+    await store.get(req.params.id);
+    if (!req.isMultipart())
+      throw new HttpError('upload_rejected', 'multipart/form-data expected', { status: 415 });
+    const file = await req.file({ limits: { fileSize: UPLOAD_MAX_BYTES, files: 1 } });
+    if (!file || file.fieldname !== 'file')
+      throw new HttpError('upload_rejected', 'field "file" expected');
+    let data: Buffer;
+    try {
+      data = await file.toBuffer();
+    } catch {
+      throw new HttpError('upload_rejected', 'file too large', { status: 413 });
+    }
+    if (file.file.truncated)
+      throw new HttpError('upload_rejected', 'file too large', { status: 413 });
+    const { step, ...upload } = await store.saveUpload(req.params.id, file.filename, data);
+    return { upload, step };
+  });
+
+  // ----- Chat (AI) : POST -> SSE -----
+  app.post<IdParams>('/api/projects/:id/chat', async (req, reply) => {
+    const id = req.params.id;
+    const body = parse(ChatRequestSchema, req.body);
+    await store.get(id);
+    const controller = chat.begin(id); // 409 busy before the stream opens
+    const sse = openSse(reply);
+    sse.onClientClose(() => controller.abort(new Error('client closed')));
+    try {
+      await chat.run(id, body, controller, (event: ChatEvent) => sse.send(event.type, event));
+    } finally {
+      sse.close();
+    }
+  });
+
+  app.post<IdParams>('/api/projects/:id/chat/cancel', async (req, reply) => {
+    store.checkId(req.params.id);
+    chat.cancel(req.params.id);
+    return reply.code(204).send();
+  });
+
+  // ----- Templates and assets -----
+  app.get('/api/templates', async (): Promise<TemplateListResponse> => ({
+    templates: await templates.list(),
+  }));
+
+  app.get('/api/assets', async (req) =>
+    assets.search(parse(AssetSearchQuerySchema, req.query ?? {})),
+  );
+
+  // ----- Quota -----
+  app.get('/api/quota', async (): Promise<QuotaStatus> => guard.getStatus());
+
+  app.get('/api/quota/stream', async (_req, reply) => {
+    const sse = openSse(reply);
+    const status = guard.getStatus();
+    if (!status.available) sse.send('quota_paused', status);
+    const offPaused = guard.on('paused', () => sse.send('quota_paused', guard.getStatus()));
+    const offResumed = guard.on('resumed', () => sse.send('quota_resumed', guard.getStatus()));
+    await new Promise<void>((resolve) => {
+      const stop = () => {
+        openStreams.delete(stop);
+        sse.close();
+        resolve();
+      };
+      openStreams.add(stop);
+      sse.onClientClose(stop);
+    });
+    offPaused();
+    offResumed();
+  });
+}

@@ -3,17 +3,28 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Fastify API (REST + SSE), ProjectStore, AgentRunner, static game server. Placeholder: the server builder replaces this.",
+  "description": "Fastify API (REST + SSE), ProjectStore, AgentRunner, static game server.",
   "scripts": {
-    "dev": "echo \"apps/server: dev script not implemented yet\"",
-    "build": "echo \"apps/server: build script not implemented yet\"",
+    "dev": "tsx watch --clear-screen=false src/main.ts",
+    "start": "node dist/main.js",
+    "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.337",
+    "@fastify/multipart": "^10.1.9",
+    "@fastify/static": "^11.0.0",
     "@game-builder/quota": "*",
     "@game-builder/shared": "*",
+    "esbuild": "^0.28.2",
+    "fastify": "^5.12.8",
     "phaser": "^4.2.1",
-    "three": "^0.187.0"
+    "simple-git": "^4.2.0",
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
   }
 }

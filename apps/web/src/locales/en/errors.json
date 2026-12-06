@@ -4,8 +4,12 @@
   "conflict": "This action is not possible right now.",
   "busy": "The companion is already working on this game.",
   "quota_paused": "The companion is resting for now.",
-  "upload_rejected": "This picture could not be sent.",
+  "upload_rejected": "This image could not be sent.",
   "internal": "Oops, something went wrong. Try again in a moment.",
-  "agent_failed": "The companion did not manage this time. Try rephrasing.",
-  "game_invalid": "The game does not start: I am going back to the previous version."
+  "agent_failed": "The companion didn't make it this time. Try rephrasing.",
+  "game_invalid": "The game doesn't start: I'm going back to the previous version.",
+  "network": "I can't reach the server. Check your connection and try again.",
+  "unknown": "Oops, something went wrong.",
+  "not_generated": "Your game is not built yet: finish the creation steps first.",
+  "agent_unavailable": "The companion is not connected yet: the server is missing its access key. Ask an adult to follow the setup guide. You can still play and use the sliders!"
 }

@@ -40,40 +40,40 @@ Secrets: only `~/docker/game-builder/.env` (outside the repo) holds `CLAUDE_CODE
 
 ## A. REST + SSE API (web <-> server)
 
-All JSON bodies are validated with the zod schemas exported by `@game-builder/shared` (`api.ts`). Paths are built with the `API` object from the same file. Errors always use this shape (`ApiErrorSchema`): `{ "error": { "code", "messageKey", "detail?" } }` with `code` in `not_found | invalid_request | conflict | busy | quota_paused | upload_rejected | internal` and `messageKey` an i18n key of the `errors` namespace. The server never leaks stack traces. Project ids are slugs (`ProjectIdSchema`); every route validates the id and refuses path traversal.
+All JSON bodies are validated with the zod schemas exported by `@game-builder/shared` (`api.ts`). Paths are built with the `API` object from the same file. Errors always use this shape (`ApiErrorSchema`): `{ "error": { "code", "messageKey", "detail?" } }` with `code` in `not_found | invalid_request | conflict | busy | quota_paused | upload_rejected | internal` and `messageKey` an i18n key of the `errors` namespace. Notable keys besides `errors:<code>`: `errors:not_generated` (config / chat before `POST /generate`, code `not_found`), `errors:agent_unavailable` (chat when the server has no Claude credentials), `errors:agent_failed`, `errors:game_invalid`. The server never leaks stack traces. Project ids are slugs (`ProjectIdSchema`); every route validates the id and refuses path traversal.
 
-| Method and path | Request | Response | Notes |
-|---|---|---|---|
-| `GET /api/health` | - | `HealthResponse` | liveness |
-| `GET /api/projects` | - | `ProjectListResponse` | sorted by `updatedAt` desc |
-| `POST /api/projects` | `CreateProjectRequest` | 201 `ProjectResponse` | creates folder, `git init`, `project.json`, first step "created" |
-| `GET /api/projects/:id` | - | `ProjectResponse` | |
-| `PATCH /api/projects/:id` | `UpdateProjectRequest` | `ProjectResponse` | rename, emoji, wizard fields |
-| `DELETE /api/projects/:id` | - | 204 | deletes the whole project folder (UI asks for confirmation) |
-| `POST /api/projects/:id/wizard` | `WizardAnswerRequest` | `WizardAnswerResponse` | validates against the catalogue (`isValidAnswer`), stores the answer in `project.wizard`, derives `dimension/genre/style/templateId` (`resolveTemplateId`), commits a `wizard` step |
-| `POST /api/projects/:id/generate` | - | `GenerateResponse` | copies `templates/<templateId>/game/` into the project, applies `computeWizardValues` to `game.config.json`, commits. 409 if already generated |
-| `GET /api/projects/:id/history` | - | `HistoryResponse` | newest first |
-| `POST /api/projects/:id/history/:stepId/restore` | - | `RestoreResponse` | restores the content of that step and commits a NEW `restore` step; resets the AI session |
-| `GET /api/projects/:id/config` | - | `ConfigResponse` | reads `game/game.config.json` |
-| `PATCH /api/projects/:id/config` | `PatchConfigRequest` | `PatchConfigResponse` | validates with `applyValues`; no AI, no quota. `commit` defaults to true (`slider` step) |
-| `PUT /api/projects/:id/slots/:slot` | `SetSlotRequest` | `SetSlotResponse` | fills an asset slot in `game/assets.json` |
-| `POST /api/projects/:id/uploads` | multipart, field `file` | `UploadResponse` | png/jpeg/webp/gif, max 5 MB (`UPLOAD_MAX_BYTES`), file name sanitised, stored in `game/uploads/`, `upload` step. SVG is refused |
-| `POST /api/projects/:id/chat` | `ChatRequest` | SSE stream of `ChatEvent` | below |
-| `POST /api/projects/:id/chat/cancel` | - | 204 | aborts the running turn (also aborted when the client closes the stream) |
-| `GET /api/templates` | - | `TemplateListResponse` | reads every `templates/*/template.json` |
-| `GET /api/assets` | query `AssetSearchQuery` | `AssetSearchResponse` | search in `manifest.json` (id, path, tags), filters `kind`, `library`, `tag` |
-| `GET /api/quota` | - | `QuotaStatus` | from `QuotaGuard.getStatus()` |
-| `GET /api/quota/stream` | - | SSE | frames `event: quota_paused` / `quota_resumed`, `data: QuotaStatus` |
+| Method and path                                  | Request                  | Response                  | Notes                                                                                                                                                                               |
+| ------------------------------------------------ | ------------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/health`                                | -                        | `HealthResponse`          | liveness; `agentReady: false` when no Claude credentials are configured                                                                                                             |
+| `GET /api/projects`                              | -                        | `ProjectListResponse`     | sorted by `updatedAt` desc                                                                                                                                                          |
+| `POST /api/projects`                             | `CreateProjectRequest`   | 201 `ProjectResponse`     | creates folder, `git init`, `project.json`, first step "created"                                                                                                                    |
+| `GET /api/projects/:id`                          | -                        | `ProjectResponse`         |                                                                                                                                                                                     |
+| `PATCH /api/projects/:id`                        | `UpdateProjectRequest`   | `ProjectResponse`         | rename, emoji, wizard fields                                                                                                                                                        |
+| `DELETE /api/projects/:id`                       | -                        | 204                       | deletes the whole project folder (UI asks for confirmation)                                                                                                                         |
+| `POST /api/projects/:id/wizard`                  | `WizardAnswerRequest`    | `WizardAnswerResponse`    | validates against the catalogue (`isValidAnswer`), stores the answer in `project.wizard`, derives `dimension/genre/style/templateId` (`resolveTemplateId`), commits a `wizard` step |
+| `POST /api/projects/:id/generate`                | -                        | `GenerateResponse`        | copies `templates/<templateId>/game/` into the project, applies `computeWizardValues` to `game.config.json`, commits. 409 if already generated                                      |
+| `GET /api/projects/:id/history`                  | -                        | `HistoryResponse`         | newest first                                                                                                                                                                        |
+| `POST /api/projects/:id/history/:stepId/restore` | -                        | `RestoreResponse`         | restores the content of that step and commits a NEW `restore` step; resets the AI session                                                                                           |
+| `GET /api/projects/:id/config`                   | -                        | `ConfigResponse`          | reads `game/game.config.json`                                                                                                                                                       |
+| `PATCH /api/projects/:id/config`                 | `PatchConfigRequest`     | `PatchConfigResponse`     | validates with `applyValues`; no AI, no quota. `commit` defaults to true (`slider` step)                                                                                            |
+| `PUT /api/projects/:id/slots/:slot`              | `SetSlotRequest`         | `SetSlotResponse`         | fills an asset slot in `game/assets.json`                                                                                                                                           |
+| `POST /api/projects/:id/uploads`                 | multipart, field `file`  | `UploadResponse`          | png/jpeg/webp/gif, max 5 MB (`UPLOAD_MAX_BYTES`), file name sanitised, stored in `game/uploads/`, `upload` step. SVG is refused                                                     |
+| `POST /api/projects/:id/chat`                    | `ChatRequest`            | SSE stream of `ChatEvent` | below                                                                                                                                                                               |
+| `POST /api/projects/:id/chat/cancel`             | -                        | 204                       | aborts the running turn (also aborted when the client closes the stream)                                                                                                            |
+| `GET /api/templates`                             | -                        | `TemplateListResponse`    | reads every `templates/*/template.json`                                                                                                                                             |
+| `GET /api/assets`                                | query `AssetSearchQuery` | `AssetSearchResponse`     | search in `manifest.json` (id, path, tags), filters `kind`, `library`, `tag`                                                                                                        |
+| `GET /api/quota`                                 | -                        | `QuotaStatus`             | from `QuotaGuard.getStatus()`                                                                                                                                                       |
+| `GET /api/quota/stream`                          | -                        | SSE                       | frames `event: quota_paused` / `quota_resumed`, `data: QuotaStatus`                                                                                                                 |
 
 Non-API routes:
 
-| Path | Content |
-|---|---|
-| `/` and any unknown non-API path | SPA `index.html` (history fallback) |
-| `/play/:id` | SPA route: player mode, full-screen game, no editor (also works from another device of the LAN) |
-| `/games/:id/*` | working tree of `data/projects/:id/game/`. This is the iframe `src`: `/games/<id>/index.html?v=<cache-buster>` |
-| `/vendor/*` | local libraries (section B.2) |
-| `/assets/*` | `data/assets/` (static, read-only) |
+| Path                             | Content                                                                                                        |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `/` and any unknown non-API path | SPA `index.html` (history fallback)                                                                            |
+| `/play/:id`                      | SPA route: player mode, full-screen game, no editor (also works from another device of the LAN)                |
+| `/games/:id/*`                   | working tree of `data/projects/:id/game/`. This is the iframe `src`: `/games/<id>/index.html?v=<cache-buster>` |
+| `/vendor/*`                      | local libraries (section B.2)                                                                                  |
+| `/assets/*`                      | `data/assets/` (static, read-only)                                                                             |
 
 CORS: the game iframe is sandboxed without `allow-same-origin`, so its origin is opaque and every request it makes (module scripts, `fetch(game.config.json)`, images, audio) is cross-origin. `/games/*`, `/vendor/*` and `/assets/*` MUST answer with `Access-Control-Allow-Origin: *` (and `Cross-Origin-Resource-Policy: cross-origin`). The `/api/*` routes do NOT send CORS headers. Recommended `Content-Security-Policy` on `/games/*`: `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:` (the import map of three.js games is inline). Responses of `/games/*` use `Cache-Control: no-store`.
 
@@ -91,15 +91,15 @@ data: <JSON of the ChatEvent, including "type">
 
 A comment line `: ping` is sent every 15 s. The stream ends after `done` or `error`. Only one AI turn runs per project at a time (a second request gets 409 `busy`). Events (`ChatEventSchema`):
 
-| `type` | Payload | Meaning |
-|---|---|---|
-| `text` | `{ delta }` | streamed fragment of the answer (French by default, same language as `ChatRequest.locale`) |
-| `tool` | `{ name, phase: 'start'\|'end', path? }` | a tool is running; the UI shows a friendly line (`studio:tool.*`) |
-| `status` | `{ phase: 'queued'\|'thinking'\|'writing'\|'validating'\|'committing' }` | coarse progress, label `studio:status.<phase>` |
-| `quota_paused` | `{ resumeAt: ISO\|null, reason }` | the guard paused AI work; the stream STAYS OPEN and the request waits (`QuotaGuard.waitUntilAvailable`) |
-| `quota_resumed` | `{}` | the guard released the request, work continues (`status` follows) |
-| `done` | `{ step: Step\|null, reloadGame: boolean }` | end of turn; `step` is the new commit if files changed |
-| `error` | `{ messageKey, detail? }` | terminal failure (`errors:agent_failed`, `errors:game_invalid`, ...) |
+| `type`          | Payload                                                                  | Meaning                                                                                                 |
+| --------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `text`          | `{ delta }`                                                              | streamed fragment of the answer (French by default, same language as `ChatRequest.locale`)              |
+| `tool`          | `{ name, phase: 'start'\|'end', path? }`                                 | a tool is running; the UI shows a friendly line (`studio:tool.*`)                                       |
+| `status`        | `{ phase: 'queued'\|'thinking'\|'writing'\|'validating'\|'committing' }` | coarse progress, label `studio:status.<phase>`                                                          |
+| `quota_paused`  | `{ resumeAt: ISO\|null, reason }`                                        | the guard paused AI work; the stream STAYS OPEN and the request waits (`QuotaGuard.waitUntilAvailable`) |
+| `quota_resumed` | `{}`                                                                     | the guard released the request, work continues (`status` follows)                                       |
+| `done`          | `{ step: Step\|null, reloadGame: boolean }`                              | end of turn; `step` is the new commit if files changed                                                  |
+| `error`         | `{ messageKey, detail? }`                                                | terminal failure (`errors:agent_failed`, `errors:game_invalid`, ...)                                    |
 
 Turn lifecycle on the server: check quota (emit `quota_paused` and wait if needed) -> `status thinking` -> run the Agent SDK with working directory limited to `data/projects/:id/game/` (tools Read, Write, Edit, Glob, Grep + custom asset-search tool; no Bash, no network) -> forward `text`/`tool` events -> `status validating` (load check) -> if invalid, restore the working tree and emit `error game_invalid` -> `status committing` -> commit with a child-readable message -> `done`. Every SDK message goes through `QuotaGuard.ingestSdkMessage`; an SDK error of type `rate_limit` or an HTTP 429 goes through `QuotaGuard.reportRateLimitError` and the turn is retried after resume.
 
@@ -118,7 +118,8 @@ A step is one commit. `StepSchema.title` is `{ text, key?, params? }`: `text` is
 ```
 templates/<id>/                  <id> in TEMPLATE_IDS: platformer-2d | topdown-2d | explore-3d | arcade-canvas
   template.json                  TemplateMeta (packages/shared TemplateMetaSchema)
-  preview.png                    optional, shown in the wizard
+  thumbnail.svg | preview.png    optional image named by template.json `preview`, served at /templates/<id>/<file>
+  locales/{fr,en}.json           `params` and `templates` namespaces for this template (merged into the web locales)
   game/                          copied as is into data/projects/<pid>/game/
     index.html                   entry point
     src/*.js                     ES modules, small files, English comments (the AI extends them)
@@ -138,37 +139,49 @@ templates/_shared/               gb-bridge.js, gb-touch.js (served as /vendor/gb
   "genres": ["platformer"],
   "nameKey": "templates:platformer-2d.name",
   "descriptionKey": "templates:platformer-2d.description",
-  "assetSlots": [{ "key": "hero", "labelKey": "templates:platformer-2d.slots.hero", "kinds": ["sprite"] }],
+  "assetSlots": [
+    { "key": "hero", "labelKey": "templates:platformer-2d.slots.hero", "kinds": ["sprite"] }
+  ],
   "wizardMapping": [
-    { "when": { "step": "rules", "choice": "enemies" }, "set": { "enemies": true }, "otherwise": { "enemies": false } },
+    {
+      "when": { "step": "rules", "choice": "enemies" },
+      "set": { "enemies": true },
+      "otherwise": { "enemies": false }
+    },
     { "when": { "step": "style", "choice": "pixel-art" }, "set": { "visualStyle": "pixel-art" } }
   ]
 }
 ```
 
-`game.config.json` (`GameConfigSchema`): `{ "schemaVersion": 1, "params": [ { key, type: number|boolean|select|color, min/max/step | options, default, value, labelKey, explainKey, group } ] }`. Labels and explanations are i18n keys in namespace `params`, convention `params:<templateId>.<key>.label` / `.explain` (one simple sentence with a concrete example, e.g. "Plus la gravité est forte, plus ton héros retombe vite, comme sur une grosse planète."). Suggested groups: `hero`, `world`, `rules`, `look`. `value` is the live value, `default` the template default; PATCH changes `value` only. Every key MUST be read by the game (no dead slider).
+`game.config.json` (`GameConfigSchema`): `{ "schemaVersion": 1, "params": [ { key, type: number|boolean|select|color, min/max/step | options, default, value, labelKey, explainKey, group } ] }`. Labels and explanations are i18n keys in namespace `params`, convention `params:<templateId>.<key>.label` / `.explain` (one simple sentence with a concrete example, e.g. "Plus la gravité est forte, plus ton héros retombe vite, comme sur une grosse planète."). Suggested groups: `hero`, `world`, `rules`, `look`. `value` is the live value, `default` the template default; PATCH changes `value` only. Every key MUST be read by the game (no dead slider). Parameters may also carry optional literal `label` / `explain` (and `label` on select options) in the project language: the AI adds parameters but cannot edit locale files, so the UI renders `labelKey` when it exists and falls back to `label`, then to a humanised key.
+
+Template texts live in `templates/<id>/locales/{fr,en}.json`, shaped `{ "params": { "<id>": {...} }, "templates": { "<id>": { name, description, slots } } }`. `npm run i18n:templates` (`tools/sync-template-locales.mjs`) merges them into `apps/web/src/locales/<lng>/{params,templates}.json` (generated, committed, read by both the web app and the server); a test fails when they are out of date.
 
 ### B.2 Libraries and assets (no CDN)
 
 The server maps these URLs to `node_modules` (fixed allowlist, nothing else under `/vendor`), constants in `VENDOR_URLS`:
 
-| URL | Source |
-|---|---|
-| `/vendor/phaser.js` | `node_modules/phaser/dist/phaser.js` (UMD, global `Phaser`, Phaser 4) |
-| `/vendor/three.module.js` | `node_modules/three/build/three.module.js` |
-| `/vendor/three.core.js` | `node_modules/three/build/three.core.js` (imported by the previous file) |
-| `/vendor/three-addons/*` | `node_modules/three/examples/jsm/*` (GLTFLoader, OrbitControls...) |
-| `/vendor/gb-bridge.js`, `/vendor/gb-touch.js` | `templates/_shared/` |
+| URL                                           | Source                                                                   |
+| --------------------------------------------- | ------------------------------------------------------------------------ |
+| `/vendor/phaser.js`                           | `node_modules/phaser/dist/phaser.js` (UMD, global `Phaser`, Phaser 4)    |
+| `/vendor/three.module.js`                     | `node_modules/three/build/three.module.js`                               |
+| `/vendor/three.core.js`                       | `node_modules/three/build/three.core.js` (imported by the previous file) |
+| `/vendor/three-addons/*`                      | `node_modules/three/examples/jsm/*` (GLTFLoader, OrbitControls...)       |
+| `/vendor/gb-bridge.js`, `/vendor/gb-touch.js` | `templates/_shared/`                                                     |
 
 Three.js games declare, verbatim, in `index.html` before any module script:
 
 ```html
-<script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/three-addons/"}}</script>
+<script type="importmap">
+  { "imports": { "three": "/vendor/three.module.js", "three/addons/": "/vendor/three-addons/" } }
+</script>
 ```
 
 (`THREE_IMPORT_MAP` in shared), then `import * as THREE from 'three'`. Phaser games use `<script src="/vendor/phaser.js"></script>`. Canvas games use no library.
 
-Assets are never copied into the project: games reference them by absolute URL `/assets/<manifest path>` (`assetUrl()`), normally through `game/assets.json` slots, or hard-coded from the asset-search tool by the AI. Uploads are project files referenced relatively (`uploads/hero.png`). Games must not reference any other host (CSP `connect-src 'self'`).
+Library assets are normally not copied into the project: games reference them by absolute URL `/assets/<manifest path>` (`assetUrl()`), normally through `game/assets.json` slots, or hard-coded from the asset-search tool by the AI. Uploads are project files referenced relatively (`uploads/hero.png`). Games must not reference any other host (CSP `connect-src 'self'`). The AI also has a `copy_asset` tool that copies a library file into `game/assets/` when a game really needs a local copy; the prompt asks it to prefer `/assets/` URLs.
+
+Thumbnails: `assets-tools` writes `data/assets/_thumbs/<entry.path>.png` (max 128 px) for images larger than 128 px; smaller images are their own thumbnail. The server serves `/assets/_thumbs/*` and refuses every other underscore-prefixed folder of `data/assets/` (`_downloads`...).
 
 ### B.3 Boot sequence and `gb-bridge.js`
 
@@ -176,27 +189,27 @@ Assets are never copied into the project: games reference them by absolute URL `
 
 `templates/_shared/gb-bridge.js` (owned by the template builder) is an ES module exporting:
 
-| Export | Role |
-|---|---|
-| `loadConfig()` | fetch and return `{ config, values }` |
-| `loadAssetSlots()` | fetch `./assets.json`, return `{ slots }` (empty when absent) |
-| `ready()` | `postMessage({type:'ready'})` to the parent |
-| `emit(name, data?)` | `postMessage({type:'event', name, data})` |
-| `onConfigUpdate(fn)` | `fn(valuesMap)` on each `config:update` |
-| `onRestart(fn)` | `fn()` on each `restart` |
+| Export                         | Role                                                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `loadConfig()`                 | fetch and return `{ config, values }`                                                                                        |
+| `loadAssetSlots()`             | fetch `./assets.json`, return `{ slots }` (empty when absent)                                                                |
+| `ready()`                      | `postMessage({type:'ready'})` to the parent                                                                                  |
+| `emit(name, data?)`            | `postMessage({type:'event', name, data})`                                                                                    |
+| `onConfigUpdate(fn)`           | `fn(valuesMap)` on each `config:update`                                                                                      |
+| `onRestart(fn)`                | `fn()` on each `restart`                                                                                                     |
 | `reportError(message, stack?)` | `postMessage({type:'error', ...})`; the module also installs `window.onerror` and `unhandledrejection` handlers that call it |
 
 ### B.4 postMessage protocol (`StudioToGameMessageSchema`, `GameToStudioMessageSchema`)
 
 The iframe origin is opaque, so `targetOrigin` is `'*'` in both directions and the receiver checks the source window instead: the studio accepts only messages with `event.source === iframe.contentWindow`; the game accepts only `event.source === window.parent`. Messages are plain JSON objects; unknown or malformed messages are ignored.
 
-| Direction | Message | Meaning |
-|---|---|---|
+| Direction      | Message                                                  | Meaning                                                                                                                                                                                                        |
+| -------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | studio -> game | `{ type: 'config:update', config: { key: value, ... } }` | flat map of changed (or all) values; the game applies them live, without reload, whenever possible (speed, gravity, colours, toggles). If a value cannot be applied live the game restarts its scene by itself |
-| studio -> game | `{ type: 'restart' }` | restart the level / game state, keeping the current config |
-| game -> studio | `{ type: 'ready' }` | booted; the studio then sends the current values once (`config:update`) |
-| game -> studio | `{ type: 'error', message, stack? }` | load or runtime error; the studio shows `studio:game.loadError` and can offer to ask the AI to fix it |
-| game -> studio | `{ type: 'event', name, data? }` | gameplay events. Templates SHOULD emit `score` (`{value}`), `lives` (`{value}`), `win`, `lose` (`STANDARD_GAME_EVENTS`) |
+| studio -> game | `{ type: 'restart' }`                                    | restart the level / game state, keeping the current config                                                                                                                                                     |
+| game -> studio | `{ type: 'ready' }`                                      | booted; the studio then sends the current values once (`config:update`)                                                                                                                                        |
+| game -> studio | `{ type: 'error', message, stack? }`                     | load or runtime error; the studio shows `studio:game.loadError` and can offer to ask the AI to fix it                                                                                                          |
+| game -> studio | `{ type: 'event', name, data? }`                         | gameplay events. Templates SHOULD emit `score` (`{value}`), `lives` (`{value}`), `win`, `lose` (`STANDARD_GAME_EVENTS`)                                                                                        |
 
 Slider flow: while dragging, the studio sends `config:update` directly to the iframe (instant feedback, no server); on release it calls `PATCH /api/projects/:id/config` (debounced ~800 ms), which persists the values and commits a `slider` step. A reload of the iframe (`?v=` changes) reads the persisted `game.config.json`.
 
@@ -207,12 +220,13 @@ Every template is playable on a phone or tablet and on a keyboard:
 - Keyboard: arrows and WASD to move, Space (and Z) for the main action, `R` restarts.
 - Touch: `templates/_shared/gb-touch.js` draws an on-screen overlay (virtual D-pad or joystick on the left, one or two action buttons on the right) with Pointer Events, shown when `matchMedia('(pointer: coarse)')` matches or after the first touch, and hidden otherwise. Buttons are at least 56 CSS px, `touch-action: none` on the game surface and the overlay, multi-touch supported (move + jump together).
 - The overlay exposes a simple state `{ left, right, up, down, a, b }` that the template merges with its keyboard state, so game code reads one input source.
+- API (`/vendor/gb-touch.js`): `createTouchControls({ parent?, mode?, buttons? })` returns the state object, updated in place: `{ left, right, up, down, a, b, ax, ay }` (`ax`/`ay` analog -1..1 in stick mode; `state.state` is the same object). `mode` is `'dpad'` (left/right arrows, default) or `'stick'` (analog joystick, alias `'joystick'`); `buttons` is `[{ id: 'a'|'b', label }]` or `['a', 'b']`. Templates may keep a built-in fallback overlay used only when the import fails.
 - Layout: `<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">`, the canvas fits the iframe (Phaser `Scale.FIT` / `autoCenter`, three.js `ResizeObserver`), no scrollbars, `overscroll-behavior: none`.
 - Text drawn inside the game (score, messages) goes through the config or `assets.json` and is French by default; templates keep the few strings in `game/src/strings.js` keyed by `fr`/`en` and pick the language from the query string `?lang=fr|en` (the studio appends it to the iframe URL).
 
 ### B.6 What the AI may touch
 
-The AI edits files under `game/` only: `src/*`, `index.html`, `game.config.json` (add parameters following the same schema), `assets.json`. It must keep `ready()`/`reportError()` wiring, the import map, and the touch controls. Files in `uploads/` are read-only for it.
+The AI edits files under `game/` only: `src/*`, `index.html`, `game.config.json` (add parameters following the same schema), `assets.json`. It must keep `ready()`/`reportError()` wiring, the import map, and the touch controls. Files in `uploads/` are read-only for it. It may write library copies into `game/assets/` (see B.2).
 
 ---
 
@@ -220,21 +234,29 @@ The AI edits files under `game/` only: `src/*`, `index.html`, `game.config.json`
 
 Implemented as data in `packages/shared/src/wizard.ts` (`WIZARD_STEPS`). The UI renders it; the server validates answers with `isValidAnswer` and resolves the template with `resolveTemplateId`. Keys follow `wizard:<stepId>.title`, `wizard:<stepId>.explain`, `wizard:<stepId>.choices.<choiceId>.label|explain` (strings in `apps/web/src/locales/{fr,en}/wizard.json`, a unit test keeps FR/EN and the catalogue in sync). Step 0 (name + emoji) is the project creation form (`projects:new.*`).
 
-| Step id | Kind | Choices | Effect |
-|---|---|---|---|
-| `dimension` | single | `2d`, `3d` | filters genres and styles |
-| `genre` | single (+ custom text) | 2D: `platformer`, `topdown-adventure`, `arcade`; 3D: `race-3d`, `explore-3d`; both: `custom` | resolves the template: platformer -> `platformer-2d`; topdown-adventure -> `topdown-2d`; arcade -> `arcade-canvas`; race-3d and explore-3d -> `explore-3d`; custom -> fallback `arcade-canvas` (2D) / `explore-3d` (3D), then the AI reshapes it from `customText` |
-| `style` | single | 2D: `pixel-art`, `cartoon`, `hand-drawn`; 3D: `low-poly`, `cartoon-3d` | maps to a `visualStyle` parameter and asset tags (`previewTags`) |
-| `hero` | single (+ upload) | `library` (pick an asset, then `PUT .../slots/hero`), `upload` (upload an image, then the same route with `uploadPath`) | fills the `hero` asset slot |
-| `rules` | multi | `collect-coins`, `reach-the-end`, `enemies`, `score`, `lives`, `timer` (each shown only if a compatible template supports it) | toggles parameters through `wizardMapping` |
+| Step id     | Kind                   | Choices                                                                                                                       | Effect                                                                                                                                                                                                                                                             |
+| ----------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dimension` | single                 | `2d`, `3d`                                                                                                                    | filters genres and styles                                                                                                                                                                                                                                          |
+| `genre`     | single (+ custom text) | 2D: `platformer`, `topdown-adventure`, `arcade`; 3D: `race-3d`, `explore-3d`; both: `custom`                                  | resolves the template: platformer -> `platformer-2d`; topdown-adventure -> `topdown-2d`; arcade -> `arcade-canvas`; race-3d and explore-3d -> `explore-3d`; custom -> fallback `arcade-canvas` (2D) / `explore-3d` (3D), then the AI reshapes it from `customText` |
+| `style`     | single                 | 2D: `pixel-art`, `cartoon`, `hand-drawn`; 3D: `low-poly`, `cartoon-3d`                                                        | maps to a `visualStyle` parameter and asset tags (`previewTags`)                                                                                                                                                                                                   |
+| `hero`      | single (+ upload)      | `library` (pick an asset, then `PUT .../slots/hero`), `upload` (upload an image, then the same route with `uploadPath`)       | fills the `hero` asset slot                                                                                                                                                                                                                                        |
+| `rules`     | multi                  | `collect-coins`, `reach-the-end`, `enemies`, `score`, `lives`, `timer` (each shown only if a compatible template supports it) | toggles parameters through `wizardMapping`                                                                                                                                                                                                                         |
 
 After `rules`, the UI calls `POST /generate`, then switches to the free loop (test -> sliders or chat -> history). Each answer is committed as a `wizard` step so the timeline starts with the wizard choices.
+
+Integration notes (MVP):
+
+- A slot filled before generation (hero step) is kept in `project.wizard['slot.<key>']` (JSON string) and written into `game/assets.json` by `POST /generate`. 3D heroes list assets of kind `model`, 2D heroes kind `sprite`.
+- `PATCH /api/projects/:id` with `wizard` REPLACES the whole record; `POST .../wizard` also drops later answers that became invalid.
+- The web treats a project as "not generated" when `GET .../config` answers 404 (`errors:not_generated`). Restoring a step from before generation returns an empty config (`params: []`); the web then shows the wizard again.
+- The rules step pre-ticks `collect-coins` and `reach-the-end` (an empty selection switches every goal off).
+- Step titles without an i18n key (generation, AI turns, slot choices) are rendered from `title.text`.
 
 ---
 
 ## D. Internationalisation conventions
 
-- **Web**: i18next + react-i18next. Files `apps/web/src/locales/{fr,en}/<namespace>.json`, one file per namespace: `common`, `studio`, `wizard`, `projects`, `params`, `templates`, `quota`, `errors`. Default and fallback language: `fr`; the language selector (header) stores the choice in `localStorage` (`gb.lang`). Keys are written `namespace:path.to.key` (i18next `nsSeparator: ':'`, `keySeparator: '.'`), identical in `fr` and `en`. Interpolation uses `{{name}}`. No user-facing string in components: not even "OK" or tooltips.
+- **Web**: i18next + react-i18next. Files `apps/web/src/locales/{fr,en}/<namespace>.json`, one file per namespace: `common`, `studio`, `wizard`, `projects`, `params`, `templates`, `quota`, `errors`. `params.json` and `templates.json` are generated from the templates (see B.1). Default and fallback language: `fr`; the language selector (header) stores the choice in `localStorage` (`gb.lang`). Keys are written `namespace:path.to.key` (i18next `nsSeparator: ':'`, `keySeparator: '.'`), identical in `fr` and `en`. Interpolation uses `{{name}}`. No user-facing string in components: not even "OK" or tooltips.
 - **Keys sent by the server** (`messageKey`, `labelKey`, `titleKey`...) are always full `namespace:path` keys resolved by the web app, never rendered text. The only server-produced text is AI output and `StepTitle.text`.
 - **Server prompts**: `apps/server/src/prompts/{fr,en}/*.md`, same file names in both languages (`system.md` is the AgentRunner system prompt; builders may add `chat-turn.md`, `generate.md`, `repair.md`...). Placeholders use `{{name}}`. The server loads the language of the request (`ChatRequest.locale`, default `fr`) and falls back to `fr`. The AI answers in that language; code and code comments stay in English in both.
 - **Games** (templates): in-game strings in `game/src/strings.js` (`fr` and `en` maps), language from `?lang=`.

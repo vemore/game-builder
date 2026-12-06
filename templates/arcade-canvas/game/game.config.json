@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "params": [
+    {
+      "key": "paddleWidth",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:arcade-canvas.paddleWidth.label",
+      "explainKey": "params:arcade-canvas.paddleWidth.explain",
+      "min": 60,
+      "max": 240,
+      "step": 5,
+      "default": 120,
+      "value": 120
+    },
+    {
+      "key": "paddleSpeed",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:arcade-canvas.paddleSpeed.label",
+      "explainKey": "params:arcade-canvas.paddleSpeed.explain",
+      "min": 300,
+      "max": 1400,
+      "step": 50,
+      "default": 800,
+      "value": 800
+    },
+    {
+      "key": "paddleColor",
+      "type": "color",
+      "group": "hero",
+      "labelKey": "params:arcade-canvas.paddleColor.label",
+      "explainKey": "params:arcade-canvas.paddleColor.explain",
+      "default": "#3bc9ff",
+      "value": "#3bc9ff"
+    },
+    {
+      "key": "ballSpeed",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:arcade-canvas.ballSpeed.label",
+      "explainKey": "params:arcade-canvas.ballSpeed.explain",
+      "min": 200,
+      "max": 700,
+      "step": 10,
+      "default": 380,
+      "value": 380
+    },
+    {
+      "key": "ballSize",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:arcade-canvas.ballSize.label",
+      "explainKey": "params:arcade-canvas.ballSize.explain",
+      "min": 5,
+      "max": 16,
+      "step": 1,
+      "default": 8,
+      "value": 8
+    },
+    {
+      "key": "speedGain",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:arcade-canvas.speedGain.label",
+      "explainKey": "params:arcade-canvas.speedGain.explain",
+      "min": 0,
+      "max": 10,
+      "step": 0.5,
+      "default": 2,
+      "value": 2
+    },
+    {
+      "key": "ballColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:arcade-canvas.ballColor.label",
+      "explainKey": "params:arcade-canvas.ballColor.explain",
+      "default": "#ffffff",
+      "value": "#ffffff"
+    },
+    {
+      "key": "brickRows",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:arcade-canvas.brickRows.label",
+      "explainKey": "params:arcade-canvas.brickRows.explain",
+      "min": 2,
+      "max": 10,
+      "step": 1,
+      "default": 5,
+      "value": 5
+    },
+    {
+      "key": "brickCols",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:arcade-canvas.brickCols.label",
+      "explainKey": "params:arcade-canvas.brickCols.explain",
+      "min": 4,
+      "max": 14,
+      "step": 1,
+      "default": 9,
+      "value": 9
+    },
+    {
+      "key": "toughRows",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:arcade-canvas.toughRows.label",
+      "explainKey": "params:arcade-canvas.toughRows.explain",
+      "min": 0,
+      "max": 3,
+      "step": 1,
+      "default": 1,
+      "value": 1
+    },
+    {
+      "key": "powerUps",
+      "type": "boolean",
+      "group": "world",
+      "labelKey": "params:arcade-canvas.powerUps.label",
+      "explainKey": "params:arcade-canvas.powerUps.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "useLives",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:arcade-canvas.useLives.label",
+      "explainKey": "params:arcade-canvas.useLives.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "livesCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:arcade-canvas.livesCount.label",
+      "explainKey": "params:arcade-canvas.livesCount.explain",
+      "min": 1,
+      "max": 9,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "showScore",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:arcade-canvas.showScore.label",
+      "explainKey": "params:arcade-canvas.showScore.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "useTimer",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:arcade-canvas.useTimer.label",
+      "explainKey": "params:arcade-canvas.useTimer.explain",
+      "default": false,
+      "value": false
+    },
+    {
+      "key": "timeLimit",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:arcade-canvas.timeLimit.label",
+      "explainKey": "params:arcade-canvas.timeLimit.explain",
+      "min": 30,
+      "max": 300,
+      "step": 10,
+      "default": 120,
+      "value": 120
+    },
+    {
+      "key": "enemies",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:arcade-canvas.enemies.label",
+      "explainKey": "params:arcade-canvas.enemies.explain",
+      "default": false,
+      "value": false
+    },
+    {
+      "key": "enemySpeed",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:arcade-canvas.enemySpeed.label",
+      "explainKey": "params:arcade-canvas.enemySpeed.explain",
+      "min": 60,
+      "max": 400,
+      "step": 10,
+      "default": 160,
+      "value": 160
+    },
+    {
+      "key": "enemyRate",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:arcade-canvas.enemyRate.label",
+      "explainKey": "params:arcade-canvas.enemyRate.explain",
+      "min": 0.2,
+      "max": 3,
+      "step": 0.1,
+      "default": 0.7,
+      "value": 0.7
+    },
+    {
+      "key": "theme",
+      "type": "select",
+      "group": "look",
+      "labelKey": "params:arcade-canvas.theme.label",
+      "explainKey": "params:arcade-canvas.theme.explain",
+      "options": [
+        {
+          "value": "neon",
+          "labelKey": "params:arcade-canvas.theme.options.neon"
+        },
+        {
+          "value": "candy",
+          "labelKey": "params:arcade-canvas.theme.options.candy"
+        },
+        {
+          "value": "retro",
+          "labelKey": "params:arcade-canvas.theme.options.retro"
+        },
+        {
+          "value": "sketch",
+          "labelKey": "params:arcade-canvas.theme.options.sketch"
+        }
+      ],
+      "default": "neon",
+      "value": "neon"
+    },
+    {
+      "key": "backgroundColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:arcade-canvas.backgroundColor.label",
+      "explainKey": "params:arcade-canvas.backgroundColor.explain",
+      "default": "#14122b",
+      "value": "#14122b"
+    },
+    {
+      "key": "showTrail",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:arcade-canvas.showTrail.label",
+      "explainKey": "params:arcade-canvas.showTrail.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "screenShake",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:arcade-canvas.screenShake.label",
+      "explainKey": "params:arcade-canvas.screenShake.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "sound",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:arcade-canvas.sound.label",
+      "explainKey": "params:arcade-canvas.sound.explain",
+      "default": true,
+      "value": true
+    }
+  ]
+}

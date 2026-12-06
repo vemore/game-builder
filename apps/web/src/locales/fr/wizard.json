@@ -112,5 +112,35 @@
         "explain": "Tu joues contre la montre : plus tu es rapide, meilleur est ton temps."
       }
     }
+  },
+  "ui": {
+    "progress": "Étape {{current}} sur {{total}}",
+    "stepName": "Étape {{index}} : {{title}}",
+    "back": "Revenir en arrière",
+    "next": "Continuer",
+    "create": "Créer mon jeu !",
+    "generating": "Le compagnon construit ton jeu…",
+    "generatingHint": "Ça ne prend que quelques secondes.",
+    "customLabel": "Raconte ton idée",
+    "customPlaceholder": "Par exemple : un chat qui vole entre des nuages pour attraper des poissons",
+    "selected": "Choisi",
+    "pickedBefore": "Ton choix précédent est gardé. Tu peux en changer à tout moment.",
+    "error": "Je n'ai pas pu enregistrer ton choix.",
+    "generateError": "Je n'ai pas réussi à créer le jeu.",
+    "rulesHint": "Tu peux n'en cocher aucune, ou toutes !",
+    "hero": {
+      "searchLabel": "Cherche un personnage",
+      "searchPlaceholder": "chevalier, robot, chat…",
+      "empty": "La bibliothèque d'images est vide pour l'instant. Le compagnon choisira un héros pour toi.",
+      "pick": "Choisir {{name}}",
+      "skip": "Je choisirai plus tard",
+      "loading": "Je cherche des personnages…",
+      "uploadTitle": "Envoie ton dessin",
+      "uploadHint": "Une photo ou un dessin (PNG, JPEG, WebP ou GIF, 5 Mo maximum) deviendra ton héros.",
+      "settingError": "Je n'ai pas pu placer ce héros dans ton jeu."
+    },
+    "summary": {
+      "title": "Tes choix"
+    }
   }
 }

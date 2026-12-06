@@ -1,0 +1,509 @@
+// The main scene: builds the map, runs the hero (move + sword), enemies, gems, exit and rules.
+// Parameters come from ctx.settings (game.config.json values). Most of them are read every frame,
+// so changing them in the studio takes effect immediately; structural ones restart the scene
+// (see STRUCTURAL_KEYS in main.js).
+import { ctx, TILE } from './context.js';
+import { buildLevel } from './level.js';
+import { buildTextures } from './textures.js';
+import { emit } from '/vendor/gb-bridge.js';
+import { play, setSoundEnabled } from './sfx.js';
+import { t } from './strings.js';
+
+const ATTACK_COOLDOWN = 0.32; // seconds between two sword swings
+const HURT_TIME = 0.25; // seconds the hero is knocked back (no control)
+const INVULNERABLE_TIME = 1.3; // seconds of blinking protection after a hit
+
+export class GameScene extends Phaser.Scene {
+  constructor() {
+    super('Game');
+  }
+
+  preload() {
+    // Optional library art. A failed load is simply ignored (procedural graphics are used).
+    for (const [key, url] of Object.entries(ctx.artUrls)) this.load.image(`art_${key}`, url);
+  }
+
+  create() {
+    ctx.scene = this;
+    const s = ctx.settings;
+    this.cameras.main.fadeIn(250);
+    buildTextures(this, s);
+    setSoundEnabled(s.sound);
+    this.level = buildLevel(s);
+    const L = this.level;
+
+    // --- run state ---
+    this.score = 0;
+    this.gemsTaken = 0;
+    this.lives = Math.round(s.livesCount);
+    this.timeLeft = s.timeLimit;
+    this.status = 'playing'; // 'playing' | 'won' | 'lost'
+    this.invulnerable = 0;
+    this.hurtTime = 0;
+    this.attackCooldown = 0;
+    this.walkClock = 0;
+    this.facing = new Phaser.Math.Vector2(0, 1);
+    this.exitOpen = null;
+
+    // The hero is stopped by the border ring: bounds are one tile inside the map.
+    this.physics.world.setBounds(TILE, TILE, L.width - TILE * 2, L.height - TILE * 2);
+
+    this.buildGround();
+    this.buildProps();
+    this.buildGems();
+    this.buildExit();
+    this.buildPlayer();
+    this.buildEnemies();
+
+    this.physics.add.collider(this.player, this.solids);
+    this.physics.add.collider(this.enemies, this.solids);
+    this.physics.add.overlap(this.player, this.gemGroup, (_p, gem) => this.collectGem(gem));
+    this.physics.add.overlap(this.player, this.enemies, (_p, e) => this.touchEnemy(e));
+
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, L.width, L.height);
+    cam.setZoom(s.cameraZoom);
+    cam.startFollow(this.player, true, 0.1, 0.1);
+
+    if (this.scene.isActive('Hud')) ctx.hud?.reset();
+    else this.scene.launch('Hud');
+    emit('score', { value: 0 });
+    if (s.useLives) emit('lives', { value: this.lives });
+  }
+
+  // --- world building -------------------------------------------------------------------------
+
+  /** A top-left anchored TileSprite that applyLive() can refresh after its texture was redrawn. */
+  addTiled(x, y, w, h, key) {
+    const ts = this.add.tileSprite(x, y, w, h, key).setOrigin(0, 0);
+    this.tiled.push({ ts, key });
+    return ts;
+  }
+
+  buildGround() {
+    const L = this.level;
+    const s = ctx.settings;
+    this.tiled = []; // every TileSprite with its texture key (they keep a private copy, refreshed in applyLive)
+    this.cameras.main.setBackgroundColor(s.grassColor);
+    this.addTiled(0, 0, L.width, L.height, 'grass').setDepth(-100);
+    for (const d of L.decor) this.add.image(d.x, d.y, `deco_${d.kind}`).setDepth(-90);
+
+    // Ponds: a sand border, the water itself and a physics zone covering the whole pond.
+    this.solids = this.physics.add.staticGroup();
+    this.waters = [];
+    for (const p of L.ponds) {
+      const x = p.c * TILE;
+      const y = p.r * TILE;
+      this.addTiled(x - 6, y - 6, p.w * TILE + 12, p.h * TILE + 12, 'sand').setDepth(-80);
+      this.waters.push(this.addTiled(x, y, p.w * TILE, p.h * TILE, 'water').setDepth(-79));
+      this.add
+        .rectangle(x, y, p.w * TILE, p.h * TILE)
+        .setOrigin(0)
+        .setStrokeStyle(3, 0x2b2233, 0.6)
+        .setDepth(-78);
+      this.solids.add(this.add.zone(x, y, p.w * TILE, p.h * TILE).setOrigin(0, 0));
+    }
+  }
+
+  buildProps() {
+    const L = this.level;
+    // Border ring of bushes (visual only).
+    const bush = (c, r) => {
+      const x = c * TILE + TILE / 2;
+      const y = (r + 1) * TILE;
+      this.add.image(x, y, 'tree').setOrigin(0.5, 1).setScale(0.8).setDepth(y);
+    };
+    for (let c = 0; c < L.cols; c++) {
+      bush(c, 0);
+      bush(c, L.rows - 1);
+    }
+    for (let r = 1; r < L.rows - 1; r++) {
+      bush(0, r);
+      bush(L.cols - 1, r);
+    }
+    // Trees and rocks: a solid zone covers the trunk / the rock only, so the hero can walk "behind" the leaves.
+    for (const p of L.props) {
+      const x = p.c * TILE + TILE / 2;
+      const y = (p.r + 1) * TILE - 2;
+      this.add
+        .image(x, y - 1, 'shadow')
+        .setScale(p.kind === 'tree' ? 1.1 : 1)
+        .setAlpha(0.8)
+        .setDepth(-70);
+      this.add.image(x, y, p.kind).setOrigin(0.5, 1).setDepth(y);
+      const w = p.kind === 'tree' ? 18 : 26;
+      const h = p.kind === 'tree' ? 14 : 18;
+      this.solids.add(this.add.zone(x - w / 2, y - h, w, h).setOrigin(0, 0));
+    }
+  }
+
+  buildGems() {
+    this.gemGroup = this.physics.add.group({ allowGravity: false, immovable: true });
+    const useArt = ctx.settings.useLibraryArt && this.textures.exists('art_gem');
+    for (const g of this.level.gems) {
+      const gem = this.physics.add.sprite(g.x, g.y, useArt ? 'art_gem' : 'gem').setDepth(g.y);
+      if (useArt) gem.setScale(22 / Math.max(gem.width, gem.height));
+      this.gemGroup.add(gem);
+      this.tweens.add({
+        targets: gem,
+        scale: gem.scale * 1.15,
+        duration: 600 + Math.random() * 300,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
+    this.totalGems = this.level.gems.length;
+  }
+
+  buildExit() {
+    const e = this.level.exit;
+    this.exitSprite = this.add
+      .image(e.x, e.y + 14, 'exit_closed')
+      .setOrigin(0.5, 1)
+      .setDepth(e.y);
+  }
+
+  /** Fit a dynamic body to a hitbox of bw x bh px (screen px) at the feet of an origin (0.5, 1) sprite. */
+  fitBody(sprite, bw, bh) {
+    const sx = sprite.scaleX || 1;
+    const sy = sprite.scaleY || 1;
+    sprite.body.setSize(bw / sx, bh / sy);
+    sprite.body.setOffset((sprite.width - bw / sx) / 2, sprite.height - bh / sy);
+  }
+
+  buildPlayer() {
+    const L = this.level;
+    this.heroArt = ctx.settings.useLibraryArt && this.textures.exists('art_hero');
+    this.player = this.physics.add
+      .sprite(L.spawn.x, L.spawn.y + 14, this.heroArt ? 'art_hero' : 'hero_down_0')
+      .setOrigin(0.5, 1);
+    if (this.heroArt) this.player.setScale(40 / this.player.height);
+    this.fitBody(this.player, 16, 12);
+    this.player.setCollideWorldBounds(true);
+    this.playerShadow = this.add.image(0, 0, 'shadow').setDepth(-60);
+  }
+
+  buildEnemies() {
+    this.enemies = this.physics.add.group();
+    const useArt = ctx.settings.useLibraryArt && this.textures.exists('art_enemy');
+    for (const e of this.level.enemies) {
+      const sprite = this.physics.add
+        .sprite(e.x, e.y + 12, useArt ? 'art_enemy' : 'enemy_0')
+        .setOrigin(0.5, 1);
+      this.enemies.add(sprite);
+      if (useArt) sprite.setScale(32 / Math.max(sprite.width, sprite.height));
+      this.fitBody(sprite, 18, 12);
+      sprite.setCollideWorldBounds(true);
+      sprite.enemy = {
+        alive: true,
+        art: useArt,
+        wander: new Phaser.Math.Vector2(0, 0),
+        wanderTimer: Math.random() * 2,
+        stun: 0,
+        chasing: false,
+      };
+      sprite.shadow = this.add.image(0, 0, 'shadow').setDepth(-60);
+    }
+  }
+
+  // --- gameplay events ------------------------------------------------------------------------
+
+  addScore(points) {
+    this.score += points;
+    emit('score', { value: this.score });
+  }
+
+  collectGem(gem) {
+    if (!gem.active) return;
+    gem.destroy();
+    this.gemsTaken++;
+    this.addScore(10);
+    play('coin');
+    this.burst(gem.x, gem.y, 0x4fe3ff, 8);
+    this.floatText(gem.x, gem.y - 10, '+10', '#4fe3ff');
+    if (ctx.settings.reachTheEnd && this.gemsTaken === this.totalGems && this.totalGems > 0)
+      ctx.hud?.toast(t('toast.goalOpen'));
+    this.checkWin(false);
+  }
+
+  touchEnemy(sprite) {
+    if (this.status !== 'playing' || !sprite.enemy?.alive || this.invulnerable > 0) return;
+    play('hurt');
+    const away = new Phaser.Math.Vector2(this.player.x - sprite.x, this.player.y - sprite.y);
+    if (away.lengthSq() < 0.01) away.set(0, 1);
+    away.normalize().scale(300);
+    this.player.setVelocity(away.x, away.y);
+    sprite.enemy.stun = 0.5;
+    this.hurtTime = HURT_TIME;
+    this.invulnerable = INVULNERABLE_TIME;
+    ctx.hud?.toast(t('toast.hurt'), 600);
+    if (ctx.settings.useLives) {
+      this.lives--;
+      emit('lives', { value: this.lives });
+      if (this.lives <= 0) this.endGame(false, 'end.loseLives');
+    }
+  }
+
+  /** Swing the sword: hits every enemy in front of the hero, within `swordRange`. */
+  attack() {
+    const s = ctx.settings;
+    this.attackCooldown = ATTACK_COOLDOWN;
+    play('swing');
+    const cx = this.player.x;
+    const cy = this.player.y - 14;
+    const angle = Math.atan2(this.facing.y, this.facing.x);
+    const arc = this.add.graphics().setDepth(100000);
+    arc.lineStyle(7, 0xffffff, 0.9);
+    arc.beginPath();
+    arc.arc(cx, cy, s.swordRange, angle - 0.9, angle + 0.9, false);
+    arc.strokePath();
+    this.tweens.add({ targets: arc, alpha: 0, duration: 160, onComplete: () => arc.destroy() });
+
+    for (const sprite of this.enemies.getChildren()) {
+      if (!sprite.enemy?.alive) continue;
+      const dx = sprite.x - cx;
+      const dy = sprite.y - 10 - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > s.swordRange + 14) continue;
+      const dot = dist < 18 ? 1 : (dx * this.facing.x + dy * this.facing.y) / dist; // very close = always hit
+      if (dot < 0.3) continue;
+      this.killEnemy(sprite);
+    }
+  }
+
+  killEnemy(sprite) {
+    sprite.enemy.alive = false;
+    sprite.body.enable = false;
+    this.addScore(25);
+    play('stomp');
+    this.burst(sprite.x, sprite.y - 12, 0xc05cff, 10);
+    this.floatText(sprite.x, sprite.y - 24, '+25', '#e9a6ff');
+    sprite.shadow.destroy();
+    this.tweens.add({
+      targets: sprite,
+      scale: 0.1,
+      alpha: 0,
+      duration: 180,
+      onComplete: () => sprite.destroy(),
+    });
+  }
+
+  checkWin(atExit) {
+    if (this.status !== 'playing') return;
+    const s = ctx.settings;
+    const needGems = s.collectCoins && this.totalGems > 0;
+    const gemsOk = !needGems || this.gemsTaken >= this.totalGems;
+    const needExit = s.reachTheEnd || !needGems;
+    if (needExit) {
+      if (atExit && gemsOk) this.endGame(true);
+      else if (atExit && !gemsOk && this.time.now - (this.lastLockedToast ?? -9999) > 1500) {
+        this.lastLockedToast = this.time.now;
+        ctx.hud?.toast(t('toast.goalLocked'), 900);
+      }
+    } else if (gemsOk) {
+      this.endGame(true);
+    }
+  }
+
+  endGame(won, reasonKey) {
+    if (this.status !== 'playing') return;
+    this.status = won ? 'won' : 'lost';
+    play(won ? 'win' : 'lose');
+    emit(won ? 'win' : 'lose');
+    this.player.setVelocity(0, 0);
+    ctx.hud?.showEnd(won, reasonKey);
+  }
+
+  restart() {
+    this.scene.restart();
+  }
+
+  // --- effects --------------------------------------------------------------------------------
+
+  /** Small particle burst made of tweened squares (no particle-system dependency). */
+  burst(x, y, color, count = 6) {
+    for (let i = 0; i < count; i++) {
+      const p = this.add.rectangle(x, y, 5, 5, color).setDepth(100000);
+      const a = Math.random() * Math.PI * 2;
+      const d = 14 + Math.random() * 26;
+      this.tweens.add({
+        targets: p,
+        x: x + Math.cos(a) * d,
+        y: y + Math.sin(a) * d - 6,
+        alpha: 0,
+        scale: 0.3,
+        duration: 320 + Math.random() * 200,
+        onComplete: () => p.destroy(),
+      });
+    }
+  }
+
+  floatText(x, y, text, color) {
+    const label = this.add
+      .text(x, y, text, {
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: '16px',
+        fontStyle: 'bold',
+        color,
+        stroke: '#2b2233',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(100001);
+    this.tweens.add({
+      targets: label,
+      y: y - 28,
+      alpha: 0,
+      duration: 650,
+      onComplete: () => label.destroy(),
+    });
+  }
+
+  // --- live parameter changes -----------------------------------------------------------------
+
+  /** Called by main.js after non-structural settings changed (colours, style, sound...). */
+  applyLive() {
+    const s = ctx.settings;
+    buildTextures(this, s); // redraws the same texture keys: sprites update in place
+    setSoundEnabled(s.sound);
+    for (const { ts, key } of this.tiled) {
+      ts.setTexture(key);
+      ts.updateTileTexture?.(); // Canvas renderer keeps a private copy of the tile
+    }
+    this.cameras.main.setBackgroundColor(s.grassColor);
+  }
+
+  // --- main loop ------------------------------------------------------------------------------
+
+  update(_time, delta) {
+    const dt = Math.min(delta, 50) / 1000;
+    const input = ctx.input.poll();
+    if (ctx.input.consumeRestart()) return this.restart();
+
+    const s = ctx.settings;
+    this.cameras.main.setZoom(s.cameraZoom); // live "zoom" slider
+    for (const w of this.waters) w.tilePositionX += dt * 12; // gentle water flow
+
+    if (this.status !== 'playing') {
+      if (input.jumpPressed) this.restart();
+      return;
+    }
+
+    this.updatePlayer(dt, input);
+    this.updateEnemies(dt);
+    this.updateRules(dt);
+  }
+
+  updatePlayer(dt, input) {
+    const s = ctx.settings;
+    const p = this.player;
+
+    // Movement: accelerate toward the wanted velocity (low acceleration = slippery, like ice).
+    if (this.hurtTime > 0) {
+      this.hurtTime -= dt;
+    } else {
+      const want = new Phaser.Math.Vector2(input.x, input.y);
+      if (want.lengthSq() > 1) want.normalize();
+      want.scale(s.playerSpeed);
+      const step = s.acceleration * dt;
+      const vx = p.body.velocity.x;
+      const vy = p.body.velocity.y;
+      const stopping = want.lengthSq() < 1;
+      const friction = stopping ? step * 1.4 : step;
+      const nx = vx + Phaser.Math.Clamp(want.x - vx, -friction, friction);
+      const ny = vy + Phaser.Math.Clamp(want.y - vy, -friction, friction);
+      p.setVelocity(nx, ny);
+      if (!stopping) {
+        this.facing.set(want.x, want.y).normalize();
+      }
+    }
+
+    // Sword.
+    this.attackCooldown -= dt;
+    if (
+      (input.jumpPressed || input.actionPressed) &&
+      this.attackCooldown <= 0 &&
+      this.hurtTime <= 0
+    )
+      this.attack();
+
+    // Sprite frame: direction + walk cycle (library art stays a single image).
+    const moving = p.body.velocity.lengthSq() > 400;
+    this.walkClock += moving ? dt * 9 : 0;
+    if (!this.heroArt) {
+      const dir =
+        Math.abs(this.facing.x) > Math.abs(this.facing.y)
+          ? 'side'
+          : this.facing.y < 0
+            ? 'up'
+            : 'down';
+      const frame = `hero_${dir}_${moving ? Math.floor(this.walkClock) % 2 : 0}`;
+      if (p.texture.key !== frame) p.setTexture(frame);
+      p.setFlipX(dir === 'side' && this.facing.x < 0);
+    } else {
+      p.setFlipX(this.facing.x < -0.3);
+    }
+
+    // Y-sort so the hero walks in front of or behind trees; blink while invulnerable.
+    p.setDepth(p.y);
+    this.playerShadow.setPosition(p.x, p.y - 3);
+    this.invulnerable = Math.max(0, this.invulnerable - dt);
+    p.setAlpha(this.invulnerable > 0 && Math.floor(this.invulnerable * 12) % 2 === 0 ? 0.35 : 1);
+  }
+
+  updateEnemies(dt) {
+    const s = ctx.settings;
+    const frame = Math.floor(this.time.now / 250) % 2;
+    for (const sprite of this.enemies.getChildren()) {
+      const e = sprite.enemy;
+      if (!e?.alive) continue;
+      const toPlayer = new Phaser.Math.Vector2(this.player.x - sprite.x, this.player.y - sprite.y);
+      const dist = toPlayer.length();
+      e.chasing = s.chaseRange > 0 && dist < s.chaseRange && this.status === 'playing';
+      if (e.stun > 0) {
+        e.stun -= dt;
+        sprite.setVelocity(sprite.body.velocity.x * 0.9, sprite.body.velocity.y * 0.9);
+      } else if (e.chasing) {
+        toPlayer.normalize().scale(s.enemySpeed);
+        sprite.setVelocity(toPlayer.x, toPlayer.y);
+      } else {
+        // Wander: pick a new random direction (or a pause) every 1 to 2.5 seconds.
+        e.wanderTimer -= dt;
+        if (e.wanderTimer <= 0) {
+          e.wanderTimer = 1 + Math.random() * 1.5;
+          if (Math.random() < 0.25) e.wander.set(0, 0);
+          else e.wander.setToPolar(Math.random() * Math.PI * 2, s.enemySpeed * 0.5);
+        }
+        sprite.setVelocity(e.wander.x, e.wander.y);
+      }
+      sprite.setDepth(sprite.y);
+      sprite.shadow.setPosition(sprite.x, sprite.y - 3);
+      if (!e.art) {
+        sprite.setTexture(`enemy_${frame}`);
+        sprite.setTint(e.chasing ? 0xff9a9a : 0xffffff);
+      }
+      if (Math.abs(sprite.body.velocity.x) > 5) sprite.setFlipX(sprite.body.velocity.x < 0);
+    }
+  }
+
+  updateRules(dt) {
+    const s = ctx.settings;
+    if (s.useTimer) {
+      this.timeLeft -= dt;
+      if (this.timeLeft <= 0) {
+        this.timeLeft = 0;
+        this.endGame(false, 'end.loseTime');
+        return;
+      }
+    }
+    // The portal opens once every gem is collected (or right away when gems are not required).
+    const open = !(s.collectCoins && this.totalGems > 0 && this.gemsTaken < this.totalGems);
+    if (open !== this.exitOpen) {
+      this.exitOpen = open;
+      this.exitSprite.setTexture(open ? 'exit_open' : 'exit_closed');
+    }
+    const e = this.level.exit;
+    if (Math.hypot(this.player.x - e.x, this.player.y - 14 - e.y) < 24) this.checkWin(true);
+  }
+}

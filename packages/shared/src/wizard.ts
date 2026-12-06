@@ -152,13 +152,15 @@ export const WIZARD_STEPS: readonly WizardStep[] = [
       choice('rules', 'collect-coins', '🪙', {
         templates: ['platformer-2d', 'topdown-2d', 'explore-3d'],
       }),
-      choice('rules', 'reach-the-end', '🏁', { templates: ['platformer-2d', 'explore-3d'] }),
+      choice('rules', 'reach-the-end', '🏁', {
+        templates: ['platformer-2d', 'topdown-2d', 'explore-3d'],
+      }),
       choice('rules', 'enemies', '👹', {
         templates: ['platformer-2d', 'topdown-2d', 'arcade-canvas'],
       }),
       choice('rules', 'score', '⭐'),
       choice('rules', 'lives', '❤️'),
-      choice('rules', 'timer', '⏱️', { templates: ['explore-3d', 'arcade-canvas', 'topdown-2d'] }),
+      choice('rules', 'timer', '⏱️'),
     ],
   },
 ];

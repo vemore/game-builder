@@ -1,0 +1,128 @@
+{
+  "params": {
+    "explore-3d": {
+      "heroMode": {
+        "label": "Type de héros",
+        "explain": "Choisis si tu explores à pied avec un personnage ou au volant d’un véhicule.",
+        "options": {
+          "character": "Personnage",
+          "vehicle": "Véhicule"
+        }
+      },
+      "heroColor": {
+        "label": "Couleur du héros",
+        "explain": "C’est la couleur du vêtement de ton personnage ou de la carrosserie de ton véhicule."
+      },
+      "moveSpeed": {
+        "label": "Vitesse",
+        "explain": "Plus la vitesse est grande, plus tu files vite, comme un coureur qui sprinte."
+      },
+      "acceleration": {
+        "label": "Accélération",
+        "explain": "Avec une forte accélération, tu atteins ta vitesse maximale tout de suite, comme une voiture de course."
+      },
+      "jumpPower": {
+        "label": "Force du saut",
+        "explain": "Avec un grand saut, tu peux passer par-dessus les rochers. À zéro, tu ne sautes plus du tout."
+      },
+      "gravity": {
+        "label": "Gravité",
+        "explain": "Plus la gravité est forte, plus tu retombes vite, comme sur une grosse planète. Faible, tu flottes comme sur la Lune."
+      },
+      "islandSize": {
+        "label": "Taille de l’île",
+        "explain": "Une grande île a plus de place pour explorer, une petite île te fait tomber à l’eau plus vite."
+      },
+      "hilliness": {
+        "label": "Hauteur des collines",
+        "explain": "À zéro, l’île est plate comme une crêpe. Au maximum, ce sont des montagnes à grimper."
+      },
+      "terrainSeed": {
+        "label": "Forme de l’île",
+        "explain": "Chaque numéro dessine une île différente : essaie-les pour trouver ta préférée."
+      },
+      "treeCount": {
+        "label": "Nombre d’arbres",
+        "explain": "Plus il y a d’arbres, plus l’île ressemble à une forêt, mais attention de ne pas te cogner !"
+      },
+      "coinCount": {
+        "label": "Nombre de pièces",
+        "explain": "Plus il y a de pièces cachées, plus ta chasse au trésor dure longtemps."
+      },
+      "collectCoins": {
+        "label": "Ramasser des pièces",
+        "explain": "Si c’est activé, il faut ramasser toutes les pièces dorées, comme dans une chasse au trésor."
+      },
+      "reachTheEnd": {
+        "label": "Drapeau d’arrivée",
+        "explain": "Si c’est activé, un drapeau t’attend loin du départ : atteins-le pour gagner."
+      },
+      "showScore": {
+        "label": "Afficher le score",
+        "explain": "Chaque pièce rapporte 10 points. Active-le pour battre ton record."
+      },
+      "useLives": {
+        "label": "Utiliser des vies",
+        "explain": "Avec des vies, chaque plouf dans l’eau t’en coûte une. Plus de vie, c’est perdu !"
+      },
+      "livesCount": {
+        "label": "Nombre de vies",
+        "explain": "C’est le nombre d’essais avant de perdre, comme les coeurs d’un jeu d’aventure."
+      },
+      "useTimer": {
+        "label": "Utiliser le chronomètre",
+        "explain": "Avec un chronomètre, tu dois finir avant la fin du compte à rebours, comme dans une course."
+      },
+      "timeLimit": {
+        "label": "Temps disponible",
+        "explain": "C’est le nombre de secondes du compte à rebours : 30 secondes, c’est un défi de champion !"
+      },
+      "visualStyle": {
+        "label": "Style visuel",
+        "explain": "Le low-poly a des formes en facettes comme un origami. Le cartoon est lisse et coloré comme un dessin animé.",
+        "options": {
+          "low-poly": "Low-poly",
+          "cartoon-3d": "Cartoon 3D"
+        }
+      },
+      "skyColor": {
+        "label": "Couleur du ciel",
+        "explain": "Bleu pour une belle journée, orange pour un coucher de soleil, violet pour une planète inconnue."
+      },
+      "groundColor": {
+        "label": "Couleur de l’herbe",
+        "explain": "Du vert pour une île normale, du rouge pour une île de volcan."
+      },
+      "waterColor": {
+        "label": "Couleur de la mer",
+        "explain": "Bleu pour la mer, vert pour un marais, rose pour de la limonade géante."
+      },
+      "fogAmount": {
+        "label": "Brouillard",
+        "explain": "À zéro, tu vois très loin. Avec beaucoup de brouillard, l’île devient mystérieuse."
+      },
+      "shadows": {
+        "label": "Ombres",
+        "explain": "Les ombres rendent le jeu plus joli. Désactive-les si ton appareil ralentit."
+      },
+      "cameraDistance": {
+        "label": "Distance de la caméra",
+        "explain": "Loin, tu vois tout le paysage. Près, tu es collé à ton héros comme dans un film."
+      },
+      "cameraHeight": {
+        "label": "Hauteur de la caméra",
+        "explain": "En hauteur, tu regardes le jeu d’en haut comme un oiseau."
+      }
+    }
+  },
+  "templates": {
+    "explore-3d": {
+      "name": "Exploration 3D",
+      "description": "Explore une île en 3D à pied ou en véhicule, ramasse des pièces et atteins le drapeau avant la fin du temps.",
+      "slots": {
+        "hero": "Héros (modèle 3D)",
+        "tree": "Arbre (modèle 3D)"
+      }
+    }
+  }
+}

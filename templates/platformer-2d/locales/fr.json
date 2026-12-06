@@ -1,0 +1,118 @@
+{
+  "params": {
+    "platformer-2d": {
+      "playerSpeed": {
+        "label": "Vitesse de course",
+        "explain": "Plus la vitesse est grande, plus ton héros court vite, comme un sprinteur aux Jeux olympiques."
+      },
+      "jumpHeight": {
+        "label": "Hauteur du saut",
+        "explain": "Avec un grand saut, tu passes par-dessus les gros blocs et tu atteins les plateformes très hautes."
+      },
+      "gravity": {
+        "label": "Gravité",
+        "explain": "Plus la gravité est forte, plus ton héros retombe vite, comme sur une grosse planète. Faible, il flotte comme sur la Lune."
+      },
+      "doubleJump": {
+        "label": "Double saut",
+        "explain": "Avec le double saut, tu peux sauter une deuxième fois en l’air, comme un oiseau qui bat des ailes."
+      },
+      "heroColor": {
+        "label": "Couleur du héros",
+        "explain": "C’est la couleur du corps de ton personnage : orange comme un renard ou bleu comme un schtroumpf."
+      },
+      "levelLength": {
+        "label": "Longueur du niveau",
+        "explain": "Un niveau plus long, c’est plus de chemin à parcourir avant le drapeau, comme un parcours de cross."
+      },
+      "pitCount": {
+        "label": "Nombre de trous",
+        "explain": "Les trous sont des gouffres à sauter. Si tu tombes dedans, tu reviens au dernier endroit sûr."
+      },
+      "levelSeed": {
+        "label": "Numéro du niveau",
+        "explain": "Chaque numéro donne un niveau différent, comme les numéros de monde dans un jeu de plateformes."
+      },
+      "collectCoins": {
+        "label": "Pièces à ramasser",
+        "explain": "Active les pièces d’or à collecter, comme dans Mario. Pour gagner, il faut toutes les ramasser."
+      },
+      "coinCount": {
+        "label": "Nombre de pièces",
+        "explain": "Plus il y a de pièces, plus le niveau est long à terminer à 100 %."
+      },
+      "enemies": {
+        "label": "Ennemis",
+        "explain": "Active les monstres qui patrouillent. Saute sur leur tête pour les écraser !"
+      },
+      "enemyCount": {
+        "label": "Nombre d’ennemis",
+        "explain": "Plus il y a d’ennemis, plus le niveau est difficile, comme un niveau de boss."
+      },
+      "enemySpeed": {
+        "label": "Vitesse des ennemis",
+        "explain": "Des ennemis rapides sont difficiles à éviter. Des ennemis lents te laissent le temps de viser."
+      },
+      "reachTheEnd": {
+        "label": "Arriver au drapeau",
+        "explain": "Pour gagner, il faut atteindre le drapeau à la fin du niveau, comme la ligne d’arrivée d’une course."
+      },
+      "showScore": {
+        "label": "Afficher le score",
+        "explain": "Affiche tes points en haut de l’écran : +10 par pièce, +50 par ennemi écrasé."
+      },
+      "useLives": {
+        "label": "Utiliser des vies",
+        "explain": "Avec des vies, tu perds une vie à chaque coup ou chute, et la partie s’arrête à zéro, comme dans un jeu d’arcade."
+      },
+      "livesCount": {
+        "label": "Nombre de vies",
+        "explain": "Le nombre de coeurs avec lesquels tu commences. Plus tu en as, plus tu peux te tromper."
+      },
+      "useTimer": {
+        "label": "Chronomètre",
+        "explain": "Active un compte à rebours : tu dois finir avant la fin du temps, comme dans une course contre la montre."
+      },
+      "timeLimit": {
+        "label": "Temps disponible",
+        "explain": "Le nombre de secondes pour finir le niveau quand le chronomètre est activé."
+      },
+      "visualStyle": {
+        "label": "Style visuel",
+        "explain": "Le pixel art est fait de gros carrés comme les jeux rétro. Le cartoon est lisse comme un dessin animé. Le dessiné à la main ressemble à un croquis.",
+        "options": {
+          "pixel-art": "Pixel art",
+          "cartoon": "Cartoon",
+          "hand-drawn": "Dessiné à la main"
+        }
+      },
+      "skyColor": {
+        "label": "Couleur du ciel",
+        "explain": "Bleu pour le jour, orange pour le coucher de soleil, violet foncé pour la nuit."
+      },
+      "groundColor": {
+        "label": "Couleur du sol",
+        "explain": "Vert pour de l’herbe, blanc pour de la neige, jaune pour un désert."
+      },
+      "useLibraryArt": {
+        "label": "Images de la bibliothèque",
+        "explain": "Utilise les belles images de la bibliothèque (héros, ennemi, pièce) quand elles sont disponibles, au lieu des dessins simples."
+      },
+      "sound": {
+        "label": "Sons",
+        "explain": "Active les bruitages : saut, pièce, victoire. Coupe-les si tu veux jouer en silence."
+      }
+    }
+  },
+  "templates": {
+    "platformer-2d": {
+      "name": "Plateformes 2D",
+      "description": "Cours et saute de plateforme en plateforme, ramasse des pièces, écrase des monstres et atteins le drapeau.",
+      "slots": {
+        "hero": "Héros (image)",
+        "enemy": "Ennemi (image)",
+        "coin": "Pièce (image)"
+      }
+    }
+  }
+}

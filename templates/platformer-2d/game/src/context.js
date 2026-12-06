@@ -1,0 +1,15 @@
+// Shared mutable state, so scenes and main.js can talk without circular imports.
+//   settings  flat { key: value } map of game.config.json values (kept up to date by config:update)
+//   input     the merged keyboard + touch input (input.js)
+//   artUrls   optional library art, slot key -> URL (assets.js)
+//   scene     the running GameScene (set by the scene itself)
+export const ctx = {
+  settings: {},
+  input: null,
+  artUrls: {},
+  scene: null,
+};
+
+export const GAME_WIDTH = 960;
+export const GAME_HEIGHT = 560;
+export const TILE = 40;

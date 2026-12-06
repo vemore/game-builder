@@ -1,0 +1,118 @@
+{
+  "params": {
+    "platformer-2d": {
+      "playerSpeed": {
+        "label": "Running speed",
+        "explain": "The higher the speed, the faster your hero runs, like a sprinter at the Olympics."
+      },
+      "jumpHeight": {
+        "label": "Jump height",
+        "explain": "With a big jump you can leap over large blocks and reach very high platforms."
+      },
+      "gravity": {
+        "label": "Gravity",
+        "explain": "The stronger the gravity, the faster your hero falls, like on a huge planet. When weak, he floats like on the Moon."
+      },
+      "doubleJump": {
+        "label": "Double jump",
+        "explain": "With a double jump you can jump a second time in mid-air, like a bird flapping its wings."
+      },
+      "heroColor": {
+        "label": "Hero colour",
+        "explain": "This is the colour of your character’s body: orange like a fox or blue like a smurf."
+      },
+      "levelLength": {
+        "label": "Level length",
+        "explain": "A longer level means a longer way to the flag, like a cross-country course."
+      },
+      "pitCount": {
+        "label": "Number of pits",
+        "explain": "Pits are gaps you must jump over. If you fall in, you go back to the last safe spot."
+      },
+      "levelSeed": {
+        "label": "Level number",
+        "explain": "Each number builds a different level, like world numbers in a platform game."
+      },
+      "collectCoins": {
+        "label": "Coins to collect",
+        "explain": "Turns on gold coins to collect, like in Mario. To win you must pick them all up."
+      },
+      "coinCount": {
+        "label": "Number of coins",
+        "explain": "The more coins there are, the longer it takes to finish the level at 100%."
+      },
+      "enemies": {
+        "label": "Enemies",
+        "explain": "Turns on patrolling monsters. Jump on their heads to squash them!"
+      },
+      "enemyCount": {
+        "label": "Number of enemies",
+        "explain": "The more enemies there are, the harder the level gets, like a boss level."
+      },
+      "enemySpeed": {
+        "label": "Enemy speed",
+        "explain": "Fast enemies are hard to dodge. Slow enemies give you time to aim."
+      },
+      "reachTheEnd": {
+        "label": "Reach the flag",
+        "explain": "To win you must reach the flag at the end of the level, like a race finish line."
+      },
+      "showScore": {
+        "label": "Show score",
+        "explain": "Shows your points at the top of the screen: +10 per coin, +50 per squashed enemy."
+      },
+      "useLives": {
+        "label": "Use lives",
+        "explain": "With lives you lose one on every hit or fall, and the game ends at zero, like in an arcade game."
+      },
+      "livesCount": {
+        "label": "Number of lives",
+        "explain": "How many hearts you start with. The more you have, the more mistakes you can make."
+      },
+      "useTimer": {
+        "label": "Timer",
+        "explain": "Turns on a countdown: you must finish before time runs out, like a time trial."
+      },
+      "timeLimit": {
+        "label": "Time available",
+        "explain": "The number of seconds to finish the level when the timer is on."
+      },
+      "visualStyle": {
+        "label": "Visual style",
+        "explain": "Pixel art is made of big squares like retro games. Cartoon is smooth like an animated film. Hand-drawn looks like a sketch.",
+        "options": {
+          "pixel-art": "Pixel art",
+          "cartoon": "Cartoon",
+          "hand-drawn": "Hand-drawn"
+        }
+      },
+      "skyColor": {
+        "label": "Sky colour",
+        "explain": "Blue for daytime, orange for sunset, dark purple for night."
+      },
+      "groundColor": {
+        "label": "Ground colour",
+        "explain": "Green for grass, white for snow, yellow for a desert."
+      },
+      "useLibraryArt": {
+        "label": "Library images",
+        "explain": "Uses the nice images from the library (hero, enemy, coin) when available, instead of the simple drawings."
+      },
+      "sound": {
+        "label": "Sounds",
+        "explain": "Turns on sound effects: jump, coin, victory. Turn them off to play in silence."
+      }
+    }
+  },
+  "templates": {
+    "platformer-2d": {
+      "name": "2D Platformer",
+      "description": "Run and jump across platforms, collect coins, squash monsters and reach the flag.",
+      "slots": {
+        "hero": "Hero (image)",
+        "enemy": "Enemy (image)",
+        "coin": "Coin (image)"
+      }
+    }
+  }
+}

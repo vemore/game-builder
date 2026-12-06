@@ -1,0 +1,128 @@
+{
+  "params": {
+    "explore-3d": {
+      "heroMode": {
+        "label": "Hero type",
+        "explain": "Choose to explore on foot with a character or at the wheel of a vehicle.",
+        "options": {
+          "character": "Character",
+          "vehicle": "Vehicle"
+        }
+      },
+      "heroColor": {
+        "label": "Hero colour",
+        "explain": "The colour of your character’s clothes or of your vehicle’s body."
+      },
+      "moveSpeed": {
+        "label": "Speed",
+        "explain": "The higher the speed, the faster you go, like a runner sprinting."
+      },
+      "acceleration": {
+        "label": "Acceleration",
+        "explain": "With strong acceleration you reach top speed right away, like a race car."
+      },
+      "jumpPower": {
+        "label": "Jump power",
+        "explain": "With a big jump you can leap over rocks. At zero you cannot jump at all."
+      },
+      "gravity": {
+        "label": "Gravity",
+        "explain": "The stronger the gravity, the faster you fall, like on a huge planet. Weak, you float like on the Moon."
+      },
+      "islandSize": {
+        "label": "Island size",
+        "explain": "A big island has more room to explore, a small island makes you fall in the water sooner."
+      },
+      "hilliness": {
+        "label": "Hill height",
+        "explain": "At zero the island is flat as a pancake. At maximum it is full of mountains to climb."
+      },
+      "terrainSeed": {
+        "label": "Island shape",
+        "explain": "Each number draws a different island: try them to find your favourite."
+      },
+      "treeCount": {
+        "label": "Number of trees",
+        "explain": "More trees make the island look like a forest, but watch out not to bump into them!"
+      },
+      "coinCount": {
+        "label": "Number of coins",
+        "explain": "The more coins hidden around, the longer your treasure hunt lasts."
+      },
+      "collectCoins": {
+        "label": "Collect coins",
+        "explain": "When on, you must pick up all the golden coins, like a treasure hunt."
+      },
+      "reachTheEnd": {
+        "label": "Finish flag",
+        "explain": "When on, a flag waits far from the start: reach it to win."
+      },
+      "showScore": {
+        "label": "Show score",
+        "explain": "Each coin gives 10 points. Turn it on to beat your own record."
+      },
+      "useLives": {
+        "label": "Use lives",
+        "explain": "With lives, every splash in the water costs one. No lives left means game over!"
+      },
+      "livesCount": {
+        "label": "Number of lives",
+        "explain": "How many tries you get before losing, like the hearts in an adventure game."
+      },
+      "useTimer": {
+        "label": "Use the timer",
+        "explain": "With a timer you must finish before the countdown ends, like in a race."
+      },
+      "timeLimit": {
+        "label": "Time available",
+        "explain": "The number of seconds on the countdown: 30 seconds is a champion’s challenge!"
+      },
+      "visualStyle": {
+        "label": "Visual style",
+        "explain": "Low-poly has faceted shapes like origami. Cartoon is smooth and colourful like an animated film.",
+        "options": {
+          "low-poly": "Low-poly",
+          "cartoon-3d": "Cartoon 3D"
+        }
+      },
+      "skyColor": {
+        "label": "Sky colour",
+        "explain": "Blue for a sunny day, orange for a sunset, purple for an unknown planet."
+      },
+      "groundColor": {
+        "label": "Grass colour",
+        "explain": "Green for a normal island, red for a volcano island."
+      },
+      "waterColor": {
+        "label": "Sea colour",
+        "explain": "Blue for the sea, green for a swamp, pink for giant lemonade."
+      },
+      "fogAmount": {
+        "label": "Fog",
+        "explain": "At zero you see very far. With lots of fog the island becomes mysterious."
+      },
+      "shadows": {
+        "label": "Shadows",
+        "explain": "Shadows make the game prettier. Turn them off if your device slows down."
+      },
+      "cameraDistance": {
+        "label": "Camera distance",
+        "explain": "Far away you see the whole landscape. Close up you stick to your hero like in a movie."
+      },
+      "cameraHeight": {
+        "label": "Camera height",
+        "explain": "From high up you look down on the game like a bird."
+      }
+    }
+  },
+  "templates": {
+    "explore-3d": {
+      "name": "3D Exploration",
+      "description": "Explore a 3D island on foot or by vehicle, collect coins and reach the flag before time runs out.",
+      "slots": {
+        "hero": "Hero (3D model)",
+        "tree": "Tree (3D model)"
+      }
+    }
+  }
+}

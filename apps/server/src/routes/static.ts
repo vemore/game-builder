@@ -1,0 +1,164 @@
+import { existsSync, statSync } from 'node:fs';
+import { basename, dirname, extname, join } from 'node:path';
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import { ProjectIdSchema } from '@game-builder/shared';
+import type { ServerConfig } from '../config';
+import { HttpError } from '../errors';
+import { isInside } from '../util/fs';
+import { buildVendorMap } from './vendor';
+
+/** Recommended CSP for game files (docs/CONTRACTS.md, section A). */
+export const GAME_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' data: blob:",
+  "connect-src 'self'",
+  "worker-src 'self' blob:",
+].join('; ');
+
+/** Headers for files loaded by the sandboxed (opaque-origin) game iframe. */
+function crossOrigin(reply: FastifyReply): FastifyReply {
+  return reply
+    .header('Access-Control-Allow-Origin', '*')
+    .header('Cross-Origin-Resource-Policy', 'cross-origin')
+    .header('X-Content-Type-Options', 'nosniff');
+}
+
+const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg']);
+
+/** Normalise a wildcard path: no leading slash, no "..", no dot-files, no backslashes. */
+function safeRel(raw: string | undefined, fallback = ''): string | null {
+  let rel = decodeURIComponentSafe(raw ?? '') ?? null;
+  if (rel === null) return null;
+  rel = rel.replace(/^\/+/, '');
+  if (!rel || rel.endsWith('/')) rel += fallback;
+  if (!rel) return null;
+  const parts = rel.split('/');
+  if (
+    rel.includes('\\') ||
+    rel.includes('\0') ||
+    parts.some((p) => p === '..' || p.startsWith('.'))
+  )
+    return null;
+  return rel;
+}
+
+function decodeURIComponentSafe(s: string): string | null {
+  // Fastify already decodes params; this only guards against stray encoded separators.
+  return /%2f|%5c|%00/i.test(s) ? null : s;
+}
+
+/**
+ * Non-API routes: game files (/games/:id/*), vendor libraries (/vendor/*), the shared asset
+ * library (/assets/*), template thumbnails (/templates/:id/:file) and the SPA (history fallback,
+ * including the /play/:id player route).
+ */
+export async function registerStaticRoutes(
+  app: FastifyInstance,
+  config: ServerConfig,
+): Promise<void> {
+  const vendor = buildVendorMap(config.rootDir, config.templatesDir);
+
+  // ----- /games/:id/* : working tree of the project, for the sandboxed iframe -----
+  const serveGame = async (id: string, raw: string | undefined, reply: FastifyReply) => {
+    if (!ProjectIdSchema.safeParse(id).success)
+      throw new HttpError('not_found', 'invalid project id');
+    const rel = safeRel(raw, 'index.html');
+    if (!rel) throw new HttpError('not_found', 'invalid path');
+    const gameDir = join(config.projectsDir, id, 'game');
+    if (!existsSync(join(gameDir, rel))) throw new HttpError('not_found', 'file not found');
+    crossOrigin(reply)
+      .header('Content-Security-Policy', GAME_CSP)
+      .header('Cache-Control', 'no-store');
+    return reply.sendFile(rel, gameDir, {
+      cacheControl: false,
+      dotfiles: 'deny',
+      etag: false,
+      lastModified: false,
+    });
+  };
+  app.get<{ Params: { id: string; '*': string } }>('/games/:id/*', (req, reply) =>
+    serveGame(req.params.id, req.params['*'], reply),
+  );
+  app.get<{ Params: { id: string } }>('/games/:id', async (req, reply) => {
+    if (!ProjectIdSchema.safeParse(req.params.id).success)
+      throw new HttpError('not_found', 'invalid project id');
+    return reply.redirect(`/games/${req.params.id}/`);
+  });
+
+  // ----- /vendor/* : fixed allowlist mapped to node_modules and templates/_shared -----
+  app.get<{ Params: { '*': string } }>('/vendor/*', async (req, reply) => {
+    const rel = safeRel(req.params['*']);
+    if (!rel) throw new HttpError('not_found', 'invalid path');
+    let file: string | undefined = vendor.files.get(rel);
+    if (!file && rel.startsWith('three-addons/') && vendor.threeAddonsDir) {
+      const candidate = join(vendor.threeAddonsDir, rel.slice('three-addons/'.length));
+      if (isInside(vendor.threeAddonsDir, candidate)) file = candidate;
+    }
+    if (!file || !existsSync(file) || !statSync(file).isFile())
+      throw new HttpError('not_found', 'unknown vendor file');
+    crossOrigin(reply).header('Cache-Control', 'public, max-age=3600');
+    return reply.sendFile(basename(file), dirname(file), { cacheControl: false });
+  });
+
+  // ----- /assets/* : shared CC0 library (read-only) -----
+  app.get<{ Params: { '*': string } }>('/assets/*', async (req, reply) => {
+    const rel = safeRel(req.params['*']);
+    if (!rel) throw new HttpError('not_found', 'invalid path');
+    // Underscore folders are tool internals (_downloads, _pack.json...), except the thumbnails.
+    const top = rel.split('/')[0] ?? '';
+    if (top.startsWith('_') && top !== '_thumbs')
+      throw new HttpError('not_found', 'asset not found');
+    if (existsSync(join(config.assetsDir, rel))) {
+      crossOrigin(reply).header('Cache-Control', 'public, max-age=86400');
+      return reply.sendFile(rel, config.assetsDir, { cacheControl: false });
+    }
+    // Fallback for SPA bundles if the web build still emits into dist/assets/.
+    if (existsSync(join(config.webDistDir, 'assets', rel))) {
+      return reply.sendFile(rel, join(config.webDistDir, 'assets'), {
+        maxAge: '1y',
+        immutable: true,
+      });
+    }
+    throw new HttpError('not_found', 'asset not found');
+  });
+
+  // ----- /templates/:id/:file : thumbnails shown in the wizard -----
+  app.get<{ Params: { id: string; file: string } }>('/templates/:id/:file', async (req, reply) => {
+    const { id, file } = req.params;
+    if (!/^[a-z0-9-]+$/.test(id) || !/^[\w.-]+$/.test(file) || file.startsWith('.')) {
+      throw new HttpError('not_found', 'invalid path');
+    }
+    if (!IMAGE_EXT.has(extname(file).toLowerCase()))
+      throw new HttpError('not_found', 'not an image');
+    const dir = join(config.templatesDir, id);
+    if (!existsSync(join(dir, file))) throw new HttpError('not_found', 'file not found');
+    crossOrigin(reply).header('Cache-Control', 'public, max-age=3600');
+    return reply.sendFile(file, dir, { cacheControl: false });
+  });
+
+  // ----- SPA: static files of apps/web/dist, index.html for every other non-API GET -----
+  app.setNotFoundHandler(async (req, reply) => {
+    const path = req.url.split('?')[0] ?? '/';
+    if (
+      path.startsWith('/api/') ||
+      path === '/api' ||
+      (req.method !== 'GET' && req.method !== 'HEAD')
+    ) {
+      throw new HttpError('not_found', `no route ${req.method} ${path}`);
+    }
+    const indexFile = join(config.webDistDir, 'index.html');
+    if (!existsSync(indexFile)) throw new HttpError('not_found', 'web app not built');
+    const rel = safeRel(path);
+    if (
+      rel &&
+      existsSync(join(config.webDistDir, rel)) &&
+      statSync(join(config.webDistDir, rel)).isFile()
+    ) {
+      return reply.sendFile(rel, config.webDistDir);
+    }
+    return reply.header('Cache-Control', 'no-cache').sendFile('index.html', config.webDistDir);
+  });
+}

@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "id": "topdown-2d",
+  "engine": "phaser",
+  "dimension": "2d",
+  "genres": ["topdown-adventure"],
+  "nameKey": "templates:topdown-2d.name",
+  "descriptionKey": "templates:topdown-2d.description",
+  "preview": "thumbnail.svg",
+  "entry": "game/index.html",
+  "assetSlots": [
+    {
+      "key": "hero",
+      "labelKey": "templates:topdown-2d.slots.hero",
+      "kinds": ["sprite"]
+    },
+    {
+      "key": "enemy",
+      "labelKey": "templates:topdown-2d.slots.enemy",
+      "kinds": ["sprite"]
+    },
+    {
+      "key": "gem",
+      "labelKey": "templates:topdown-2d.slots.gem",
+      "kinds": ["sprite"]
+    }
+  ],
+  "wizardMapping": [
+    {
+      "when": {
+        "step": "style",
+        "choice": "pixel-art"
+      },
+      "set": {
+        "visualStyle": "pixel-art"
+      }
+    },
+    {
+      "when": {
+        "step": "style",
+        "choice": "cartoon"
+      },
+      "set": {
+        "visualStyle": "cartoon"
+      }
+    },
+    {
+      "when": {
+        "step": "style",
+        "choice": "hand-drawn"
+      },
+      "set": {
+        "visualStyle": "hand-drawn"
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "collect-coins"
+      },
+      "set": {
+        "collectCoins": true
+      },
+      "otherwise": {
+        "collectCoins": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "reach-the-end"
+      },
+      "set": {
+        "reachTheEnd": true
+      },
+      "otherwise": {
+        "reachTheEnd": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "enemies"
+      },
+      "set": {
+        "enemies": true
+      },
+      "otherwise": {
+        "enemies": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "score"
+      },
+      "set": {
+        "showScore": true
+      },
+      "otherwise": {
+        "showScore": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "lives"
+      },
+      "set": {
+        "useLives": true
+      },
+      "otherwise": {
+        "useLives": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "timer"
+      },
+      "set": {
+        "useTimer": true
+      },
+      "otherwise": {
+        "useTimer": false
+      }
+    }
+  ]
+}

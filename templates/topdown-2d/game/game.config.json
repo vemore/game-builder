@@ -1,0 +1,295 @@
+{
+  "schemaVersion": 1,
+  "params": [
+    {
+      "key": "playerSpeed",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:topdown-2d.playerSpeed.label",
+      "explainKey": "params:topdown-2d.playerSpeed.explain",
+      "min": 80,
+      "max": 320,
+      "step": 10,
+      "default": 170,
+      "value": 170
+    },
+    {
+      "key": "acceleration",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:topdown-2d.acceleration.label",
+      "explainKey": "params:topdown-2d.acceleration.explain",
+      "min": 300,
+      "max": 4000,
+      "step": 100,
+      "default": 1800,
+      "value": 1800
+    },
+    {
+      "key": "swordRange",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:topdown-2d.swordRange.label",
+      "explainKey": "params:topdown-2d.swordRange.explain",
+      "min": 20,
+      "max": 110,
+      "step": 2,
+      "default": 52,
+      "value": 52
+    },
+    {
+      "key": "heroColor",
+      "type": "color",
+      "group": "hero",
+      "labelKey": "params:topdown-2d.heroColor.label",
+      "explainKey": "params:topdown-2d.heroColor.explain",
+      "default": "#3d7aff",
+      "value": "#3d7aff"
+    },
+    {
+      "key": "worldSize",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:topdown-2d.worldSize.label",
+      "explainKey": "params:topdown-2d.worldSize.explain",
+      "min": 24,
+      "max": 60,
+      "step": 2,
+      "default": 36,
+      "value": 36
+    },
+    {
+      "key": "obstacleCount",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:topdown-2d.obstacleCount.label",
+      "explainKey": "params:topdown-2d.obstacleCount.explain",
+      "min": 0,
+      "max": 200,
+      "step": 5,
+      "default": 70,
+      "value": 70
+    },
+    {
+      "key": "pondCount",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:topdown-2d.pondCount.label",
+      "explainKey": "params:topdown-2d.pondCount.explain",
+      "min": 0,
+      "max": 8,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "levelSeed",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:topdown-2d.levelSeed.label",
+      "explainKey": "params:topdown-2d.levelSeed.explain",
+      "min": 1,
+      "max": 99,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "cameraZoom",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:topdown-2d.cameraZoom.label",
+      "explainKey": "params:topdown-2d.cameraZoom.explain",
+      "min": 1,
+      "max": 2.5,
+      "step": 0.1,
+      "default": 1.5,
+      "value": 1.5
+    },
+    {
+      "key": "collectCoins",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:topdown-2d.collectCoins.label",
+      "explainKey": "params:topdown-2d.collectCoins.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "gemCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:topdown-2d.gemCount.label",
+      "explainKey": "params:topdown-2d.gemCount.explain",
+      "min": 1,
+      "max": 40,
+      "step": 1,
+      "default": 12,
+      "value": 12
+    },
+    {
+      "key": "enemies",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:topdown-2d.enemies.label",
+      "explainKey": "params:topdown-2d.enemies.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "enemyCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:topdown-2d.enemyCount.label",
+      "explainKey": "params:topdown-2d.enemyCount.explain",
+      "min": 1,
+      "max": 25,
+      "step": 1,
+      "default": 7,
+      "value": 7
+    },
+    {
+      "key": "enemySpeed",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:topdown-2d.enemySpeed.label",
+      "explainKey": "params:topdown-2d.enemySpeed.explain",
+      "min": 30,
+      "max": 220,
+      "step": 5,
+      "default": 70,
+      "value": 70
+    },
+    {
+      "key": "chaseRange",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:topdown-2d.chaseRange.label",
+      "explainKey": "params:topdown-2d.chaseRange.explain",
+      "min": 0,
+      "max": 400,
+      "step": 10,
+      "default": 150,
+      "value": 150
+    },
+    {
+      "key": "reachTheEnd",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:topdown-2d.reachTheEnd.label",
+      "explainKey": "params:topdown-2d.reachTheEnd.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "showScore",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:topdown-2d.showScore.label",
+      "explainKey": "params:topdown-2d.showScore.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "useLives",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:topdown-2d.useLives.label",
+      "explainKey": "params:topdown-2d.useLives.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "livesCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:topdown-2d.livesCount.label",
+      "explainKey": "params:topdown-2d.livesCount.explain",
+      "min": 1,
+      "max": 9,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "useTimer",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:topdown-2d.useTimer.label",
+      "explainKey": "params:topdown-2d.useTimer.explain",
+      "default": false,
+      "value": false
+    },
+    {
+      "key": "timeLimit",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:topdown-2d.timeLimit.label",
+      "explainKey": "params:topdown-2d.timeLimit.explain",
+      "min": 20,
+      "max": 300,
+      "step": 5,
+      "default": 120,
+      "value": 120
+    },
+    {
+      "key": "visualStyle",
+      "type": "select",
+      "group": "look",
+      "labelKey": "params:topdown-2d.visualStyle.label",
+      "explainKey": "params:topdown-2d.visualStyle.explain",
+      "options": [
+        {
+          "value": "pixel-art",
+          "labelKey": "params:topdown-2d.visualStyle.options.pixel-art"
+        },
+        {
+          "value": "cartoon",
+          "labelKey": "params:topdown-2d.visualStyle.options.cartoon"
+        },
+        {
+          "value": "hand-drawn",
+          "labelKey": "params:topdown-2d.visualStyle.options.hand-drawn"
+        }
+      ],
+      "default": "cartoon",
+      "value": "cartoon"
+    },
+    {
+      "key": "grassColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:topdown-2d.grassColor.label",
+      "explainKey": "params:topdown-2d.grassColor.explain",
+      "default": "#6cc653",
+      "value": "#6cc653"
+    },
+    {
+      "key": "waterColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:topdown-2d.waterColor.label",
+      "explainKey": "params:topdown-2d.waterColor.explain",
+      "default": "#3fa7e6",
+      "value": "#3fa7e6"
+    },
+    {
+      "key": "useLibraryArt",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:topdown-2d.useLibraryArt.label",
+      "explainKey": "params:topdown-2d.useLibraryArt.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "sound",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:topdown-2d.sound.label",
+      "explainKey": "params:topdown-2d.sound.explain",
+      "default": true,
+      "value": true
+    }
+  ]
+}

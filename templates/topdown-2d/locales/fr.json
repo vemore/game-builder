@@ -1,0 +1,126 @@
+{
+  "params": {
+    "topdown-2d": {
+      "playerSpeed": {
+        "label": "Vitesse de déplacement",
+        "explain": "Plus la vitesse est grande, plus ton héros explore vite, comme un explorateur qui court dans une forêt."
+      },
+      "acceleration": {
+        "label": "Glissade",
+        "explain": "Avec une faible valeur, ton héros glisse comme sur de la glace. Avec une forte valeur, il démarre et s’arrête net."
+      },
+      "swordRange": {
+        "label": "Portée de l’épée",
+        "explain": "Une longue portée te permet de toucher les ennemis de loin, comme avec une grande lance."
+      },
+      "heroColor": {
+        "label": "Couleur du héros",
+        "explain": "C’est la couleur du vêtement de ton personnage : bleu comme un chevalier ou rouge comme un pompier."
+      },
+      "worldSize": {
+        "label": "Taille de la carte",
+        "explain": "Une grande carte demande plus de temps pour tout explorer, comme passer d’un village à un continent."
+      },
+      "obstacleCount": {
+        "label": "Arbres et rochers",
+        "explain": "Plus il y a d’arbres et de rochers, plus la carte ressemble à une forêt dense avec des chemins tortueux."
+      },
+      "pondCount": {
+        "label": "Nombre de mares",
+        "explain": "Les mares sont des obstacles : impossible de les traverser, il faut les contourner."
+      },
+      "levelSeed": {
+        "label": "Numéro de la carte",
+        "explain": "Chaque numéro donne une carte différente, comme une nouvelle île à découvrir."
+      },
+      "cameraZoom": {
+        "label": "Zoom de la caméra",
+        "explain": "Un grand zoom montre ton héros de près, comme avec une loupe. Un petit zoom montre plus de paysage."
+      },
+      "collectCoins": {
+        "label": "Gemmes à ramasser",
+        "explain": "Active les gemmes à collecter, comme des trésors cachés. Pour gagner, il faut toutes les ramasser."
+      },
+      "gemCount": {
+        "label": "Nombre de gemmes",
+        "explain": "Plus il y a de gemmes, plus la chasse au trésor est longue."
+      },
+      "enemies": {
+        "label": "Ennemis",
+        "explain": "Active les monstres qui rôdent sur la carte. Donne-leur un coup d’épée pour les battre !"
+      },
+      "enemyCount": {
+        "label": "Nombre d’ennemis",
+        "explain": "Plus il y a d’ennemis, plus l’aventure est dangereuse, comme dans un donjon."
+      },
+      "enemySpeed": {
+        "label": "Vitesse des ennemis",
+        "explain": "Des ennemis rapides te rattrapent facilement. S’ils sont plus lents que toi, tu peux toujours t’enfuir."
+      },
+      "chaseRange": {
+        "label": "Distance de poursuite",
+        "explain": "Quand tu passes à cette distance, les ennemis se mettent à te courir après, comme un chien qui te sent. À zéro, ils ne te poursuivent jamais."
+      },
+      "reachTheEnd": {
+        "label": "Atteindre le portail",
+        "explain": "Pour gagner, il faut atteindre le portail magique tout au bout de la carte."
+      },
+      "showScore": {
+        "label": "Afficher le score",
+        "explain": "Affiche tes points en haut de l’écran : +10 par gemme, +25 par ennemi battu."
+      },
+      "useLives": {
+        "label": "Utiliser des vies",
+        "explain": "Avec des vies, tu en perds une à chaque coup reçu, et la partie s’arrête à zéro, comme dans un jeu d’arcade."
+      },
+      "livesCount": {
+        "label": "Nombre de vies",
+        "explain": "Le nombre de coeurs avec lesquels tu commences. Plus tu en as, plus tu peux te tromper."
+      },
+      "useTimer": {
+        "label": "Chronomètre",
+        "explain": "Active un compte à rebours : tu dois finir avant la fin du temps, comme dans une course contre la montre."
+      },
+      "timeLimit": {
+        "label": "Temps disponible",
+        "explain": "Le nombre de secondes pour finir l’aventure quand le chronomètre est activé."
+      },
+      "visualStyle": {
+        "label": "Style visuel",
+        "explain": "Le pixel art est fait de gros carrés comme les jeux rétro. Le cartoon est lisse comme un dessin animé. Le dessiné à la main ressemble à un croquis.",
+        "options": {
+          "pixel-art": "Pixel art",
+          "cartoon": "Cartoon",
+          "hand-drawn": "Dessiné à la main"
+        }
+      },
+      "grassColor": {
+        "label": "Couleur de l’herbe",
+        "explain": "Vert pour une prairie, jaune pour une savane, blanc pour un champ de neige."
+      },
+      "waterColor": {
+        "label": "Couleur de l’eau",
+        "explain": "Bleu pour une mare normale, vert pour un marais, rouge pour de la lave."
+      },
+      "useLibraryArt": {
+        "label": "Images de la bibliothèque",
+        "explain": "Utilise les belles images de la bibliothèque (héros, ennemi, gemme) quand elles sont disponibles, au lieu des dessins simples."
+      },
+      "sound": {
+        "label": "Sons",
+        "explain": "Active les bruitages : coup d’épée, gemme, victoire. Coupe-les si tu veux jouer en silence."
+      }
+    }
+  },
+  "templates": {
+    "topdown-2d": {
+      "name": "Aventure vue de dessus",
+      "description": "Explore une carte vue du ciel, ramasse des gemmes, bats des monstres à l’épée et trouve le portail.",
+      "slots": {
+        "hero": "Héros (image)",
+        "enemy": "Ennemi (image)",
+        "gem": "Gemme (image)"
+      }
+    }
+  }
+}

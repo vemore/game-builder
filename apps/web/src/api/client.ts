@@ -1,0 +1,209 @@
+import {
+  API,
+  ApiErrorSchema,
+  AssetSearchResponseSchema,
+  ChatEventSchema,
+  ConfigResponseSchema,
+  GenerateResponseSchema,
+  HistoryResponseSchema,
+  PatchConfigResponseSchema,
+  ProjectListResponseSchema,
+  ProjectResponseSchema,
+  QuotaStatusSchema,
+  RestoreResponseSchema,
+  SetSlotResponseSchema,
+  UploadResponseSchema,
+  WizardAnswerResponseSchema,
+  type AssetKind,
+  type ChatEvent,
+  type ChatRequest,
+  type CreateProjectRequest,
+  type GameConfigValues,
+  type SetSlotRequest,
+  type UpdateProjectRequest,
+  type WizardAnswerRequest,
+} from '@game-builder/shared';
+import type { z } from 'zod';
+import { ApiClientError } from './errors';
+import { SseParser } from './sse';
+
+type Schema = z.ZodType;
+
+interface RequestOptions {
+  body?: unknown;
+  formData?: FormData;
+  signal?: AbortSignal;
+}
+
+/** Turn a non-2xx response into an ApiClientError, using the documented error envelope. */
+async function toError(res: Response): Promise<ApiClientError> {
+  try {
+    const parsed = ApiErrorSchema.safeParse(await res.json());
+    if (parsed.success) {
+      const { code, messageKey, detail } = parsed.data.error;
+      return new ApiClientError(code, messageKey, res.status, detail);
+    }
+  } catch {
+    // Not JSON: fall through to the generic error.
+  }
+  return new ApiClientError('internal', 'errors:internal', res.status);
+}
+
+async function send(method: string, path: string, opts: RequestOptions = {}): Promise<Response> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  let body: BodyInit | undefined;
+  if (opts.formData) {
+    body = opts.formData;
+  } else if (opts.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(opts.body);
+  }
+  let res: Response;
+  try {
+    res = await fetch(path, { method, headers, body, signal: opts.signal });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') throw e;
+    throw new ApiClientError('internal', 'errors:network');
+  }
+  if (!res.ok) throw await toError(res);
+  return res;
+}
+
+async function request<S extends Schema>(
+  method: string,
+  path: string,
+  schema: S,
+  opts: RequestOptions = {},
+): Promise<z.infer<S>> {
+  const res = await send(method, path, opts);
+  const json: unknown = await res.json();
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) {
+    console.error(`Unexpected response shape from ${method} ${path}`, parsed.error);
+    throw new ApiClientError('internal', 'errors:internal', res.status, 'response shape mismatch');
+  }
+  return parsed.data;
+}
+
+async function requestNoContent(method: string, path: string): Promise<void> {
+  await send(method, path);
+}
+
+export interface AssetSearchParams {
+  q?: string;
+  kind?: AssetKind;
+  library?: string;
+  tag?: string[];
+  limit?: number;
+  offset?: number;
+}
+
+function assetQueryString(params: AssetSearchParams): string {
+  const query = new URLSearchParams();
+  if (params.q) query.set('q', params.q);
+  if (params.kind) query.set('kind', params.kind);
+  if (params.library) query.set('library', params.library);
+  for (const tag of params.tag ?? []) query.append('tag', tag);
+  if (params.limit !== undefined) query.set('limit', String(params.limit));
+  if (params.offset !== undefined) query.set('offset', String(params.offset));
+  const qs = query.toString();
+  return qs ? `?${qs}` : '';
+}
+
+export const api = {
+  listProjects: async () =>
+    (await request('GET', API.projects, ProjectListResponseSchema)).projects,
+
+  createProject: async (body: CreateProjectRequest) =>
+    (await request('POST', API.projects, ProjectResponseSchema, { body })).project,
+
+  getProject: async (id: string) =>
+    (await request('GET', API.project(id), ProjectResponseSchema)).project,
+
+  updateProject: async (id: string, body: UpdateProjectRequest) =>
+    (await request('PATCH', API.project(id), ProjectResponseSchema, { body })).project,
+
+  deleteProject: (id: string) => requestNoContent('DELETE', API.project(id)),
+
+  answerWizard: (id: string, body: WizardAnswerRequest) =>
+    request('POST', API.wizard(id), WizardAnswerResponseSchema, { body }),
+
+  generate: (id: string) => request('POST', API.generate(id), GenerateResponseSchema),
+
+  history: async (id: string) =>
+    (await request('GET', API.history(id), HistoryResponseSchema)).steps,
+
+  restore: (id: string, stepId: string) =>
+    request('POST', API.restore(id, stepId), RestoreResponseSchema),
+
+  getConfig: async (id: string) =>
+    (await request('GET', API.config(id), ConfigResponseSchema)).config,
+
+  patchConfig: (id: string, values: GameConfigValues, commit = true) =>
+    request('PATCH', API.config(id), PatchConfigResponseSchema, { body: { values, commit } }),
+
+  setSlot: (id: string, slot: string, body: SetSlotRequest) =>
+    request('PUT', API.slot(id, slot), SetSlotResponseSchema, { body }),
+
+  upload: (id: string, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return request('POST', API.uploads(id), UploadResponseSchema, { formData });
+  },
+
+  searchAssets: (params: AssetSearchParams, signal?: AbortSignal) =>
+    request('GET', `${API.assets}${assetQueryString(params)}`, AssetSearchResponseSchema, {
+      signal,
+    }),
+
+  getQuota: () => request('GET', API.quota, QuotaStatusSchema),
+
+  cancelChat: (id: string) => requestNoContent('POST', API.chatCancel(id)),
+};
+
+/**
+ * POST /chat and read the SSE response body. Calls `onEvent` for each validated event and
+ * resolves when the stream ends. Throws ApiClientError for HTTP errors (e.g. 409 busy) and the
+ * native AbortError when `signal` aborts.
+ */
+export async function streamChat(
+  id: string,
+  body: ChatRequest,
+  onEvent: (event: ChatEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(API.chat(id), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') throw e;
+    throw new ApiClientError('internal', 'errors:network');
+  }
+  if (!res.ok) throw await toError(res);
+  if (!res.body) throw new ApiClientError('internal', 'errors:internal', res.status);
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  const parser = new SseParser();
+  const dispatch = (chunk: string) => {
+    for (const frame of parser.push(chunk)) {
+      try {
+        const parsed = ChatEventSchema.safeParse(JSON.parse(frame.data));
+        if (parsed.success) onEvent(parsed.data);
+      } catch {
+        // Ignore malformed frames: the stream keeps going.
+      }
+    }
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    dispatch(decoder.decode(value, { stream: true }));
+  }
+  dispatch(decoder.decode());
+}

@@ -1,18 +1,29 @@
 {
   "list": {
     "title": "Mes jeux",
+    "subtitle": "Reprends un jeu là où tu l'avais laissé, ou invente-en un nouveau.",
     "empty": "Tu n'as pas encore de jeu. Crée le premier !",
     "new": "Nouveau jeu",
-    "open": "Ouvrir"
+    "open": "Ouvrir",
+    "play": "Jouer",
+    "loadError": "Je n'arrive pas à charger tes jeux.",
+    "updated": "Modifié {{when}}",
+    "notStarted": "Pas encore commencé",
+    "inProgress": "En préparation",
+    "ready": "Jouable"
   },
   "new": {
     "title": "Comment s'appelle ton jeu ?",
+    "nameLabel": "Nom du jeu",
     "namePlaceholder": "Mon super jeu",
     "emoji": "Choisis une icône",
-    "create": "C'est parti !"
+    "create": "C'est parti !",
+    "creating": "Je prépare ton atelier…"
   },
   "delete": {
-    "confirm": "Supprimer « {{name}} » pour toujours ?"
+    "label": "Supprimer le jeu {{name}}",
+    "confirm": "Supprimer « {{name}} » pour toujours ?",
+    "warning": "Toutes ses étapes seront effacées. Cette action est définitive."
   },
   "step": {
     "created": "J'ai créé ton jeu",

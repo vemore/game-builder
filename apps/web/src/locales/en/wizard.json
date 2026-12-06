@@ -112,5 +112,35 @@
         "explain": "You play against the clock: the faster you are, the better your time."
       }
     }
+  },
+  "ui": {
+    "progress": "Step {{current}} of {{total}}",
+    "stepName": "Step {{index}}: {{title}}",
+    "back": "Go back",
+    "next": "Continue",
+    "create": "Create my game!",
+    "generating": "The companion is building your game…",
+    "generatingHint": "It only takes a few seconds.",
+    "customLabel": "Tell us your idea",
+    "customPlaceholder": "For example: a cat flying between clouds to catch fish",
+    "selected": "Picked",
+    "pickedBefore": "Your previous choice is kept. You can change it at any time.",
+    "error": "I couldn't save your choice.",
+    "generateError": "I couldn't create the game.",
+    "rulesHint": "You can tick none of them, or all of them!",
+    "hero": {
+      "searchLabel": "Search for a character",
+      "searchPlaceholder": "knight, robot, cat…",
+      "empty": "The image library is empty for now. The companion will pick a hero for you.",
+      "pick": "Pick {{name}}",
+      "skip": "I'll choose later",
+      "loading": "Looking for characters…",
+      "uploadTitle": "Send your drawing",
+      "uploadHint": "A photo or a drawing (PNG, JPEG, WebP or GIF, 5 MB max) will become your hero.",
+      "settingError": "I couldn't put this hero in your game."
+    },
+    "summary": {
+      "title": "Your choices"
+    }
   }
 }

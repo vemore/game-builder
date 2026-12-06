@@ -1,0 +1,11 @@
+{
+  "step": {
+    "generated": "I built your game: {{template}}",
+    "ai": "The companion changed the game",
+    "slot": "I picked a picture for {{slot}}",
+    "pending": "I kept your latest settings"
+  },
+  "slot": {
+    "hero": "the hero"
+  }
+}

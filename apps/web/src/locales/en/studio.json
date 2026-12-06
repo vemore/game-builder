@@ -1,9 +1,108 @@
 {
+  "tabs": {
+    "label": "The companion",
+    "chat": "Chat",
+    "sliders": "Tweak",
+    "history": "Steps"
+  },
+  "split": {
+    "resize": "Resize the panels"
+  },
+  "header": {
+    "play": "Player mode"
+  },
   "chat": {
     "placeholder": "Tell the companion what you want to change…",
     "send": "Send",
+    "stop": "Stop",
     "voice": "Speak",
-    "voiceListening": "I'm listening…"
+    "voiceStop": "Stop listening",
+    "voiceListening": "I'm listening…",
+    "voiceError": "I couldn't listen to you. You can type instead.",
+    "attach": "Add a drawing",
+    "welcome": "Hi! I'm your companion. Tell me what you want to change in your game, or tweak it with the sliders.",
+    "suggestionsTitle": "A few ideas to get started",
+    "suggestion1": "Add enemies",
+    "suggestion2": "Make my game faster",
+    "suggestion3": "Change the mood of the game",
+    "you": "You",
+    "companion": "Companion",
+    "log": "Conversation with the companion",
+    "inputLabel": "Your message",
+    "waitingQuota": "The companion is resting, your request waits for it to come back.",
+    "gameFixRequest": "My game has a problem: {{message}}. Can you fix it?",
+    "restored": "I went back to step {{index}}. Tell me what you want to do next!"
+  },
+  "game": {
+    "title": "Your game",
+    "restart": "Restart",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Leave full screen",
+    "play": "Player mode",
+    "loadError": "Oops, the game has a problem.",
+    "fixIt": "Ask the companion to fix it",
+    "frameTitle": "Playable preview of the game",
+    "loading": "The game is getting ready…",
+    "score": "Score: {{value}}",
+    "lives": "Lives: {{value}}",
+    "win": "Well done, you won!",
+    "lose": "Lost… try again!",
+    "placeholderTitle": "Your game will appear here",
+    "placeholderBody": "Answer the questions on the left: your game builds up as you go.",
+    "back": "Back to the workshop"
+  },
+  "sliders": {
+    "title": "Tweak your game",
+    "intro": "Move a slider: your game changes right away, without waiting for the companion.",
+    "reset": "Reset to defaults",
+    "empty": "This game has no settings yet. Ask the companion for some!",
+    "explain": "Explanation of {{label}}",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "saveError": "The settings could not be saved.",
+    "on": "Yes",
+    "off": "No",
+    "groups": {
+      "hero": "Your hero",
+      "world": "The world",
+      "rules": "The rules",
+      "look": "The mood",
+      "other": "Other settings"
+    }
+  },
+  "history": {
+    "title": "The steps of your game",
+    "intro": "Every change is kept. Click a step to go back without losing anything.",
+    "step": "Step {{index}}: {{title}}",
+    "now": "Now",
+    "empty": "The steps of your game will appear here.",
+    "restore": "Go back to this step",
+    "restoreTitle": "Go back?",
+    "restoreConfirm": "Go back to step {{index}}? You won't lose anything: your steps stay in the timeline.",
+    "restored": "Back to step {{index}}",
+    "restoreError": "I couldn't go back to this step.",
+    "kind": {
+      "wizard": "Choice",
+      "slider": "Tweak",
+      "ai": "Companion",
+      "restore": "Back",
+      "upload": "Drawing"
+    }
+  },
+  "upload": {
+    "button": "Send my drawing",
+    "uploading": "Sending…",
+    "tooLarge": "This image is too big (5 MB maximum).",
+    "badType": "This file type is not accepted (PNG, JPEG, WebP or GIF).",
+    "ready": "Your drawing is ready!",
+    "useAsHero": "Make it my hero",
+    "talkAbout": "Tell the companion about it",
+    "mention": "I added my drawing ({{path}}). Can you use it in my game?",
+    "heroSet": "Your drawing is now your hero!",
+    "preview": "Preview of your drawing"
+  },
+  "toast": {
+    "close": "Close the message"
   },
   "status": {
     "queued": "The companion is getting ready…",
@@ -15,29 +114,7 @@
   "tool": {
     "editing": "I'm editing {{path}}",
     "reading": "I'm looking at {{path}}",
-    "searching": "I'm looking for pictures and sounds"
-  },
-  "history": {
-    "title": "The steps of your game",
-    "step": "Step {{index}}: {{title}}",
-    "restore": "Go back to this step",
-    "restoreConfirm": "Go back to step {{index}}? You won't lose anything: your steps stay in the timeline.",
-    "restored": "Back to step {{index}}"
-  },
-  "game": {
-    "restart": "Restart",
-    "fullscreen": "Full screen",
-    "play": "Player mode",
-    "loadError": "Oops, the game has a problem.",
-    "fixIt": "Ask the companion to fix it"
-  },
-  "sliders": {
-    "title": "Tune your game",
-    "reset": "Reset to defaults"
-  },
-  "upload": {
-    "button": "Send my drawing",
-    "tooLarge": "This picture is too big (5 MB maximum).",
-    "badType": "This file type is not accepted (PNG, JPEG, WebP or GIF)."
+    "searching": "I'm looking for pictures and sounds",
+    "working": "I'm working on your game"
   }
 }

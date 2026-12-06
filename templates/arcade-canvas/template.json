@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "id": "arcade-canvas",
+  "engine": "canvas",
+  "dimension": "2d",
+  "genres": ["arcade"],
+  "nameKey": "templates:arcade-canvas.name",
+  "descriptionKey": "templates:arcade-canvas.description",
+  "preview": "thumbnail.svg",
+  "entry": "game/index.html",
+  "assetSlots": [
+    {
+      "key": "hero",
+      "labelKey": "templates:arcade-canvas.slots.hero",
+      "kinds": ["sprite", "ui"]
+    },
+    {
+      "key": "background",
+      "labelKey": "templates:arcade-canvas.slots.background",
+      "kinds": ["sprite", "tileset"]
+    }
+  ],
+  "wizardMapping": [
+    {
+      "when": {
+        "step": "style",
+        "choice": "pixel-art"
+      },
+      "set": {
+        "theme": "retro"
+      }
+    },
+    {
+      "when": {
+        "step": "style",
+        "choice": "cartoon"
+      },
+      "set": {
+        "theme": "candy"
+      }
+    },
+    {
+      "when": {
+        "step": "style",
+        "choice": "hand-drawn"
+      },
+      "set": {
+        "theme": "sketch"
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "enemies"
+      },
+      "set": {
+        "enemies": true
+      },
+      "otherwise": {
+        "enemies": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "score"
+      },
+      "set": {
+        "showScore": true
+      },
+      "otherwise": {
+        "showScore": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "lives"
+      },
+      "set": {
+        "useLives": true
+      },
+      "otherwise": {
+        "useLives": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "timer"
+      },
+      "set": {
+        "useTimer": true
+      },
+      "otherwise": {
+        "useTimer": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+// Entry point. Boot sequence required by the studio contract:
+//   load config -> load asset slots -> build the game -> ready()
+// Phaser is a global (<script src="/vendor/phaser.js">).
+import {
+  loadConfig,
+  loadAssetSlots,
+  ready,
+  onConfigUpdate,
+  onRestart,
+  reportError,
+} from '/vendor/gb-bridge.js';
+import { ctx, GAME_WIDTH, GAME_HEIGHT } from './context.js';
+import { createInput } from './input.js';
+import { resolveArtUrls } from './assets.js';
+import { GameScene } from './GameScene.js';
+import { t } from './strings.js';
+
+// Changing one of these needs a new level: the scene restarts (debounced, so dragging a slider is fine).
+// Every other parameter is read every frame or redrawn live.
+const STRUCTURAL_KEYS = new Set([
+  'levelLength',
+  'pitCount',
+  'levelSeed',
+  'collectCoins',
+  'coinCount',
+  'enemies',
+  'enemyCount',
+  'reachTheEnd',
+  'showScore',
+  'useLives',
+  'livesCount',
+  'useTimer',
+  'timeLimit',
+  'useLibraryArt',
+]);
+// These only need the textures redrawn.
+const LOOK_KEYS = new Set(['visualStyle', 'heroColor', 'skyColor', 'groundColor', 'sound']);
+
+// Which manifest tags identify library art for each optional art slot (see assets.js).
+const ART_SLOTS = {
+  hero: ['player', 'hero', 'character'],
+  enemy: ['enemy', 'slime'],
+  coin: ['coin'],
+};
+
+async function boot() {
+  const loading = document.getElementById('loading');
+  loading.textContent = t('loading');
+
+  const { values } = await loadConfig();
+  const { slots } = await loadAssetSlots();
+  ctx.settings = { ...values };
+  ctx.artUrls = await resolveArtUrls(ART_SLOTS, slots);
+  ctx.input = createInput({ touchMode: 'dpad', touchButtons: [{ id: 'a', label: '⤒' }] });
+
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game',
+    width: GAME_WIDTH,
+    height: GAME_HEIGHT,
+    backgroundColor: ctx.settings.skyColor,
+    pixelArt: ctx.settings.visualStyle === 'pixel-art',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    physics: { default: 'arcade', arcade: { gravity: { y: 0 }, debug: false } },
+    scene: [GameScene],
+  });
+
+  let restartTimer = null;
+  const scheduleRestart = () => {
+    clearTimeout(restartTimer);
+    restartTimer = setTimeout(() => ctx.scene?.restart(), 200);
+  };
+
+  onConfigUpdate((changed) => {
+    let structural = false;
+    let look = false;
+    for (const [key, value] of Object.entries(changed)) {
+      if (!(key in ctx.settings) || ctx.settings[key] === value) continue;
+      ctx.settings[key] = value;
+      if (STRUCTURAL_KEYS.has(key)) structural = true;
+      else if (LOOK_KEYS.has(key)) look = true;
+    }
+    game.canvas.parentElement.style.background = ctx.settings.skyColor;
+    if (structural) scheduleRestart();
+    else if (look) ctx.scene?.applyLive();
+  });
+  onRestart(() => ctx.scene?.restart());
+
+  game.events.once('ready', () => {
+    loading.remove();
+    ready();
+  });
+}
+
+boot().catch((err) => reportError(String(err?.message ?? err), err?.stack));

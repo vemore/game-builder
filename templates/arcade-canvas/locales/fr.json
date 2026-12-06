@@ -1,0 +1,118 @@
+{
+  "params": {
+    "arcade-canvas": {
+      "paddleWidth": {
+        "label": "Largeur de la raquette",
+        "explain": "Une grande raquette rattrape la balle plus facilement. Une toute petite, c’est le mode expert !"
+      },
+      "paddleSpeed": {
+        "label": "Vitesse de la raquette",
+        "explain": "Avec une raquette rapide, tu es toujours à temps sous la balle, comme un gardien de but vif."
+      },
+      "paddleColor": {
+        "label": "Couleur de la raquette",
+        "explain": "Choisis la couleur de ta raquette : bleue comme l’océan ou rose bonbon."
+      },
+      "ballSpeed": {
+        "label": "Vitesse de la balle",
+        "explain": "Plus la balle est rapide, plus le jeu est difficile, comme un ballon de foot shooté très fort."
+      },
+      "ballSize": {
+        "label": "Taille de la balle",
+        "explain": "Une grosse balle touche plus de briques, mais elle est aussi plus facile à suivre des yeux."
+      },
+      "speedGain": {
+        "label": "Accélération de la balle",
+        "explain": "Chaque brique cassée accélère un peu la balle, comme une boule de neige qui roule de plus en plus vite."
+      },
+      "ballColor": {
+        "label": "Couleur de la balle",
+        "explain": "Une balle jaune se voit très bien sur un fond sombre."
+      },
+      "brickRows": {
+        "label": "Rangées de briques",
+        "explain": "Plus il y a de rangées, plus le mur est haut et plus tu as de briques à casser."
+      },
+      "brickCols": {
+        "label": "Colonnes de briques",
+        "explain": "Avec beaucoup de colonnes, les briques sont petites et serrées comme des carreaux de salle de bain."
+      },
+      "toughRows": {
+        "label": "Rangées solides",
+        "explain": "Les briques solides du haut demandent deux coups pour casser, comme une noix bien dure."
+      },
+      "powerUps": {
+        "label": "Bonus qui tombent",
+        "explain": "Certaines briques lâchent une capsule verte : attrape-la pour avoir une raquette géante pendant 8 secondes."
+      },
+      "useLives": {
+        "label": "Utiliser des vies",
+        "explain": "Avec des vies, chaque balle perdue te coûte un coeur. Sans vies, tu peux rejouer la balle sans fin."
+      },
+      "livesCount": {
+        "label": "Nombre de vies",
+        "explain": "C’est le nombre de balles que tu peux perdre avant la fin de la partie."
+      },
+      "showScore": {
+        "label": "Afficher le score",
+        "explain": "Chaque brique rapporte des points. Active-le pour battre ton record."
+      },
+      "useTimer": {
+        "label": "Utiliser le chronomètre",
+        "explain": "Avec un chronomètre, tu dois tout casser avant la fin du compte à rebours."
+      },
+      "timeLimit": {
+        "label": "Temps disponible",
+        "explain": "C’est le nombre de secondes du compte à rebours : 60 secondes, c’est une minute chrono !"
+      },
+      "enemies": {
+        "label": "Boules piquantes",
+        "explain": "Des boules rouges tombent du ciel : esquive-les avec la raquette, ou casse-les avec la balle pour gagner des points."
+      },
+      "enemySpeed": {
+        "label": "Vitesse des boules",
+        "explain": "Plus elles tombent vite, plus tu dois réagir vite, comme des gouttes d’un gros orage."
+      },
+      "enemyRate": {
+        "label": "Boules par seconde",
+        "explain": "Avec 2 boules par seconde, c’est une vraie pluie de météorites !"
+      },
+      "theme": {
+        "label": "Style visuel",
+        "explain": "Néon brille dans le noir, bonbon est tout doux, rétro fait pixels, crayon ressemble à un dessin sur cahier.",
+        "options": {
+          "neon": "Néon",
+          "candy": "Bonbon",
+          "retro": "Rétro",
+          "sketch": "Crayon"
+        }
+      },
+      "backgroundColor": {
+        "label": "Couleur du fond",
+        "explain": "Un fond sombre fait ressortir les couleurs, un fond clair donne un jeu tout doux."
+      },
+      "showTrail": {
+        "label": "Traînée de la balle",
+        "explain": "Active-le pour que la balle laisse une traîne, comme une comète."
+      },
+      "screenShake": {
+        "label": "Écran qui tremble",
+        "explain": "L’écran tremble quand tu perds une balle, comme un petit tremblement de terre."
+      },
+      "sound": {
+        "label": "Sons",
+        "explain": "Les petits bips quand la balle rebondit. Coupe-les si tu joues en classe !"
+      }
+    }
+  },
+  "templates": {
+    "arcade-canvas": {
+      "name": "Arcade",
+      "description": "Un casse-briques : rebondis la balle avec ta raquette, casse tous les blocs et esquive les boules piquantes.",
+      "slots": {
+        "hero": "Raquette (image)",
+        "background": "Fond (image)"
+      }
+    }
+  }
+}

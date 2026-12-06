@@ -1,23 +1,34 @@
 {
   "list": {
     "title": "My games",
-    "empty": "You have no game yet. Create the first one!",
+    "subtitle": "Pick up a game where you left it, or invent a new one.",
+    "empty": "You don't have a game yet. Create the first one!",
     "new": "New game",
-    "open": "Open"
+    "open": "Open",
+    "play": "Play",
+    "loadError": "I can't load your games.",
+    "updated": "Updated {{when}}",
+    "notStarted": "Not started yet",
+    "inProgress": "Being prepared",
+    "ready": "Playable"
   },
   "new": {
     "title": "What is your game called?",
+    "nameLabel": "Game name",
     "namePlaceholder": "My awesome game",
     "emoji": "Pick an icon",
-    "create": "Let's go!"
+    "create": "Let's go!",
+    "creating": "Setting up your workshop…"
   },
   "delete": {
-    "confirm": "Delete \"{{name}}\" forever?"
+    "label": "Delete the game {{name}}",
+    "confirm": "Delete \"{{name}}\" forever?",
+    "warning": "All its steps will be erased. This cannot be undone."
   },
   "step": {
     "created": "I created your game",
     "wizard": "I picked: {{choice}}",
-    "slider": "I tuned {{param}}",
+    "slider": "I adjusted {{param}}",
     "restore": "I went back to step {{index}}",
     "upload": "I added your drawing"
   }

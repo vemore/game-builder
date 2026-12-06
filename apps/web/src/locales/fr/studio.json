@@ -1,9 +1,108 @@
 {
+  "tabs": {
+    "label": "Le compagnon",
+    "chat": "Discuter",
+    "sliders": "Régler",
+    "history": "Étapes"
+  },
+  "split": {
+    "resize": "Changer la taille des panneaux"
+  },
+  "header": {
+    "play": "Mode joueur"
+  },
   "chat": {
     "placeholder": "Dis au compagnon ce que tu veux changer…",
     "send": "Envoyer",
+    "stop": "Arrêter",
     "voice": "Parler",
-    "voiceListening": "Je t'écoute…"
+    "voiceStop": "Arrêter d'écouter",
+    "voiceListening": "Je t'écoute…",
+    "voiceError": "Je n'ai pas réussi à t'écouter. Tu peux écrire à la place.",
+    "attach": "Ajouter un dessin",
+    "welcome": "Salut ! Je suis ton compagnon. Dis-moi ce que tu veux changer dans ton jeu, ou règle-le avec les curseurs.",
+    "suggestionsTitle": "Quelques idées pour commencer",
+    "suggestion1": "Ajoute des ennemis",
+    "suggestion2": "Rends mon jeu plus rapide",
+    "suggestion3": "Change l'ambiance du jeu",
+    "you": "Toi",
+    "companion": "Compagnon",
+    "log": "Conversation avec le compagnon",
+    "inputLabel": "Ton message",
+    "waitingQuota": "Le compagnon se repose, ta demande attend son retour.",
+    "gameFixRequest": "Mon jeu a un souci : {{message}}. Peux-tu le réparer ?",
+    "restored": "Je suis revenu à l'étape {{index}}. Dis-moi ce que tu veux faire ensuite !"
+  },
+  "game": {
+    "title": "Ton jeu",
+    "restart": "Recommencer",
+    "fullscreen": "Plein écran",
+    "exitFullscreen": "Quitter le plein écran",
+    "play": "Mode joueur",
+    "loadError": "Oups, le jeu a un souci.",
+    "fixIt": "Demander au compagnon de réparer",
+    "frameTitle": "Aperçu jouable du jeu",
+    "loading": "Le jeu se prépare…",
+    "score": "Score : {{value}}",
+    "lives": "Vies : {{value}}",
+    "win": "Bravo, tu as gagné !",
+    "lose": "Perdu… recommence !",
+    "placeholderTitle": "Ton jeu apparaîtra ici",
+    "placeholderBody": "Réponds aux questions à gauche : ton jeu se construit au fur et à mesure.",
+    "back": "Retour à l'atelier"
+  },
+  "sliders": {
+    "title": "Règle ton jeu",
+    "intro": "Bouge un curseur : ton jeu change tout de suite, sans attendre le compagnon.",
+    "reset": "Remettre par défaut",
+    "empty": "Ce jeu n'a pas encore de réglages. Demande-en au compagnon !",
+    "explain": "Explication de {{label}}",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré",
+    "saveError": "Les réglages n'ont pas pu être enregistrés.",
+    "on": "Oui",
+    "off": "Non",
+    "groups": {
+      "hero": "Ton héros",
+      "world": "Le monde",
+      "rules": "Les règles",
+      "look": "L'ambiance",
+      "other": "Autres réglages"
+    }
+  },
+  "history": {
+    "title": "Les étapes de ton jeu",
+    "intro": "Chaque changement est gardé. Clique sur une étape pour revenir en arrière sans rien perdre.",
+    "step": "Étape {{index}} : {{title}}",
+    "now": "Maintenant",
+    "empty": "Les étapes de ton jeu apparaîtront ici.",
+    "restore": "Revenir à cette étape",
+    "restoreTitle": "Revenir en arrière ?",
+    "restoreConfirm": "Revenir à l'étape {{index}} ? Tu ne perdras rien : tes étapes restent dans la frise.",
+    "restored": "Retour à l'étape {{index}}",
+    "restoreError": "Je n'ai pas pu revenir à cette étape.",
+    "kind": {
+      "wizard": "Choix",
+      "slider": "Réglage",
+      "ai": "Compagnon",
+      "restore": "Retour",
+      "upload": "Dessin"
+    }
+  },
+  "upload": {
+    "button": "Envoyer mon dessin",
+    "uploading": "Envoi en cours…",
+    "tooLarge": "Cette image est trop lourde (5 Mo maximum).",
+    "badType": "Ce type de fichier n'est pas accepté (PNG, JPEG, WebP ou GIF).",
+    "ready": "Ton dessin est prêt !",
+    "useAsHero": "En faire mon héros",
+    "talkAbout": "En parler au compagnon",
+    "mention": "J'ai ajouté mon dessin ({{path}}). Peux-tu l'utiliser dans mon jeu ?",
+    "heroSet": "Ton dessin est maintenant ton héros !",
+    "preview": "Aperçu de ton dessin"
+  },
+  "toast": {
+    "close": "Fermer le message"
   },
   "status": {
     "queued": "Le compagnon se prépare…",
@@ -15,29 +114,7 @@
   "tool": {
     "editing": "Je modifie {{path}}",
     "reading": "Je regarde {{path}}",
-    "searching": "Je cherche des images et des sons"
-  },
-  "history": {
-    "title": "Les étapes de ton jeu",
-    "step": "Étape {{index}} : {{title}}",
-    "restore": "Revenir à cette étape",
-    "restoreConfirm": "Revenir à l'étape {{index}} ? Tu ne perdras rien : tes étapes restent dans la frise.",
-    "restored": "Retour à l'étape {{index}}"
-  },
-  "game": {
-    "restart": "Recommencer",
-    "fullscreen": "Plein écran",
-    "play": "Mode joueur",
-    "loadError": "Oups, le jeu a un souci.",
-    "fixIt": "Demander au compagnon de réparer"
-  },
-  "sliders": {
-    "title": "Règle ton jeu",
-    "reset": "Remettre par défaut"
-  },
-  "upload": {
-    "button": "Envoyer mon dessin",
-    "tooLarge": "Cette image est trop lourde (5 Mo maximum).",
-    "badType": "Ce type de fichier n'est pas accepté (PNG, JPEG, WebP ou GIF)."
+    "searching": "Je cherche des images et des sons",
+    "working": "Je travaille sur ton jeu"
   }
 }

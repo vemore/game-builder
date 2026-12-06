@@ -70,7 +70,12 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
 // Health
 // ---------------------------------------------------------------------------------------------
 
-export const HealthResponseSchema = z.object({ ok: z.literal(true), version: z.string() });
+export const HealthResponseSchema = z.object({
+  ok: z.literal(true),
+  version: z.string(),
+  /** False when the server has no Claude credentials: the chat cannot work (sliders still do). */
+  agentReady: z.boolean().optional(),
+});
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 
 // ---------------------------------------------------------------------------------------------

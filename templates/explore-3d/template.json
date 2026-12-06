@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "explore-3d",
+  "engine": "three",
+  "dimension": "3d",
+  "genres": ["explore-3d", "race-3d"],
+  "nameKey": "templates:explore-3d.name",
+  "descriptionKey": "templates:explore-3d.description",
+  "preview": "thumbnail.svg",
+  "entry": "game/index.html",
+  "assetSlots": [
+    {
+      "key": "hero",
+      "labelKey": "templates:explore-3d.slots.hero",
+      "kinds": ["model"]
+    },
+    {
+      "key": "tree",
+      "labelKey": "templates:explore-3d.slots.tree",
+      "kinds": ["model"]
+    }
+  ],
+  "wizardMapping": [
+    {
+      "when": {
+        "step": "genre",
+        "choice": "race-3d"
+      },
+      "set": {
+        "heroMode": "vehicle",
+        "moveSpeed": 15,
+        "acceleration": 20
+      },
+      "otherwise": {
+        "heroMode": "character",
+        "moveSpeed": 9,
+        "acceleration": 14
+      }
+    },
+    {
+      "when": {
+        "step": "style",
+        "choice": "low-poly"
+      },
+      "set": {
+        "visualStyle": "low-poly"
+      }
+    },
+    {
+      "when": {
+        "step": "style",
+        "choice": "cartoon-3d"
+      },
+      "set": {
+        "visualStyle": "cartoon-3d"
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "collect-coins"
+      },
+      "set": {
+        "collectCoins": true
+      },
+      "otherwise": {
+        "collectCoins": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "reach-the-end"
+      },
+      "set": {
+        "reachTheEnd": true
+      },
+      "otherwise": {
+        "reachTheEnd": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "score"
+      },
+      "set": {
+        "showScore": true
+      },
+      "otherwise": {
+        "showScore": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "lives"
+      },
+      "set": {
+        "useLives": true
+      },
+      "otherwise": {
+        "useLives": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "timer"
+      },
+      "set": {
+        "useTimer": true
+      },
+      "otherwise": {
+        "useTimer": false
+      }
+    }
+  ]
+}

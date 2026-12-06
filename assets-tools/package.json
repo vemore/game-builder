@@ -1,0 +1,19 @@
+{
+  "name": "game-builder-assets-tools",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Download and index CC0 asset libraries into data/assets/ (shared by all projects).",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "download": "node src/download.mjs",
+    "index": "node src/index.mjs",
+    "test": "node --test"
+  },
+  "optionalDependencies": {
+    "sharp": "^0.34.5"
+  }
+}

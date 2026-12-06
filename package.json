@@ -15,12 +15,18 @@
   "scripts": {
     "dev": "concurrently -k -n server,web -c blue,green \"npm run dev -w apps/server\" \"npm run dev -w apps/web\"",
     "build": "npm run build --workspaces --if-present",
-    "test": "vitest run",
+    "test": "vitest run && node --test 'assets-tools/test/*.test.mjs'",
     "test:watch": "vitest",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "i18n:templates": "node tools/sync-template-locales.mjs",
+    "assets:download": "node assets-tools/src/download.mjs",
+    "assets:download:full": "node assets-tools/src/download.mjs --profile full",
+    "assets:index": "node assets-tools/src/index.mjs",
+    "assets:setup": "node assets-tools/src/download.mjs && node assets-tools/src/index.mjs",
+    "test:assets-tools": "node --test 'assets-tools/test/*.test.mjs'"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

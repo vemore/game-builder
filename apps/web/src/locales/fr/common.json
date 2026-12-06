@@ -11,11 +11,25 @@
     "next": "Suivant",
     "delete": "Supprimer",
     "retry": "Réessayer",
-    "close": "Fermer"
+    "close": "Fermer",
+    "home": "Mes jeux"
   },
   "language": {
     "label": "Langue",
     "fr": "Français",
     "en": "English"
+  },
+  "loading": "Un instant…",
+  "notFound": {
+    "title": "Je ne trouve pas ce jeu",
+    "body": "Il a peut-être été supprimé. Retourne à ta liste pour en choisir un autre."
+  },
+  "crash": {
+    "title": "Oups, l'application a rencontré un souci",
+    "body": "Recharge la page pour reprendre. Tes jeux sont en sécurité."
+  },
+  "time": {
+    "now": "à l'instant",
+    "tomorrow": "demain"
   }
 }

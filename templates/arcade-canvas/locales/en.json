@@ -1,0 +1,118 @@
+{
+  "params": {
+    "arcade-canvas": {
+      "paddleWidth": {
+        "label": "Paddle width",
+        "explain": "A wide paddle catches the ball more easily. A tiny one is expert mode!"
+      },
+      "paddleSpeed": {
+        "label": "Paddle speed",
+        "explain": "With a fast paddle you are always in time under the ball, like a quick goalkeeper."
+      },
+      "paddleColor": {
+        "label": "Paddle colour",
+        "explain": "Pick your paddle colour: blue like the ocean or candy pink."
+      },
+      "ballSpeed": {
+        "label": "Ball speed",
+        "explain": "The faster the ball, the harder the game, like a football kicked very hard."
+      },
+      "ballSize": {
+        "label": "Ball size",
+        "explain": "A big ball hits more bricks, and it is also easier to follow with your eyes."
+      },
+      "speedGain": {
+        "label": "Ball acceleration",
+        "explain": "Each broken brick makes the ball a little faster, like a snowball rolling faster and faster."
+      },
+      "ballColor": {
+        "label": "Ball colour",
+        "explain": "A yellow ball is very easy to see on a dark background."
+      },
+      "brickRows": {
+        "label": "Brick rows",
+        "explain": "More rows make the wall taller, with more bricks to break."
+      },
+      "brickCols": {
+        "label": "Brick columns",
+        "explain": "With many columns the bricks are small and tight like bathroom tiles."
+      },
+      "toughRows": {
+        "label": "Tough rows",
+        "explain": "The tough bricks at the top need two hits to break, like a very hard nut."
+      },
+      "powerUps": {
+        "label": "Falling bonuses",
+        "explain": "Some bricks drop a green capsule: catch it to get a giant paddle for 8 seconds."
+      },
+      "useLives": {
+        "label": "Use lives",
+        "explain": "With lives, every lost ball costs a heart. Without lives you can replay the ball forever."
+      },
+      "livesCount": {
+        "label": "Number of lives",
+        "explain": "How many balls you can lose before the game ends."
+      },
+      "showScore": {
+        "label": "Show score",
+        "explain": "Each brick gives points. Turn it on to beat your own record."
+      },
+      "useTimer": {
+        "label": "Use the timer",
+        "explain": "With a timer you must break everything before the countdown ends."
+      },
+      "timeLimit": {
+        "label": "Time available",
+        "explain": "The number of seconds on the countdown: 60 seconds is one minute on the clock!"
+      },
+      "enemies": {
+        "label": "Spiky balls",
+        "explain": "Red balls fall from the sky: dodge them with the paddle, or smash them with the ball for points."
+      },
+      "enemySpeed": {
+        "label": "Spiky ball speed",
+        "explain": "The faster they fall, the faster you must react, like drops in a big storm."
+      },
+      "enemyRate": {
+        "label": "Spiky balls per second",
+        "explain": "With 2 per second it is a real meteor shower!"
+      },
+      "theme": {
+        "label": "Visual style",
+        "explain": "Neon glows in the dark, candy is soft, retro looks pixelated, pencil looks drawn in a notebook.",
+        "options": {
+          "neon": "Neon",
+          "candy": "Candy",
+          "retro": "Retro",
+          "sketch": "Pencil"
+        }
+      },
+      "backgroundColor": {
+        "label": "Background colour",
+        "explain": "A dark background makes colours pop, a light one gives a soft game."
+      },
+      "showTrail": {
+        "label": "Ball trail",
+        "explain": "Turn it on so the ball leaves a trail, like a comet."
+      },
+      "screenShake": {
+        "label": "Screen shake",
+        "explain": "The screen shakes when you lose a ball, like a small earthquake."
+      },
+      "sound": {
+        "label": "Sounds",
+        "explain": "The little beeps when the ball bounces. Turn them off if you play in class!"
+      }
+    }
+  },
+  "templates": {
+    "arcade-canvas": {
+      "name": "Arcade",
+      "description": "A brick breaker: bounce the ball with your paddle, break every block and dodge the spiky balls.",
+      "slots": {
+        "hero": "Paddle (image)",
+        "background": "Background (image)"
+      }
+    }
+  }
+}

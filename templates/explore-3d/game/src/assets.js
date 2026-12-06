@@ -1,0 +1,45 @@
+// Optional glTF models. The game works without any asset (primitive shapes are used instead);
+// when assets.json fills a slot with a .glb/.gltf URL (for example /assets/quaternius/...),
+// the model replaces the primitive shape.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const loader = new GLTFLoader();
+
+/** Load one model and scale it so its height is `targetHeight`. Resolves to null on any failure. */
+export async function loadModel(url, targetHeight) {
+  if (!url || !/\.(glb|gltf)(\?.*)?$/i.test(url)) return null;
+  try {
+    const gltf = await loader.loadAsync(url);
+    const root = gltf.scene;
+    const box = new THREE.Box3().setFromObject(root);
+    const size = box.getSize(new THREE.Vector3());
+    const scale = size.y > 0 ? targetHeight / size.y : 1;
+    root.scale.setScalar(scale);
+    // Stand the model on y = 0 and centre it horizontally.
+    box.setFromObject(root);
+    const center = box.getCenter(new THREE.Vector3());
+    root.position.set(-center.x, -box.min.y, -center.z);
+    const holder = new THREE.Group();
+    holder.add(root);
+    holder.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    return holder;
+  } catch (err) {
+    console.warn('Model could not be loaded, using the primitive shape instead:', url, err);
+    return null;
+  }
+}
+
+/** Load the models named by the asset slots ({ hero, tree }). Missing slots resolve to null. */
+export async function loadSlotModels(slots) {
+  const [hero, tree] = await Promise.all([
+    loadModel(slots?.hero?.url, 1.7),
+    loadModel(slots?.tree?.url, 3.5),
+  ]);
+  return { hero, tree };
+}

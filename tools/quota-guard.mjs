@@ -61,8 +61,15 @@ export function evaluate(usage, config, now = new Date()) {
   const five = usage?.five_hour;
   const week = usage?.seven_day;
   const blocks = [];
-  if (five && typeof five.utilization === 'number' && five.utilization >= config.fiveHourMaxPercent) {
-    blocks.push({ reason: `5h session at ${five.utilization}% (max ${config.fiveHourMaxPercent}%)`, resumeAt: five.resets_at });
+  if (
+    five &&
+    typeof five.utilization === 'number' &&
+    five.utilization >= config.fiveHourMaxPercent
+  ) {
+    blocks.push({
+      reason: `5h session at ${five.utilization}% (max ${config.fiveHourMaxPercent}%)`,
+      resumeAt: five.resets_at,
+    });
   }
   if (week && typeof week.utilization === 'number' && week.resets_at) {
     const daysLeft = Math.max(0, (new Date(week.resets_at) - now) / 86_400_000);
@@ -77,26 +84,41 @@ export function evaluate(usage, config, now = new Date()) {
   if (!blocks.length) return { go: true, reason: 'under limits' };
   // Weekly limit only relaxes over time, so the earliest re-check is the next poll; report latest hard reset.
   blocks.sort((a, b) => new Date(b.resumeAt) - new Date(a.resumeAt));
-  return { go: false, reason: blocks.map((b) => b.reason).join('; '), resumeAt: blocks[0].resumeAt };
+  return {
+    go: false,
+    reason: blocks.map((b) => b.reason).join('; '),
+    resumeAt: blocks[0].resumeAt,
+  };
 }
 
 async function checkOnce(config) {
   const token = readToken();
   if (!token) {
-    return { go: config.failOpenWhenUnknown, reason: 'no usage source configured (fail-open=' + config.failOpenWhenUnknown + ')', unknown: true };
+    return {
+      go: config.failOpenWhenUnknown,
+      reason: 'no usage source configured (fail-open=' + config.failOpenWhenUnknown + ')',
+      unknown: true,
+    };
   }
   try {
     const usage = await fetchUsage(token);
     const decision = evaluate(usage, config);
     try {
       mkdirSync(dirname(STATE_PATH), { recursive: true });
-      writeFileSync(STATE_PATH, JSON.stringify({ checkedAt: new Date().toISOString(), usage, decision }, null, 2));
+      writeFileSync(
+        STATE_PATH,
+        JSON.stringify({ checkedAt: new Date().toISOString(), usage, decision }, null, 2),
+      );
     } catch {
       // State file is best-effort.
     }
     return decision;
   } catch (err) {
-    return { go: config.failOpenWhenUnknown, reason: `usage unavailable: ${err.message}`, unknown: true };
+    return {
+      go: config.failOpenWhenUnknown,
+      reason: `usage unavailable: ${err.message}`,
+      unknown: true,
+    };
   }
 }
 

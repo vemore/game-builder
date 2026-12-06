@@ -1,0 +1,289 @@
+import type { QuotaGuard } from '@game-builder/quota';
+import type { ChatEvent, ChatRequest, Step } from '@game-builder/shared';
+import type { SessionStore } from '../agent/session-store';
+import type { AgentRunner, AgentTurnResult } from '../agent/types';
+import { validateGame, type ValidationResult } from '../agent/validate-game';
+import { HttpError } from '../errors';
+import type { ProjectStore } from '../store/project-store';
+
+export interface ChatServiceLogger {
+  info(obj: unknown, msg?: string): void;
+  warn(obj: unknown, msg?: string): void;
+  error(obj: unknown, msg?: string): void;
+}
+
+export interface ChatServiceOptions {
+  store: ProjectStore;
+  runner: AgentRunner;
+  guard: QuotaGuard;
+  sessions: SessionStore;
+  validate?: (gameDir: string) => Promise<ValidationResult>;
+  /** How many times a turn is retried after a usage-limit error (after waiting for the reset). */
+  maxRateLimitRetries?: number;
+  logger?: ChatServiceLogger;
+}
+
+type TurnState = 'waiting' | 'running';
+
+interface Turn {
+  controller: AbortController;
+  state: TurnState;
+}
+
+const silent: ChatServiceLogger = { info: () => {}, warn: () => {}, error: () => {} };
+
+/**
+ * One AI turn per project at a time:
+ *   check quota (pause + wait if needed) -> run the agent -> validate -> commit -> done.
+ * While the turn waits for the quota, everything else on the project keeps working; while the
+ * agent runs, the project is locked (mutating routes answer 409 busy).
+ */
+export class ChatService {
+  private readonly turns = new Map<string, Turn>();
+  private readonly store: ProjectStore;
+  private readonly runner: AgentRunner;
+  private readonly guard: QuotaGuard;
+  private readonly sessions: SessionStore;
+  private readonly validate: (gameDir: string) => Promise<ValidationResult>;
+  private readonly maxRetries: number;
+  private readonly logger: ChatServiceLogger;
+
+  constructor(options: ChatServiceOptions) {
+    this.store = options.store;
+    this.runner = options.runner;
+    this.guard = options.guard;
+    this.sessions = options.sessions;
+    this.validate = options.validate ?? validateGame;
+    this.maxRetries = options.maxRateLimitRetries ?? 3;
+    this.logger = options.logger ?? silent;
+  }
+
+  /** False when the AI runner has no credentials. */
+  isAgentAvailable(): boolean {
+    return this.runner.isAvailable ? this.runner.isAvailable() : true;
+  }
+
+  /** True while a turn exists for the project (waiting for quota or running). */
+  hasTurn(projectId: string): boolean {
+    return this.turns.has(projectId);
+  }
+
+  /** True while the agent is actually editing the project files. */
+  isRunning(projectId: string): boolean {
+    return this.turns.get(projectId)?.state === 'running';
+  }
+
+  /** Throw 409 busy when the AI is editing the project (used by mutating routes). */
+  assertNotRunning(projectId: string): void {
+    if (this.isRunning(projectId)) throw new HttpError('busy', 'an AI turn is running');
+  }
+
+  /** Reserve the project for a new turn; 409 busy when one is already queued or running. */
+  begin(projectId: string): AbortController {
+    if (this.turns.has(projectId)) throw new HttpError('busy', 'an AI turn is already running');
+    const controller = new AbortController();
+    this.turns.set(projectId, { controller, state: 'waiting' });
+    return controller;
+  }
+
+  cancel(projectId: string): boolean {
+    const turn = this.turns.get(projectId);
+    if (!turn) return false;
+    turn.controller.abort(new Error('cancelled'));
+    return true;
+  }
+
+  /** Abort every turn (server shutdown). */
+  cancelAll(): void {
+    for (const turn of this.turns.values()) turn.controller.abort(new Error('shutdown'));
+  }
+
+  /**
+   * Run a turn reserved with `begin()`. Emits ChatEvents; always ends with `done` or `error`
+   * unless the client went away (signal aborted by a disconnect).
+   */
+  async run(
+    projectId: string,
+    request: ChatRequest,
+    controller: AbortController,
+    emit: (event: ChatEvent) => void,
+  ): Promise<void> {
+    const signal = controller.signal;
+    const turn = this.turns.get(projectId);
+    try {
+      if (!turn || turn.controller !== controller) throw new Error('turn not reserved');
+      const project = await this.store.get(projectId);
+      if (!this.store.isGenerated(projectId)) {
+        emit({
+          type: 'error',
+          messageKey: 'errors:not_generated',
+          detail: 'game not generated yet',
+        });
+        return;
+      }
+      if (this.runner.isAvailable && !this.runner.isAvailable()) {
+        emit({
+          type: 'error',
+          messageKey: 'errors:agent_unavailable',
+          detail: 'no Claude credentials (set CLAUDE_CODE_OAUTH_TOKEN)',
+        });
+        return;
+      }
+      emit({ type: 'status', phase: 'queued' });
+
+      for (let attempt = 0; ; attempt++) {
+        await this.waitForQuota(emit, signal);
+        signal.throwIfAborted();
+        emit({ type: 'status', phase: 'thinking' });
+        turn.state = 'running';
+
+        const outcome = await this.store.withLock(projectId, () =>
+          this.attempt(projectId, project, request, signal, emit),
+        );
+        turn.state = 'waiting';
+
+        if (outcome.kind === 'rate_limited') {
+          this.guard.reportRateLimitError(outcome.result.error ?? outcome.result.detail);
+          if (attempt >= this.maxRetries) {
+            emit({
+              type: 'error',
+              messageKey: 'errors:quota_paused',
+              detail: 'usage limit, retries exhausted',
+            });
+            return;
+          }
+          this.logger.warn({ projectId }, 'usage limit hit, the turn will resume after the pause');
+          continue;
+        }
+        if (outcome.kind === 'aborted') {
+          // Cancelled: the game is back to how it was (ignored by the stream if the client left).
+          emit({ type: 'done', step: null, reloadGame: false });
+          return;
+        }
+        if (outcome.kind === 'error') {
+          emit({ type: 'error', messageKey: 'errors:agent_failed', detail: outcome.detail });
+          return;
+        }
+        if (outcome.kind === 'invalid') {
+          emit({ type: 'error', messageKey: 'errors:game_invalid', detail: outcome.detail });
+          return;
+        }
+        emit({ type: 'done', step: outcome.step, reloadGame: outcome.step !== null });
+        return;
+      }
+    } catch (err) {
+      if (signal.aborted) {
+        emit({ type: 'done', step: null, reloadGame: false });
+        return;
+      }
+      this.logger.error({ err, projectId }, 'chat turn failed');
+      if (turn?.state === 'running') {
+        await this.store
+          .withLock(projectId, () => this.store.discardChanges(projectId))
+          .catch(() => undefined);
+      }
+      const messageKey = err instanceof HttpError ? err.messageKey : 'errors:agent_failed';
+      emit({ type: 'error', messageKey, detail: err instanceof Error ? err.message : String(err) });
+    } finally {
+      if (this.turns.get(projectId)?.controller === controller) this.turns.delete(projectId);
+    }
+  }
+
+  private async waitForQuota(emit: (e: ChatEvent) => void, signal: AbortSignal): Promise<void> {
+    const decision = await this.guard.check(signal);
+    if (decision.go) return;
+    emit({
+      type: 'quota_paused',
+      resumeAt: decision.resumeAt?.toISOString() ?? null,
+      reason: decision.reason,
+    });
+    await this.guard.waitUntilAvailable(signal);
+    emit({ type: 'quota_resumed' });
+    emit({ type: 'status', phase: 'queued' });
+  }
+
+  private async attempt(
+    projectId: string,
+    project: Awaited<ReturnType<ProjectStore['get']>>,
+    request: ChatRequest,
+    signal: AbortSignal,
+    emit: (e: ChatEvent) => void,
+  ): Promise<
+    | { kind: 'ok'; step: Step | null }
+    | { kind: 'rate_limited'; result: AgentTurnResult }
+    | { kind: 'aborted'; detail?: string }
+    | { kind: 'error'; detail?: string }
+    | { kind: 'invalid'; detail?: string }
+  > {
+    // Slider values saved without a step become a step first, so a failed turn can go back to
+    // exactly what the child had.
+    await this.store.commitPending(projectId, request.locale);
+    const gameDir = this.store.gameDir(projectId);
+
+    let result: AgentTurnResult;
+    try {
+      result = await this.runner.run({
+        project,
+        gameDir,
+        message: request.message,
+        locale: request.locale,
+        resumeSessionId: await this.sessions.get(projectId),
+        signal,
+        onEvent: (e) => emit(e),
+        onSdkMessage: (m) => this.guard.ingestSdkMessage(m),
+      });
+    } catch (err) {
+      result = {
+        outcome: signal.aborted ? 'aborted' : 'error',
+        sessionId: null,
+        finalText: '',
+        error: err,
+        detail: (err as Error)?.message,
+      };
+    }
+    if (result.sessionId) await this.sessions.set(projectId, result.sessionId);
+
+    if (result.outcome !== 'success') {
+      await this.store.discardChanges(projectId);
+      if (result.outcome === 'rate_limited') return { kind: 'rate_limited', result };
+      if (result.outcome === 'aborted') return { kind: 'aborted' };
+      this.logger.warn({ projectId, detail: result.detail }, 'AI turn failed');
+      return { kind: 'error', detail: result.detail };
+    }
+
+    if (!(await this.store.hasChanges(projectId))) return { kind: 'ok', step: null };
+
+    emit({ type: 'status', phase: 'validating' });
+    const validation = await this.validate(gameDir);
+    if (!validation.ok) {
+      this.logger.warn({ projectId, problems: validation.problems }, 'AI produced an invalid game');
+      await this.store.discardChanges(projectId);
+      return { kind: 'invalid', detail: validation.problems.join('\n').slice(0, 2000) };
+    }
+
+    emit({ type: 'status', phase: 'committing' });
+    const step = await this.store.commitAiStep(
+      projectId,
+      summaryTitle(result.finalText),
+      request.locale,
+    );
+    return { kind: 'ok', step };
+  }
+}
+
+/**
+ * Title of an AI step: the first sentence of the AI's final answer (the system prompt asks it to
+ * start with a short summary such as "J'ai ajouté des chauves-souris.").
+ */
+export function summaryTitle(text: string): string {
+  const plain = text
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[#*_`>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!plain) return '';
+  const sentence = /^(.+?[.!?…])(\s|$)/.exec(plain)?.[1] ?? plain;
+  if (sentence.length <= 100) return sentence;
+  const cut = sentence.slice(0, 99);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 60))}…`;
+}

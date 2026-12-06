@@ -1,0 +1,220 @@
+#!/usr/bin/env node
+// Index the installed packs into data/assets/manifest.json (AssetManifest schema).
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { assetsDir, REPO_ROOT } from './lib/paths.mjs';
+import { imageSize, audioDuration } from './lib/media.mjs';
+import { deriveTags, slugify } from './lib/tags.mjs';
+
+const { values: opts } = parseArgs({
+  options: {
+    'no-thumbs': { type: 'boolean', default: false },
+    'thumb-size': { type: 'string', default: '128' },
+    'no-validate': { type: 'boolean', default: false },
+    help: { type: 'boolean', short: 'h', default: false },
+  },
+});
+if (opts.help) {
+  console.log(
+    'Usage: node assets-tools/src/index.mjs [--no-thumbs] [--thumb-size 128] [--no-validate]',
+  );
+  process.exit(0);
+}
+
+const root = assetsDir();
+const THUMB_MAX = Number(opts['thumb-size']) || 128;
+const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
+const MODEL_EXT = ['.glb', '.gltf', '.fbx', '.obj', '.dae']; // by preference
+const AUDIO_EXT = new Set(['.ogg', '.wav', '.mp3', '.opus']);
+const FONT_EXT = new Set(['.ttf', '.otf', '.woff', '.woff2']);
+const SKIP_DIR =
+  /^(preview|previews|sample|samples|vector|vectors|psd|screenshots?|__macosx|\.[^/]*)$/i;
+const SKIP_FILE = /^(preview|sample|overview|screenshot|license|thumbnail|cover)[-_ 0-9]*\./i;
+
+let sharp = null;
+if (!opts['no-thumbs']) {
+  try {
+    sharp = (await import('sharp')).default;
+  } catch {
+    console.warn(
+      'sharp is not installed: thumbnails skipped (npm install --prefix assets-tools sharp).',
+    );
+  }
+}
+
+function* walk(dir, rel = []) {
+  for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (d.isSymbolicLink()) continue;
+    if (d.isDirectory()) {
+      if (SKIP_DIR.test(d.name)) continue;
+      yield* walk(path.join(dir, d.name), [...rel, d.name]);
+    } else if (d.isFile()) {
+      yield { abs: path.join(dir, d.name), rel: [...rel, d.name] };
+    }
+  }
+}
+
+const libs = fs
+  .readdirSync(root, { withFileTypes: true })
+  .filter((d) => d.isDirectory() && !d.name.startsWith('_') && !d.name.endsWith('.tmp'))
+  .map((d) => d.name)
+  .filter((n) => fs.existsSync(path.join(root, n, '_pack.json')))
+  .sort();
+
+const entries = [];
+const packSummaries = [];
+const usedIds = new Set();
+let thumbs = 0;
+
+for (const lib of libs) {
+  const pack = JSON.parse(fs.readFileSync(path.join(root, lib, '_pack.json'), 'utf8'));
+  const files = [...walk(path.join(root, lib))].filter(
+    (f) => f.rel[f.rel.length - 1] !== '_pack.json',
+  );
+
+  // One model format per pack: glb/gltf first, then fbx, obj, dae.
+  const modelFiles = files.filter((f) => MODEL_EXT.includes(path.extname(f.abs).toLowerCase()));
+  const modelExt = MODEL_EXT.find((e) =>
+    modelFiles.some((f) => path.extname(f.abs).toLowerCase() === e),
+  );
+  // glTF can be .glb or .gltf: accept both when they are the preferred tier.
+  const modelOk = (ext) =>
+    modelExt === '.glb' || modelExt === '.gltf'
+      ? ext === '.glb' || ext === '.gltf'
+      : ext === modelExt;
+
+  let count = 0;
+  for (const f of files) {
+    const ext = path.extname(f.abs).toLowerCase();
+    const name = f.rel[f.rel.length - 1];
+    if (SKIP_FILE.test(name)) continue;
+    let kind;
+    if (IMAGE_EXT.has(ext)) {
+      // Textures of 3D packs are referenced by the models, not indexed on their own.
+      if (pack.kind === 'model') continue;
+      kind = ['sprite', 'tileset', 'ui'].includes(pack.kind) ? pack.kind : 'sprite';
+    } else if (MODEL_EXT.includes(ext)) {
+      if (!modelOk(ext)) continue;
+      kind = 'model';
+    } else if (AUDIO_EXT.has(ext)) {
+      kind = pack.kind === 'music' ? 'music' : 'sound';
+    } else if (FONT_EXT.has(ext)) {
+      kind = 'font';
+    } else continue;
+
+    const relPath = `${lib}/${f.rel.join('/')}`;
+    const baseNoExt = f.rel.join('/').slice(0, -ext.length);
+    let id = `${lib}/${slugify(baseNoExt)}`;
+    if (usedIds.has(id)) id = `${id}.${ext.slice(1)}`;
+    for (let n = 2; usedIds.has(id); n++) id = `${id}-${n}`;
+    usedIds.add(id);
+
+    const entry = {
+      id,
+      library: lib,
+      path: relPath,
+      kind,
+      tags: deriveTags({
+        packTags: pack.tags ?? [],
+        library: lib,
+        relDirs: f.rel.slice(0, -1),
+        baseName: name.slice(0, -ext.length),
+        extra: kind === 'font' ? ['font'] : [],
+      }),
+      license: 'CC0',
+      source: pack.page,
+      ...(pack.author ? { author: pack.author } : {}),
+    };
+
+    if (IMAGE_EXT.has(ext)) {
+      const size = imageSize(f.abs);
+      if (size && size.width > 0 && size.height > 0) {
+        entry.width = size.width;
+        entry.height = size.height;
+        if (sharp && Math.max(size.width, size.height) > THUMB_MAX && ext !== '.gif') {
+          const thumb = path.join(root, '_thumbs', `${relPath}.png`);
+          const stale =
+            !fs.existsSync(thumb) || fs.statSync(thumb).mtimeMs < fs.statSync(f.abs).mtimeMs;
+          if (stale) {
+            fs.mkdirSync(path.dirname(thumb), { recursive: true });
+            try {
+              await sharp(f.abs, { limitInputPixels: 100_000_000 })
+                .resize(THUMB_MAX, THUMB_MAX, {
+                  fit: 'inside',
+                  kernel: (pack.tags ?? []).includes('pixel-art') ? 'nearest' : 'lanczos3',
+                })
+                .png()
+                .toFile(thumb);
+              thumbs++;
+            } catch (e) {
+              console.warn(`thumbnail failed for ${relPath}: ${e.message}`);
+            }
+          }
+        }
+      }
+    } else if (AUDIO_EXT.has(ext)) {
+      const dur = audioDuration(f.abs);
+      if (dur && dur > 0) {
+        entry.durationSec = Math.round(dur * 1000) / 1000;
+        // Long tracks in mixed packs are music.
+        if (entry.kind === 'sound' && dur >= 30) entry.kind = 'music';
+      }
+    }
+    entries.push(entry);
+    count++;
+  }
+  packSummaries.push({
+    id: lib,
+    name: pack.name,
+    author: pack.author,
+    page: pack.page,
+    kind: pack.kind,
+    entries: count,
+  });
+}
+
+entries.sort((a, b) => a.id.localeCompare(b.id));
+const manifest = { version: 1, generatedAt: new Date().toISOString(), entries };
+
+// Validate against the shared zod schema (packages/shared) when it can be loaded.
+if (!opts['no-validate']) {
+  try {
+    const { AssetManifestSchema } = await import(
+      path.join(REPO_ROOT, 'packages/shared/src/assets.ts')
+    );
+    const r = AssetManifestSchema.safeParse(manifest);
+    if (!r.success) {
+      console.error('Manifest does not match AssetManifestSchema:', r.error.issues.slice(0, 5));
+      process.exit(1);
+    }
+    console.log('Manifest validated against AssetManifestSchema.');
+  } catch (e) {
+    if (e?.issues) throw e;
+    console.warn(`Schema validation skipped (${e.message})`);
+  }
+}
+
+const write = (file, text) => {
+  fs.writeFileSync(`${file}.tmp`, text);
+  fs.renameSync(`${file}.tmp`, file);
+};
+write(path.join(root, 'manifest.json'), `${JSON.stringify(manifest)}\n`);
+write(
+  path.join(root, 'packs.json'),
+  `${JSON.stringify({ version: 1, packs: packSummaries }, null, 2)}\n`,
+);
+write(
+  path.join(root, 'CREDITS.md'),
+  `# Asset credits (all CC0 1.0)\n\n${packSummaries
+    .map((p) => `- ${p.name} by ${p.author ?? 'unknown'} - ${p.page}`)
+    .join('\n')}\n`,
+);
+
+const byKind = {};
+for (const e of entries) byKind[e.kind] = (byKind[e.kind] ?? 0) + 1;
+console.log(
+  `Indexed ${entries.length} entries from ${libs.length} packs`,
+  byKind,
+  `(${thumbs} new thumbnails)`,
+);

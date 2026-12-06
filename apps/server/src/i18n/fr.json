@@ -1,0 +1,11 @@
+{
+  "step": {
+    "generated": "J'ai fabriqué ton jeu : {{template}}",
+    "ai": "Le compagnon a modifié le jeu",
+    "slot": "J'ai choisi une image pour {{slot}}",
+    "pending": "J'ai gardé tes derniers réglages"
+  },
+  "slot": {
+    "hero": "le héros"
+  }
+}

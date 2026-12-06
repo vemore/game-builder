@@ -24,7 +24,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/web/**/*.{ts,tsx}', 'templates/**/game/**/*.{js,ts}'],
+    files: ['apps/web/**/*.{ts,tsx}', 'templates/**/*.{js,ts}'],
     languageOptions: { globals: { ...globals.browser } },
+  },
+  {
+    // Phaser games load the engine as a UMD global (<script src="/vendor/phaser.js">).
+    files: ['templates/**/*.js'],
+    languageOptions: { globals: { Phaser: 'readonly' } },
   },
 );
