@@ -2,7 +2,7 @@
 // whenever the style or a colour changes, so sprites already on screen update instantly.
 import { shape, shade, mix, rng, clear, OUTLINE } from './draw.js';
 import { TILE, GAME_HEIGHT } from './context.js';
-import { backdropColors } from './palette.js';
+import { backdropColors, skyPixels } from './palette.js';
 
 /** Create or refresh a canvas texture: draw(ctx, w, h) paints it. */
 function canvasTexture(scene, key, w, h, draw) {
@@ -266,14 +266,15 @@ function drawClouds(ctx, s, w) {
   return w;
 }
 
+/** Sky texture size; it is shown at twice that size, so the dither dots stay small. */
+const SKY_W = 480;
+const SKY_H = GAME_HEIGHT / 2;
+
 function drawSky(ctx, s, w, h) {
   const c = backdropColors(s.skyColor, s.groundColor, s.visualStyle);
-  const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, c.skyTop);
-  g.addColorStop(0.7, c.skyMid);
-  g.addColorStop(1, c.skyBottom);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
+  const image = ctx.createImageData(w, h);
+  image.data.set(skyPixels(w, h, c));
+  ctx.putImageData(image, 0, 0);
 }
 
 /** Texture keys that must be re-filtered when the style changes. */
@@ -314,7 +315,7 @@ export function buildTextures(scene, s) {
     canvasTexture(scene, `coin_${i}`, 24, 24, (c) => drawCoin(c, s, w)),
   );
   canvasTexture(scene, 'flag', 48, 96, (c) => drawFlag(c, s));
-  canvasTexture(scene, 'bg_sky', 4, GAME_HEIGHT, (c, w, h) => drawSky(c, s, w, h));
+  canvasTexture(scene, 'bg_sky', SKY_W, SKY_H, (c, w, h) => drawSky(c, s, w, h));
   canvasTexture(scene, 'bg_hills', 480, GAME_HEIGHT, (c, w, h) => drawHills(c, s, w, h));
   canvasTexture(scene, 'bg_clouds', 480, GAME_HEIGHT, (c, w) => drawClouds(c, s, w));
   // Crisp pixels for the pixel-art style, smooth filtering otherwise.

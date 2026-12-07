@@ -60,3 +60,33 @@ export function backdropColors(sky, ground, visualStyle) {
     hill: separate(mixColors(sky, ground, 0.8), behind, 0.2),
   };
 }
+
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+/**
+ * Pixels of the sky gradient (RGBA, row by row). A smooth gradient over a dark colour only has a
+ * few 8-bit levels, which shows as wide flat bands; an ordered (Bayer) dither spreads the steps so
+ * the sky looks smooth in every theme (GB-055).
+ * @param {number} w
+ * @param {number} h
+ * @param {{skyTop: string, skyMid: string, skyBottom: string}} c
+ * @returns {Uint8ClampedArray}
+ */
+export function skyPixels(w, h, c) {
+  const top = parse(c.skyTop);
+  const mid = parse(c.skyMid);
+  const bottom = parse(c.skyBottom);
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const t = h > 1 ? y / (h - 1) : 0;
+    const [from, to, k] = t < 0.7 ? [top, mid, t / 0.7] : [mid, bottom, (t - 0.7) / 0.3];
+    const rgb = from.map((v, i) => v + (to[i] - v) * k);
+    for (let x = 0; x < w; x++) {
+      const threshold = (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16;
+      const o = (y * w + x) * 4;
+      for (let i = 0; i < 3; i++) out[o + i] = Math.floor(rgb[i] + threshold);
+      out[o + 3] = 255;
+    }
+  }
+  return out;
+}
