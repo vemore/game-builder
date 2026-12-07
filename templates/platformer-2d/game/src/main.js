@@ -66,6 +66,9 @@ async function boot() {
     scene: [GameScene, HudScene], // the HUD scene is started by GameScene
   });
 
+  // The bars around the canvas (letterbox) take the colour of the sky, from the start.
+  game.canvas.parentElement.style.background = ctx.settings.skyColor;
+
   let restartTimer = null;
   const scheduleRestart = () => {
     clearTimeout(restartTimer);

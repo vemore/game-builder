@@ -2,6 +2,7 @@
 // whenever the style or a colour changes, so sprites already on screen update instantly.
 import { shape, shade, mix, rng, clear, OUTLINE } from './draw.js';
 import { TILE } from './context.js';
+import { leafColor } from './palette.js';
 
 /** Create or refresh a canvas texture: draw(ctx, w, h) paints it. */
 function canvasTexture(scene, key, w, h, draw) {
@@ -70,7 +71,7 @@ function drawSand(ctx, s) {
 function drawTree(ctx, s) {
   const st = s.visualStyle;
   shape(ctx, st, 'rect', 20, 34, 10, 28, '#8a5a34', { radius: 3 });
-  const leaf = shade(mix(s.grassColor, '#2e8b4a', 0.65), -0.05);
+  const leaf = leafColor(s.grassColor);
   shape(ctx, st, 'ellipse', 3, 18, 28, 26, shade(leaf, -0.1), { shine: false });
   shape(ctx, st, 'ellipse', 19, 18, 28, 26, shade(leaf, -0.1), { shine: false });
   shape(ctx, st, 'ellipse', 8, 2, 34, 32, leaf);

@@ -1,8 +1,8 @@
 // Procedural placeholder graphics, drawn on canvas textures. They are redrawn in place (same keys)
 // whenever the style or a colour changes, so sprites already on screen update instantly.
 import { shape, shade, mix, rng, clear, OUTLINE } from './draw.js';
-import { TILE, GAME_HEIGHT } from './context.js';
-import { backdropColors, skyPixels } from './palette.js';
+import { TILE, GAME_WIDTH, GAME_HEIGHT } from './context.js';
+import { backdropColors, skyPixels, PIXEL_ART_BLOCK, PIXEL_ART_STEP } from './palette.js';
 
 /** Create or refresh a canvas texture: draw(ctx, w, h) paints it. */
 function canvasTexture(scene, key, w, h, draw) {
@@ -266,14 +266,27 @@ function drawClouds(ctx, s, w) {
   return w;
 }
 
-/** Sky texture size; it is shown at twice that size, so the dither dots stay small. */
-const SKY_W = 480;
-const SKY_H = GAME_HEIGHT / 2;
+/** Sky texture size: the game size rounded up to whole "big pixels" of the pixel-art look. */
+export const SKY_W = Math.ceil(GAME_WIDTH / PIXEL_ART_BLOCK) * PIXEL_ART_BLOCK;
+export const SKY_H = Math.ceil(GAME_HEIGHT / PIXEL_ART_BLOCK) * PIXEL_ART_BLOCK;
 
 function drawSky(ctx, s, w, h) {
   const c = backdropColors(s.skyColor, s.groundColor, s.visualStyle);
   const image = ctx.createImageData(w, h);
-  image.data.set(skyPixels(w, h, c));
+  if (s.visualStyle === 'pixel-art') {
+    // One dither dot per big pixel, on the levels of the pixel-art palette (see skyPixels).
+    const bw = w / PIXEL_ART_BLOCK;
+    const bh = h / PIXEL_ART_BLOCK;
+    const small = skyPixels(bw, bh, c, PIXEL_ART_STEP);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const from = (Math.floor(y / PIXEL_ART_BLOCK) * bw + Math.floor(x / PIXEL_ART_BLOCK)) * 4;
+        image.data.set(small.subarray(from, from + 4), (y * w + x) * 4);
+      }
+    }
+  } else {
+    image.data.set(skyPixels(w, h, c));
+  }
   ctx.putImageData(image, 0, 0);
 }
 

@@ -63,3 +63,39 @@ test('the sky is dithered, so a dark sky has no wide flat bands', async () => {
   const lum = (y) => px[y * w * 4] + px[y * w * 4 + 1] + px[y * w * 4 + 2];
   assert.ok(lum(h - 1) > lum(0));
 });
+
+test('the pixel-art sky is already on the palette of the pixel-art filter (no wide bands after it)', async () => {
+  const { skyPixels, PIXEL_ART_STEP, PIXEL_ART_LEVELS } = await import(
+    path.join(REPO_ROOT, 'templates/platformer-2d/game/src/palette.js')
+  );
+  assert.equal(PIXEL_ART_LEVELS, 6); // addQuantize({ steps: [6, 6, 6, 1] }) in templates/_shared/gb-style.js
+  const w = 16;
+  const h = 187;
+  for (const id of ['space', 'desert', 'grassland']) {
+    const p = THEME_PALETTES[id];
+    const c = backdropColors(p.sky, p.ground, 'pixel-art');
+    const px = skyPixels(w, h, c, PIXEL_ART_STEP);
+    // Every value is a level of the filter, so the filter leaves the sky as it is.
+    for (let i = 0; i < px.length; i += 4) {
+      for (let k = 0; k < 3; k++) {
+        assert.ok(px[i + k] % PIXEL_ART_STEP === 0, `${id}: ${px[i + k]} is not a level`);
+      }
+    }
+    // The dither keeps the average colour of a band of rows close to the gradient, instead of
+    // snapping it to the nearest level (which is what draws the wide bands).
+    const mean = (y0, y1, k) => {
+      let sum = 0;
+      for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) sum += px[(y * w + x) * 4 + k];
+      return sum / ((y1 - y0) * w);
+    };
+    const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+    const mid = hex(c.skyMid);
+    const y = Math.round(h * 0.7);
+    for (let k = 0; k < 3; k++) {
+      assert.ok(
+        Math.abs(mean(y - 4, y + 4, k) - mid[k]) <= 12,
+        `${id}: channel ${k} mean ${mean(y - 4, y + 4, k)} vs ${mid[k]}`,
+      );
+    }
+  }
+});

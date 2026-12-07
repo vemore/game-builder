@@ -28,14 +28,14 @@
     },
     "genre-platformer": {
       "template": "platformer-2d",
-      "templateHash": "64dee6b85132",
+      "templateHash": "b3a187ecb979",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 52619,
-        "gif": 171142,
-        "jpg": 31585
+        "webm": 52961,
+        "gif": 171455,
+        "jpg": 31348
       }
     },
     "genre-race-3d": {
@@ -52,26 +52,26 @@
     },
     "genre-topdown": {
       "template": "topdown-2d",
-      "templateHash": "11626c9b44bc",
+      "templateHash": "8edc0246a8f5",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 53218,
-        "gif": 392607,
-        "jpg": 62893
+        "webm": 53563,
+        "gif": 374284,
+        "jpg": 62931
       }
     },
     "rule-collect-coins-2d": {
       "template": "platformer-2d",
-      "templateHash": "64dee6b85132",
+      "templateHash": "b3a187ecb979",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 74942,
-        "gif": 193391,
-        "jpg": 35413
+        "webm": 74804,
+        "gif": 193880,
+        "jpg": 35230
       }
     },
     "rule-collect-coins-3d": {
@@ -88,26 +88,26 @@
     },
     "rule-enemies-2d": {
       "template": "platformer-2d",
-      "templateHash": "64dee6b85132",
+      "templateHash": "b3a187ecb979",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 80394,
-        "gif": 178953,
-        "jpg": 32912
+        "webm": 79217,
+        "gif": 178677,
+        "jpg": 32518
       }
     },
     "rule-lives-2d": {
       "template": "platformer-2d",
-      "templateHash": "64dee6b85132",
+      "templateHash": "b3a187ecb979",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 82675,
-        "gif": 183438,
-        "jpg": 33322
+        "webm": 76763,
+        "gif": 180432,
+        "jpg": 32757
       }
     },
     "rule-lives-3d": {
@@ -124,14 +124,14 @@
     },
     "rule-reach-the-end-2d": {
       "template": "platformer-2d",
-      "templateHash": "64dee6b85132",
+      "templateHash": "b3a187ecb979",
       "width": 640,
       "height": 360,
       "durationMs": 5000,
       "bytes": {
-        "webm": 77434,
-        "gif": 209722,
-        "jpg": 33746
+        "webm": 77106,
+        "gif": 210309,
+        "jpg": 33484
       }
     },
     "rule-reach-the-end-3d": {
@@ -148,14 +148,14 @@
     },
     "rule-score-2d": {
       "template": "platformer-2d",
-      "templateHash": "64dee6b85132",
+      "templateHash": "b3a187ecb979",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 78322,
-        "gif": 191686,
-        "jpg": 35474
+        "webm": 77996,
+        "gif": 199188,
+        "jpg": 35361
       }
     },
     "rule-score-3d": {
@@ -172,14 +172,14 @@
     },
     "rule-timer-2d": {
       "template": "platformer-2d",
-      "templateHash": "64dee6b85132",
+      "templateHash": "b3a187ecb979",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 53749,
-        "gif": 173093,
-        "jpg": 32305
+        "webm": 53963,
+        "gif": 175163,
+        "jpg": 32090
       }
     },
     "rule-timer-3d": {
@@ -256,26 +256,26 @@
     },
     "style-cartoon-platformer": {
       "template": "platformer-2d",
-      "templateHash": "64dee6b85132",
+      "templateHash": "b3a187ecb979",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 69155,
-        "gif": 166158,
-        "jpg": 29961
+        "webm": 69051,
+        "gif": 165806,
+        "jpg": 29300
       }
     },
     "style-cartoon-topdown": {
       "template": "topdown-2d",
-      "templateHash": "11626c9b44bc",
+      "templateHash": "8edc0246a8f5",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 53373,
-        "gif": 321366,
-        "jpg": 44918
+        "webm": 44716,
+        "gif": 302520,
+        "jpg": 40378
       }
     },
     "style-hand-drawn": {
@@ -304,26 +304,26 @@
     },
     "style-hand-drawn-platformer": {
       "template": "platformer-2d",
-      "templateHash": "64dee6b85132",
+      "templateHash": "b3a187ecb979",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 67673,
-        "gif": 195716,
-        "jpg": 21562
+        "webm": 67917,
+        "gif": 195169,
+        "jpg": 21361
       }
     },
     "style-hand-drawn-topdown": {
       "template": "topdown-2d",
-      "templateHash": "11626c9b44bc",
+      "templateHash": "8edc0246a8f5",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 293717,
-        "gif": 608021,
-        "jpg": 65508
+        "webm": 285880,
+        "gif": 636377,
+        "jpg": 64431
       }
     },
     "style-low-poly": {
@@ -388,26 +388,26 @@
     },
     "style-pixel-art-platformer": {
       "template": "platformer-2d",
-      "templateHash": "64dee6b85132",
+      "templateHash": "b3a187ecb979",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 75453,
-        "gif": 151429,
-        "jpg": 16818
+        "webm": 97620,
+        "gif": 316352,
+        "jpg": 40050
       }
     },
     "style-pixel-art-topdown": {
       "template": "topdown-2d",
-      "templateHash": "11626c9b44bc",
+      "templateHash": "8edc0246a8f5",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 126597,
-        "gif": 216546,
-        "jpg": 26603
+        "webm": 121260,
+        "gif": 238064,
+        "jpg": 26014
       }
     }
   }

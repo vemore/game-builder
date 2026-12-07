@@ -107,8 +107,7 @@ export class GameScene extends Phaser.Scene {
 
   buildBackground() {
     this.tiled = []; // every TileSprite with its texture key (they keep a private copy, refreshed in applyLive)
-    const sky = this.add.image(0, 0, 'bg_sky').setOrigin(0).setScrollFactor(0).setDepth(-30);
-    sky.setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
+    this.add.image(0, 0, 'bg_sky').setOrigin(0).setScrollFactor(0).setDepth(-30);
     this.hills = this.addTiled(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg_hills')
       .setScrollFactor(0)
       .setDepth(-20);

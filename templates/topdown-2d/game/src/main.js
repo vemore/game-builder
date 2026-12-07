@@ -66,6 +66,9 @@ async function boot() {
     scene: [GameScene, HudScene], // the HUD scene is started by GameScene
   });
 
+  // The bars around the canvas (letterbox) take the colour of the ground, from the start.
+  game.canvas.parentElement.style.background = ctx.settings.grassColor;
+
   let restartTimer = null;
   const scheduleRestart = () => {
     clearTimeout(restartTimer);
@@ -81,6 +84,7 @@ async function boot() {
       if (STRUCTURAL_KEYS.has(key)) structural = true;
       else if (LOOK_KEYS.has(key)) look = true;
     }
+    game.canvas.parentElement.style.background = ctx.settings.grassColor;
     if (structural) scheduleRestart();
     else if (look) ctx.scene?.applyLive();
   });
