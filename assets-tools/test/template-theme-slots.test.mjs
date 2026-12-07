@@ -1,5 +1,5 @@
-// The slot readers of the catalogue templates (GB-022 step E): a game with a theme takes its art
-// from its slots only, and slots filled from a theme may carry an animation.
+// The slot readers of the catalogue templates (GB-022 step E): a game takes its art from
+// assets.json only (GB-025: no manifest download), and slots filled from a theme may carry an animation.
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -15,43 +15,25 @@ afterEach(() => {
 
 for (const id of templates) {
   describe(`${id} assets.js`, () => {
-    it('looks missing slots up in the global manifest without a theme (today)', async () => {
-      const { resolveArtUrls } = await load(id);
-      let fetched = 0;
-      globalThis.fetch = async () => {
-        fetched++;
-        return {
-          ok: true,
-          json: async () => ({
-            entries: [
-              {
-                kind: 'sprite',
-                library: 'kenney-x',
-                path: 'kenney-x/slime.png',
-                width: 32,
-                tags: ['slime'],
-              },
-            ],
-          }),
-        };
-      };
-      const urls = await resolveArtUrls({ enemy: ['slime'] }, {});
-      assert.equal(fetched, 1);
-      assert.equal(urls.enemy, '/assets/kenney-x/slime.png');
-    });
-
-    it('never fetches the global manifest for a game with a theme', async () => {
+    it('never fetches the global manifest, whatever the theme (GB-025)', async () => {
       const { resolveArtUrls } = await load(id);
       globalThis.fetch = async () => {
         throw new Error('the manifest must not be fetched');
       };
-      const urls = await resolveArtUrls(
-        { enemy: ['slime'], coin: ['coin'] },
-        { enemy: { url: '/assets/pack/bee.png' } },
-        { theme: 'grassland' },
-      );
-      // The slot the theme filled is used, the other one is left to the game's own drawing.
+      const urls = await resolveArtUrls(['enemy', 'coin'], {
+        enemy: { url: '/assets/pack/bee.png' },
+      });
+      // The slot the studio filled is used, the other one is left to the game's own drawing.
       assert.deepEqual(urls, { enemy: '/assets/pack/bee.png' });
+    });
+
+    it('keeps escaped URLs of the studio as they are and skips non-image slots', async () => {
+      const { resolveArtUrls } = await load(id);
+      const urls = await resolveArtUrls(['enemy', 'coin', 'gem'], {
+        enemy: { url: '/assets/pack/Walk%20(1).png' },
+        coin: { url: '/assets/pack/coin.glb' },
+      });
+      assert.deepEqual(urls, { enemy: '/assets/pack/Walk%20(1).png' });
     });
 
     it('reads the animations of the slots, only real ones', async () => {

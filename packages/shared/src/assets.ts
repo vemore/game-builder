@@ -51,7 +51,29 @@ export const AssetManifestSchema = z.object({
 });
 export type AssetManifest = z.infer<typeof AssetManifestSchema>;
 
-/** URL under which the server exposes an asset to games. */
+/** Escapes each segment of a library path (spaces, parentheses, `#`, `?`, `%`...); `/` is kept. */
+export function encodeAssetPath(path: string): string {
+  return path.split('/').map(encodeURIComponent).join('/');
+}
+
+/**
+ * URL under which the server exposes an asset to games. `entry.path` is the raw manifest path
+ * (never an already encoded one): every segment is escaped, like `animationUrl` of gb-anim.js.
+ */
 export function assetUrl(entry: Pick<AssetManifestEntry, 'path'>): string {
-  return `/assets/${entry.path}`;
+  return `/assets/${encodeAssetPath(entry.path)}`;
+}
+
+/**
+ * Inverse of `assetUrl`: the raw library path of an `/assets/...` URL stored in assets.json,
+ * whether it was written escaped (current) or raw (projects made before GB-032). A path that is
+ * not valid percent-encoding is returned as it is, so an old URL is never decoded twice.
+ */
+export function assetPathFromUrl(url: string): string {
+  const path = url.replace(/^\/assets\//, '');
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
 }

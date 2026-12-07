@@ -91,7 +91,8 @@ export interface HeroSlotValue {
   credit?: { source: string; author?: string };
 }
 
-const url = (path: string) => `/assets/${path}`;
+/** Same escaping as `assetUrl` (this file only imports zod, so it cannot import assets.ts). */
+const url = (path: string) => `/assets/${path.split('/').map(encodeURIComponent).join('/')}`;
 
 /** What a game needs to know about the chosen hero: URLs of the frames or of the model. */
 export function heroSlotValue(hero: HeroEntry): HeroSlotValue {

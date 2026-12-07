@@ -53,6 +53,7 @@ import type { AnimationIndex } from '../assets/animation-index';
 import type { AssetIndex } from '../assets/asset-index';
 import type { PackIndexStore } from '../assets/pack-index';
 import type { ThemeCatalog } from '../assets/theme-catalog';
+import { pickTagSlots } from '../assets/tag-slots';
 import { pickThemeSlots } from '../assets/theme-slots';
 import { HeroIndex } from '../assets/hero-index';
 import { buildCodeView, buildStepDiff, listGameFiles, readGameFile } from '../code/code-view';
@@ -390,6 +391,10 @@ export class ProjectStore {
       // a theme no longer look pictures up in the global manifest (any style).
       if (!custom && meta && answers.theme) {
         await this.fillThemeSlots(id, gameDir, project, meta.assetSlots?.map((s) => s.key) ?? []);
+      } else if (!custom && meta) {
+        // No theme (GB-025): the games no longer search the manifest themselves, the enemy / item
+        // slots are resolved here from the tags.
+        await this.fillTaggedSlots(id, gameDir, meta.assetSlots?.map((s) => s.key) ?? []);
       }
 
       const next = ProjectSchema.parse({
@@ -881,6 +886,22 @@ export class ProjectStore {
         Object.assign(file.slots, picked);
       }
     }
+    await writeJson(join(gameDir, 'assets.json'), AssetSlotsFileSchema.parse(file));
+  }
+
+  /** Fill the tagged art slots (enemy, coin, gem) a game without theme leaves empty (GB-025). */
+  private async fillTaggedSlots(
+    id: string,
+    gameDir: string,
+    slotKeys: readonly string[],
+  ): Promise<void> {
+    const file = await this.readSlots(id);
+    const picked = pickTagSlots(
+      await this.assets.entries(),
+      slotKeys.filter((k) => !file.slots[k]),
+    );
+    if (Object.keys(picked).length === 0) return;
+    Object.assign(file.slots, picked);
     await writeJson(join(gameDir, 'assets.json'), AssetSlotsFileSchema.parse(file));
   }
 

@@ -263,6 +263,10 @@ describe('HTTP API', () => {
     const asset = await ctx.app.inject('/assets/kenney-test/knight.png');
     expect(asset.statusCode).toBe(200);
     expect(asset.headers['access-control-allow-origin']).toBe('*');
+    // GB-032: URLs written by assetUrl() escape spaces and parentheses.
+    writeFileSync(join(env.config.assetsDir, 'kenney-test', 'Walk (1).png'), 'x');
+    expect((await ctx.app.inject('/assets/kenney-test/Walk%20(1).png')).statusCode).toBe(200);
+    expect((await ctx.app.inject('/assets/kenney-test/Walk (1).png')).statusCode).toBe(200);
     expect((await ctx.app.inject('/templates/platformer-2d/preview.png')).statusCode).toBe(200);
     expect((await ctx.app.inject('/templates/platformer-2d/template.json')).statusCode).toBe(404);
 

@@ -39,25 +39,18 @@ const STRUCTURAL_KEYS = new Set([
 // These only need the textures redrawn.
 const LOOK_KEYS = new Set(['visualStyle', 'heroColor', 'skyColor', 'groundColor', 'sound']);
 
-// Which manifest tags identify library art for each optional art slot (see assets.js).
-const ART_SLOTS = {
-  enemy: ['enemy', 'slime'],
-  coin: ['coin'],
-  // Scenery of a theme: never looked up in the manifest (no tags).
-  decor: [],
-  decor2: [],
-  decor3: [],
-};
+// Optional art slots filled in assets.json by the studio (see assets.js).
+const ART_SLOTS = ['enemy', 'coin', 'decor', 'decor2', 'decor3'];
 
 async function boot() {
   const loading = document.getElementById('loading');
   loading.textContent = t('loading');
 
   const { values } = await loadConfig();
-  const { slots, theme } = await loadAssetSlots();
+  const { slots } = await loadAssetSlots();
   ctx.settings = { ...values };
-  ctx.artUrls = await resolveArtUrls(ART_SLOTS, slots, { theme });
-  ctx.artAnims = readSlotAnimations(Object.keys(ART_SLOTS), slots);
+  ctx.artUrls = resolveArtUrls(ART_SLOTS, slots);
+  ctx.artAnims = readSlotAnimations(ART_SLOTS, slots);
   ctx.hero = readHero(slots);
   ctx.input = createInput({ touchMode: 'dpad', touchButtons: [{ id: 'a', label: '⤒' }] });
 

@@ -390,6 +390,15 @@ describe('buildThemePreview', () => {
     expect(preview.actor?.frames).toEqual(['elsewhere/h.png']);
   });
 
+  it('reads raw library paths back from escaped slot URLs (GB-032)', () => {
+    const preview = buildThemePreview({
+      ...base,
+      theme: theme(),
+      entriesByLibrary: new Map([['main', [sprite('main', 'coin (1)', ['items'], 16)]]]),
+    });
+    expect(preview.items[0]?.frames).toEqual(['main/coin (1).png']);
+  });
+
   it('shows the preview pictures of the packs of a 3D theme', () => {
     const preview = buildThemePreview({
       ...base,

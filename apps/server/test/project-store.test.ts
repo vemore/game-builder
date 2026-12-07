@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GameConfigSchema } from '@game-builder/shared';
 import { AssetIndex } from '../src/assets/asset-index';
@@ -232,6 +233,44 @@ describe('ProjectStore', () => {
       status: 413,
     });
   }, 60_000);
+
+  it('resolves the enemy and coin art of a game without theme at generation (GB-025)', async () => {
+    const manifestPath = join(env.config.assetsDir, 'manifest.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    manifest.entries.push({
+      id: 'kenney-test/Slime (1)',
+      library: 'kenney-test',
+      path: 'kenney-test/Slime (1).png',
+      kind: 'sprite',
+      tags: ['enemy', 'slime'],
+      license: 'CC0',
+      source: 'https://kenney.nl/',
+    });
+    writeFileSync(manifestPath, JSON.stringify(manifest));
+    const tplPath = join(env.config.templatesDir, 'platformer-2d', 'template.json');
+    const tpl = JSON.parse(readFileSync(tplPath, 'utf8'));
+    for (const key of ['enemy', 'coin', 'decor'])
+      tpl.assetSlots.push({
+        key,
+        labelKey: `templates:platformer-2d.slots.${key}`,
+        kinds: ['sprite'],
+      });
+    writeFileSync(tplPath, JSON.stringify(tpl));
+    const id = await generatedProject();
+    const file = JSON.parse(readFileSync(join(store.gameDir(id), 'assets.json'), 'utf8'));
+    expect(file.theme).toBeUndefined();
+    expect(file.slots.enemy.url).toBe('/assets/kenney-test/Slime%20(1).png');
+    expect(file.slots.coin).toBeUndefined(); // only a sound carries the coin tag
+    expect(file.slots.decor).toBeUndefined(); // scenery has no tags
+  });
+
+  it('has games that no longer download the shared manifest (GB-025)', () => {
+    for (const id of ['platformer-2d', 'topdown-2d']) {
+      const dir = fileURLToPath(new URL(`../../../templates/${id}/game/src/`, import.meta.url));
+      expect(readFileSync(join(dir, 'assets.js'), 'utf8')).not.toContain('manifest.json');
+      expect(readFileSync(join(dir, 'main.js'), 'utf8')).not.toContain('manifest.json');
+    }
+  });
 
   it('names the slot from the template and the asset in friendly words', async () => {
     const { project } = await store.create({ name: 'Slots', emoji: '🦸' });

@@ -1,14 +1,15 @@
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import type {
-  AnimationEntry,
-  AssetManifestEntry,
-  AssetSlotsFile,
-  HeroEntry,
-  PackEntry,
-  ThemeEntry,
-  ThemePreview,
-  ThemeSprite,
+import {
+  assetPathFromUrl,
+  type AnimationEntry,
+  type AssetManifestEntry,
+  type AssetSlotsFile,
+  type HeroEntry,
+  type PackEntry,
+  type ThemeEntry,
+  type ThemePreview,
+  type ThemeSprite,
 } from '@game-builder/shared';
 import { findPreviewFiles } from './pack-sample';
 import { pickThemeSlots } from './theme-slots';
@@ -190,13 +191,12 @@ function pickActor(
 /** Sprite of a theme slot (an animation of whole pictures, or a lone picture), or undefined. */
 function spriteOfSlot(slot: AssetSlotsFile['slots'][string] | undefined): ThemeSprite | undefined {
   if (!slot) return undefined;
-  const rel = (url: string) => url.replace(/^\/assets\//, '');
   const anim = slot.animation;
   if (anim && anim.frames.length >= 2) {
     if (anim.frames.some((f) => f.w !== undefined)) return undefined;
-    return { frames: anim.frames.map((f) => rel(f.path)), fps: Math.min(anim.fps, 12) };
+    return { frames: anim.frames.map((f) => f.path), fps: Math.min(anim.fps, 12) };
   }
-  return { frames: [rel(slot.url)], fps: SPRITE_FPS };
+  return { frames: [assetPathFromUrl(slot.url)], fps: SPRITE_FPS };
 }
 
 /**
