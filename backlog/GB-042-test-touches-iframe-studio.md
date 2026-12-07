@@ -1,0 +1,12 @@
+# GB-042 — Test réel des touches maintenues dans l'iframe du studio non automatisable
+
+- **Type** : Dette · **Priorité** : basse · **Statut** : à affiner
+- **Origine** : workflow GB-022 (2026-12-07)
+
+## Constat
+
+Les frappes de l'automatisation Chrome (touche, répétition) ne déplacent pas le héros dans l'iframe sandboxée : les événements sont trop courts pour être vus par la lecture d'entrée à chaque image. Le mouvement n'a pu être vérifié que sur /games/<id>/index.html avec des événements simulés. Voir aussi GB-016 (focus de l'iframe).
+
+## Piste de correction
+
+Ajouter un point d'entrée de test (message postMessage « input » du studio) ou une touche maintenue persistante pour que la QA vérifie les entrées dans l'iframe. Question : acceptable d'exposer ce hook en production ?
