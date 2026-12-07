@@ -3,6 +3,7 @@ import { DimensionSchema } from './project';
 import { GameConfigSchema, GameConfigValuesSchema, type GameConfigValues } from './game-config';
 import { AssetKindSchema } from './assets';
 import { answerIds, type WizardAnswers } from './wizard';
+import { themePalette } from './theme-palettes';
 
 /** Engine used by a template. Libraries are served locally by the server (no CDN). */
 export const EngineSchema = z.enum(['phaser', 'three', 'canvas']);
@@ -72,6 +73,12 @@ export const TemplateMetaSchema = z.object({
     )
     .default([]),
   /**
+   * Colour parameters the theme paints (GB-055, GB-057): the key of the `sky` and / or `ground`
+   * colour parameter of the game. When the child chooses a theme, they take its palette
+   * (`THEME_PALETTES`); a template without this field keeps its own colours.
+   */
+  themeColors: z.object({ sky: z.string().optional(), ground: z.string().optional() }).optional(),
+  /**
    * How wizard answers translate into game.config.json values when the project is generated.
    * Rules whose `when` matches are merged in order (later wins); `otherwise` applies when the
    * rule does not match (e.g. rules:enemies not ticked -> enemies = false).
@@ -99,6 +106,20 @@ export function computeWizardValues(
     const matches = answerIds(answer).includes(rule.when.choice);
     Object.assign(values, matches ? rule.set : (rule.otherwise ?? {}));
   }
+  return values;
+}
+
+/** Config values that give a game the palette of its theme (empty without theme or mapping). */
+export function computeThemeValues(
+  meta: Pick<TemplateMeta, 'themeColors'>,
+  themeId: string | undefined,
+): GameConfigValues {
+  const palette = themePalette(themeId);
+  const map = meta.themeColors;
+  if (!palette || !map) return {};
+  const values: GameConfigValues = {};
+  if (map.sky) values[map.sky] = palette.sky;
+  if (map.ground) values[map.ground] = palette.ground;
   return values;
 }
 

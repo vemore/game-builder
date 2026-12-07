@@ -2,6 +2,7 @@
 // whenever the style or a colour changes, so sprites already on screen update instantly.
 import { shape, shade, mix, rng, clear, OUTLINE } from './draw.js';
 import { TILE, GAME_HEIGHT } from './context.js';
+import { backdropColors } from './palette.js';
 
 /** Create or refresh a canvas texture: draw(ctx, w, h) paints it. */
 function canvasTexture(scene, key, w, h, draw) {
@@ -200,8 +201,7 @@ function drawFlag(ctx, s) {
 // --- backgrounds --------------------------------------------------------------------------------
 
 function drawHills(ctx, s, w, h) {
-  const hill = mix(mix(s.skyColor, s.groundColor, 0.5), '#ffffff', 0.15);
-  const far = mix(s.skyColor, s.groundColor, 0.3);
+  const { far, hill } = backdropColors(s.skyColor, s.groundColor, s.visualStyle);
   const layer = (color, base, amp, phase) => {
     const ridge = [];
     for (let x = 0; x <= w; x += 6) {
@@ -210,7 +210,7 @@ function drawHills(ctx, s, w, h) {
         base -
         amp * Math.sin((x / w) * Math.PI * 2 + phase) -
         amp * 0.5 * Math.sin((x / w) * Math.PI * 4 + phase * 2);
-      ridge.push([x, s.visualStyle === 'pixel-art' ? Math.round(y / 8) * 8 : y]);
+      ridge.push([x, s.visualStyle === 'pixel-art' ? Math.round(y / 4) * 4 : y]);
     }
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -267,10 +267,11 @@ function drawClouds(ctx, s, w) {
 }
 
 function drawSky(ctx, s, w, h) {
+  const c = backdropColors(s.skyColor, s.groundColor, s.visualStyle);
   const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, shade(s.skyColor, -0.12));
-  g.addColorStop(0.7, s.skyColor);
-  g.addColorStop(1, shade(s.skyColor, 0.45));
+  g.addColorStop(0, c.skyTop);
+  g.addColorStop(0.7, c.skyMid);
+  g.addColorStop(1, c.skyBottom);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
 }

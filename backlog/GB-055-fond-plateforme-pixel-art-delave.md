@@ -1,6 +1,6 @@
 # GB-055 — Fond du platformer pixel art délavé (collines peu contrastées, bandes de 8 px)
 
-- **Type** : UX · **Priorité** : Basse · **Statut** : prêt
+- **Type** : UX · **Priorité** : Basse · **Statut** : fait
 - **Origine** : workflow tickets prêts (2026-12-07)
 
 ## Constat
@@ -18,3 +18,7 @@ Contraster davantage les collines (mélange plus saturé ou plus sombre), limite
 ## Décisions (réponses de l'utilisateur, 2026-12-07)
 
 - Le fond (ciel, collines) prend la palette du thème choisi, avec plus de contraste. Vérifier à l'œil dans les trois styles 2D.
+
+## Avancement (2026-12-07)
+
+Fait. Le fond du platformer prend la palette du thème : `THEME_PALETTES` (ciel et sol par thème, `packages/shared/src/theme-palettes.ts`) est écrit dans `skyColor` / `groundColor` à la génération (champ `themeColors` de `template.json`, `computeThemeValues`). Les couleurs viennent d'un module sans dépendance, `templates/platformer-2d/game/src/palette.js` (`backdropColors`) : les collines sont plus saturées (mélange plus proche du sol) et toujours séparées du ciel par une différence de luminosité minimale (0,09 et 0,2), l'horizon du ciel est moins éclairci (0,18 en pixel art, 0,3 sinon, contre 0,45) et la crête pixel art est quantifiée par 4 px au lieu de 8. Vérifié à l'œil sur les rendus des trois styles (previews re-enregistrés avec la bibliothèque déployée). Tests : `assets-tools/test/platformer-backdrop.test.mjs` (contraste pour les trois styles et les 20 palettes), `theme-palettes.test.ts`, `themes.test.ts`.

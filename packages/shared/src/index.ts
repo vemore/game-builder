@@ -12,5 +12,6 @@ export * from './heroes';
 export * from './hero-search';
 export * from './previews';
 export * from './themes';
+export * from './theme-palettes';
 export * from './animations';
 export * from './pack-roles';

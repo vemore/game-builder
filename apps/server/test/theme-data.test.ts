@@ -9,6 +9,7 @@ import {
   type PackEntry,
   type ThemeEntry,
 } from '@game-builder/shared';
+import { pickGroundSlot } from '../src/assets/ground-tiles';
 import { pickThemeSlots } from '../src/assets/theme-slots';
 import { buildThemePreview, findPackPictures } from '../src/assets/theme-preview';
 
@@ -593,5 +594,60 @@ describe('findPackPictures', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('pickGroundSlot (GB-057)', () => {
+  const top = (id: string, over: Partial<PackEntry> = {}) =>
+    pack(id, { styles: ['pixel-art'], views: ['topdown'], resolution: 'tiny', ...over });
+  const tile = (library: string, file: string): AssetManifestEntry => ({
+    ...sprite(library, file, ['tiles'], 16),
+    kind: 'tileset',
+  });
+  const desert = theme({
+    id: 'desert',
+    style: 'pixel-art',
+    views: ['topdown'],
+    mainPack: 'sand-top',
+    packs: ['sand-top', 'sand-side'],
+    compatiblePacks: [],
+  });
+  const source = (over: Partial<Parameters<typeof pickGroundSlot>[0]> = {}) => ({
+    style: 'pixel-art',
+    theme: desert,
+    packs: new Map([
+      ['sand-top', top('sand-top')],
+      ['sand-side', pack('sand-side', { styles: ['pixel-art'], views: ['side'] })],
+    ]),
+    entries: [tile('sand-top', 'Tiles/water'), tile('sand-top', 'Tiles/sandMid')],
+    animations: [],
+    views: ['topdown'],
+    ...over,
+  });
+
+  it('takes a walkable ground tile of the pack that shows the view, never water', () => {
+    const slot = pickGroundSlot(source());
+    expect(slot?.url).toBe('/assets/sand-top/Tiles/sandMid.png');
+    expect(slot).toMatchObject({ pixelArt: true, credit: { source: 'https://kenney.nl/' } });
+  });
+
+  it('prefers the tiles picked by eye in sources.json (numbered tiles)', () => {
+    const packs = new Map([
+      ['sand-top', top('sand-top', { groundTiles: ['sand-top/Tiles/tile_0064.png'] })],
+    ]);
+    const slot = pickGroundSlot(
+      source({
+        packs,
+        entries: [tile('sand-top', 'Tiles/tile_0064'), tile('sand-top', 'Tiles/tile_0001')],
+      }),
+    );
+    expect(slot?.url).toBe('/assets/sand-top/Tiles/tile_0064.png');
+  });
+
+  it('has no ground when the theme has no tile for the view (the game keeps its colour)', () => {
+    expect(
+      pickGroundSlot(source({ views: ['side'], entries: [tile('sand-top', 'Tiles/sandMid')] })),
+    ).toBeUndefined();
+    expect(pickGroundSlot(source({ entries: [] }))).toBeUndefined();
   });
 });

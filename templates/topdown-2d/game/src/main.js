@@ -40,7 +40,7 @@ const STRUCTURAL_KEYS = new Set([
 const LOOK_KEYS = new Set(['visualStyle', 'heroColor', 'grassColor', 'waterColor', 'sound']);
 
 // Optional art slots filled in assets.json by the studio (see assets.js).
-const ART_SLOTS = ['enemy', 'gem', 'decor', 'decor2', 'decor3'];
+const ART_SLOTS = ['enemy', 'gem', 'decor', 'decor2', 'decor3', 'ground'];
 
 async function boot() {
   const loading = document.getElementById('loading');

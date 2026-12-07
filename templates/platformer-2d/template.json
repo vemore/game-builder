@@ -8,6 +8,7 @@
   "descriptionKey": "templates:platformer-2d.description",
   "preview": "thumbnail.svg",
   "entry": "game/index.html",
+  "themeColors": { "sky": "skyColor", "ground": "groundColor" },
   "assetSlots": [
     {
       "key": "hero",

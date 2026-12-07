@@ -1,6 +1,6 @@
 # GB-057 — Jeu en vue du dessus : les tuiles du thème choisi ne sont pas utilisées (Désert montre de l'herbe)
 
-- **Type** : Bug · **Priorité** : Basse · **Statut** : prêt
+- **Type** : Bug · **Priorité** : Basse · **Statut** : fait
 - **Origine** : workflow tickets prêts (2026-12-07)
 
 ## Constat
@@ -18,3 +18,7 @@ Vérifier si le gabarit topdown lit les groundTiles du thème (desert-shooter ti
 ## Décisions (réponses de l'utilisateur, 2026-12-07)
 
 - Pas de décision utilisateur nécessaire : piste de correction technique à appliquer (vérifiée par l'orchestrateur, 2026-12-07).
+
+## Avancement (2026-12-07)
+
+Fait. Cause confirmée : le gabarit topdown ne lisait aucun sol de thème. Le sol venait uniquement de la texture dessinée `grass` (couleur `grassColor`, vert par défaut) et `assets.json` n'avait pas d'emplacement de sol ; seuls l'ennemi, les gemmes et les décors venaient du thème (lien avec GB-048 : même mécanisme, ce sol n'y avait pas été branché). Correctif : emplacement `ground` dans `topdown-2d` rempli à la génération par `pickGroundSlot` (`apps/server/src/assets/ground-tiles.ts`, extrait de la logique des aperçus de thème : `groundTiles` du pack choisies à l'œil, sinon noms de sol, sans eau, lave, mur ni glace, packs du thème montrant la vue du dessus) ; le jeu pave la carte avec cette tuile (une image = une case) quand `useLibraryArt` est actif. Repli : la couleur de sol du thème (`grassColor` = palette du thème, sable pour Désert) puis l'herbe par défaut sans thème. Désert pixel art : tuile `kenney-desert-shooter-pack/.../tile_0065.png`. Tests : `theme-data.test.ts` (pickGroundSlot), `themes.test.ts` (génération topdown).

@@ -12,6 +12,7 @@ import {
   type ThemeSprite,
 } from '@game-builder/shared';
 import { findPreviewFiles } from './pack-sample';
+import { isImage, NOT_A_TILE, pickGroundTiles, sideOf } from './ground-tiles';
 import { pickThemeSlots } from './theme-slots';
 
 /** Everything the scene of a theme card is made from (pure data, so it is easy to test). */
@@ -28,74 +29,8 @@ export interface ThemePreviewInput {
 }
 
 const SPRITE_FPS = 8;
-const MAX_TILE_SIDE = 160;
 const MAX_SPRITE_SIDE = 160;
-
-/** Names of ground tiles first, decor and edges last. */
-const GROUND_WORDS = /grass|dirt|ground|stone|floor|brick|sand|snow|ice|wall|path|road|water|lava/i;
-const CENTER_WORDS = /mid|center|centre|fill|plain|0000|_a$/i;
-const DECOR_WORDS =
-  /cliff|slope|hill|corner|half|left|right|edge|ramp|spike|door|window|chest|sign|bridge|ladder|plant|tree|bush|rock|flower|fence|cloud|lock|key|switch|torch/i;
-const NOT_A_TILE = /tilemap|packed|preview|sample|sheet|changes|icon|button|panel|logo/i;
 const MOVING_ACTIONS = ['walk', 'move', 'run', 'fly', 'swim', 'loop', 'spin', 'idle'];
-
-/** Tags of pictures that are not terrain, even when they sit in a folder called "Tiles". */
-const NOT_TERRAIN_TAGS = new Set([
-  'characters',
-  'character',
-  'players',
-  'player',
-  'hero',
-  'enemies',
-  'enemy',
-  'items',
-  'weapons',
-  'interface',
-  'ui',
-]);
-
-const isImage = (e: AssetManifestEntry) => /\.(png|webp|gif)$/i.test(e.path);
-
-function sideOf(e: AssetManifestEntry): number {
-  return Math.max(e.width ?? 0, e.height ?? 0);
-}
-
-function groundScore(e: AssetManifestEntry): number {
-  let score = 0;
-  if (GROUND_WORDS.test(e.path)) score += 3;
-  if (CENTER_WORDS.test(e.path)) score += 2;
-  if (DECOR_WORDS.test(e.path)) score -= 5;
-  return score;
-}
-
-/** Square tiles of the theme packs: ground-like names first, then by id (stable). */
-function pickGround(packIds: readonly string[], input: ThemePreviewInput): string[] {
-  // Ground tiles picked by eye (numbered tiles carry no hint): the first pack that has some wins.
-  for (const id of packIds) {
-    const curated = input.packs.get(id)?.groundTiles;
-    if (curated?.length) return [...curated];
-  }
-  const tiles: AssetManifestEntry[] = [];
-  for (const id of packIds) {
-    for (const e of input.entriesByLibrary.get(id) ?? []) {
-      if (!isImage(e) || (e.kind !== 'tileset' && e.kind !== 'sprite')) continue;
-      if (!e.tags.some((t) => t === 'tiles' || t === 'tile' || t === 'ground' || t === 'terrain')) {
-        continue;
-      }
-      if (NOT_A_TILE.test(e.path) || e.tags.some((t) => NOT_TERRAIN_TAGS.has(t))) continue;
-      const side = sideOf(e);
-      if (side < 8 || side > MAX_TILE_SIDE || e.width !== e.height) continue;
-      tiles.push(e);
-    }
-    // The main pack is enough when it has tiles: mixing packs would mix tile sizes.
-    if (tiles.length >= 3) break;
-  }
-  return tiles
-    .map((e) => ({ e, score: groundScore(e) }))
-    .sort((a, b) => b.score - a.score || a.e.id.localeCompare(b.e.id))
-    .slice(0, 3)
-    .map((s) => s.e.path);
-}
 
 /** A wide backdrop of the theme packs (side views only), preferring the theme's own words. */
 function pickBackground(
@@ -337,7 +272,7 @@ export function buildThemePreview(input: ThemePreviewInput): ThemePreview {
           return background ? { background } : {};
         })()
       : {}),
-    ground: pickGround(packIds, input),
+    ground: pickGroundTiles(packIds, input.packs, input.entriesByLibrary),
     ...(actor ? { actor } : {}),
     ...pickCast(packIds, input, actor),
     pictures: [],

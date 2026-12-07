@@ -12,6 +12,7 @@ import {
   applyValues,
   assetUrl,
   heroViewsFor,
+  computeThemeValues,
   computeWizardValues,
   getWizardStep,
   isValidAnswer,
@@ -54,6 +55,7 @@ import type { AssetIndex } from '../assets/asset-index';
 import type { PackIndexStore } from '../assets/pack-index';
 import type { ThemeCatalog } from '../assets/theme-catalog';
 import { pickTagSlots } from '../assets/tag-slots';
+import { pickGroundSlot } from '../assets/ground-tiles';
 import { pickThemeSlots } from '../assets/theme-slots';
 import { HeroIndex } from '../assets/hero-index';
 import { buildCodeView, buildStepDiff, listGameFiles, readGameFile } from '../code/code-view';
@@ -365,7 +367,11 @@ export class ProjectStore {
       await cp(source, gameDir, { recursive: true, force: true, errorOnExist: false });
 
       const config = meta
-        ? applyLenient(await this.readConfig(id), computeWizardValues(meta, answers))
+        ? applyLenient(await this.readConfig(id), {
+            // The palette of the theme first: a wizard rule may still override a colour.
+            ...computeThemeValues(meta, answers.theme),
+            ...computeWizardValues(meta, answers),
+          })
         : await this.readConfig(id);
       await this.writeConfig(id, config);
 
@@ -884,6 +890,18 @@ export class ProjectStore {
           slotKeys.filter((k) => !file.slots[k]),
         );
         Object.assign(file.slots, picked);
+        // Top-down games walk on the ground tile of the theme (GB-057), when the template has one.
+        if (slotKeys.includes('ground') && !file.slots.ground) {
+          const ground = pickGroundSlot({
+            style: project.wizard.style ?? null,
+            theme,
+            packs: new Map(index.packs.map((p) => [p.id, p])),
+            entries: await this.assets.entries(),
+            animations: [],
+            views: heroViewsFor(project.wizard.genre, '2d'),
+          });
+          if (ground) file.slots.ground = ground;
+        }
       }
     }
     await writeJson(join(gameDir, 'assets.json'), AssetSlotsFileSchema.parse(file));

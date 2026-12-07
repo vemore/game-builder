@@ -108,7 +108,14 @@ export class GameScene extends Phaser.Scene {
     const s = ctx.settings;
     this.tiled = []; // every TileSprite with its texture key (they keep a private copy, refreshed in applyLive)
     this.cameras.main.setBackgroundColor(s.grassColor);
-    this.addTiled(0, 0, L.width, L.height, 'grass').setDepth(-100);
+    // The ground tile of the theme (sand for a desert), else the drawn grass in the colour of the theme.
+    const tile = s.useLibraryArt && this.textures.exists('art_ground');
+    const ground = this.addTiled(0, 0, L.width, L.height, tile ? 'art_ground' : 'grass');
+    ground.setDepth(-100);
+    if (tile) {
+      const side = this.textures.get('art_ground').getSourceImage().width || TILE;
+      ground.setTileScale(TILE / side, TILE / side); // one picture = one map cell
+    }
     const scenery = DECOR_SLOTS.filter((k) => s.useLibraryArt && this.textures.exists(`art_${k}`));
     L.decor.forEach((d, i) => {
       // Every fourth flower spot shows scenery of the theme instead (when the theme has some).

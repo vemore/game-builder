@@ -8,6 +8,7 @@
   "descriptionKey": "templates:topdown-2d.description",
   "preview": "thumbnail.svg",
   "entry": "game/index.html",
+  "themeColors": { "ground": "grassColor" },
   "assetSlots": [
     {
       "key": "hero",
@@ -38,6 +39,11 @@
       "key": "decor3",
       "labelKey": "templates:topdown-2d.slots.decor3",
       "kinds": ["sprite"]
+    },
+    {
+      "key": "ground",
+      "labelKey": "templates:topdown-2d.slots.ground",
+      "kinds": ["tileset", "sprite"]
     }
   ],
   "wizardMapping": [

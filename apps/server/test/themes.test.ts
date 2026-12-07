@@ -1,10 +1,13 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_QUOTA_CONFIG, QuotaGuard } from '@game-builder/quota';
 import {
   AssetSlotsFileSchema,
   HeroSearchResponseSchema,
+  GameConfigSchema,
+  THEME_PALETTES,
   ThemeListResponseSchema,
   buildPackIndex,
   type PackEntry,
@@ -192,7 +195,32 @@ beforeEach(async () => {
     { key: 'enemy', labelKey: 'templates:platformer-2d.slots.enemy', kinds: ['sprite'] },
     { key: 'coin', labelKey: 'templates:platformer-2d.slots.coin', kinds: ['sprite'] },
   );
+  // ... and the colours the theme paints (GB-055).
+  tpl.themeColors = { sky: 'skyColor', ground: 'groundColor' };
   writeFileSync(file, JSON.stringify(tpl));
+  const configFile = join(env.root, 'templates', 'platformer-2d', 'game', 'game.config.json');
+  const gameConfig = JSON.parse(readFileSync(configFile, 'utf8'));
+  for (const [key, value] of [
+    ['skyColor', '#8fd3ff'],
+    ['groundColor', '#5cc15a'],
+  ] as const) {
+    gameConfig.params.push({
+      key,
+      type: 'color',
+      group: 'look',
+      labelKey: `params:platformer-2d.${key}.label`,
+      explainKey: `params:platformer-2d.${key}.explain`,
+      default: value,
+      value,
+    });
+  }
+  writeFileSync(configFile, JSON.stringify(gameConfig));
+  // The real top-down template (ground slot and colour).
+  cpSync(
+    fileURLToPath(new URL('../../../templates/topdown-2d', import.meta.url)),
+    join(env.root, 'templates', 'topdown-2d'),
+    { recursive: true },
+  );
   writeFixtures(env.config.assetsDir);
   const guard = new QuotaGuard({
     config: DEFAULT_QUOTA_CONFIG,
@@ -218,6 +246,11 @@ async function answer(id: string, payload: Record<string, unknown>) {
   const res = await post(`/api/projects/${id}/wizard`, payload);
   return { status: res.statusCode, body: res.json() as { project: Project; error?: unknown } };
 }
+
+const readConfig = (id: string) =>
+  GameConfigSchema.parse(
+    JSON.parse(readFileSync(join(env.config.projectsDir, id, 'game', 'game.config.json'), 'utf8')),
+  );
 
 async function platformerProject(style = 'pixel-art'): Promise<string> {
   const id = await newProject();
@@ -455,6 +488,45 @@ describe('generation with a theme', () => {
       assetId: 'px-grass/items/coingold',
       credit: { author: 'Kenney' },
     });
+  });
+
+  it('gives the game the colours of the theme (GB-055)', async () => {
+    const id = await platformerProject();
+    await answer(id, { stepId: 'theme', value: 'grassland' });
+    await post(`/api/projects/${id}/generate`);
+    const config = readConfig(id);
+    const value = (key: string) => config.params.find((p) => p.key === key)?.value;
+    expect(value('skyColor')).toBe(THEME_PALETTES.grassland.sky);
+    expect(value('groundColor')).toBe(THEME_PALETTES.grassland.ground);
+  });
+
+  it('keeps the colours of the template without theme (GB-055)', async () => {
+    const id = await platformerProject();
+    await post(`/api/projects/${id}/generate`);
+    const config = readConfig(id);
+    expect(config.params.find((p) => p.key === 'skyColor')?.value).toBe('#8fd3ff');
+  });
+
+  it('walks a top-down game on the ground tile and the colour of the theme (GB-057)', async () => {
+    const id = await newProject();
+    await answer(id, { stepId: 'dimension', value: '2d' });
+    await answer(id, { stepId: 'genre', value: 'topdown-adventure' });
+    await answer(id, { stepId: 'style', value: 'pixel-art' });
+    await answer(id, { stepId: 'theme', value: 'dungeon' });
+    const res = await post(`/api/projects/${id}/generate`);
+    expect(res.statusCode, res.body).toBe(200);
+    const file = AssetSlotsFileSchema.parse(
+      JSON.parse(readFileSync(join(env.config.projectsDir, id, 'game', 'assets.json'), 'utf8')),
+    );
+    expect(file.slots.ground).toMatchObject({
+      url: '/assets/px-dungeon/Tiles/tile_0000.png',
+      pixelArt: true,
+      credit: { author: 'Kenney' },
+    });
+    const config = readConfig(id);
+    expect(config.params.find((p) => p.key === 'grassColor')?.value).toBe(
+      THEME_PALETTES.dungeon.ground,
+    );
   });
 
   it('keeps what the child chose and leaves slots nothing fits to the game', async () => {
