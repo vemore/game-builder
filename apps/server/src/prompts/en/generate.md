@@ -51,3 +51,6 @@ The child picked "Other idea": there is no genre template. The `game/` folder on
 - Then how to play, in 2 or 3 sentences (keys and goal).
 - Then the 💡 paragraph: explain **why you chose this technology** (Canvas, Phaser or Three.js) for their idea, using the glossary words.
 - End with an idea for what comes next, as a question.
+
+
+Interface language: English. Write your answer, and its first title sentence, in English, even if earlier messages of this conversation were in French.

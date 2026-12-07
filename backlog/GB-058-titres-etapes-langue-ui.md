@@ -1,6 +1,6 @@
 # GB-058 — Titres de l'onglet Étapes en français quand l'interface est en EN
 
-- **Type** : i18n · **Priorité** : Basse · **Statut** : prêt
+- **Type** : i18n · **Priorité** : Basse · **Statut** : fait
 - **Origine** : workflow tickets prêts (2026-12-07)
 
 ## Constat
@@ -18,3 +18,7 @@ Si les titres doivent suivre la langue de l'interface, passer la langue au promp
 ## Décisions (réponses de l'utilisateur, 2026-12-07)
 
 - Les titres d'étapes écrits par l'IA suivent la langue de l'interface : passer la langue au prompt de résumé.
+
+## Avancement
+
+Fait. La langue de l'interface atteignait déjà le prompt système, mais une conversation reprise en français faisait répondre l'IA en français. Les prompts de tour (chat-turn, plan-approve, plan-continue, generate) rappellent maintenant la langue de l'interface, titre compris. Les anciens titres déjà écrits restent tels quels.

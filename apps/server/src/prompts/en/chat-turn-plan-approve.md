@@ -9,3 +9,6 @@ As for any change: title sentence at the start of your final answer, simple expl
 The child's message:
 
 {{message}}
+
+
+Interface language: English. Write your answer, and its first title sentence, in English, even if earlier messages of this conversation were in French.
