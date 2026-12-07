@@ -246,7 +246,7 @@ describe('GET /api/themes', () => {
       'px-grass/Players/ccc-theme_a.png',
       'px-grass/Players/ccc-theme_b.png',
     ]);
-    expect(grass!.preview.extras[0]?.frames).toEqual([
+    expect(grass!.preview.enemy?.frames).toEqual([
       'px-grass/Enemies/slimeBlue.png',
       'px-grass/Enemies/slimeBlue_move.png',
     ]);

@@ -3,6 +3,7 @@ import { join, relative } from 'node:path';
 import type {
   AnimationEntry,
   AssetManifestEntry,
+  AssetSlotsFile,
   HeroEntry,
   PackEntry,
   ThemeEntry,
@@ -10,6 +11,7 @@ import type {
   ThemeSprite,
 } from '@game-builder/shared';
 import { findPreviewFiles } from './pack-sample';
+import { pickThemeSlots } from './theme-slots';
 
 /** Everything the scene of a theme card is made from (pure data, so it is easy to test). */
 export interface ThemePreviewInput {
@@ -116,19 +118,29 @@ function pickActor(
   views: ThemeEntry['views'],
   input: ThemePreviewInput,
 ): ThemeSprite | undefined {
-  // Heroes of the theme packs first, then those of compatible packs (same style, size and view).
+  // Heroes of the theme packs first, then those of compatible packs (same style, size and view),
+  // then those of any pack of the same style (a theme whose packs have no character at all, such
+  // as the food or industrial platformers, still shows a hero of its style).
   const order = new Map(
     [...packIds, ...input.theme.compatiblePacks].map((id, i) => [id, i] as const),
   );
+  const sameStyle = (library: string) =>
+    input.packs.get(library)?.styles.includes(input.theme.style) ?? false;
+  const rank = (library: string) => order.get(library) ?? order.size + 1;
+  // Heroes borrowed from other packs: a different one per theme (stable), not always the same.
+  const mixed = (id: string) => {
+    let h = 7;
+    for (const c of `${input.theme.id}|${id}`) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return h;
+  };
   const heroes = input.heroes
-    .filter((h) => order.has(h.library) && h.dimension === '2d')
+    .filter((h) => (order.has(h.library) || sameStyle(h.library)) && h.dimension === '2d')
     .filter((h) => !views.length || h.views.some((v) => (views as readonly string[]).includes(v)))
     .sort((a, b) => {
       const walk = (h: HeroEntry) => ((h.frames?.walk?.length ?? 0) >= 2 ? 0 : 1);
+      const byId = rank(a.library) > order.size ? mixed(a.id) - mixed(b.id) : 0;
       return (
-        (order.get(a.library) ?? 0) - (order.get(b.library) ?? 0) ||
-        walk(a) - walk(b) ||
-        a.id.localeCompare(b.id)
+        rank(a.library) - rank(b.library) || walk(a) - walk(b) || byId || a.id.localeCompare(b.id)
       );
     });
   const hero = heroes[0];
@@ -153,6 +165,58 @@ function pickActor(
     if (still) return { frames: [still.path], fps: SPRITE_FPS };
   }
   return undefined;
+}
+
+/** Sprite of a theme slot (an animation of whole pictures, or a lone picture), or undefined. */
+function spriteOfSlot(slot: AssetSlotsFile['slots'][string] | undefined): ThemeSprite | undefined {
+  if (!slot) return undefined;
+  const rel = (url: string) => url.replace(/^\/assets\//, '');
+  const anim = slot.animation;
+  if (anim && anim.frames.length >= 2) {
+    if (anim.frames.some((f) => f.w !== undefined)) return undefined;
+    return { frames: anim.frames.map((f) => rel(f.path)), fps: Math.min(anim.fps, 12) };
+  }
+  return { frames: [rel(slot.url)], fps: SPRITE_FPS };
+}
+
+/**
+ * Enemy, items and scenery of the scene: what a game of this theme would use (the same choice as
+ * the template slots, GB-048), completed with any moving animation of the packs when the theme
+ * has no enemy or no item of its own.
+ */
+function pickCast(
+  packIds: readonly string[],
+  input: ThemePreviewInput,
+  actor: ThemeSprite | undefined,
+): Pick<ThemePreview, 'enemy' | 'items' | 'decor'> {
+  const { theme } = input;
+  const slots = pickThemeSlots(
+    {
+      style: theme.style,
+      theme,
+      packs: input.packs,
+      entries: [...input.entriesByLibrary.values()].flat(),
+      animations: [...input.animationsByLibrary.values()].flat(),
+      views: theme.views.length ? [theme.views[0]!] : [],
+    },
+    ['enemy', 'coin', 'gem', 'decor', 'decor2', 'decor3'],
+  );
+  let enemy = spriteOfSlot(slots.enemy);
+  const items = [slots.coin, slots.gem]
+    .map(spriteOfSlot)
+    .filter((x): x is ThemeSprite => x !== undefined);
+  const decor = [slots.decor, slots.decor2, slots.decor3]
+    .map(spriteOfSlot)
+    .filter((x): x is ThemeSprite => x !== undefined);
+  if (!enemy || items.length === 0) {
+    const used = new Set([actor, enemy, ...items].flatMap((x) => (x ? [x.frames[0]!] : [])));
+    const extra = pickExtras(packIds, theme.compatiblePacks, input, actor).filter(
+      (x) => !used.has(x.frames[0]!),
+    );
+    if (!enemy) enemy = extra.shift();
+    if (items.length === 0 && extra[0]) items.push(extra[0]);
+  }
+  return { ...(enemy ? { enemy } : {}), items: items.slice(0, 2), decor: decor.slice(0, 3) };
 }
 
 /** Enemies and items that move in the scene: animations first, lone sprites to fill. */
@@ -234,7 +298,7 @@ export function buildThemePreview(input: ThemePreviewInput): ThemePreview {
         if (pictures.length < 6) pictures.push(p);
       }
     }
-    return { kind: '3d', pixelated: false, ground: [], extras: [], pictures };
+    return { kind: '3d', pixelated: false, ground: [], items: [], decor: [], pictures };
   }
   // Main pack first, then the other packs of the theme.
   const packIds = [theme.mainPack, ...theme.packs.filter((p) => p !== theme.mainPack)];
@@ -255,7 +319,7 @@ export function buildThemePreview(input: ThemePreviewInput): ThemePreview {
       : {}),
     ground: pickGround(packIds, input),
     ...(actor ? { actor } : {}),
-    extras: pickExtras(packIds, theme.compatiblePacks, input, actor),
+    ...pickCast(packIds, input, actor),
     pictures: [],
   };
 }

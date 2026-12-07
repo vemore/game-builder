@@ -119,7 +119,10 @@
       "slots": {
         "hero": "Héros (image)",
         "enemy": "Ennemi (image)",
-        "gem": "Gemme (image)"
+        "gem": "Gemme (image)",
+        "decor": "Décor (image)",
+        "decor2": "Décor 2 (image)",
+        "decor3": "Décor 3 (image)"
       }
     }
   }

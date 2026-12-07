@@ -23,6 +23,21 @@
       "key": "gem",
       "labelKey": "templates:topdown-2d.slots.gem",
       "kinds": ["sprite"]
+    },
+    {
+      "key": "decor",
+      "labelKey": "templates:topdown-2d.slots.decor",
+      "kinds": ["sprite"]
+    },
+    {
+      "key": "decor2",
+      "labelKey": "templates:topdown-2d.slots.decor2",
+      "kinds": ["sprite"]
+    },
+    {
+      "key": "decor3",
+      "labelKey": "templates:topdown-2d.slots.decor3",
+      "kinds": ["sprite"]
     }
   ],
   "wizardMapping": [

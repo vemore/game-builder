@@ -1,22 +1,24 @@
 import {
   assetUrl,
+  PACK_ROLE_ITEMS,
+  roleOfSlot,
   type AnimationEntry,
   type AssetManifestEntry,
   type AssetSlotsFile,
   type PackEntry,
   type ThemeEntry,
+  type ThemeRole,
 } from '@game-builder/shared';
 
 type Slot = AssetSlotsFile['slots'][string];
 
-/** Words (English, as in manifest tags and animation subjects) that identify each theme slot. */
-const SLOT_WORDS: Record<string, readonly string[]> = {
+/** Words (English, as in file names and animation subjects) that identify each theme role. */
+const ROLE_WORDS: Record<ThemeRole, readonly string[]> = {
   enemy: [
     'enemy',
     'slime',
     'bee',
     'bat',
-    'fly',
     'fish',
     'snail',
     'spider',
@@ -32,23 +34,77 @@ const SLOT_WORDS: Record<string, readonly string[]> = {
     'zombie',
     'blob',
     'saw',
-    'spikeman',
+    'sawblade',
+    'barnacle',
+    'robot',
   ],
   coin: ['coin', 'gold', 'silver', 'bronze'],
-  gem: ['gem', 'crystal', 'diamond', 'jewel', 'ruby', 'star', 'coin', 'key'],
+  gem: ['gem', 'crystal', 'diamond', 'jewel', 'ruby', 'star'],
+  decor: [
+    'bush',
+    'tree',
+    'rock',
+    'cactus',
+    'mushroom',
+    'fence',
+    'sign',
+    'plant',
+    'flower',
+    'crate',
+    'barrel',
+    'torch',
+    'pottery',
+  ],
 };
+
+/** Words that make a picture unfit for any role (tiles, interface, humans named like monsters). */
+const REJECTED_WORDS = new Set([
+  'block',
+  'box',
+  'hud',
+  'tile',
+  'tiles',
+  'terrain',
+  'ground',
+  'background',
+  'backgrounds',
+  'cloud',
+  'preview',
+  'sample',
+  'sheet',
+  'icon',
+  'button',
+  'tilemap',
+  'man',
+  'active',
+  'hand',
+  'disabled',
+  'broken',
+  'side',
+]);
 
 /** Actions that make an enemy or an item look alive. */
 const LIVELY = ['walk', 'move', 'run', 'fly', 'swim', 'spin', 'loop', 'idle'];
 const MAX_SIDE = 160;
 
+/** Lowercase words of a file name or a subject, camelCase and snake_case split. */
 const words = (text: string) =>
   text
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
 
 const isImage = (e: AssetManifestEntry) => /\.(png|webp)$/i.test(e.path);
+
+/** True when some word of `text` is one of `wanted` (plural allowed) and none is rejected. */
+function nameFits(text: string, wanted: readonly string[]): boolean {
+  const list = words(text);
+  if (list.some((w) => REJECTED_WORDS.has(w))) return false;
+  return list.some(
+    (w) => wanted.includes(w) || (w.endsWith('s') && wanted.includes(w.slice(0, -1))),
+  );
+}
 
 /** Everything the choice of theme slots reads (the indexes loaded by the caller). */
 export interface ThemeSlotSource {
@@ -57,15 +113,30 @@ export interface ThemeSlotSource {
   packs: ReadonlyMap<string, PackEntry>;
   entries: readonly AssetManifestEntry[];
   animations: readonly AnimationEntry[];
+  /** Views of the game (`side`, `topdown`): compatible packs of another view are not used. */
+  views?: readonly string[];
 }
 
-function animationSlot(a: AnimationEntry, pack: PackEntry | undefined, source: string): Slot {
+/** The fields of an animation a slot needs (an animation of the index, or a curated item). */
+interface AnimationLike {
+  id: string;
+  frames: readonly { path: string; x?: number; y?: number; w?: number; h?: number }[];
+  fps: number;
+  loop: boolean;
+  width: number;
+  height: number;
+  author?: string | undefined;
+  source: string;
+}
+
+const isPixelPack = (pack: PackEntry | undefined) =>
+  !!pack && (pack.resolution === 'tiny' || pack.resolution === 'small');
+
+function animationSlot(a: AnimationLike, pack: PackEntry | undefined): Slot {
   const first = a.frames[0]!;
   return {
     url: assetUrl({ path: first.path }),
-    ...(pack && (pack.resolution === 'tiny' || pack.resolution === 'small')
-      ? { pixelArt: true }
-      : {}),
+    ...(isPixelPack(pack) ? { pixelArt: true } : {}),
     animation: {
       id: a.id,
       fps: a.fps,
@@ -77,7 +148,7 @@ function animationSlot(a: AnimationEntry, pack: PackEntry | undefined, source: s
         ...(f.w !== undefined ? { x: f.x, y: f.y, w: f.w, h: f.h } : {}),
       })),
     },
-    credit: { source, ...(a.author ? { author: a.author } : {}) },
+    credit: { source: a.source, ...(a.author ? { author: a.author } : {}) },
   };
 }
 
@@ -85,84 +156,183 @@ function stillSlot(e: AssetManifestEntry, pack: PackEntry | undefined): Slot {
   return {
     url: assetUrl(e),
     assetId: e.id,
-    ...(pack && (pack.resolution === 'tiny' || pack.resolution === 'small')
-      ? { pixelArt: true }
-      : {}),
+    ...(isPixelPack(pack) ? { pixelArt: true } : {}),
     credit: { source: e.source, ...(e.author ? { author: e.author } : {}) },
   };
 }
 
-/** The best animation of the pack for the slot: a moving one whose subject has a slot word. */
-function bestAnimation(
+/** A candidate picture or animation for a role: its first picture identifies it. */
+interface Candidate {
+  /** Path of the first picture (a picture is used by one slot only). */
+  key: string;
+  make: () => Slot;
+}
+
+const byPath = new WeakMap<readonly AssetManifestEntry[], Map<string, AssetManifestEntry>>();
+function entryIndex(entries: readonly AssetManifestEntry[]): Map<string, AssetManifestEntry> {
+  let map = byPath.get(entries);
+  if (!map) {
+    map = new Map(entries.map((e) => [e.path, e]));
+    byPath.set(entries, map);
+  }
+  return map;
+}
+
+/** Curated items of the pack for the role (PACK_ROLE_ITEMS), as animations or stills. */
+function curated(
   packId: string,
-  wanted: readonly string[],
+  role: ThemeRole,
+  animated: boolean,
+  pack: PackEntry | undefined,
+  index: ReadonlyMap<string, AssetManifestEntry>,
+): Candidate[] {
+  const out: Candidate[] = [];
+  for (const [n, item] of (PACK_ROLE_ITEMS[packId]?.[role] ?? []).entries()) {
+    if (item.frames.length >= 2 !== animated) continue;
+    const found = item.frames.map((f) => index.get(`${packId}/${f}`));
+    if (found.some((e) => !e)) continue;
+    const entries = found as AssetManifestEntry[];
+    const first = entries[0]!;
+    if (!animated) {
+      out.push({ key: first.path, make: () => stillSlot(first, pack) });
+      continue;
+    }
+    out.push({
+      key: first.path,
+      make: () =>
+        animationSlot(
+          {
+            id: `${packId}/roles/${role}-${n}`,
+            frames: entries.map((e) => ({ path: e.path })),
+            fps: item.fps ?? 6,
+            loop: true,
+            width: Math.max(...entries.map((e) => e.width ?? 1)),
+            height: Math.max(...entries.map((e) => e.height ?? 1)),
+            author: first.author,
+            source: first.source,
+          },
+          pack,
+        ),
+    });
+  }
+  return out;
+}
+
+/** Moving animations of the pack whose subject fits the role, best first. */
+function genericAnimations(
+  packId: string,
+  role: ThemeRole,
   animations: readonly AnimationEntry[],
-): AnimationEntry | null {
-  const matches = animations
+  pack: PackEntry | undefined,
+): Candidate[] {
+  const wanted = ROLE_WORDS[role];
+  return animations
     .filter((a) => a.library === packId && a.frames.length >= 2)
     .filter((a) => a.frames.every((f) => f.w === undefined)) // rectangles of atlases: not played here
     .filter((a) => LIVELY.includes(a.action))
-    .filter((a) => words(a.subject).some((w) => wanted.includes(w)))
-    .filter((a) => Math.max(a.width, a.height) <= MAX_SIDE);
-  matches.sort(
-    (a, b) =>
-      LIVELY.indexOf(a.action) - LIVELY.indexOf(b.action) ||
-      Math.abs(a.frames.length - 4) - Math.abs(b.frames.length - 4) ||
-      a.id.localeCompare(b.id),
-  );
-  return matches[0] ?? null;
+    .filter((a) => nameFits(a.subject, wanted))
+    .filter((a) => Math.max(a.width, a.height) <= MAX_SIDE)
+    .sort(
+      (a, b) =>
+        LIVELY.indexOf(a.action) - LIVELY.indexOf(b.action) ||
+        Math.abs(a.frames.length - 4) - Math.abs(b.frames.length - 4) ||
+        a.id.localeCompare(b.id),
+    )
+    .map((a) => ({ key: a.frames[0]!.path, make: () => animationSlot(a, pack) }));
 }
 
-/** The best lone picture of the pack for the slot (tagged or named with a slot word). */
-function bestStill(
+/** Lone pictures of the pack named after the role, in a stable order. */
+function genericStills(
   packId: string,
-  wanted: readonly string[],
+  role: ThemeRole,
   entries: readonly AssetManifestEntry[],
-): AssetManifestEntry | null {
-  const matches = entries
+  pack: PackEntry | undefined,
+): Candidate[] {
+  const wanted = ROLE_WORDS[role];
+  return entries
     .filter((e) => e.library === packId && e.kind === 'sprite' && isImage(e))
     .filter((e) => Math.max(e.width ?? 0, e.height ?? 0) <= MAX_SIDE && (e.width ?? 0) >= 8)
-    .filter((e) => !/preview|sample|sheet|icon|button|hud/i.test(e.path))
-    .filter((e) => {
-      const base = words(e.path.split('/').pop() ?? '');
-      return base.some((w) => wanted.some((x) => w === x || w.startsWith(x)));
-    });
-  matches.sort((a, b) => a.id.localeCompare(b.id));
-  return matches[0] ?? null;
+    .filter((e) => nameFits(e.path.split('/').pop() ?? '', wanted))
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((e) => ({ key: e.path, make: () => stillSlot(e, pack) }));
+}
+
+const viewFits = (pack: PackEntry, views: readonly string[] | undefined) =>
+  !views?.length || !pack.views.length || pack.views.some((v) => views.includes(v));
+
+/**
+ * The packs to draw from, in stages: the packs of the theme showing the game's view (main pack
+ * first), the other packs of the theme, then the compatible packs showing the same view.
+ */
+export function themePackOrder(
+  theme: ThemeEntry,
+  packs: ReadonlyMap<string, PackEntry>,
+  views?: readonly string[],
+): { theme: string[]; otherView: string[]; compatible: string[] } {
+  const own = [theme.mainPack, ...theme.packs.filter((p) => p !== theme.mainPack)].filter((id) =>
+    packs.has(id),
+  );
+  const fits = (id: string) => viewFits(packs.get(id)!, views);
+  return {
+    theme: own.filter(fits),
+    otherView: own.filter((id) => !fits(id)),
+    compatible: theme.compatiblePacks.filter((id) => packs.has(id) && fits(id)),
+  };
 }
 
 /**
- * Fills the non-hero slots of a template from the theme (GB-022 step E): for each slot the main
- * pack first, then the other packs of the theme, then the compatible packs; in each pack an
- * animation (frames written in `animation`, `url` is its first frame) before a lone picture.
- * A slot nothing fits is absent, so the game draws it itself. Pure: the caller loads the indexes.
+ * Fills the non-hero slots of a template from the theme (GB-022 step E, GB-048). The slot key
+ * gives the role (`enemy`, `coin`, `gem`, `decor`, `decor2`...). The stages are those of
+ * `themePackOrder` (theme packs of the game's view, other theme packs, compatible packs); in a
+ * stage animations come before lone pictures, and in each
+ * kind the hand-picked items of the pack (`PACK_ROLE_ITEMS`) come before the names-based search.
+ * Scenery (`decor`) is taken from the packs of the theme only. A picture serves one slot only. A slot nothing fits is absent, so the game draws it itself.
+ * Pure: the caller loads the indexes.
  */
 export function pickThemeSlots(
   source: ThemeSlotSource,
   slotKeys: readonly string[],
 ): AssetSlotsFile['slots'] {
-  const { theme } = source;
-  const order = [
-    theme.mainPack,
-    ...theme.packs.filter((p) => p !== theme.mainPack),
-    ...theme.compatiblePacks,
-  ];
+  const order = themePackOrder(source.theme, source.packs, source.views);
+  const index = entryIndex(source.entries);
+  const kinds = ['curatedAnimation', 'animation', 'curatedStill', 'still'] as const;
   const slots: AssetSlotsFile['slots'] = {};
-  for (const key of slotKeys) {
-    const wanted = SLOT_WORDS[key];
-    if (!wanted) continue; // hero, background, tree...: not filled from the theme
-    for (const packId of order) {
+  const used = new Set<string>();
+  const cache = new Map<string, Candidate[]>();
+  const list = (packId: string, role: ThemeRole, kind: (typeof kinds)[number]): Candidate[] => {
+    const id = `${packId}|${role}|${kind}`;
+    let found = cache.get(id);
+    if (!found) {
       const pack = source.packs.get(packId);
-      if (!pack || pack.dimension !== '2d') continue;
-      const animation = bestAnimation(packId, wanted, source.animations);
-      if (animation) {
-        slots[key] = animationSlot(animation, pack, animation.source);
-        break;
-      }
-      const still = bestStill(packId, wanted, source.entries);
-      if (still) {
-        slots[key] = stillSlot(still, pack);
-        break;
+      if (!pack || pack.dimension !== '2d') found = [];
+      else if (kind === 'curatedAnimation') found = curated(packId, role, true, pack, index);
+      else if (kind === 'curatedStill') found = curated(packId, role, false, pack, index);
+      else if (kind === 'animation') {
+        found = genericAnimations(packId, role, source.animations, pack);
+      } else found = genericStills(packId, role, source.entries, pack);
+      cache.set(id, found);
+    }
+    return found;
+  };
+  // Roles in the order the template lists them, so the first slot of a role gets the best pick.
+  for (const key of slotKeys) {
+    const role = roleOfSlot(key);
+    if (!role) continue; // hero, background...: not filled from the theme
+    // Scenery only from the theme itself (a barrel from another world would break the picture);
+    // enemies and items may come from compatible packs.
+    const stages =
+      role === 'decor'
+        ? [order.theme, order.otherView]
+        : [order.theme, order.otherView, order.compatible];
+    pick: for (const stage of stages) {
+      for (const kind of kinds) {
+        for (const packId of stage) {
+          const candidate = list(packId, role, kind).find((c) => !used.has(c.key));
+          if (!candidate) continue;
+          used.add(candidate.key);
+          slots[key] = candidate.make();
+          break pick;
+        }
       }
     }
   }

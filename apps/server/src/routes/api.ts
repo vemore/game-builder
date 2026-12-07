@@ -395,7 +395,13 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
       );
       if (entry) {
         const inTheme = new Set(entry.packs);
-        const compatible = new Set(entry.compatiblePacks);
+        // "Compatible" = the packs declared compatible with the theme, then any pack of the same
+        // style (GB-048): the heroes are ordered theme > same style > the others.
+        const index = await packs.index();
+        const compatible = new Set([
+          ...entry.compatiblePacks,
+          ...index.packs.filter((p) => p.styles.includes(entry.style)).map((p) => p.id),
+        ]);
         fit = (lib) =>
           inTheme.has(lib) ? 'theme' : compatible.has(lib) ? 'compatible' : undefined;
       }

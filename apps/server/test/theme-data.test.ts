@@ -138,6 +138,151 @@ describe('pickThemeSlots', () => {
   });
 });
 
+const packs = new Map([
+  ['main', pack('main')],
+  ['extra', pack('extra', { role: 'support', themes: [], views: [] })],
+]);
+
+describe('pickThemeSlots with hand-picked roles (GB-048)', () => {
+  const tile = (library: string, n: number): AssetManifestEntry => ({
+    ...sprite(library, `Tiles/tile_${String(n).padStart(4, '0')}`, ['tiles'], 16),
+    kind: 'tileset',
+  });
+  const farmPacks = new Map([
+    [
+      'kenney-tiny-farm',
+      pack('kenney-tiny-farm', { styles: ['pixel-art'], views: ['topdown'], resolution: 'tiny' }),
+    ],
+    [
+      'kenney-pixel-platformer-farm-expansion',
+      pack('kenney-pixel-platformer-farm-expansion', { styles: ['pixel-art'], views: ['side'] }),
+    ],
+    [
+      'other-top',
+      pack('other-top', { styles: ['pixel-art'], views: ['topdown'], resolution: 'tiny' }),
+    ],
+    ['other-side', pack('other-side', { styles: ['pixel-art'], views: ['side'] })],
+  ]);
+  const farm = theme({
+    id: 'farm',
+    style: 'pixel-art',
+    views: ['side', 'topdown'],
+    mainPack: 'kenney-tiny-farm',
+    packs: ['kenney-tiny-farm', 'kenney-pixel-platformer-farm-expansion'],
+    compatiblePacks: ['other-top', 'other-side'],
+  });
+  const entries = [
+    tile('kenney-tiny-farm', 122),
+    tile('kenney-tiny-farm', 44),
+    tile('kenney-tiny-farm', 83),
+    tile('kenney-tiny-farm', 15),
+    tile('kenney-tiny-farm', 27),
+    tile('kenney-pixel-platformer-farm-expansion', 4),
+    tile('kenney-pixel-platformer-farm-expansion', 20),
+    tile('kenney-pixel-platformer-farm-expansion', 58),
+    tile('kenney-pixel-platformer-farm-expansion', 57),
+    tile('kenney-pixel-platformer-farm-expansion', 59),
+  ];
+  const pick = (views: string[], keys: string[], more: AssetManifestEntry[] = []) =>
+    pickThemeSlots(
+      {
+        style: 'pixel-art',
+        theme: farm,
+        packs: farmPacks,
+        entries: [...entries, ...more],
+        animations: [],
+        views,
+      },
+      keys,
+    );
+
+  it('fills the enemy, the collectibles and the scenery from the picked pictures of the theme', () => {
+    const slots = pick(['side'], ['enemy', 'coin', 'gem', 'decor', 'decor2', 'decor3']);
+    // The pack of the game's view comes first (crops of the platformer pack); the farm animals
+    // only exist in the top-down pack of the theme, so the enemy comes from there.
+    expect(slots.enemy?.url).toBe('/assets/kenney-tiny-farm/Tiles/tile_0122.png');
+    expect(slots.coin?.url).toBe(
+      '/assets/kenney-pixel-platformer-farm-expansion/Tiles/tile_0004.png',
+    );
+    expect(slots.gem?.url).toBe(
+      '/assets/kenney-pixel-platformer-farm-expansion/Tiles/tile_0020.png',
+    );
+    expect(slots.enemy?.pixelArt).toBe(true);
+    // Three different pictures of scenery.
+    const decor = [slots.decor, slots.decor2, slots.decor3].map((d) => d?.url);
+    expect(new Set(decor).size).toBe(3);
+    expect(decor.every((u) => u?.includes('farm-expansion'))).toBe(true);
+  });
+
+  it('plays an animation of a compatible pack before drawing nothing, and keeps pictures apart', () => {
+    const slots = pickThemeSlots(
+      {
+        style: 'pixel-art',
+        theme: farm,
+        packs: farmPacks,
+        entries: [],
+        animations: [anim('other-side', 'bee', 'move', 2)],
+        views: ['side'],
+      },
+      ['enemy', 'coin'],
+    );
+    expect(slots.enemy?.animation?.id).toBe('other-side/anim/bee-move');
+    expect(slots.coin).toBeUndefined();
+  });
+
+  it('takes an animation of the theme before a lone picture of the theme', () => {
+    const slots = pickThemeSlots(
+      {
+        style: 'pixel-art',
+        theme: farm,
+        packs: farmPacks,
+        entries: [tile('kenney-tiny-farm', 122)],
+        animations: [anim('kenney-pixel-platformer-farm-expansion', 'bee', 'move', 2)],
+        views: ['side'],
+      },
+      ['enemy'],
+    );
+    expect(slots.enemy?.animation?.id).toContain('bee-move');
+  });
+
+  it('skips compatible packs of another view and never takes scenery from them', () => {
+    const slots = pickThemeSlots(
+      {
+        style: 'pixel-art',
+        theme: farm,
+        packs: farmPacks,
+        entries: [],
+        animations: [anim('other-top', 'slime', 'walk', 2), anim('other-side', 'bat', 'fly', 2)],
+        views: ['side'],
+      },
+      ['enemy', 'decor'],
+    );
+    expect(slots.enemy?.animation?.id).toBe('other-side/anim/bat-fly');
+    expect(slots.decor).toBeUndefined();
+  });
+
+  it('names pictures after what they are: camelCase words, no tiles, no humans', () => {
+    const slots = pickThemeSlots(
+      {
+        style: 'cartoon',
+        theme: theme({ compatiblePacks: [] }),
+        packs,
+        entries: [
+          sprite('main', 'flyMan_fly', ['enemies'], 32),
+          sprite('main', 'block_coin', ['tiles'], 32),
+          sprite('main', 'coinGold', ['items'], 32),
+          sprite('main', 'gemBlue', ['items'], 32),
+        ],
+        animations: [],
+      },
+      ['enemy', 'coin', 'gem'],
+    );
+    expect(slots.enemy).toBeUndefined();
+    expect(slots.coin?.assetId).toBe('main/coinGold');
+    expect(slots.gem?.assetId).toBe('main/gemBlue');
+  });
+});
+
 describe('buildThemePreview', () => {
   const base = {
     packs: new Map([['main', pack('main', { resolution: 'tiny', tileSize: 16 })]]),
@@ -163,10 +308,57 @@ describe('buildThemePreview', () => {
       ]),
     });
     expect(ThemePreviewSchema.parse(preview)).toEqual(preview);
-    expect(preview).toMatchObject({ kind: '2d', pixelated: true, tileSize: 16, extras: [] });
+    expect(preview).toMatchObject({ kind: '2d', pixelated: true, tileSize: 16, items: [] });
+    // A picture named after scenery is also shown standing on the ground (GB-048).
+    expect(preview.decor).toEqual([{ frames: ['main/tree.png'], fps: 8 }]);
     // Decor and sheets come after the ground, sheets never.
     expect(preview.ground).toEqual(['main/grassMid.png', 'main/tree.png']);
     expect(preview.actor).toBeUndefined();
+  });
+
+  it('shows the hero, enemy, items and scenery of the theme, and a hero of the style when needed (GB-048)', () => {
+    const preview = buildThemePreview({
+      ...base,
+      packs: new Map([
+        ['main', pack('main', { styles: ['pixel-art'], resolution: 'tiny' })],
+        ['extra', pack('extra', { styles: ['pixel-art'], resolution: 'tiny' })],
+        ['elsewhere', pack('elsewhere', { styles: ['pixel-art'], views: ['side'] })],
+      ]),
+      theme: theme({ style: 'pixel-art' }),
+      entriesByLibrary: new Map([
+        [
+          'main',
+          [
+            sprite('main', 'coinGold', ['items'], 16),
+            sprite('main', 'bush', ['tiles'], 16),
+            sprite('main', 'gemRed', ['items'], 16),
+          ],
+        ],
+      ]),
+      animationsByLibrary: new Map([['extra', [anim('extra', 'slime', 'walk', 2)]]]),
+      heroes: [
+        {
+          id: 'elsewhere/h',
+          library: 'elsewhere',
+          origin: 'library',
+          dimension: '2d',
+          views: ['side'],
+          name: { fr: 'H', en: 'H' },
+          tags: [],
+          image: 'elsewhere/h.png',
+          facing: 'side',
+          license: 'CC0',
+          source: 'https://kenney.nl/',
+        },
+      ],
+    });
+    expect(ThemePreviewSchema.parse(preview)).toEqual(preview);
+    // The enemy comes from the compatible pack, the items and scenery from the theme pack.
+    expect(preview.enemy?.frames).toEqual(['extra/slime_1.png', 'extra/slime_2.png']);
+    expect(preview.items.map((i) => i.frames[0])).toEqual(['main/coinGold.png', 'main/gemRed.png']);
+    expect(preview.decor.map((i) => i.frames[0])).toEqual(['main/bush.png']);
+    // No hero in the theme or compatible packs: one of the same style walks across.
+    expect(preview.actor?.frames).toEqual(['elsewhere/h.png']);
   });
 
   it('shows the preview pictures of the packs of a 3D theme', () => {

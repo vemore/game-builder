@@ -12,6 +12,8 @@ import { play, setSoundEnabled } from './sfx.js';
 import { t } from './strings.js';
 import { applyPhaserStyle, isPreview } from '/vendor/gb-style.js';
 
+/** Art slots holding scenery of the theme (see template.json). */
+const DECOR_SLOTS = ['decor', 'decor2', 'decor3'];
 const ATTACK_COOLDOWN = 0.32; // seconds between two sword swings
 const HURT_TIME = 0.25; // seconds the hero is knocked back (no control)
 const INVULNERABLE_TIME = 1.3; // seconds of blinking protection after a hit
@@ -95,7 +97,20 @@ export class GameScene extends Phaser.Scene {
     this.tiled = []; // every TileSprite with its texture key (they keep a private copy, refreshed in applyLive)
     this.cameras.main.setBackgroundColor(s.grassColor);
     this.addTiled(0, 0, L.width, L.height, 'grass').setDepth(-100);
-    for (const d of L.decor) this.add.image(d.x, d.y, `deco_${d.kind}`).setDepth(-90);
+    const scenery = DECOR_SLOTS.filter((k) => s.useLibraryArt && this.textures.exists(`art_${k}`));
+    L.decor.forEach((d, i) => {
+      // Every fourth flower spot shows scenery of the theme instead (when the theme has some).
+      if (scenery.length && i % 4 === 0) {
+        const slot = scenery[(i / 4) % scenery.length];
+        const img = this.anims.exists(`anim_${slot}`)
+          ? this.add.sprite(d.x, d.y, `art_${slot}`).play(`anim_${slot}`)
+          : this.add.image(d.x, d.y, `art_${slot}`);
+        img.setOrigin(0.5, 1).setDepth(d.y);
+        img.setScale(Math.min(30 / img.height, 36 / img.width));
+      } else {
+        this.add.image(d.x, d.y, `deco_${d.kind}`).setDepth(-90);
+      }
+    });
 
     // Ponds: a sand border, the water itself and a physics zone covering the whole pond.
     this.solids = this.physics.add.staticGroup();

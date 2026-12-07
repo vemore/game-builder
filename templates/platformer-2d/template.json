@@ -23,6 +23,21 @@
       "key": "coin",
       "labelKey": "templates:platformer-2d.slots.coin",
       "kinds": ["sprite"]
+    },
+    {
+      "key": "decor",
+      "labelKey": "templates:platformer-2d.slots.decor",
+      "kinds": ["sprite"]
+    },
+    {
+      "key": "decor2",
+      "labelKey": "templates:platformer-2d.slots.decor2",
+      "kinds": ["sprite"]
+    },
+    {
+      "key": "decor3",
+      "labelKey": "templates:platformer-2d.slots.decor3",
+      "kinds": ["sprite"]
     }
   ],
   "wizardMapping": [

@@ -4,6 +4,7 @@
 // (see STRUCTURAL_KEYS in main.js).
 import { ctx, GAME_WIDTH, GAME_HEIGHT, TILE } from './context.js';
 import { buildLevel } from './level.js';
+import { rng } from './draw.js';
 import { buildTextures } from './textures.js';
 import { emit } from '/vendor/gb-bridge.js';
 import { loadAnimation } from '/vendor/gb-anim.js';
@@ -12,6 +13,8 @@ import { play, setSoundEnabled } from './sfx.js';
 import { t } from './strings.js';
 import { applyPhaserStyle, isPreview } from '/vendor/gb-style.js';
 
+/** Art slots holding scenery of the theme (see template.json). */
+const DECOR_SLOTS = ['decor', 'decor2', 'decor3'];
 const HERO_W = 24; // hitbox size in px
 const HERO_H = 36;
 const ENEMY_GRAVITY = 1400;
@@ -64,6 +67,7 @@ export class GameScene extends Phaser.Scene {
 
     this.buildBackground();
     this.buildSolids();
+    this.buildDecor();
     this.buildCoins();
     this.buildFlag();
     this.buildPlayer();
@@ -119,6 +123,26 @@ export class GameScene extends Phaser.Scene {
       } else {
         if (r.h > TILE) this.addTiled(r.x, r.y, r.w, r.h, 'tile_dirt').setDepth(-6);
         this.addTiled(r.x, r.y, r.w, TILE, 'tile_top').setDepth(-5);
+      }
+    }
+  }
+
+  /** Scenery of the theme (art slots decor, decor2, decor3) standing on the ground: purely visual. */
+  buildDecor() {
+    const keys = DECOR_SLOTS.filter(
+      (k) => ctx.settings.useLibraryArt && this.textures.exists(`art_${k}`),
+    );
+    if (!keys.length) return;
+    const rand = rng(Math.round(ctx.settings.levelSeed) * 31 + 5);
+    for (const r of this.level.solids) {
+      if (r.kind !== 'ground') continue;
+      for (let x = r.x + TILE; x < r.x + r.w - TILE; x += TILE * rand.int(2, 4)) {
+        const slot = keys[rand.int(0, keys.length - 1)];
+        const img = this.anims.exists(`anim_${slot}`)
+          ? this.add.sprite(x, r.y + 2, `art_${slot}`).play(`anim_${slot}`)
+          : this.add.image(x, r.y + 2, `art_${slot}`);
+        img.setOrigin(0.5, 1).setDepth(-4);
+        img.setScale(Math.min((34 + rand() * 14) / img.height, 56 / img.width));
       }
     }
   }

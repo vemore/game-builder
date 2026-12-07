@@ -22,7 +22,9 @@ const scene = (id: ThemeChoice['id'], over: Partial<ThemeChoice['preview']> = {}
     pixelated: true,
     ground: ['pack/Tiles/grass.png'],
     actor: { frames: ['pack/p_1.png', 'pack/p_2.png'], fps: 8 },
-    extras: [{ frames: ['pack/slime.png'], fps: 4 }],
+    enemy: { frames: ['pack/slime.png'], fps: 4 },
+    items: [{ frames: ['pack/coin.png'], fps: 4 }],
+    decor: [{ frames: ['pack/tree.png'], fps: 4 }],
     pictures: [],
     ...over,
   },
@@ -98,7 +100,14 @@ afterEach(() => {
 describe('ThemeScene', () => {
   it('lists every picture of a scene once, and picks sprite frames over time', () => {
     expect(scenePictures(FOREST.preview).sort()).toEqual(
-      ['pack/Tiles/grass.png', 'pack/p_1.png', 'pack/p_2.png', 'pack/slime.png'].sort(),
+      [
+        'pack/Tiles/grass.png',
+        'pack/coin.png',
+        'pack/p_1.png',
+        'pack/p_2.png',
+        'pack/slime.png',
+        'pack/tree.png',
+      ].sort(),
     );
     const sprite = { frames: ['a', 'b', 'c'], fps: 10 };
     expect(spriteFrame(sprite, 0, false)).toBe('a');
@@ -161,7 +170,8 @@ describe('ThemeScene', () => {
           kind: '3d',
           pixelated: false,
           ground: [],
-          extras: [],
+          items: [],
+          decor: [],
           pictures: ['kit/Preview.png', 'kit/Sample.png'],
         },
       };
@@ -397,7 +407,7 @@ describe('theme in the right panel and in the recap', () => {
 });
 
 describe('hero step ordered by theme', () => {
-  it('shows "Héros de ton thème" first, then the other heroes', async () => {
+  it('shows "Héros de ton thème" first, then the same style, then the other heroes', async () => {
     const hero = (id: string, fit?: 'theme' | 'compatible'): HeroResult => ({
       id,
       library: 'lib',
@@ -430,11 +440,14 @@ describe('hero step ordered by theme', () => {
       expect.anything(),
     );
     const lists = document.querySelectorAll('.hero-grid');
-    expect(lists).toHaveLength(2);
+    // Three headed groups: the theme, the same style, the others (the choice stays free).
+    expect(lists).toHaveLength(3);
     expect(lists[0]!.textContent).toContain('Alice');
     expect(lists[0]!.textContent).not.toContain('Bob');
     expect(lists[1]!.textContent).toContain('Bob');
-    expect(lists[1]!.textContent).toContain('Carl');
+    expect(lists[1]!.textContent).not.toContain('Carl');
+    expect(lists[2]!.textContent).toContain('Carl');
+    expect(screen.getByRole('heading', { name: 'Dans le même style' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Autres héros' })).toBeInTheDocument();
   });
 

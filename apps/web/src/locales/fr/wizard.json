@@ -272,6 +272,7 @@
       "generateLabel": "Décris ton héros",
       "generatePlaceholder": "Un petit chat ninja orange avec une écharpe…",
       "generateHint": "Dès que ton jeu est prêt, le compagnon dessinera ce héros avec du code : des formes, des couleurs et une petite animation, dans le style de ton jeu.",
+      "styleGroup": "Dans le même style",
       "themeGroup": "Héros de ton thème",
       "otherGroup": "Autres héros"
     },

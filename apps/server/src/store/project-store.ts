@@ -11,6 +11,7 @@ import {
   WIZARD_STEP_IDS,
   applyValues,
   assetUrl,
+  heroViewsFor,
   computeWizardValues,
   getWizardStep,
   isValidAnswer,
@@ -873,6 +874,7 @@ export class ProjectStore {
             packs: new Map(index.packs.map((p) => [p.id, p])),
             entries: await this.assets.entries(),
             animations: await this.animations.animations(),
+            views: heroViewsFor(project.wizard.genre, '2d'),
           },
           slotKeys.filter((k) => !file.slots[k]),
         );

@@ -103,12 +103,18 @@ export class ThemeCatalog {
       animations.filter((a: AnimationEntry) => wantedLibraries.has(a.library)),
       (a) => a.library,
     );
+    const packsById = new Map(index.packs.map((p) => [p.id, p]));
     const preview = buildThemePreview({
       theme,
-      packs: new Map(index.packs.map((p) => [p.id, p])),
+      packs: packsById,
       entriesByLibrary,
       animationsByLibrary,
-      heroes: (await this.deps.heroes.heroes()).filter((h) => wantedLibraries.has(h.library)),
+      // Heroes of the theme and compatible packs, then of any pack of the same style.
+      heroes: (await this.deps.heroes.heroes()).filter(
+        (h) =>
+          wantedLibraries.has(h.library) ||
+          (packsById.get(h.library)?.styles.includes(theme.style) ?? false),
+      ),
       previewPictures: (packId) => findPackPictures(this.deps.assets.assetsDir, packId),
     });
     const choice: ThemeChoice = {

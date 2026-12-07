@@ -111,7 +111,10 @@
       "slots": {
         "hero": "Hero (image)",
         "enemy": "Enemy (image)",
-        "coin": "Coin (image)"
+        "coin": "Coin (image)",
+        "decor": "Scenery (image)",
+        "decor2": "Scenery 2 (image)",
+        "decor3": "Scenery 3 (image)"
       }
     }
   }

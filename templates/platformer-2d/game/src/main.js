@@ -42,6 +42,10 @@ const LOOK_KEYS = new Set(['visualStyle', 'heroColor', 'skyColor', 'groundColor'
 const ART_SLOTS = {
   enemy: ['enemy', 'slime'],
   coin: ['coin'],
+  // Scenery of a theme: never looked up in the manifest (no tags).
+  decor: [],
+  decor2: [],
+  decor3: [],
 };
 
 async function boot() {

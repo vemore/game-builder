@@ -176,7 +176,8 @@ export type ThemeSprite = z.infer<typeof ThemeSpriteSchema>;
 
 /**
  * What the live scene of a theme card draws (computed by the server from the theme packs).
- * 2D: a background, repeating ground tiles, the actor walking across and extras (enemy, item).
+ * 2D: a background, repeating ground tiles, the actor walking across, an enemy coming the other
+ * way, items bobbing in the air and scenery standing on the ground (GB-048).
  * 3D: pictures of the packs (their preview renders) shown one after the other.
  */
 export const ThemePreviewSchema = z.object({
@@ -187,7 +188,11 @@ export const ThemePreviewSchema = z.object({
   background: PreviewPathSchema.optional(),
   ground: z.array(PreviewPathSchema).max(6).default([]),
   actor: ThemeSpriteSchema.optional(),
-  extras: z.array(ThemeSpriteSchema).max(3).default([]),
+  enemy: ThemeSpriteSchema.optional(),
+  /** Collectibles (coin, gem), the first one is the main one. */
+  items: z.array(ThemeSpriteSchema).max(2).default([]),
+  /** Scenery standing on the ground (trees, crops, crates...). */
+  decor: z.array(ThemeSpriteSchema).max(3).default([]),
   pictures: z.array(PreviewPathSchema).max(6).default([]),
 });
 export type ThemePreview = z.infer<typeof ThemePreviewSchema>;

@@ -272,6 +272,7 @@
       "generateLabel": "Describe your hero",
       "generatePlaceholder": "A little orange ninja cat with a scarf…",
       "generateHint": "As soon as your game is ready, the companion will draw this hero with code: shapes, colours and a little animation, in the style of your game.",
+      "styleGroup": "In the same style",
       "themeGroup": "Heroes of your theme",
       "otherGroup": "Other heroes"
     },

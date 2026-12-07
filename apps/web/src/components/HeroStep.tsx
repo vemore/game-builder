@@ -374,7 +374,24 @@ function HeroLibrary(props: HeroStepProps & { onPicked: () => void }) {
     setSaving(false);
   };
 
-  const hasThemeGroup = heroes?.some((h) => h.fit === 'theme') ?? false;
+  // Heroes of the theme, then of the same style, then the others (GB-048). Titles only appear when
+  // there is more than one group; the choice stays free among all of them.
+  const groups = (
+    [
+      { id: 'theme', title: 'wizard:ui.hero.themeGroup', heroes: [] as HeroResult[] },
+      { id: 'style', title: 'wizard:ui.hero.styleGroup', heroes: [] as HeroResult[] },
+      { id: 'other', title: 'wizard:ui.hero.otherGroup', heroes: [] as HeroResult[] },
+    ] as const
+  )
+    .map((group) => ({
+      ...group,
+      heroes: (heroes ?? []).filter(
+        (h) =>
+          (h.fit === 'theme' ? 'theme' : h.fit === 'compatible' ? 'style' : 'other') === group.id,
+      ),
+    }))
+    .filter((group) => group.heroes.length > 0);
+  const showTitles = groups.length > 1;
 
   return (
     <div className="hero-picker">
@@ -411,34 +428,24 @@ function HeroLibrary(props: HeroStepProps & { onPicked: () => void }) {
       )}
       {heroes !== null && heroes.length > 0 && (
         <>
-          {hasThemeGroup && (
-            <>
-              <h3 className="hero-group-title">{t('wizard:ui.hero.themeGroup')}</h3>
+          {groups.map((group) => (
+            <section key={group.id} className="hero-group">
+              {showTitles && <h3 className="hero-group-title">{t(group.title)}</h3>}
               <ul
-                className="hero-grid hero-grid--theme"
-                aria-label={t('wizard:ui.hero.themeGroup')}
+                className={`hero-grid${group.id === 'theme' ? ' hero-grid--theme' : ''}`}
+                aria-label={showTitles ? t(group.title) : undefined}
               >
-                {heroes
-                  .filter((h) => h.fit === 'theme')
-                  .map((hero) => (
-                    <HeroTile
-                      key={hero.id}
-                      hero={hero}
-                      disabled={saving || props.busy}
-                      onPick={pick}
-                    />
-                  ))}
+                {group.heroes.map((hero) => (
+                  <HeroTile
+                    key={hero.id}
+                    hero={hero}
+                    disabled={saving || props.busy}
+                    onPick={pick}
+                  />
+                ))}
               </ul>
-              <h3 className="hero-group-title">{t('wizard:ui.hero.otherGroup')}</h3>
-            </>
-          )}
-          <ul className="hero-grid">
-            {heroes
-              .filter((h) => !hasThemeGroup || h.fit !== 'theme')
-              .map((hero) => (
-                <HeroTile key={hero.id} hero={hero} disabled={saving || props.busy} onPick={pick} />
-              ))}
-          </ul>
+            </section>
+          ))}
           <details className="hero-ways hero-ways--small">
             <summary>{t('wizard:ui.hero.notFound')}</summary>
             <OtherWays props={props} query={q.trim()} />

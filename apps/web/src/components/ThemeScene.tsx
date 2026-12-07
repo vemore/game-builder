@@ -10,6 +10,7 @@ export const SCENE_LOOP_MS = 4000;
 const TILE = 36;
 const ACTOR_H = 58;
 const EXTRA_H = 40;
+const DECOR_H = 34;
 /** Pictures of a 3D theme change this often. */
 const PICTURE_MS = 1800;
 
@@ -20,7 +21,7 @@ export function scenePictures(preview: ThemePreview): string[] {
   const paths = new Set<string>();
   if (preview.background) paths.add(preview.background);
   for (const p of preview.ground) paths.add(p);
-  for (const sprite of [preview.actor, ...preview.extras]) {
+  for (const sprite of [preview.actor, preview.enemy, ...preview.items, ...preview.decor]) {
     for (const f of sprite?.frames ?? []) paths.add(f);
   }
   for (const p of preview.pictures) paths.add(p);
@@ -58,9 +59,9 @@ function drawSprite(
 
 /**
  * Paints the scene of a 2D theme at `timeMs` (pure drawing, no timers): background, ground (a
- * strip for side views, the whole floor for top-down views), the actor walking across and one or
- * two extras (an enemy coming the other way, an item bobbing). With `still` everything stands at
- * the same place on its first frame (reduced motion).
+ * strip for side views, the whole floor for top-down views), scenery standing on the ground, the
+ * actor walking across, an enemy coming the other way and items bobbing in the air. With `still`
+ * everything stands at the same place on its first frame (reduced motion).
  */
 export function drawThemeScene(
   g: CanvasRenderingContext2D,
@@ -106,23 +107,34 @@ export function drawThemeScene(
     baseline = SCENE_HEIGHT / 2 + ACTOR_H / 2;
   }
   const phase = still ? 0.35 : (timeMs % SCENE_LOOP_MS) / SCENE_LOOP_MS;
-  const [first, second] = preview.extras;
-  // Item bobbing in the air, enemy coming the other way, then the actor.
-  if (second) {
-    const bob = still ? 0 : Math.sin((timeMs / 1000) * 4) * 4;
+  // Scenery on the ground, items bobbing in the air, enemy coming the other way, then the actor.
+  preview.decor.forEach((sprite, i) => {
+    const x = SCENE_WIDTH * (0.18 + i * 0.3);
     drawSprite(
       g,
       images,
-      spriteFrame(second, timeMs, still),
-      SCENE_WIDTH * 0.62,
+      spriteFrame(sprite, timeMs, still),
+      x,
+      baseline + (side ? 2 : 6),
+      DECOR_H,
+      false,
+    );
+  });
+  preview.items.forEach((sprite, i) => {
+    const bob = still ? 0 : Math.sin((timeMs / 1000) * 4 + i * 2) * 4;
+    drawSprite(
+      g,
+      images,
+      spriteFrame(sprite, timeMs, still),
+      SCENE_WIDTH * (0.5 + i * 0.2),
       baseline - ACTOR_H - 6 + bob,
       EXTRA_H * 0.7,
       false,
     );
-  }
-  if (first) {
+  });
+  if (preview.enemy) {
     const x = SCENE_WIDTH + EXTRA_H - ((phase * 0.8 + 0.1) % 1) * (SCENE_WIDTH + EXTRA_H * 2);
-    drawSprite(g, images, spriteFrame(first, timeMs, still), x, baseline, EXTRA_H, true);
+    drawSprite(g, images, spriteFrame(preview.enemy, timeMs, still), x, baseline, EXTRA_H, true);
   }
   if (preview.actor) {
     const x = -ACTOR_H / 2 + phase * (SCENE_WIDTH + ACTOR_H);
