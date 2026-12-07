@@ -1,6 +1,6 @@
 # GB-013 — Découper en images d'animation les planches de sprites téléchargées en ligne
 
-- **Type** : Fonctionnel · **Priorité** : basse · **Statut** : en cours
+- **Type** : Fonctionnel · **Priorité** : basse · **Statut** : prêt
 - **Origine** : constat remonté par un agent pendant le traitement de GB-001 à GB-007 (2026-12-06)
 
 ## Constat
@@ -21,3 +21,13 @@ Reste :
 - un zip d'images séparées (`Idle (1).png`, `Walk (1).png`…) ne donne qu'une image fixe ;
 - les pages en JPEG, GIF ou WebP ne sont plus proposées (pas de décodeur) ;
 - les seuils de ressemblance ne sont calibrés que sur trois planches réelles.
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+Traiter les trois points restants :
+
+- utiliser les autres rangées de la planche pour les animations de saut et de dégât ;
+- reconnaître un zip d'images séparées (`Idle (1).png`, `Walk (1).png`…) comme des animations (mutualiser avec l'étape 4 de GB-022) ;
+- ajouter des décodeurs JPEG, GIF et WebP pour proposer à nouveau ces pages.
+
+Au passage, élargir le jeu de planches réelles qui calibre les seuils de ressemblance.

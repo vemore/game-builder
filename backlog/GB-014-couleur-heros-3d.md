@@ -1,6 +1,6 @@
 # GB-014 — Appliquer la couleur du héros aux modèles 3D
 
-- **Type** : UX · **Priorité** : basse · **Statut** : à affiner
+- **Type** : UX · **Priorité** : basse · **Statut** : prêt
 - **Origine** : constat remonté par un agent pendant le traitement de GB-001 à GB-007 (2026-12-06)
 
 ## Constat
@@ -10,3 +10,8 @@ Le paramètre de couleur du héros n'a aucun effet sur les héros glTF du gabari
 ## Piste de correction
 
 Teinter les matériaux du modèle à partir du paramètre de couleur dans le gabarit 3D. Éventuellement, convertir les packs FBX en glTF par script.
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+- Teinter seulement le matériau principal du modèle (le plus grand, souvent les vêtements) ; peau et yeux restent intacts.
+- Pas de conversion des packs FBX Quaternius.

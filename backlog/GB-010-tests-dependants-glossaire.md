@@ -1,6 +1,6 @@
 # GB-010 — Tests de composants dépendants du texte du glossaire
 
-- **Type** : Dette · **Priorité** : basse · **Statut** : à affiner
+- **Type** : Dette · **Priorité** : basse · **Statut** : prêt
 - **Origine** : constat remonté par un agent pendant le traitement de GB-001 à GB-007 (2026-12-06)
 
 ## Constat
@@ -10,3 +10,7 @@ Des tests comme `Wizard.test.tsx` cherchent des titres par leur texte français 
 ## Piste de correction
 
 Chercher par rôle ou par `data-testid`, ou utiliser l'aide `test/glossary.ts` pour vérifier les mots liés.
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+- Pas de question ouverte : remplacer les requêtes par texte complet par des requêtes par rôle ou `data-testid`, et utiliser `test/glossary.ts` là où le texte lié compte.

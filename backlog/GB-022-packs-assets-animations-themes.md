@@ -38,4 +38,9 @@ Conséquences :
 6. **Assistant** : étape « Thème » sous le style, avec aperçus en scène animée et une option « Thème inventé » (généré) ; l'étape héros met en premier les héros du thème.
 7. **i18n** : noms des thèmes en FR et EN.
 
+## Ajouts (2026-12-07)
+
+- Repris de GB-012 : avec « Autre idée », l'IA propose le thème adapté à l'idée.
+- Repris de GB-019 : chaque style est lié à ses propres packs, ce qui sert aussi à différencier les aperçus de style.
+
 Lié à GB-013 (découpe des planches en ligne), GB-019 (aperçus de style) et GB-012 (style adapté à l'idée).

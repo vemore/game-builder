@@ -1,6 +1,6 @@
 # GB-021 — Mots du glossaire : le mot disparaît pour les lecteurs d'écran
 
-- **Type** : Accessibilité · **Priorité** : basse · **Statut** : à affiner
+- **Type** : Accessibilité · **Priorité** : basse · **Statut** : prêt
 - **Origine** : tests réels du 2026-12-06 (Chrome, conteneur déployé)
 
 ## Constat
@@ -10,3 +10,7 @@ Le bouton d'un mot du glossaire a pour nom accessible « Clique pour comprendre 
 ## Piste de correction
 
 Garder le mot comme nom accessible et mettre l'aide dans `aria-description` ou `title`.
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+- Pas de question ouverte : appliquer la piste de correction telle quelle.

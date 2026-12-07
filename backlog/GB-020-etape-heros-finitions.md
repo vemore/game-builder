@@ -1,6 +1,6 @@
 # GB-020 — Étape héros : finitions relevées en test réel
 
-- **Type** : UX · **Priorité** : basse · **Statut** : à affiner
+- **Type** : UX · **Priorité** : basse · **Statut** : prêt
 - **Origine** : tests réels du 2026-12-06 (Chrome, conteneur déployé)
 
 ## Constat
@@ -14,3 +14,7 @@ Tests réels du 2026-12-06 :
 ## Piste de correction
 
 Adapter l'introduction à la dimension, rendre les noms uniques (couleur, accessoire ou numéro), afficher « Image venue d'OpenGameArt, par <auteur> » avec un lien.
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+- Pas de question ouverte : appliquer la piste de correction telle quelle.
