@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { assetsDir, LOCK_FILE } from './lib/paths.mjs';
+import { openLock } from './lib/lock.mjs';
 import { loadSources, selectPacks } from './lib/sources.mjs';
 import { fetchText, downloadFile, sleep } from './lib/http.mjs';
 import { extractZip } from './lib/zip.mjs';
@@ -20,6 +21,7 @@ const { values: opts } = parseArgs({
     'keep-zips': { type: 'boolean', default: false },
     'update-lock': { type: 'boolean', default: false },
     concurrency: { type: 'string', default: '2' },
+    report: { type: 'string' },
     help: { type: 'boolean', short: 'h', default: false },
   },
 });
@@ -31,13 +33,18 @@ if (opts.help) {
   --force         re-download and re-extract even when already installed
   --keep-zips     keep downloaded archives in data/assets/_downloads/
   --update-lock   accept new SHA-256 values (an upstream file changed)
-  --concurrency N parallel downloads (default 2, be polite to the hosts)`);
+  --concurrency N parallel downloads (default 2, be polite to the hosts)
+  --report FILE   write a JSON summary (installed, cached, failed) to FILE`);
   process.exit(0);
 }
 
 const root = assetsDir();
 const dlDir = path.join(root, '_downloads');
-const lock = fs.existsSync(LOCK_FILE) ? JSON.parse(fs.readFileSync(LOCK_FILE, 'utf8')) : {};
+// Read-only repository (container): new hashes go to <data>/assets/_downloads/checksums.local.json.
+const lock = openLock({
+  committedFile: LOCK_FILE,
+  localFile: path.join(dlDir, 'checksums.local.json'),
+});
 
 let packs = selectPacks(loadSources(), opts.profile);
 if (opts.only?.length) {
@@ -144,12 +151,12 @@ async function installPack(pack) {
     } else {
       dl = await downloadFile(url, zipPath);
     }
-    const locked = lock[url];
+    const locked = lock.get(url);
     if (locked && locked.sha256 !== dl.sha256 && !opts['update-lock']) {
       fs.rmSync(zipPath, { force: true });
       throw new Error(`checksum changed for ${url} (use --update-lock to accept)`);
     }
-    lock[url] = { sha256: dl.sha256, size: dl.size };
+    lock.set(url, { sha256: dl.sha256, size: dl.size });
     const r = await extractZip(zipPath, tmpDest, {
       stripSingleRoot: urls.length === 1,
       prune: makePruner(pack),
@@ -185,11 +192,6 @@ async function installPack(pack) {
   return { status: 'installed', files, bytes };
 }
 
-function saveLock() {
-  const sorted = Object.fromEntries(Object.entries(lock).sort(([a], [b]) => a.localeCompare(b)));
-  fs.writeFileSync(LOCK_FILE, `${JSON.stringify(sorted, null, 2)}\n`);
-}
-
 fs.mkdirSync(root, { recursive: true });
 const queue = [...packs];
 const results = [];
@@ -211,7 +213,10 @@ const workers = Array.from({ length: Math.max(1, Number(opts.concurrency) || 1) 
   }
 });
 await Promise.all(workers);
-if (!opts['dry-run']) saveLock();
+if (!opts['dry-run']) {
+  const saved = lock.save();
+  if (saved) console.log(`Lock updated: ${saved} (${lock.target})`);
+}
 
 const installed = results.filter((r) => r.status === 'installed');
 const totalBytes = installed.reduce((n, r) => n + r.bytes, 0);
@@ -219,4 +224,19 @@ console.log(
   `\nDone: ${installed.length} installed, ${results.filter((r) => r.status === 'cached').length} already present, ${failures.length} failed` +
     (installed.length ? `; ${(totalBytes / 1048576).toFixed(0)} MB extracted this run` : ''),
 );
+if (opts.report) {
+  fs.mkdirSync(path.dirname(path.resolve(opts.report)), { recursive: true });
+  fs.writeFileSync(
+    opts.report,
+    `${JSON.stringify(
+      {
+        installed: installed.length,
+        cached: results.filter((r) => r.status === 'cached').length,
+        failed: failures.map((f) => ({ id: f.pack.id, error: f.error })),
+      },
+      null,
+      2,
+    )}\n`,
+  );
+}
 if (failures.length) process.exit(1);

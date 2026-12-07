@@ -6,6 +6,7 @@ import { createQuotaGuard, type QuotaGuard } from '@game-builder/quota';
 import { UPLOAD_MAX_BYTES } from '@game-builder/shared';
 import { AssetIndex } from './assets/asset-index';
 import { HeroIndex } from './assets/hero-index';
+import { PackIndexStore } from './assets/pack-index';
 import { OnlineAssets, type OnlineHttp } from './assets/online-source';
 import { ClaudeAgentRunner } from './agent/claude-agent-runner';
 import { SessionStore } from './agent/session-store';
@@ -64,6 +65,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
   const templates = new TemplateRegistry(config.templatesDir, log);
   const assets = new AssetIndex(config.assetsDir, log);
   const heroes = new HeroIndex(config.assetsDir, log);
+  const packs = new PackIndexStore(config.assetsDir, log);
   const online = new OnlineAssets({
     assetsDir: config.assetsDir,
     stateDir: config.stateDir,
@@ -139,6 +141,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     templates,
     assets,
     heroes,
+    packs,
     online,
     guard,
     chat,

@@ -26,8 +26,8 @@ export const GENRE_IDS = [
 ] as const;
 export type GenreId = (typeof GENRE_IDS)[number];
 
-export const STYLE_IDS = ['pixel-art', 'cartoon', 'hand-drawn', 'low-poly', 'cartoon-3d'] as const;
-export type StyleId = (typeof STYLE_IDS)[number];
+// STYLE_IDS now lives in themes.ts (a leaf module that assets-tools loads); re-exported here.
+export { STYLE_IDS, type StyleId } from './themes';
 
 /**
  * The four ways to get a hero (GB-002): pick it in the local library, search a free CC0 picture

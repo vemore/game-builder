@@ -1,7 +1,56 @@
 import fs from 'node:fs';
 import { SOURCES_FILE } from './paths.mjs';
+import { STYLE_DIMENSION } from './pack-names.mjs';
 
 export const PROFILES = ['starter', 'full'];
+
+export const THEME_IDS = [
+  'grassland',
+  'forest',
+  'dungeon',
+  'castle',
+  'town',
+  'city',
+  'farm',
+  'space',
+  'ocean',
+  'pirates',
+  'desert',
+  'winter',
+  'candy',
+  'industrial',
+  'scifi',
+  'spooky',
+  'food',
+  'racing',
+  'animals',
+  'abstract',
+];
+const VIEWS = ['side', 'topdown', '3d', 'ui'];
+const ROLES = ['theme', 'support'];
+
+/** Validate the optional `classify` override of a pack (corrects the name-based pass). */
+function checkClassify(p) {
+  const c = p.classify;
+  if (c === undefined) return;
+  const bad = (m) => {
+    throw new Error(`Pack ${p.id}: bad classify (${m})`);
+  };
+  if (typeof c !== 'object' || c === null) bad('not an object');
+  for (const k of Object.keys(c))
+    if (!['styles', 'themes', 'views', 'usable', 'role'].includes(k)) bad(`unknown key ${k}`);
+  const list = (v, allowed, name) => {
+    if (v === undefined) return;
+    if (!Array.isArray(v) || v.some((x) => !allowed.includes(x)))
+      bad(`${name}: ${JSON.stringify(v)}`);
+  };
+  list(c.styles, Object.keys(STYLE_DIMENSION), 'styles');
+  list(c.themes, THEME_IDS, 'themes');
+  list(c.views, VIEWS, 'views');
+  if (c.themes && c.themes.length > 3) bad('at most 3 themes');
+  if (c.usable !== undefined && typeof c.usable !== 'boolean') bad('usable');
+  if (c.role !== undefined && !ROLES.includes(c.role)) bad('role');
+}
 
 /** Load and validate sources.json. Only CC0 packs are accepted. */
 export function loadSources(file = SOURCES_FILE) {
@@ -17,6 +66,7 @@ export function loadSources(file = SOURCES_FILE) {
     if (!['sprite', 'tileset', 'model', 'sound', 'music', 'ui', 'font', 'mixed'].includes(p.kind))
       throw new Error(`Pack ${p.id}: bad kind ${p.kind}`);
     if (!PROFILES.includes(p.profile)) throw new Error(`Pack ${p.id}: bad profile ${p.profile}`);
+    checkClassify(p);
   }
   return raw.packs;
 }

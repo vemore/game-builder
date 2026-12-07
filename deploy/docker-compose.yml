@@ -11,6 +11,9 @@ services:
     ports:
       - '${GB_BIND_ADDR:-127.0.0.1}:8098:8098'
     env_file: .env
+    environment:
+      # CC0 asset packs downloaded and indexed in the background at start (off | starter | full).
+      GB_ASSETS_PROFILE: full
     volumes:
       - ./data:/data
       - ./config/quota.json:/app/config/quota.json:ro

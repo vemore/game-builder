@@ -1,4 +1,4 @@
-import { existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { ProjectIdSchema } from '@game-builder/shared';
@@ -28,6 +28,13 @@ function crossOrigin(reply: FastifyReply): FastifyReply {
     .header('Access-Control-Allow-Origin', '*')
     .header('Cross-Origin-Resource-Policy', 'cross-origin')
     .header('X-Content-Type-Options', 'nosniff');
+}
+
+/** True when the Accept-Encoding header lists gzip (not refused with q=0). */
+function acceptsGzip(header: string | undefined): boolean {
+  return (header ?? '')
+    .split(',')
+    .some((part) => /^\s*(gzip|\*)\s*(;\s*q=(?!0(\.0+)?\s*$)[\d.]+\s*)?$/i.test(part));
 }
 
 /** Library files (CC0 packs, vendor libs) never run as documents of the app origin. */
@@ -121,6 +128,23 @@ export async function registerStaticRoutes(
     if (top.startsWith('_') && top !== '_thumbs')
       throw new HttpError('not_found', 'asset not found');
     if (existsSync(join(config.assetsDir, rel))) {
+      // The full-profile manifest is several MB of JSON: serve the gzip copy written by the
+      // indexer when the client accepts it and it is not older than the JSON.
+      if (rel === 'manifest.json' && acceptsGzip(req.headers['accept-encoding'])) {
+        const json = join(config.assetsDir, 'manifest.json');
+        const gz = `${json}.gz`;
+        if (existsSync(gz) && statSync(gz).mtimeMs >= statSync(json).mtimeMs) {
+          crossOrigin(reply)
+            .header('Content-Security-Policy', LIBRARY_CSP)
+            .header('Cache-Control', 'public, max-age=86400')
+            .header('Content-Encoding', 'gzip')
+            .header('Vary', 'Accept-Encoding')
+            .type('application/json; charset=utf-8');
+          // A stream, not sendFile: sendFile would label the bytes application/gzip.
+          return reply.send(createReadStream(gz));
+        }
+      }
+      if (rel === 'manifest.json') reply.header('Vary', 'Accept-Encoding');
       crossOrigin(reply)
         .header('Content-Security-Policy', LIBRARY_CSP)
         .header('Cache-Control', 'public, max-age=86400');

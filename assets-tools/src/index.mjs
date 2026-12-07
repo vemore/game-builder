@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 // Index the installed packs into data/assets/manifest.json (AssetManifest schema).
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { assetsDir, REPO_ROOT } from './lib/paths.mjs';
 import { imageSize, audioDuration } from './lib/media.mjs';
 import { deriveTags, slugify } from './lib/tags.mjs';
 import { buildHeroes } from './lib/heroes.mjs';
+import { loadSources } from './lib/sources.mjs';
+import { scanPack } from './lib/pack-scan.mjs';
+import { classifyByNames } from './lib/pack-names.mjs';
 
 const { values: opts } = parseArgs({
   options: {
@@ -65,6 +70,7 @@ const libs = fs
 
 const entries = [];
 const packSummaries = [];
+const curated = new Map(loadSources().map((p) => [p.id, p]));
 const usedIds = new Set();
 let thumbs = 0;
 
@@ -86,6 +92,8 @@ for (const lib of libs) {
       : ext === modelExt;
 
   let count = 0;
+  /** Pictures of the pack with their size (input of the name-based classification). */
+  const images = [];
   for (const f of files) {
     const ext = path.extname(f.abs).toLowerCase();
     const name = f.rel[f.rel.length - 1];
@@ -133,6 +141,7 @@ for (const lib of libs) {
       if (size && size.width > 0 && size.height > 0) {
         entry.width = size.width;
         entry.height = size.height;
+        images.push({ rel: f.rel.join('/'), w: size.width, h: size.height });
         if (sharp && Math.max(size.width, size.height) > THUMB_MAX && ext !== '.gif') {
           const thumb = path.join(root, '_thumbs', `${relPath}.png`);
           const stale =
@@ -165,13 +174,35 @@ for (const lib of libs) {
     entries.push(entry);
     count++;
   }
+  const scan = scanPack(path.join(root, lib));
+  const cls = classifyByNames(
+    {
+      id: lib,
+      name: pack.name,
+      kind: pack.kind,
+      tags: pack.tags,
+      classify: curated.get(lib)?.classify,
+    },
+    { ...scan, images },
+  );
   packSummaries.push({
     id: lib,
     name: pack.name,
-    author: pack.author,
+    ...(pack.author ? { author: pack.author } : {}),
     page: pack.page,
     kind: pack.kind,
     entries: count,
+    checksum: crypto
+      .createHash('sha256')
+      .update(
+        (pack.sources ?? [])
+          .map((s) => s.sha256)
+          .sort()
+          .join('\n'),
+      )
+      .digest('hex'),
+    ...cls,
+    compatible: [],
   });
 }
 
@@ -220,10 +251,26 @@ const write = (file, text) => {
 };
 write(path.join(root, 'manifest.json'), `${JSON.stringify(manifest)}\n`);
 write(path.join(root, 'heroes.json'), `${JSON.stringify(heroIndex)}\n`);
-write(
-  path.join(root, 'packs.json'),
-  `${JSON.stringify({ version: 1, packs: packSummaries }, null, 2)}\n`,
+// Gzipped copy served to the games (the full-profile manifest is several MB).
+{
+  const gz = path.join(root, 'manifest.json.gz');
+  fs.writeFileSync(`${gz}.tmp`, zlib.gzipSync(`${JSON.stringify(manifest)}\n`, { level: 9 }));
+  fs.renameSync(`${gz}.tmp`, gz);
+}
+// Packs index v2: classification by names, compatibilities and themes (GB-022).
+const { buildPackIndex, PackIndexSchema } = await import(
+  path.join(REPO_ROOT, 'packages/shared/src/themes.ts')
 );
+const packIndex = buildPackIndex(packSummaries, manifest.generatedAt);
+{
+  const r = PackIndexSchema.safeParse(packIndex);
+  if (!r.success) {
+    console.error('Pack index does not match PackIndexSchema:', r.error.issues.slice(0, 5));
+    process.exit(1);
+  }
+  console.log('Pack index validated against PackIndexSchema.');
+}
+write(path.join(root, 'packs.json'), `${JSON.stringify(packIndex, null, 2)}\n`);
 write(
   path.join(root, 'CREDITS.md'),
   `# Asset credits (all CC0 1.0)\n\n${packSummaries
@@ -237,6 +284,10 @@ console.log(
   `Indexed ${entries.length} entries from ${libs.length} packs`,
   byKind,
   `(${thumbs} new thumbnails)`,
+);
+const uncertain = packIndex.packs.filter((p) => p.classification.uncertain).length;
+console.log(
+  `Classified ${packIndex.packs.length} packs by names: ${uncertain} uncertain, ${packIndex.themes.length} themes`,
 );
 const heroCount = { '2d': 0, '3d': 0 };
 for (const h of heroes) heroCount[h.dimension]++;

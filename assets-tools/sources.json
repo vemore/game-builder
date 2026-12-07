@@ -154,7 +154,10 @@
       "kind": "sprite",
       "tags": ["2d", "animals", "cartoon"],
       "approxSizeMB": 3.4,
-      "profile": "starter"
+      "profile": "starter",
+      "classify": {
+        "views": ["side", "topdown"]
+      }
     },
     {
       "id": "kenney-emotes-pack",
@@ -198,7 +201,10 @@
       "kind": "tileset",
       "tags": ["2d", "pirates", "pixel-art", "monochrome"],
       "approxSizeMB": 0.3,
-      "profile": "starter"
+      "profile": "starter",
+      "classify": {
+        "views": ["topdown"]
+      }
     },
     {
       "id": "kenney-scribble-dungeons",
@@ -209,7 +215,10 @@
       "kind": "tileset",
       "tags": ["2d", "dungeon", "hand-drawn", "sketch"],
       "approxSizeMB": 1.4,
-      "profile": "starter"
+      "profile": "starter",
+      "classify": {
+        "views": ["topdown"]
+      }
     },
     {
       "id": "kenney-ui-pack",
@@ -275,7 +284,10 @@
       "kind": "tileset",
       "tags": ["2d", "topdown", "city", "modern"],
       "approxSizeMB": 0.5,
-      "profile": "full"
+      "profile": "full",
+      "classify": {
+        "styles": ["pixel-art"]
+      }
     },
     {
       "id": "kenney-pico-8-platformer",
@@ -396,7 +408,10 @@
       "kind": "sprite",
       "tags": ["2d", "hand-drawn", "sketch", "desert"],
       "approxSizeMB": 1.9,
-      "profile": "full"
+      "profile": "full",
+      "classify": {
+        "views": ["topdown"]
+      }
     },
     {
       "id": "kenney-shape-characters",
@@ -407,7 +422,10 @@
       "kind": "sprite",
       "tags": ["2d", "characters", "shapes", "cartoon"],
       "approxSizeMB": 0.5,
-      "profile": "full"
+      "profile": "full",
+      "classify": {
+        "views": ["side", "topdown"]
+      }
     },
     {
       "id": "kenney-monster-builder-pack",
@@ -418,7 +436,10 @@
       "kind": "sprite",
       "tags": ["2d", "monsters", "characters", "cartoon"],
       "approxSizeMB": 1.2,
-      "profile": "full"
+      "profile": "full",
+      "classify": {
+        "views": ["side", "topdown"]
+      }
     },
     {
       "id": "kenney-splat-pack",

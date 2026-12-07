@@ -14,6 +14,8 @@ npm run test:assets-tools                              # tests (extracteur zip, 
 Options de `download.mjs` : `--only <id>` (répétable), `--list`, `--dry-run`, `--force`, `--keep-zips`, `--update-lock`, `--concurrency N`.
 Option de `index.mjs` : `--no-thumbs`, `--thumb-size 128`, `--no-validate`.
 
+Option de `download.mjs` en plus : `--report <fichier>` (résumé JSON : installés, déjà présents, échecs).
+
 Les miniatures utilisent `sharp` (dépendance optionnelle : `npm install --prefix assets-tools`). Sans lui, l'index est produit sans miniatures.
 Variables d'environnement `GAME_BUILDER_DATA_DIR`, `GB_DATA_DIR` ou `DATA_DIR` : changent le dossier `data/` (dans le conteneur, `DATA_DIR=/data` est déjà défini).
 
@@ -24,6 +26,16 @@ Variables d'environnement `GAME_BUILDER_DATA_DIR`, `GB_DATA_DIR` ou `DATA_DIR` :
 - Téléchargement : idempotent (fichier `_pack.json` par pack), reprenable (`.part` + requête `Range`), contrôle de taille (`Content-Length`) et SHA-256 enregistré dans `checksums.lock.json` (premier usage : on enregistre ; ensuite un changement en amont est refusé sans `--update-lock`). Hôtes autorisés : `opengameart.org`, `kenney.nl`, `quaternius.com`, en HTTPS uniquement.
 - Extraction sûre (`src/lib/zip.mjs`) : refus des chemins absolus, des `..`, des liens symboliques et des entrées chiffrées ; limites de taille ; contrôle CRC32 ; fichiers exécutables ou scripts ignorés. Pour les packs 3D, les sources d'édition (`.blend`...) et les formats dupliqués sont écartés (on garde glb/gltf, sinon fbx, sinon obj).
 - Index : un format de modèle par pack, textures des packs 3D non indexées séparément, durée des sons (`ogg`, `wav`), dimensions des images, tags dérivés du pack, des dossiers et du nom de fichier. Miniatures (128 px max, uniquement pour les images plus grandes) dans `data/assets/_thumbs/<path>.png`.
+
+## Index des packs (GB-022)
+
+`index.mjs` écrit `data/assets/packs.json` (version 2, schéma `PackIndexSchema` de `packages/shared/src/themes.ts`) : pour chaque pack, son style, ses thèmes (liste fermée `THEME_IDS`), sa vue (`side`, `topdown`, `3d`, `ui`), sa résolution (`tiny` à `large`), son contenu, son rôle (`theme`, `support`, `ui`, `audio`, `font`), s'il est utilisable (3D : seulement glTF/GLB), sa somme de contrôle et les packs compatibles, puis les thèmes (style x thème) qui en découlent. Le classement par les noms est dans `src/lib/pack-names.mjs` (testé par `test/pack-names.test.mjs`) ; la passe vision (étape B du plan `docs/plans/GB-022.md`) le complète côté serveur. Un pack au classement incertain est signalé (`classification.uncertain`, `GET /api/packs?uncertain=1`) ; on le corrige par un champ `classify` dans `sources.json` (`styles`, `themes`, `views`, `usable`, `role`).
+
+`index.mjs` écrit aussi `manifest.json.gz`, copie gzip servie aux jeux (le manifest du profil complet pèse plusieurs Mo).
+
+### Profil complet dans le conteneur
+
+Le conteneur télécharge lui-même les packs (`deploy/start.mjs`, variable `GB_ASSETS_PROFILE=full`) : voir [deploy/README.md](../deploy/README.md). Le fichier de verrouillage `checksums.lock.json` (dépôt) reste la référence ; quand il n'est pas inscriptible (conteneur en lecture seule) ou avec `GB_ASSETS_LOCK=data`, les nouveaux hashes vont dans `data/assets/_downloads/checksums.local.json` et un hash qui contredit le verrou du dépôt est toujours refusé. Pour ajouter des packs à `sources.json` : lancer une fois `node assets-tools/src/download.mjs --only <id>` sur la machine de développement (en dehors du conteneur) et commiter les nouvelles lignes de `checksums.lock.json`.
 
 ## Index des héros (GB-002)
 

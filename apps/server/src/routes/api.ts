@@ -4,10 +4,12 @@ import type { QuotaGuard } from '@game-builder/quota';
 import {
   AssetSearchQuerySchema,
   HeroSearchQuerySchema,
+  PackIndexQuerySchema,
   OnlineDownloadRequestSchema,
   OnlineSearchQuerySchema,
   type CreditsResponse,
   type HeroSearchResponse,
+  type PackIndexResponse,
   type OnlineDownloadResponse,
   type OnlineSearchResponse,
   CodeEditRequestSchema,
@@ -50,6 +52,7 @@ import {
 } from '@game-builder/shared';
 import type { AssetIndex } from '../assets/asset-index';
 import type { HeroIndex } from '../assets/hero-index';
+import type { PackIndexStore } from '../assets/pack-index';
 import type { OnlineAssets } from '../assets/online-source';
 import type { SessionStore } from '../agent/session-store';
 import type { ChatService } from '../chat/chat-service';
@@ -67,6 +70,7 @@ export interface ApiDeps {
   templates: TemplateRegistry;
   assets: AssetIndex;
   heroes: HeroIndex;
+  packs: PackIndexStore;
   online: OnlineAssets;
   guard: QuotaGuard;
   chat: ChatService;
@@ -94,6 +98,7 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
     templates,
     assets,
     heroes,
+    packs,
     online,
     guard,
     chat,
@@ -336,6 +341,12 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
   app.get('/api/heroes', async (req): Promise<HeroSearchResponse> =>
     heroes.search(parse(HeroSearchQuerySchema, req.query ?? {})),
   );
+
+  // Asset packs and themes (GB-022): classification, compatibilities, bootstrap status.
+  app.get('/api/packs', async (req): Promise<PackIndexResponse> => {
+    const query = parse(PackIndexQuerySchema, req.query ?? {});
+    return packs.response(query.uncertain);
+  });
 
   // Online CC0 source (GB-002): searched and downloaded by the server only.
   app.get('/api/online-assets/search', async (req): Promise<OnlineSearchResponse> => {

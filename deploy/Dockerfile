@@ -8,10 +8,14 @@ COPY config ./config
 COPY templates ./templates
 COPY assets-tools ./assets-tools
 COPY tools ./tools
+COPY deploy/start.mjs ./deploy/start.mjs
 RUN npm ci
 RUN npm run build
 # Keep only runtime dependencies for the final image.
 RUN npm prune --omit=dev
+# assets-tools is not a workspace: its optional dependency `sharp` (thumbnails, prebuilt linux-x64
+# binary) is installed on its own. Without it the index still works, only without thumbnails.
+RUN npm ci --prefix assets-tools --omit=dev
 
 FROM node:24-bookworm-slim AS runtime
 RUN apt-get update \
@@ -20,7 +24,8 @@ RUN apt-get update \
 ENV NODE_ENV=production \
     PORT=8098 \
     HOST=0.0.0.0 \
-    DATA_DIR=/data
+    DATA_DIR=/data \
+    GB_ASSETS_PROFILE=full
 WORKDIR /app
 # Code stays root-owned and read-only for the app user; only /data is writable.
 COPY --from=build /app /app
@@ -34,4 +39,6 @@ VOLUME ["/data"]
 EXPOSE 8098
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD curl -fsS http://127.0.0.1:8098/api/health || exit 1
-CMD ["node", "apps/server/dist/main.js"]
+# deploy/start.mjs starts the server at once and downloads / indexes the asset packs of
+# GB_ASSETS_PROFILE (off | starter | full) in the background.
+CMD ["node", "deploy/start.mjs"]

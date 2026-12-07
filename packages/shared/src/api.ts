@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AssetKindSchema, AssetManifestEntrySchema } from './assets';
 import { HeroEntrySchema } from './heroes';
+import { PackEntrySchema, ThemeEntrySchema } from './themes';
 import { GameConfigSchema, GameConfigValuesSchema } from './game-config';
 import {
   CreateProjectRequestSchema,
@@ -47,6 +48,7 @@ export const API = {
   templates: '/api/templates',
   assets: '/api/assets',
   heroes: '/api/heroes',
+  packs: '/api/packs',
   onlineSearch: '/api/online-assets/search',
   onlineDownload: '/api/online-assets/download',
   quota: '/api/quota',
@@ -627,6 +629,42 @@ export const HeroSearchResponseSchema = z.object({
   suggestions: z.array(z.string()),
 });
 export type HeroSearchResponse = z.infer<typeof HeroSearchResponseSchema>;
+
+/**
+ * State of the in-container asset bootstrap (`data/assets/_status.json`, written by
+ * deploy/start.mjs): the full profile is downloaded and indexed in the background.
+ */
+export const AssetsStatusSchema = z.object({
+  state: z.enum(['idle', 'downloading', 'indexing', 'done', 'error']),
+  profile: z.string(),
+  startedAt: z.string().optional(),
+  finishedAt: z.string().optional(),
+  error: z.string().optional(),
+  /** Packs that could not be downloaded (the run goes on with the others). */
+  failed: z.array(z.object({ id: z.string(), error: z.string() })).optional(),
+});
+export type AssetsStatus = z.infer<typeof AssetsStatusSchema>;
+
+/**
+ * GET /api/packs?uncertain=1 : asset packs with their classification (style, themes, views,
+ * resolution, contents, compatibilities) and the themes built from them (GB-022). `uncertain=1`
+ * lists only the packs flagged for review. `download` is null when no bootstrap ran.
+ */
+export const PackIndexQuerySchema = z.object({
+  uncertain: z
+    .enum(['0', '1', 'true', 'false'])
+    .optional()
+    .transform((v) => v === '1' || v === 'true'),
+});
+export type PackIndexQuery = z.infer<typeof PackIndexQuerySchema>;
+
+export const PackIndexResponseSchema = z.object({
+  generatedAt: z.string().nullable(),
+  packs: z.array(PackEntrySchema),
+  themes: z.array(ThemeEntrySchema),
+  download: AssetsStatusSchema.nullable(),
+});
+export type PackIndexResponse = z.infer<typeof PackIndexResponseSchema>;
 
 /**
  * Online CC0 search (GB-002). The server searches OpenGameArt (no API key) with a strict CC0
