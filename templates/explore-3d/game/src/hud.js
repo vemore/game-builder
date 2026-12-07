@@ -1,11 +1,11 @@
 // DOM heads-up display: score, coins, timer, lives, toasts and the end-of-game panel.
 // Text comes from strings.js. Elements are styled in index.html.
 import { t } from './strings.js';
-import { isPreview } from '/vendor/gb-style.js';
+import { isPreview, previewLabel } from '/vendor/gb-style.js';
 
-/** "Label : value" (an emoji replaces the word in the preview clips, which show no text). */
+/** "Label : value" (a plain symbol replaces emoji and word in the preview clips, which show no text). */
 const chip = (emoji, key, value) =>
-  isPreview() ? `${emoji} ${value}` : `${emoji} ${t(key)} : ${value}`.trim();
+  isPreview() ? `${previewLabel(key, '')} ${value}`.trim() : `${emoji} ${t(key)} : ${value}`.trim();
 
 export class Hud {
   constructor(root, onRestart) {
@@ -44,7 +44,11 @@ export class Hud {
     show(this.el.score, values.showScore, chip('⭐', 'hud.score', score));
     show(this.el.coins, values.collectCoins, chip('🪙', 'hud.coins', `${coins}/${totalCoins}`));
     show(this.el.time, values.useTimer, chip('⏱️', 'hud.time', Math.ceil(timeLeft)));
-    show(this.el.lives, values.useLives, chip('', 'hud.lives', '❤️'.repeat(Math.max(0, lives))));
+    show(
+      this.el.lives,
+      values.useLives,
+      chip('', 'hud.lives', (isPreview() ? '♥' : '❤️').repeat(Math.max(0, lives))),
+    );
     this.el.time.classList.toggle('danger', values.useTimer && timeLeft <= 10);
   }
 

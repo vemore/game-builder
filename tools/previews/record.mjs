@@ -1,6 +1,6 @@
 // Records the wizard previews (GB-001) from the real templates:
 //
-//   node --import tsx tools/previews/record.mjs [--only id,id] [--assets dir] [--dump dir] [--no-gif] [--gif-only] [--check] [--rehash]
+//   node --import tsx tools/previews/record.mjs [--only id,id] [--assets dir] [--vision file] [--dump dir] [--no-gif] [--gif-only] [--check] [--rehash]
 //   npm run previews:record            (same thing)
 //   npm run previews:check             (is every clip there and recorded from the current templates?)
 //
@@ -15,7 +15,7 @@
 // renders of CC0-asset-free procedural templates: they are committed (a few hundred KB each at
 // most) so a build never needs a browser; re-run the recorder when a template changes.
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -39,6 +39,14 @@ const flag = (name) => args.includes(`--${name}`);
 const assetsDir = (() => {
   const i = args.indexOf('--assets');
   return resolve(i >= 0 && args[i + 1] ? args[i + 1] : join(ROOT, 'data', 'assets'));
+})();
+// Vision cache of the pack classification (GB-022): the studio merges it into the names-only index,
+// as the deployed server does. Default: the state folder next to the assets folder (data/state/).
+const visionFile = (() => {
+  const i = args.indexOf('--vision');
+  if (i >= 0 && args[i + 1]) return resolve(args[i + 1]);
+  const next = join(dirname(assetsDir), 'state', 'pack-vision.json');
+  return existsSync(next) ? next : null;
 })();
 const dumpDir = (() => {
   const i = args.indexOf('--dump');
@@ -128,6 +136,10 @@ async function startStudio(dataDir) {
   const { loadServerConfig } = await import('../../apps/server/src/config.ts');
   const { DEFAULT_QUOTA_CONFIG, QuotaGuard } = await import('@game-builder/quota');
   const config = loadServerConfig({ ...process.env, DATA_DIR: dataDir, HOST: '127.0.0.1' });
+  if (visionFile) {
+    await mkdir(config.stateDir, { recursive: true });
+    copyFileSync(visionFile, join(config.stateDir, 'pack-vision.json'));
+  }
   // The CC0 library is only read: share the real one (or another with --assets <dir>, for instance
   // the full library of the deployed container, whose packs the style clips use).
   config.assetsDir = assetsDir;
@@ -141,6 +153,37 @@ async function startStudio(dataDir) {
   await app.listen({ port: 0, host: '127.0.0.1' });
   const { port } = app.server.address();
   return { app, base: `http://127.0.0.1:${port}` };
+}
+
+/**
+ * Fail early with a clear message when the library cannot supply what the scenarios ask for (a
+ * theme, a hero): the usual cause is a data/assets folder that is not the full deployed library.
+ */
+async function preflight(base, scenarios) {
+  const { themes } = await api(base, 'GET', '/api/themes');
+  // /api/heroes is paginated: read the hero index file itself.
+  let heroes = [];
+  try {
+    heroes = JSON.parse(readFileSync(join(assetsDir, 'heroes.json'), 'utf8')).heroes ?? [];
+  } catch {
+    // no hero index: every hero scenario is reported below
+  }
+  const themeIds = new Set(themes.map((t) => t.id));
+  const heroIds = new Set(heroes.map((h) => h.id));
+  const problems = [];
+  for (const s of scenarios) {
+    if (s.theme && !themeIds.has(s.theme))
+      problems.push(`${s.id}: theme "${s.theme}" is not in the asset index`);
+    if (s.hero?.heroId && !heroIds.has(s.hero.heroId))
+      problems.push(`${s.id}: hero "${s.hero.heroId}" is not in the asset index`);
+    if (s.hero?.file && !existsSync(join(assetsDir, s.hero.file)))
+      problems.push(`${s.id}: file ${s.hero.file} is missing from ${assetsDir}`);
+  }
+  if (problems.length)
+    throw new Error(
+      `The asset library at ${assetsDir}${visionFile ? ` (vision: ${visionFile})` : ' (no vision cache found; pass --vision <pack-vision.json>)'} cannot supply these scenarios.\n` +
+        `Use a full library, for instance: --assets ~/docker/game-builder/data/assets (its state/pack-vision.json is picked up).\n- ${problems.join('\n- ')}`,
+    );
 }
 
 async function api(base, method, path, body) {
@@ -249,6 +292,11 @@ async function record() {
 
   const dataDir = await mkdtemp(join(tmpdir(), 'gb-previews-'));
   const studio = await startStudio(dataDir);
+  await preflight(studio.base, todo).catch(async (e) => {
+    await studio.app.close();
+    await rm(dataDir, { recursive: true, force: true });
+    throw e;
+  });
   // Headless needs no display; a stale DISPLAY (dead SSH X11 forwarding) makes the GPU process hang.
   const { DISPLAY: _display, ...env } = process.env;
   const browser = await chromium.launch({

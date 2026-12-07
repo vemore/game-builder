@@ -27,7 +27,8 @@ const PREVIEW_SYMBOLS = {
   'hud.score': '★',
   'hud.coins': '●',
   'hud.gems': '◆',
-  'hud.time': '⏱',
+  // Not the stopwatch emoji: headless Chromium (the recorder) has no glyph for it and draws a box.
+  'hud.time': '◔',
   'hud.lives': '',
 };
 
