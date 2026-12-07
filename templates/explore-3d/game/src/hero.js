@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { clamp, damp, angleDiff } from './utils.js';
 import { makeMaterial } from './materials.js';
+import { isolateMainMaterial } from './tint.js';
 
 const HERO_RADIUS = 0.5;
 
@@ -109,6 +110,7 @@ export class Hero {
     if (this.model && heroMode !== 'vehicle') {
       // The character chosen by the child (skinned models need SkeletonUtils to be cloned).
       this.visual = cloneSkinned(this.model);
+      this.tintMainMaterial(this.visual, heroColor);
       this.setupAnimations(this.visual, this.model.userData.clips ?? []);
     } else if (heroMode === 'vehicle') {
       this.visual = buildVehicle(visualStyle, heroColor, this.tinted);
@@ -124,6 +126,15 @@ export class Hero {
       this.visual = buildCharacter(visualStyle, heroColor, this.tinted);
     }
     this.group.add(this.visual);
+  }
+
+  /** Recolour only the biggest material of a glTF model (clothes); skin and eyes stay intact. */
+  tintMainMaterial(root, color) {
+    const mats = isolateMainMaterial(root);
+    for (const m of mats) {
+      m.color.set(color);
+      this.tinted.push(m);
+    }
   }
 
   /** Idle / walk / run actions of a model, when it has animation clips. */
