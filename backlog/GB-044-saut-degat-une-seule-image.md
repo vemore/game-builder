@@ -1,6 +1,6 @@
 # GB-044 — Les jeux n'affichent que l'image 0 des animations de saut et de dégât
 
-- **Type** : Amélioration · **Priorité** : basse · **Statut** : à affiner
+- **Type** : Amélioration · **Priorité** : basse · **Statut** : prêt
 - **Origine** : workflow GB-022 (2026-12-07)
 
 ## Constat
@@ -10,3 +10,7 @@
 ## Piste de correction
 
 Choisir l'image de saut selon la vitesse verticale ou le temps en l'air, jouer les images de dégât pendant les 0,3 s du coup ; modifier gb-hero.js et le gabarit plateforme, `previews:record --rehash` ; puis `hero-frames.ts` / `cutHeroPictures` pourront garder les animations entières.
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+- Pas de décision utilisateur nécessaire : piste de correction technique à appliquer (vérifiée par l'orchestrateur, 2026-12-07).

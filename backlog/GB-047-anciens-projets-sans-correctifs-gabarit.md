@@ -1,6 +1,6 @@
 # GB-047 — Les anciens projets ne reçoivent pas les correctifs de gabarit (heroColor ignoré sur explore-3d glTF)
 
-- **Type** : Dette · **Priorité** : basse · **Statut** : à affiner
+- **Type** : Dette · **Priorité** : basse · **Statut** : prêt
 - **Origine** : workflow GB-022 (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ Proposer un moyen de rafraîchir les fichiers de gabarit d'un projet (en gardant
 ## Complément (workflow tickets prêts, 2026-12-07)
 
 Exemple : test-gb027-b-1fa1, créé avant le déploiement de GB-034, garde la double charge de la première image d'animation. Acceptable en phase de test (recréer les projets) ; sinon prévoir un mécanisme de rafraîchissement.
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+- Pas de mécanisme de mise à jour : tous les projets actuels sont des projets de test temporaires. Les supprimer des données déployées (`~/docker/game-builder/data/projects`) puis clore le ticket.

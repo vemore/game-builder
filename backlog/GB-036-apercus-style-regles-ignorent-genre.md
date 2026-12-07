@@ -1,6 +1,6 @@
 # GB-036 — Aperçus de style, de thème et de règles : scènes de plateforme quel que soit le genre
 
-- **Type** : Bug · **Priorité** : basse · **Statut** : à affiner
+- **Type** : Bug · **Priorité** : basse · **Statut** : prêt
 - **Origine** : workflow GB-022 (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ Choisir cartes et clips de style, de thème et de règles selon le genre comme `
 ## Complément (workflow tickets prêts, 2026-12-07)
 
 Dans l'étape Règles (6), les cartes Ramasser des pièces, Atteindre l'arrivée, Ennemis, Score et Vies utilisent une illustration de plateforme vue de côté même pour une Aventure vue du dessus.
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+- Enregistrer des clips par genre : variantes vue du dessus et arcade pour les styles et les règles, et des scènes de thème qui suivent le genre. L'enregistreur choisit le clip selon le genre.

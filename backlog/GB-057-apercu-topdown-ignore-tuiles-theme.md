@@ -1,6 +1,6 @@
 # GB-057 — Jeu en vue du dessus : les tuiles du thème choisi ne sont pas utilisées (Désert montre de l'herbe)
 
-- **Type** : Bug · **Priorité** : Basse · **Statut** : à affiner
+- **Type** : Bug · **Priorité** : Basse · **Statut** : prêt
 - **Origine** : workflow tickets prêts (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ Vérifier si le gabarit topdown lit les groundTiles du thème (desert-shooter ti
 ## Questions ouvertes
 
 - Cause exacte à confirmer (gabarit ou génération des assets) ; lien avec GB-048 à vérifier.
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+- Pas de décision utilisateur nécessaire : piste de correction technique à appliquer (vérifiée par l'orchestrateur, 2026-12-07).

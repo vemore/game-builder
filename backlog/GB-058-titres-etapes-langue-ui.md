@@ -1,6 +1,6 @@
 # GB-058 — Titres de l'onglet Étapes en français quand l'interface est en EN
 
-- **Type** : i18n · **Priorité** : Basse · **Statut** : à affiner
+- **Type** : i18n · **Priorité** : Basse · **Statut** : prêt
 - **Origine** : workflow tickets prêts (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ Si les titres doivent suivre la langue de l'interface, passer la langue au promp
 ## Questions ouvertes
 
 - Les titres écrits par l'IA doivent-ils suivre la langue de l'interface ou celle de la conversation ?
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+- Les titres d'étapes écrits par l'IA suivent la langue de l'interface : passer la langue au prompt de résumé.

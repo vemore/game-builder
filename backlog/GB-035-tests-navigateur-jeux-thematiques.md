@@ -1,6 +1,6 @@
 # GB-035 — Tests navigateur manquants : partie thématique réelle et vérifications GB-022-E
 
-- **Type** : Test · **Priorité** : moyenne · **Statut** : à affiner
+- **Type** : Test · **Priorité** : moyenne · **Statut** : prêt
 - **Origine** : workflow GB-022 (2026-12-07)
 
 ## Constat
@@ -10,3 +10,7 @@ Aucun test automatique ne démarre le platformer avec un assets.json thématique
 ## Piste de correction
 
 Ajouter un scénario Playwright (tools/previews ou test de fumée dédié) qui génère un projet thématique, vérifie l'absence d'erreur console et la création de `anim_enemy` ; faire une passe Chrome dédiée pour les points ci-dessus. Question : où héberger ce test (CI, local seulement) ?
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+- Test Playwright de fumée, en local seulement (pas de CI) : génère un projet à thème, vérifie l'absence d'erreur console et la présence des emplacements animés, en s'appuyant sur le crochet de test de GB-042.

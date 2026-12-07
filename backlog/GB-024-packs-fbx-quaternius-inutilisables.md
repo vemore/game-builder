@@ -1,6 +1,6 @@
 # GB-024 — Packs Quaternius en FBX seul : aucun jeu ne peut les utiliser
 
-- **Type** : Dette · **Priorité** : moyenne · **Statut** : à affiner
+- **Type** : Dette · **Priorité** : moyenne · **Statut** : prêt
 - **Origine** : workflow GB-022 (2026-12-07)
 
 ## Constat
@@ -10,3 +10,7 @@ Le gabarit 3D et l'IA ne chargent que du glTF/GLB. 37 packs sur 128 (presque tou
 ## Piste de correction
 
 Question ouverte : convertir le FBX en glTF à l'indexation ou au téléchargement (gltf-transform, FBX2glTF, Blender headless dans l'image), remplacer par des sources glTF des mêmes packs, ou ne plus les télécharger dans le profil full ?
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+- Remplacer chaque pack Quaternius FBX par la version glTF du même pack quand elle existe (source CC0). Sinon, retirer le pack du profil complet.

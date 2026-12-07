@@ -1,6 +1,6 @@
 # GB-033 — Scènes et emplacements de thème vides pour les packs en simples planches de tuiles
 
-- **Type** : Amélioration · **Priorité** : basse · **Statut** : à affiner
+- **Type** : Amélioration · **Priorité** : basse · **Statut** : prêt
 - **Origine** : workflow GB-022 (2026-12-07)
 
 ## Constat
@@ -10,3 +10,7 @@ Beaucoup de packs pixel-art (kenney-tiny-town, tiny-farm, pixel-shmup, platforme
 ## Piste de correction
 
 Classer les tuiles individuelles (personnage, ennemi, objet) par vision ou par plages de tuiles connues, ou étendre l'index des héros à plus de packs de tuiles ; s'en servir pour l'acteur de scène, les extras et les emplacements de thème.
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+- Pas de décision utilisateur nécessaire : piste de correction technique à appliquer (vérifiée par l'orchestrateur, 2026-12-07).

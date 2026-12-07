@@ -1,6 +1,6 @@
 # GB-055 — Fond du platformer pixel art délavé (collines peu contrastées, bandes de 8 px)
 
-- **Type** : UX · **Priorité** : Basse · **Statut** : à affiner
+- **Type** : UX · **Priorité** : Basse · **Statut** : prêt
 - **Origine** : workflow tickets prêts (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ Contraster davantage les collines (mélange plus saturé ou plus sombre), limite
 ## Questions ouvertes
 
 - Quelle palette cible ? Dériver du thème ou rester fixe ?
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+- Le fond (ciel, collines) prend la palette du thème choisi, avec plus de contraste. Vérifier à l'œil dans les trois styles 2D.
