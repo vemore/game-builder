@@ -1,6 +1,6 @@
 # GB-047 — Les anciens projets ne reçoivent pas les correctifs de gabarit (heroColor ignoré sur explore-3d glTF)
 
-- **Type** : Dette · **Priorité** : basse · **Statut** : prêt
+- **Type** : Dette · **Priorité** : basse · **Statut** : fait
 - **Origine** : workflow GB-022 (2026-12-07)
 
 ## Constat
@@ -18,3 +18,7 @@ Exemple : test-gb027-b-1fa1, créé avant le déploiement de GB-034, garde la do
 ## Décisions (réponses de l'utilisateur, 2026-12-07)
 
 - Pas de mécanisme de mise à jour : tous les projets actuels sont des projets de test temporaires. Les supprimer des données déployées (`~/docker/game-builder/data/projects`) puis clore le ticket.
+
+## Fait (2026-12-07)
+
+Tous les projets déployés ont été supprimés, sauf « Combat » (`combat-9e8b`), gardé à la demande de l'utilisateur.

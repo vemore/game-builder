@@ -15,3 +15,4 @@ Résoudre ces emplacements côté serveur à la génération (écrire assets.jso
 
 - Résoudre les emplacements d'art côté serveur à la génération (assets.json, ou petit endpoint) et retirer des jeux le chargement du manifest entier.
 - Projets anciens : aucun support, ils sont supprimés (voir GB-047).
+- Exception : le projet « Combat » (`combat-9e8b`) est gardé et doit continuer à fonctionner (URL `/assets/...` et modules `/vendor/gb-*.js`).
