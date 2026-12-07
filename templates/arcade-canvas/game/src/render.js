@@ -345,7 +345,7 @@ export function render(ctx, game) {
   ctx.globalAlpha = 1;
   ctx.font = 'bold 20px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  for (const f of game.floaters) {
+  for (const f of isPreview() ? [] : game.floaters) {
     ctx.globalAlpha = Math.min(1, f.life);
     ctx.fillStyle = f.color;
     ctx.fillText(f.text, f.x, f.y);

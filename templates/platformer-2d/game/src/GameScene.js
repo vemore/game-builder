@@ -10,7 +10,7 @@ import { loadAnimation } from '/vendor/gb-anim.js';
 import { heroFrameKey, heroTextures, pickHeroFrame } from '/vendor/gb-hero.js';
 import { play, setSoundEnabled } from './sfx.js';
 import { t } from './strings.js';
-import { applyPhaserStyle } from '/vendor/gb-style.js';
+import { applyPhaserStyle, isPreview } from '/vendor/gb-style.js';
 
 const HERO_W = 24; // hitbox size in px
 const HERO_H = 36;
@@ -348,6 +348,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   floatText(x, y, text, color) {
+    if (isPreview()) return; // the preview clips show no text
     const label = this.add
       .text(x, y, text, {
         fontFamily: 'system-ui, sans-serif',

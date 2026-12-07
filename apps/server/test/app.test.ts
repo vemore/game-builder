@@ -257,6 +257,15 @@ describe('HTTP API', () => {
     expect(play.body).toContain('id="root"');
   });
 
+  it('makes the browser revalidate the recorded previews (same file names after a re-recording)', async () => {
+    mkdirSync(join(env.config.webDistDir, 'previews'), { recursive: true });
+    writeFileSync(join(env.config.webDistDir, 'previews', 'rule-test.webm'), 'clip');
+    const res = await ctx.app.inject('/previews/rule-test.webm');
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-cache');
+    expect(res.headers.etag).toBeTruthy();
+  });
+
   it('refuses unknown Host headers (DNS rebinding) and cross-site mutations', async () => {
     const evil = await ctx.app.inject({
       url: '/api/health',

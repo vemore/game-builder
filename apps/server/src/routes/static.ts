@@ -194,9 +194,12 @@ export async function registerStaticRoutes(
       existsSync(join(config.webDistDir, rel)) &&
       statSync(join(config.webDistDir, rel)).isFile()
     ) {
-      // Recorded card previews (GB-001) are big and rarely change: let the browser keep them.
+      // Recorded card previews (GB-001) keep their file names when they are re-recorded: the browser
+      // must revalidate (ETag, a cheap 304) or it keeps playing an old clip for up to the max-age.
       if (rel.startsWith('previews/'))
-        return reply.sendFile(rel, config.webDistDir, { maxAge: '1h' });
+        return reply
+          .header('Cache-Control', 'no-cache')
+          .sendFile(rel, config.webDistDir, { cacheControl: false });
       return reply.sendFile(rel, config.webDistDir);
     }
     return reply.header('Cache-Control', 'no-cache').sendFile('index.html', config.webDistDir);

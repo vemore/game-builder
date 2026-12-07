@@ -4,14 +4,14 @@
   "clips": {
     "genre-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "c8b6ec9e6b30",
+      "templateHash": "9a57f7a7db8c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 11490,
-        "gif": 110126,
-        "jpg": 12530
+        "webm": 14529,
+        "gif": 113476,
+        "jpg": 12521
       }
     },
     "genre-explore-3d": {
@@ -21,20 +21,20 @@
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 76635,
-        "gif": 140311,
-        "jpg": 18048
+        "webm": 77018,
+        "gif": 145220,
+        "jpg": 18065
       }
     },
     "genre-platformer": {
       "template": "platformer-2d",
-      "templateHash": "6dfa1fe6cff0",
+      "templateHash": "7b0617eda1d0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 52987,
-        "gif": 171091,
+        "webm": 52820,
+        "gif": 169518,
         "jpg": 32811
       }
     },
@@ -52,7 +52,7 @@
     },
     "genre-topdown": {
       "template": "topdown-2d",
-      "templateHash": "cca69e8feda3",
+      "templateHash": "5efcf5361a25",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -64,14 +64,14 @@
     },
     "rule-collect-coins-2d": {
       "template": "platformer-2d",
-      "templateHash": "6dfa1fe6cff0",
+      "templateHash": "7b0617eda1d0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 80162,
-        "gif": 190830,
-        "jpg": 36651
+        "webm": 76250,
+        "gif": 191283,
+        "jpg": 36631
       }
     },
     "rule-collect-coins-3d": {
@@ -81,33 +81,33 @@
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 87642,
-        "gif": 153682,
-        "jpg": 21089
+        "webm": 88153,
+        "gif": 154096,
+        "jpg": 21073
       }
     },
     "rule-enemies-2d": {
       "template": "platformer-2d",
-      "templateHash": "6dfa1fe6cff0",
+      "templateHash": "7b0617eda1d0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 69213,
-        "gif": 177602,
-        "jpg": 33886
+        "webm": 69707,
+        "gif": 176500,
+        "jpg": 34006
       }
     },
     "rule-lives-2d": {
       "template": "platformer-2d",
-      "templateHash": "6dfa1fe6cff0",
+      "templateHash": "7b0617eda1d0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 67273,
-        "gif": 183227,
-        "jpg": 34574
+        "webm": 70365,
+        "gif": 184967,
+        "jpg": 34293
       }
     },
     "rule-lives-3d": {
@@ -117,20 +117,20 @@
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 76156,
-        "gif": 150585,
-        "jpg": 19124
+        "webm": 76520,
+        "gif": 147694,
+        "jpg": 19131
       }
     },
     "rule-reach-the-end-2d": {
       "template": "platformer-2d",
-      "templateHash": "6dfa1fe6cff0",
+      "templateHash": "7b0617eda1d0",
       "width": 640,
       "height": 360,
       "durationMs": 5000,
       "bytes": {
-        "webm": 77971,
-        "gif": 207556,
+        "webm": 77987,
+        "gif": 208850,
         "jpg": 34811
       }
     },
@@ -141,21 +141,21 @@
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 78781,
-        "gif": 151781,
-        "jpg": 18065
+        "webm": 78124,
+        "gif": 143757,
+        "jpg": 18048
       }
     },
     "rule-score-2d": {
       "template": "platformer-2d",
-      "templateHash": "6dfa1fe6cff0",
+      "templateHash": "7b0617eda1d0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 82730,
-        "gif": 191578,
-        "jpg": 36877
+        "webm": 78824,
+        "gif": 200952,
+        "jpg": 36776
       }
     },
     "rule-score-3d": {
@@ -165,20 +165,20 @@
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 88470,
-        "gif": 162451,
-        "jpg": 21855
+        "webm": 88156,
+        "gif": 154360,
+        "jpg": 21887
       }
     },
     "rule-timer-2d": {
       "template": "platformer-2d",
-      "templateHash": "6dfa1fe6cff0",
+      "templateHash": "7b0617eda1d0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 54044,
-        "gif": 173896,
+        "webm": 53691,
+        "gif": 176481,
         "jpg": 33447
       }
     },
@@ -189,9 +189,9 @@
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 76602,
-        "gif": 155640,
-        "jpg": 19147
+        "webm": 76388,
+        "gif": 154168,
+        "jpg": 19142
       }
     },
     "style-cartoon": {
@@ -225,9 +225,9 @@
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 69440,
-        "gif": 134520,
-        "jpg": 16001
+        "webm": 69127,
+        "gif": 129678,
+        "jpg": 16008
       }
     },
     "style-cartoon-3d-race-3d": {
@@ -244,37 +244,37 @@
     },
     "style-cartoon-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "c8b6ec9e6b30",
+      "templateHash": "9a57f7a7db8c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 28377,
-        "gif": 162391,
-        "jpg": 28122
+        "webm": 51377,
+        "gif": 162717,
+        "jpg": 28115
       }
     },
     "style-cartoon-platformer": {
       "template": "platformer-2d",
-      "templateHash": "6dfa1fe6cff0",
+      "templateHash": "7b0617eda1d0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 42438,
-        "gif": 143298,
+        "webm": 42270,
+        "gif": 152481,
         "jpg": 27105
       }
     },
     "style-cartoon-topdown": {
       "template": "topdown-2d",
-      "templateHash": "cca69e8feda3",
+      "templateHash": "5efcf5361a25",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 67972,
-        "gif": 309727,
+        "webm": 68002,
+        "gif": 305803,
         "jpg": 50105
       }
     },
@@ -292,31 +292,31 @@
     },
     "style-hand-drawn-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "c8b6ec9e6b30",
+      "templateHash": "9a57f7a7db8c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 179285,
-        "gif": 221036,
-        "jpg": 38632
+        "webm": 181261,
+        "gif": 215143,
+        "jpg": 38659
       }
     },
     "style-hand-drawn-platformer": {
       "template": "platformer-2d",
-      "templateHash": "6dfa1fe6cff0",
+      "templateHash": "7b0617eda1d0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 51288,
-        "gif": 185232,
-        "jpg": 19946
+        "webm": 52307,
+        "gif": 182080,
+        "jpg": 19833
       }
     },
     "style-hand-drawn-topdown": {
       "template": "topdown-2d",
-      "templateHash": "cca69e8feda3",
+      "templateHash": "5efcf5361a25",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -376,31 +376,31 @@
     },
     "style-pixel-art-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "c8b6ec9e6b30",
+      "templateHash": "9a57f7a7db8c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 14035,
-        "gif": 113278,
-        "jpg": 12991
+        "webm": 20283,
+        "gif": 115920,
+        "jpg": 13031
       }
     },
     "style-pixel-art-platformer": {
       "template": "platformer-2d",
-      "templateHash": "6dfa1fe6cff0",
+      "templateHash": "7b0617eda1d0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 46245,
-        "gif": 92095,
+        "webm": 46027,
+        "gif": 91578,
         "jpg": 11009
       }
     },
     "style-pixel-art-topdown": {
       "template": "topdown-2d",
-      "templateHash": "cca69e8feda3",
+      "templateHash": "5efcf5361a25",
       "width": 640,
       "height": 360,
       "durationMs": 4000,

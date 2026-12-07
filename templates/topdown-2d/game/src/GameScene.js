@@ -10,7 +10,7 @@ import { loadAnimation } from '/vendor/gb-anim.js';
 import { heroFrameKey, heroTextures, pickHeroFrame } from '/vendor/gb-hero.js';
 import { play, setSoundEnabled } from './sfx.js';
 import { t } from './strings.js';
-import { applyPhaserStyle } from '/vendor/gb-style.js';
+import { applyPhaserStyle, isPreview } from '/vendor/gb-style.js';
 
 const ATTACK_COOLDOWN = 0.32; // seconds between two sword swings
 const HURT_TIME = 0.25; // seconds the hero is knocked back (no control)
@@ -377,6 +377,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   floatText(x, y, text, color) {
+    if (isPreview()) return; // the preview clips show no text
     const label = this.add
       .text(x, y, text, {
         fontFamily: 'system-ui, sans-serif',
