@@ -283,6 +283,54 @@ describe('pickThemeSlots with hand-picked roles (GB-048)', () => {
   });
 });
 
+describe('pickThemeSlots with named loops and scribble packs (GB-030, GB-038)', () => {
+  it('uses the looping animations of things that move without an action word', () => {
+    const named = (subject: string, frames: number): AnimationEntry => ({
+      ...anim('main', subject, 'loop', frames),
+      origin: 'sequence',
+    });
+    const slots = pickThemeSlots(
+      {
+        style: 'cartoon',
+        theme: theme({ compatiblePacks: [] }),
+        packs,
+        entries: [],
+        animations: [named('spike-ball', 2), named('flag-blue', 2), named('gold', 4)],
+      },
+      ['enemy', 'coin', 'decor'],
+    );
+    expect(slots.enemy?.animation?.id).toBe('main/anim/spike-ball-loop');
+    expect(slots.coin?.animation?.id).toBe('main/anim/gold-loop');
+    expect(slots.decor?.animation?.id).toBe('main/anim/flag-blue-loop');
+  });
+
+  it('fills the hand-drawn platformer expansion from its picked pictures (GB-038)', () => {
+    const lib = 'kenney-scribble-platformer-expansion';
+    const scribble = new Map([
+      [lib, pack(lib, { styles: ['hand-drawn'], views: ['side'], resolution: 'large' })],
+    ]);
+    const file = (name: string): AssetManifestEntry => ({
+      ...sprite(lib, `PNG/Default/${name}`, ['items'], 64),
+    });
+    const slots = pickThemeSlots(
+      {
+        style: 'hand-drawn',
+        theme: theme({ style: 'hand-drawn', mainPack: lib, packs: [lib], compatiblePacks: [] }),
+        packs: scribble,
+        entries: ['sawblade', 'bag', 'star', 'pottery', 'cactus'].map(file),
+        animations: [],
+        views: ['side'],
+      },
+      ['enemy', 'coin', 'gem', 'decor', 'decor2'],
+    );
+    expect(slots.enemy?.assetId).toBe(`${lib}/PNG/Default/sawblade`);
+    expect(slots.coin?.assetId).toBe(`${lib}/PNG/Default/bag`);
+    expect(slots.gem?.assetId).toBe(`${lib}/PNG/Default/star`);
+    expect(slots.decor?.assetId).toBe(`${lib}/PNG/Default/pottery`);
+    expect(slots.decor2?.assetId).toBe(`${lib}/PNG/Default/cactus`);
+  });
+});
+
 describe('buildThemePreview', () => {
   const base = {
     packs: new Map([['main', pack('main', { resolution: 'tiny', tileSize: 16 })]]),

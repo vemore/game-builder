@@ -148,6 +148,57 @@ const DESERT = {
   3: ['Lapin bleu', 'Blue rabbit', ['rabbit', 'animal']],
 };
 
+/** Tiny Farm tiles that are characters -> [fr, en, tags] (GB-033). */
+const FARM = {
+  '0108': ['Fermière', 'Farm girl', ['human', 'girl', 'farm']],
+  '0109': ['Fermier au chapeau', 'Farmer with a hat', ['human', 'man', 'farm']],
+};
+
+/** Tiny Battle soldiers: colour -> [fr, en] and the two poses (stand, step) of each (GB-033). */
+const BATTLE = {
+  grey: ['Soldat gris', 'Grey soldier', 106],
+  green: ['Soldat vert', 'Green soldier', 124],
+  blue: ['Soldat bleu', 'Blue soldier', 142],
+  orange: ['Soldat orange', 'Orange soldier', 178],
+};
+
+/** Monochrome Pirates (Default tiles) that are characters -> [fr, en, tags] (GB-033). */
+const PIRATES = {
+  '0124': ['Sirène', 'Mermaid', ['mermaid', 'girl']],
+  '0125': ['Pirate', 'Pirate', ['pirate', 'human']],
+  '0126': ['Capitaine pirate', 'Pirate captain', ['pirate', 'human', 'captain']],
+  '0127': ['Matelot pirate', 'Pirate sailor', ['pirate', 'human']],
+};
+
+/**
+ * RPG Urban Pack: six people in a 4-column block (tile columns 23 to 26: left, front, back, right),
+ * three rows each (stand, then two steps). Key = first row of the block (GB-033).
+ */
+const URBAN_COLUMNS = 27;
+const URBAN_FIRST_COLUMN = 23;
+const URBAN = {
+  0: ['Fille rousse en vert', 'Red-haired girl in green', ['human', 'girl']],
+  3: ['Fille en rouge', 'Girl in red', ['human', 'girl']],
+  6: ['Vieux monsieur', 'Old man', ['human', 'man', 'old']],
+  9: ['Ouvrier de chantier', 'Construction worker', ['human', 'worker']],
+  12: ['Homme chauve', 'Bald man', ['human', 'man']],
+  15: ['Fille au bandeau', 'Girl with a headband', ['human', 'girl']],
+};
+
+/** Scribble Dungeons: coloured pawns seen from above (Characters folder) -> [fr, en] (GB-038). */
+const SCRIBBLE_PAWNS = {
+  green: ['Pion vert', 'Green pawn'],
+  purple: ['Pion violet', 'Purple pawn'],
+  red: ['Pion rouge', 'Red pawn'],
+  yellow: ['Pion jaune', 'Yellow pawn'],
+};
+const SCRIBBLE_COLORS = {
+  green: ['vert', 'green'],
+  purple: ['violet', 'purple'],
+  red: ['rouge', 'red'],
+  yellow: ['jaune', 'yellow'],
+};
+
 const slug = (s) =>
   s
     .toLowerCase()
@@ -303,6 +354,124 @@ const SOURCES = [
       name: { fr: DUNGEON[key][0], en: DUNGEON[key][1] },
       tags: ['character', 'pixel-art', 'rpg', 'fantasy', ...DUNGEON[key][2]],
     }),
+  },
+  {
+    // 16 px tiles: two farmers (single poses), among crops and animals (GB-033).
+    pack: 'kenney-tiny-farm',
+    dimension: '2d',
+    views: ['side', 'topdown'],
+    facing: 'front',
+    pixelArt: true,
+    match: (p) => {
+      const m = /^[^/]+\/Tiles\/tile_(\d{4})\.png$/.exec(p);
+      return m && FARM[m[1]] ? { key: m[1], pose: 'stand' } : null;
+    },
+    poses: { stand: 'idle' },
+    describe: (key) => ({
+      name: { fr: FARM[key][0], en: FARM[key][1] },
+      tags: ['character', 'pixel-art', 'farm', 'topdown', ...FARM[key][2]],
+    }),
+  },
+  {
+    // Soldiers of four armies, two poses each (the red one is used as an enemy).
+    pack: 'kenney-tiny-battle',
+    dimension: '2d',
+    views: ['side', 'topdown'],
+    facing: 'front',
+    pixelArt: true,
+    match: (p) => {
+      const m = /^[^/]+\/Tiles\/tile_(\d{4})\.png$/.exec(p);
+      if (!m) return null;
+      const n = Number(m[1]);
+      for (const [key, [, , first]] of Object.entries(BATTLE)) {
+        if (n === first || n === first + 1) return { key, pose: String(n - first) };
+      }
+      return null;
+    },
+    poses: { 0: ['idle', 'walk'], 1: 'walk' },
+    describe: (key) => ({
+      name: { fr: BATTLE[key][0], en: BATTLE[key][1] },
+      tags: ['character', 'pixel-art', 'soldier', 'topdown', 'animated', 'human', key],
+    }),
+  },
+  {
+    pack: 'kenney-monochrome-pirates',
+    dimension: '2d',
+    views: ['side', 'topdown'],
+    facing: 'front',
+    pixelArt: true,
+    match: (p) => {
+      const m = /^[^/]+\/Default\/Tiles\/tile_(\d{4})\.png$/.exec(p);
+      return m && PIRATES[m[1]] ? { key: m[1], pose: 'stand' } : null;
+    },
+    poses: { stand: 'idle' },
+    describe: (key) => ({
+      name: { fr: PIRATES[key][0], en: PIRATES[key][1] },
+      tags: ['character', 'pixel-art', ...PIRATES[key][2]],
+    }),
+  },
+  {
+    // Three rows per person: stand, then two steps (the front-facing column).
+    pack: 'kenney-rpg-urban-pack',
+    dimension: '2d',
+    views: ['topdown'],
+    facing: 'front',
+    pixelArt: true,
+    match: (p) => {
+      const m = /^[^/]+\/Tiles\/tile_(\d{4})\.png$/.exec(p);
+      if (!m) return null;
+      const n = Number(m[1]);
+      const row = Math.floor(n / URBAN_COLUMNS);
+      const first = row - (row % 3);
+      if (n % URBAN_COLUMNS !== URBAN_FIRST_COLUMN + 1 || !URBAN[first]) return null;
+      return { key: String(first), pose: String(row - first) };
+    },
+    poses: { 0: 'idle', 1: 'walk', 2: 'walk' },
+    describe: (key) => ({
+      name: { fr: URBAN[key][0], en: URBAN[key][1] },
+      tags: ['character', 'pixel-art', 'city', 'topdown', 'animated', ...URBAN[key][2]],
+    }),
+  },
+  {
+    // Hand-drawn pawns seen from above (the *_hand pictures are their tiny hands: not heroes).
+    pack: 'kenney-scribble-dungeons',
+    dimension: '2d',
+    views: ['topdown'],
+    facing: 'front',
+    match: (p) => {
+      const m = /^[^/]+\/PNG\/Default \(64px\)\/Characters\/([a-z]+)_character\.png$/.exec(p);
+      return m && SCRIBBLE_PAWNS[m[1]] ? { key: m[1], pose: 'stand' } : null;
+    },
+    poses: { stand: 'idle' },
+    describe: (key) => ({
+      name: { fr: SCRIBBLE_PAWNS[key][0], en: SCRIBBLE_PAWNS[key][1] },
+      tags: ['character', 'hand-drawn', 'sketch', 'dungeon', 'topdown', key],
+    }),
+  },
+  {
+    // Hand-drawn round and rectangular buddies with a face (GB-038).
+    pack: 'kenney-scribble-platformer-expansion',
+    dimension: '2d',
+    views: ['side', 'topdown'],
+    facing: 'front',
+    match: (p) => {
+      const m = /^[^/]+\/PNG\/Default\/character_(round|rectangle)_([a-z]+)\.png$/.exec(p);
+      return m && SCRIBBLE_COLORS[m[2]] ? { key: `${m[1]}-${m[2]}`, pose: 'stand' } : null;
+    },
+    poses: { stand: 'idle' },
+    describe: (key) => {
+      const [shape, color] = key.split('-');
+      const [fr, en] = SCRIBBLE_COLORS[color];
+      return shape === 'round'
+        ? {
+            name: { fr: `Rondin ${fr}`, en: `${cap(en)} round buddy` },
+            tags: ['character', 'hand-drawn', 'sketch', 'platformer', color],
+          }
+        : {
+            name: { fr: `Bloc ${fr}`, en: `${cap(en)} block buddy` },
+            tags: ['character', 'hand-drawn', 'sketch', 'platformer', color],
+          };
+    },
   },
 ];
 

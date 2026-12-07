@@ -557,6 +557,36 @@ const EFFECT_WORDS = new Set([
 ]);
 const MIN_EFFECT_FRAMES = 8;
 
+/**
+ * Things that are drawn in a few frames without any action word in the file name (`flagBlue1`,
+ * `flagBlue2`; `spikeBall1`, `spikeBall_2`; `sun1`, `sun2`; `gold_1`..`gold_4`; `wingMan1`..`wingMan5`).
+ * Names only say "variant" for most numbered groups (cloud1..8, bush1..4, emote_dots1..3), so a
+ * numbered group without an action is an animation only when its name is one of these (GB-030).
+ * Matched against the words of the name, or two neighbouring words glued (`spike` + `ball`).
+ */
+const ANIMATED_NAME_WORDS = new Set([
+  'flag',
+  'torch',
+  'sun',
+  'spikeball',
+  'sawblade',
+  'coin',
+  'gold',
+  'silver',
+  'bronze',
+  'water',
+  'lava',
+  'wingman',
+]);
+/** Such a group is a short loop (a flag waves in 2 frames, a coin spins in 4 to 8). */
+const MAX_NAMED_FRAMES = 8;
+
+/** The words of a base name plus every pair of neighbouring words glued together. */
+function wordsAndPairs(base: string): string[] {
+  const list = splitWords(base);
+  return [...list, ...list.slice(1).map((w, i) => list[i]! + w)];
+}
+
 interface Item {
   /** Folder segments (inside the library for loose files, atlas scope for atlas frames). */
   dir: string[];
@@ -579,6 +609,13 @@ const similarSize = (items: Item[], tolerance: number) => {
   const maxW = Math.max(...items.map((i) => i.w));
   const maxH = Math.max(...items.map((i) => i.h));
   return items.every((i) => maxW - i.w <= maxW * tolerance && maxH - i.h <= maxH * tolerance);
+};
+
+/** Longest sides within `tolerance` of the biggest one: a spinning coin gets narrow, not short. */
+const similarLongSide = (items: Item[], tolerance: number) => {
+  const sides = items.map((i) => Math.max(i.w, i.h));
+  const max = Math.max(...sides);
+  return sides.every((s) => max - s <= max * tolerance);
 };
 
 const lastSegment = (stem: string) => stem.split('/').pop() ?? stem;
@@ -606,6 +643,7 @@ function numberedDrafts(items: Item[]): { drafts: Draft[]; used: Set<Item> } {
     const info = analyseBase(g.base);
     const folder = analyseFolders(list[0]!.dir);
     let action = info.action ?? folder.action;
+    let named = false;
     // An effect numbered from 0 with many frames (`fire00`..`fire19`) is an animation too.
     if (
       !action &&
@@ -615,9 +653,18 @@ function numberedDrafts(items: Item[]): { drafts: Draft[]; used: Set<Item> } {
     ) {
       action = 'loop';
     }
+    // `flagBlue1`, `flagBlue2`: no action word, but the name is that of something that moves.
+    if (
+      !action &&
+      list.length <= MAX_NAMED_FRAMES &&
+      wordsAndPairs(g.base).some((w) => ANIMATED_NAME_WORDS.has(w))
+    ) {
+      action = 'loop';
+      named = true;
+    }
     // Variants (cloud1..8, bush1..4, emote_dots1..3) have no action word: never an animation.
     if (!action) continue;
-    if (!similarSize(list, SIZE_TOLERANCE_ACTION)) continue;
+    if (!(named ? similarLongSide : similarSize)(list, SIZE_TOLERANCE_ACTION)) continue;
     const subject = info.subject || folder.subject || 'sprite';
     drafts.push({ subject, action, origin: 'sequence', items: list, loose: !list[0]!.atlas });
     for (const i of list) used.add(i);

@@ -125,6 +125,16 @@ export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
     gem: stills('PNG/Items/carrot_gold.png', 'PNG/Items/carrot.png'),
     decor: stills('PNG/Environment/cactus.png', 'PNG/Environment/mushroom_red.png'),
   },
+  'kenney-rpg-urban-pack': {
+    // Pedestrians (two-step walks of the people of the pack) as the roaming "enemies".
+    enemy: [
+      { frames: [tile('Tiles', 375), tile('Tiles', 402)], fps: 4 },
+      { frames: [tile('Tiles', 294), tile('Tiles', 321)], fps: 4 },
+      { frames: [tile('Tiles', 213), tile('Tiles', 240)], fps: 4 },
+    ],
+    gem: tiles('Tiles', 277, 304),
+    decor: tiles('Tiles', 238, 292, 319, 305, 273),
+  },
   // --- hand drawn ------------------------------------------------------------------------------
   'kenney-scribble-dungeons': {
     enemy: stills('PNG/Default (64px)/dragon.png'),
@@ -133,6 +143,18 @@ export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
       'PNG/Default (64px)/barrel.png',
       'PNG/Default (64px)/campfire.png',
       'PNG/Default (64px)/crate_small.png',
+    ),
+  },
+  'kenney-scribble-platformer-expansion': {
+    enemy: stills('PNG/Default/sawblade.png'),
+    coin: stills('PNG/Default/bag.png'),
+    gem: stills('PNG/Default/star.png', 'PNG/Default/lock.png'),
+    decor: stills(
+      'PNG/Default/pottery.png',
+      'PNG/Default/cactus.png',
+      'PNG/Default/fence.png',
+      'PNG/Default/pole_lantern.png',
+      'PNG/Default/obelisk.png',
     ),
   },
 };

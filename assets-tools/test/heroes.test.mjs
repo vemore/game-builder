@@ -113,3 +113,82 @@ test('Desert Shooter critters are heroes: 4 per sheet, walk of two frames, idle 
     `${lib}/PNG/Players/Tiles/tile_0005.png`,
   ]);
 });
+
+const tile = (library, dir, n, extra = {}) =>
+  entry(library, `${dir}/tile_${String(n).padStart(4, '0')}.png`, {
+    kind: 'tileset',
+    width: 16,
+    height: 16,
+    ...extra,
+  });
+
+test('characters of plain tile-sheet packs become heroes (GB-033)', () => {
+  const farm = [108, 109, 110, 120].map((n) => tile('kenney-tiny-farm', 'Tiles', n));
+  const battle = [105, 106, 107, 108, 124, 125, 160, 161].map((n) =>
+    tile('kenney-tiny-battle', 'Tiles', n),
+  );
+  const pirates = [123, 124, 125, 126, 127, 128].map((n) =>
+    tile('kenney-monochrome-pirates', 'Default/Tiles', n),
+  );
+  // RPG Urban: 27 columns; the first person starts at row 0 (columns 23 to 26), the second at row 3.
+  const urban = [23, 24, 25, 51, 78, 105, 132, 159, 24 + 27 * 4].map((n) =>
+    tile('kenney-rpg-urban-pack', 'Tiles', n),
+  );
+  const heroes = buildHeroes([...farm, ...battle, ...pirates, ...urban]);
+  const of = (lib) => heroes.filter((h) => h.library === lib);
+
+  assert.deepEqual(
+    of('kenney-tiny-farm').map((h) => h.name.en),
+    ['Farm girl', 'Farmer with a hat'],
+  );
+  const green = of('kenney-tiny-battle').find((h) => h.name.en === 'Green soldier');
+  assert.deepEqual(green.frames.walk, [
+    'kenney-tiny-battle/Tiles/tile_0124.png',
+    'kenney-tiny-battle/Tiles/tile_0125.png',
+  ]);
+  assert.equal(green.pixelArt, true);
+  assert.equal(of('kenney-tiny-battle').length, 2, 'only soldiers, not the neighbouring tiles');
+  assert.deepEqual(
+    of('kenney-monochrome-pirates').map((h) => h.name.en),
+    ['Mermaid', 'Pirate', 'Pirate captain', 'Pirate sailor'],
+  );
+  const people = of('kenney-rpg-urban-pack');
+  assert.equal(people.length, 2, 'the front column of two blocks, nothing else');
+  const first = people.find((h) => h.name.en === 'Red-haired girl in green');
+  assert.equal(first.image, 'kenney-rpg-urban-pack/Tiles/tile_0024.png');
+  assert.deepEqual(first.frames.walk, [
+    'kenney-rpg-urban-pack/Tiles/tile_0051.png',
+    'kenney-rpg-urban-pack/Tiles/tile_0078.png',
+  ]);
+  for (const h of [...of('kenney-tiny-farm'), ...people]) {
+    assert.ok(h.views.length > 0);
+    assert.ok(!/[_.]|\d/.test(h.name.fr + h.name.en), 'no file-like name');
+  }
+});
+
+test('hand-drawn characters of the scribble packs become heroes (GB-038)', () => {
+  const dungeons = 'kenney-scribble-dungeons/PNG/Default (64px)/Characters';
+  const expansion = 'kenney-scribble-platformer-expansion/PNG/Default';
+  const entries = [
+    entry('kenney-scribble-dungeons', 'PNG/Default (64px)/Characters/green_character.png'),
+    entry('kenney-scribble-dungeons', 'PNG/Default (64px)/Characters/green_hand.png'),
+    entry('kenney-scribble-dungeons', 'PNG/Default (64px)/dragon.png'),
+    entry('kenney-scribble-platformer-expansion', 'PNG/Default/character_round_red.png'),
+    entry('kenney-scribble-platformer-expansion', 'PNG/Default/character_rectangle_yellow.png'),
+    entry('kenney-scribble-platformer-expansion', 'PNG/Default/star.png'),
+    entry('kenney-scribble-platformer-expansion', 'PNG/Large (2)/character_round_red.png'),
+  ].map((e) => ({ ...e, kind: e.library === 'kenney-scribble-dungeons' ? 'tileset' : 'sprite' }));
+  const heroes = buildHeroes(entries);
+  assert.deepEqual(heroes.map((h) => h.name.en).sort(), [
+    'Green pawn',
+    'Red round buddy',
+    'Yellow block buddy',
+  ]);
+  const pawn = heroes.find((h) => h.name.en === 'Green pawn');
+  assert.equal(pawn.image, `${dungeons}/green_character.png`);
+  assert.deepEqual(pawn.views, ['topdown']);
+  assert.ok(pawn.tags.includes('hand-drawn'));
+  const round = heroes.find((h) => h.name.en === 'Red round buddy');
+  assert.equal(round.image, `${expansion}/character_round_red.png`);
+  assert.ok(round.views.includes('side'));
+});

@@ -180,6 +180,64 @@ describe('groupAnimations: numbered frames', () => {
     expect(run(files(...list))).toEqual([]);
   });
 
+  it('groups numbered frames of things that move without an action word (GB-030)', () => {
+    const out = run(
+      files(
+        ['Items/flagBlue1.png', 128, 128],
+        ['Items/flagBlue2.png', 128, 128],
+        ['Items/flagRed1.png', 128, 128],
+        ['Items/flagRed2.png', 128, 128],
+        ['Enemies/spikeBall1.png', 142, 148],
+        ['Enemies/spikeBall_2.png', 142, 148],
+        ['Enemies/sun1.png', 142, 148],
+        ['Enemies/sun2.png', 142, 148],
+        ['Items/gold_1.png', 84, 84],
+        ['Items/gold_2.png', 70, 84],
+        ['Items/gold_3.png', 50, 84],
+        ['Items/gold_4.png', 20, 84],
+        ['Tiles/torch1.png', 128, 128],
+        ['Tiles/torch2.png', 128, 128],
+        ['Tiles/lava1.png', 16, 16],
+        ['Tiles/lava2.png', 16, 16],
+      ),
+    );
+    expect(ids(out)).toEqual([
+      'flag-blue-loop',
+      'flag-red-loop',
+      'gold-loop',
+      'lava-loop',
+      'spike-ball-loop',
+      'sun-loop',
+      'torch-loop',
+    ]);
+    expect(find(out, 'flag-blue-loop')).toMatchObject({
+      origin: 'sequence',
+      action: 'loop',
+      loop: true,
+      width: 128,
+    });
+    expect(find(out, 'gold-loop')!.frames).toHaveLength(4);
+    expect(find(out, 'spike-ball-loop')!.frames.map((f) => f.path)).toEqual([
+      `${LIB}/Enemies/spikeBall1.png`,
+      `${LIB}/Enemies/spikeBall_2.png`,
+    ]);
+  });
+
+  it('keeps rejecting named groups that are not frames: other words, gaps, odd sizes, 9+ pictures', () => {
+    const list: [string, number, number][] = [];
+    // The word has to be a whole word: flagpole, sunflower, coinage are other things.
+    for (let i = 1; i <= 2; i++) list.push([`Items/flagpole${i}.png`, 64, 64]);
+    for (let i = 1; i <= 2; i++) list.push([`Items/sunflower${i}.png`, 64, 64]);
+    // A gap in the numbers (the group starts at 2, or skips one).
+    list.push(['Items/flagGreen2.png', 64, 64], ['Items/flagGreen3.png', 64, 64]);
+    list.push(['Items/coin1.png', 32, 32], ['Items/coin3.png', 32, 32]);
+    // Pictures of very different sizes are not poses of one thing.
+    list.push(['Items/torchBig1.png', 128, 128], ['Items/torchBig2.png', 40, 40]);
+    // Too many pictures for a short loop.
+    for (let i = 1; i <= 9; i++) list.push([`Items/water${i}.png`, 16, 16]);
+    expect(run(files(...list))).toEqual([]);
+  });
+
   it('does not group tile numbering (0001..0100) or gaps in the numbers', () => {
     const tiles: [string, number, number][] = [];
     for (let i = 0; i < 40; i++)

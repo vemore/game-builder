@@ -37,6 +37,8 @@ const ROLE_WORDS: Record<ThemeRole, readonly string[]> = {
     'sawblade',
     'barnacle',
     'robot',
+    'spikeball',
+    'wingman',
   ],
   coin: ['coin', 'gold', 'silver', 'bronze'],
   gem: ['gem', 'crystal', 'diamond', 'jewel', 'ruby', 'star'],
@@ -54,6 +56,7 @@ const ROLE_WORDS: Record<ThemeRole, readonly string[]> = {
     'barrel',
     'torch',
     'pottery',
+    'flag',
   ],
 };
 
@@ -101,6 +104,8 @@ const isImage = (e: AssetManifestEntry) => /\.(png|webp)$/i.test(e.path);
 function nameFits(text: string, wanted: readonly string[]): boolean {
   const list = words(text);
   if (list.some((w) => REJECTED_WORDS.has(w))) return false;
+  // Two neighbouring words glued: `spike-ball` is the `spikeball`, `wing-man` the `wingman`.
+  list.push(...list.slice(1).map((w, i) => list[i]! + w));
   return list.some(
     (w) => wanted.includes(w) || (w.endsWith('s') && wanted.includes(w.slice(0, -1))),
   );

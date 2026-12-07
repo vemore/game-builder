@@ -132,6 +132,8 @@ const TAG_FR: Record<string, string> = {
   '2d': '2D',
   '3d': '3D',
   'pixel-art': 'pixel art',
+  'hand-drawn': 'dessiné à la main',
+  sketch: 'croquis',
   cartoon: 'dessin animé',
   'low-poly': 'low-poly',
   topdown: 'vue de dessus',
