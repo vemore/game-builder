@@ -185,6 +185,14 @@
         "refused": "🚫 Plan refusé"
       }
     },
+    "report": {
+      "label": "Où en est le plan",
+      "title": "Ce qui est fait",
+      "done": "Fait",
+      "notDone": "Pas fait",
+      "continue": "Continuer",
+      "continueMessage": "Continue avec les points qui ne sont pas faits."
+    },
     "choices": {
       "label": "Réponses proposées",
       "orWrite": "ou écris ta réponse"

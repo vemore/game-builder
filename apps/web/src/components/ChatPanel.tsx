@@ -191,6 +191,9 @@ export function ChatPanel({
                 onPlan={(action, text) =>
                   m.serverId && chat.send(text, { planAction: { messageId: m.serverId, action } })
                 }
+                onContinue={(text) =>
+                  m.serverId && chat.send(text, { continuePlan: { messageId: m.serverId } })
+                }
               />
             )}
           </div>
@@ -310,6 +313,7 @@ interface AdvancedExtrasProps {
   onShowChanges?: (step: Step) => void;
   onChoice: (choice: string) => void;
   onPlan: (action: 'approve' | 'modify' | 'refuse', text: string) => void;
+  onContinue: (text: string) => void;
 }
 
 /**
@@ -326,6 +330,7 @@ function AdvancedExtras({
   onShowChanges,
   onChoice,
   onPlan,
+  onContinue,
 }: AdvancedExtrasProps) {
   const { t } = useTranslation();
   const [modifying, setModifying] = useState(false);
@@ -419,6 +424,46 @@ function AdvancedExtras({
                 </button>
               </div>
             </form>
+          )}
+        </section>
+      )}
+
+      {m.planReport && (
+        <section className="plan-report" aria-label={t('studio:advanced.report.label')}>
+          <h3 className="plan__title">
+            <span aria-hidden="true">📋</span> {t('studio:advanced.report.title')}
+          </h3>
+          <ul className="plan-report__items">
+            {m.planReport.items.map((item, i) => (
+              <li
+                key={i}
+                className={`plan-report__item plan-report__item--${item.done ? 'done' : 'todo'}`}
+              >
+                <span aria-hidden="true">{item.done ? '✅' : '⬜'}</span>{' '}
+                <span className="visually-hidden">
+                  {t(item.done ? 'studio:advanced.report.done' : 'studio:advanced.report.notDone')}
+                  {' : '}
+                </span>
+                <GlossaryText text={item.text} />
+                {!item.done && item.reason && (
+                  <span className="plan-report__reason">
+                    {' — '}
+                    <GlossaryText text={item.reason} />
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {last && !disabled && m.serverId && m.planReport.items.some((item) => !item.done) && (
+            <div className="plan__actions">
+              <button
+                type="button"
+                className="btn btn--small btn--primary"
+                onClick={() => onContinue(t('studio:advanced.report.continueMessage'))}
+              >
+                ▶️ {t('studio:advanced.report.continue')}
+              </button>
+            </div>
           )}
         </section>
       )}

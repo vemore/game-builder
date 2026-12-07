@@ -219,6 +219,76 @@ describe('ChatPanel', () => {
       expect(screen.getByRole('button', { name: /Valider le plan/ })).toBeDisabled();
     });
 
+    describe('plan report', () => {
+      const planReport = {
+        items: [
+          { text: 'Ajouter des clients', done: true },
+          { text: 'Une barre de patience', done: false, reason: 'Trop long pour ce tour' },
+        ],
+      };
+      const reported = (extra: Record<string, unknown> = {}) =>
+        idleChat({
+          advanced: true,
+          messages: [
+            { id: 1, role: 'assistant', text: 'Voilà.', serverId: 'm1', planReport, ...extra },
+          ],
+        });
+
+      it('shows each point as done or not done with its reason, and continues on request', () => {
+        const chat = reported();
+        renderApp(
+          <ChatPanel projectId="my-game" chat={chat} quotaPaused={false} onHeroSet={vi.fn()} />,
+        );
+        const list = screen.getByRole('list');
+        expect(list.querySelectorAll('.plan-report__item--done')).toHaveLength(1);
+        expect(list.querySelectorAll('.plan-report__item--todo')).toHaveLength(1);
+        expect(screen.getByText(/Trop long pour ce tour/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /Continuer/ }));
+        expect(chat.send).toHaveBeenCalledWith('Continue avec les points qui ne sont pas faits.', {
+          continuePlan: { messageId: 'm1' },
+        });
+      });
+
+      it('offers no button when everything is done, when it is not the last message or while busy', () => {
+        const allDone = {
+          items: planReport.items.map((item) => ({ text: item.text, done: true })),
+        };
+        const { unmount } = renderApp(
+          <ChatPanel
+            projectId="my-game"
+            chat={reported({ planReport: allDone })}
+            quotaPaused={false}
+            onHeroSet={vi.fn()}
+          />,
+        );
+        expect(screen.queryByRole('button', { name: /Continuer/ })).toBeNull();
+        unmount();
+
+        const later = idleChat({
+          advanced: true,
+          messages: [
+            { id: 1, role: 'assistant', text: 'Voilà.', serverId: 'm1', planReport },
+            { id: 2, role: 'user', text: 'Merci' },
+          ],
+        });
+        const second = renderApp(
+          <ChatPanel projectId="my-game" chat={later} quotaPaused={false} onHeroSet={vi.fn()} />,
+        );
+        expect(screen.queryByRole('button', { name: /Continuer/ })).toBeNull();
+        second.unmount();
+
+        const busy = idleChat({
+          advanced: true,
+          streaming: true,
+          messages: [{ id: 1, role: 'assistant', text: 'Voilà.', serverId: 'm1', planReport }],
+        });
+        renderApp(
+          <ChatPanel projectId="my-game" chat={busy} quotaPaused={false} onHeroSet={vi.fn()} />,
+        );
+        expect(screen.queryByRole('button', { name: /Continuer/ })).toBeNull();
+      });
+    });
+
     it('offers the AI answers as buttons, only on the last message', () => {
       const chat = idleChat({
         advanced: true,

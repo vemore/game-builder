@@ -185,6 +185,14 @@
         "refused": "🚫 Plan refused"
       }
     },
+    "report": {
+      "label": "Progress of the plan",
+      "title": "What is done",
+      "done": "Done",
+      "notDone": "Not done",
+      "continue": "Continue",
+      "continueMessage": "Carry on with the points that are not done."
+    },
     "choices": {
       "label": "Suggested answers",
       "orWrite": "or write your own answer"

@@ -1,8 +1,10 @@
 import type {
+  ContinuePlan,
   ConversationMessage,
   ConversationPlan,
   Locale,
   PlanAction,
+  PlanReport,
   Step,
 } from '@game-builder/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -26,6 +28,8 @@ export interface ChatMessage {
   plan?: ConversationPlan;
   /** Advanced mode: ready-made answers to the question the AI asked. */
   choices?: string[];
+  /** Advanced mode: the status of each point of the plan this answer carried out. */
+  planReport?: PlanReport;
 }
 
 /** A recorded message of the conversation, as the chat shows it. */
@@ -38,6 +42,7 @@ export function fromConversation(m: ConversationMessage, id: number): ChatMessag
     ...(m.stepId && { stepId: m.stepId }),
     ...(m.plan && { plan: m.plan }),
     ...(m.choices && { choices: m.choices }),
+    ...(m.planReport && { planReport: m.planReport }),
     ...(m.errorKey && { errorKey: m.errorKey }),
   };
 }
@@ -55,6 +60,8 @@ interface UseChatOptions {
 export interface ChatSendOptions {
   hidden?: boolean;
   planAction?: PlanAction;
+  /** Carry out the points an earlier answer reported as not done (GB-011). */
+  continuePlan?: ContinuePlan;
   /** "Autre idée": build the whole game from the wizard answers (GB-003). */
   generate?: boolean;
 }
@@ -181,6 +188,7 @@ export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatCont
           ...(options?.hidden && { hidden: true }),
           ...(options?.generate && { generate: true }),
           ...(planAction && { planAction }),
+          ...(options?.continuePlan && { continuePlan: options.continuePlan }),
         },
         (event) => {
           switch (event.type) {
@@ -210,6 +218,9 @@ export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatCont
               break;
             case 'choices':
               patchAssistant(assistantId, (m) => ({ ...m, choices: event.choices }));
+              break;
+            case 'plan_report':
+              patchAssistant(assistantId, (m) => ({ ...m, planReport: { items: event.items } }));
               break;
             case 'error':
               patchAssistant(assistantId, (m) => ({ ...m, errorKey: event.messageKey }));
@@ -248,7 +259,14 @@ export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatCont
           setMessages((list) =>
             list.filter(
               (m) =>
-                !(m.id === assistantId && m.text === '' && !m.errorKey && !m.plan && !m.choices),
+                !(
+                  m.id === assistantId &&
+                  m.text === '' &&
+                  !m.errorKey &&
+                  !m.plan &&
+                  !m.choices &&
+                  !m.planReport
+                ),
             ),
           );
         });

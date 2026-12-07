@@ -3,7 +3,7 @@ import type { ChatEvent, Locale, Project } from '@game-builder/shared';
 /** Events the runner may forward to the SSE stream while the AI works. */
 export type AgentStreamEvent = Extract<
   ChatEvent,
-  { type: 'text' | 'tool' | 'status' | 'plan' | 'choices' }
+  { type: 'text' | 'tool' | 'status' | 'plan' | 'choices' | 'plan_report' }
 >;
 
 /** Advanced mode (GB-005): the AI may discuss, ask, propose a plan, or act. */
@@ -14,7 +14,12 @@ export interface AdvancedTurn {
    */
   allowWrite: boolean;
   /** The child's answer to a plan, with the plan as numbered lines. */
-  planAnswer?: { action: 'approve' | 'modify' | 'refuse'; plan: string };
+  planAnswer?: { action: 'approve' | 'modify' | 'refuse' | 'continue'; plan: string };
+  /**
+   * The plan points the AI carries out in this turn (approved plan, or the points left undone by
+   * the previous answer). The AI reports the status of each one with `report_plan_status`.
+   */
+  planItems?: string[];
 }
 
 export interface AgentTurnInput {

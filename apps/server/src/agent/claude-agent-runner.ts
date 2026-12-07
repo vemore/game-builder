@@ -13,7 +13,12 @@ import type { AnimationIndex } from '../assets/animation-index';
 import type { PackIndexStore } from '../assets/pack-index';
 import { createAssetMcpServer, ASSET_MCP_SERVER } from './asset-tools';
 import { describeTheme, resolveThemeContext, type ThemeContext } from './theme-context';
-import { createDialogMcpServer, DIALOG_MCP_SERVER, DIALOG_TOOLS } from './dialog-tools';
+import {
+  alignPlanReport,
+  createDialogMcpServer,
+  DIALOG_MCP_SERVER,
+  DIALOG_TOOLS,
+} from './dialog-tools';
 import {
   BASE_ALLOWED_TOOLS,
   BUILTIN_TOOLS,
@@ -279,6 +284,14 @@ export class ClaudeAgentRunner implements AgentRunner {
               dialogRaised = true;
               input.onEvent({ type: 'choices', choices });
             },
+            ...(advanced.planItems && {
+              onPlanStatus: (points) => {
+                input.onEvent({
+                  type: 'plan_report',
+                  items: alignPlanReport(advanced.planItems ?? [], points),
+                });
+              },
+            }),
           }),
         }),
       },

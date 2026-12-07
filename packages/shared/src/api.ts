@@ -362,6 +362,13 @@ export const PlanActionSchema = z.object({
 });
 export type PlanAction = z.infer<typeof PlanActionSchema>;
 
+/** Relaunch the AI on the points a previous answer reported as not done (GB-011). */
+export const ContinuePlanSchema = z.object({
+  /** Id of the assistant message that carries the plan report (ConversationMessage.id). */
+  messageId: z.string().min(1).max(64),
+});
+export type ContinuePlan = z.infer<typeof ContinuePlanSchema>;
+
 /** POST /api/projects/:id/chat */
 export const ChatRequestSchema = z.object({
   message: z.string().trim().min(1).max(4000),
@@ -376,6 +383,8 @@ export const ChatRequestSchema = z.object({
   hidden: z.boolean().optional(),
   /** Answer to a pending plan (advanced mode only). */
   planAction: PlanActionSchema.optional(),
+  /** Carry out the points left undone by an earlier answer (advanced mode only, GB-011). */
+  continuePlan: ContinuePlanSchema.optional(),
   /**
    * "Autre idée" (GB-003): build the whole game from the wizard answers on the neutral base
    * (project.build.status must be 'pending'). Always a guided turn on a fresh AI session.
@@ -390,6 +399,7 @@ export const ChatEventTypeSchema = z.enum([
   'status',
   'plan',
   'choices',
+  'plan_report',
   'done',
   'error',
   'quota_paused',
@@ -431,6 +441,25 @@ export const ChoicesEventSchema = z.object({
   choices: z.array(z.string()).min(1),
 });
 
+/** One point of a plan carried out by the AI: done, or not done with the reason (GB-011). */
+export const PlanReportItemSchema = z.object({
+  /** The plan point, as the child validated it. */
+  text: z.string().min(1).max(500),
+  done: z.boolean(),
+  /** Why the point is not done (short, in the language of the conversation). */
+  reason: z.string().max(400).optional(),
+});
+export type PlanReportItem = z.infer<typeof PlanReportItemSchema>;
+
+export const PlanReportSchema = z.object({ items: z.array(PlanReportItemSchema).min(1).max(10) });
+export type PlanReport = z.infer<typeof PlanReportSchema>;
+
+/** Advanced mode: after a validated plan, the status of each point (sent before `done`). */
+export const PlanReportEventSchema = z.object({
+  type: z.literal('plan_report'),
+  items: z.array(PlanReportItemSchema).min(1).max(10),
+});
+
 /** End of the turn. If the AI changed the game, `step` is the new timeline entry. */
 export const DoneEventSchema = z.object({
   type: z.literal('done'),
@@ -465,6 +494,7 @@ export const ChatEventSchema = z.discriminatedUnion('type', [
   StatusEventSchema,
   PlanEventSchema,
   ChoicesEventSchema,
+  PlanReportEventSchema,
   DoneEventSchema,
   ErrorEventSchema,
   QuotaPausedEventSchema,
@@ -502,6 +532,8 @@ export const ConversationMessageSchema = z.object({
   plan: ConversationPlanSchema.optional(),
   /** Assistant message: ready-made answers to the question asked. */
   choices: z.array(z.string().min(1).max(200)).max(6).optional(),
+  /** Assistant message: status of each point of the plan it carried out (GB-011). */
+  planReport: PlanReportSchema.optional(),
   /** i18n key of the error that ended the turn. */
   errorKey: z.string().optional(),
 });

@@ -11,7 +11,12 @@ import type {
 } from '@game-builder/shared';
 import { buildApp, type AppContext } from '../src/app';
 import type { AgentRunner, AgentTurnInput, AgentTurnResult } from '../src/agent/types';
-import { OFFER_CHOICES_TOOL, PROPOSE_PLAN_TOOL } from '../src/agent/dialog-tools';
+import {
+  alignPlanReport,
+  OFFER_CHOICES_TOOL,
+  PROPOSE_PLAN_TOOL,
+  REPORT_PLAN_STATUS_TOOL,
+} from '../src/agent/dialog-tools';
 import { MODIFYING_TOOLS, checkToolCall } from '../src/agent/path-guard';
 import { renderPrompt } from '../src/agent/prompts';
 import { buildSystemPrompt } from '../src/agent/system-prompt';
@@ -60,6 +65,19 @@ const planAfterWriting: Script = (input) => {
     items: ['Ajouter des clients', 'Une barre'],
   });
   return ok('Voici mon idée.');
+};
+
+/** The AI carries out the plan, then reports: the first point done, the second not. */
+const addCoinAndReport: Script = (input) => {
+  const result = addCoin(input);
+  input.onEvent({
+    type: 'plan_report',
+    items: [
+      { text: 'Ajouter des clients', done: true },
+      { text: 'Une barre', done: false, reason: 'Trop long pour ce tour' },
+    ],
+  });
+  return result;
 };
 
 let env: ReturnType<typeof makeTempRoot>;
@@ -288,6 +306,150 @@ describe('advanced mode', () => {
     expect(conv.messages.at(-1)?.stepId).toBe(done.step?.id);
   });
 
+  describe('plan report (GB-011)', () => {
+    const approve = async (id: string) => {
+      scripts = [planAfterWriting, addCoinAndReport];
+      await chat(id, { message: 'Ajoute des clients', advanced: true });
+      const planMessage = (await conversation(id)).messages.at(-1)!;
+      const events = await chat(id, {
+        message: 'Oui',
+        planAction: { messageId: planMessage.id, action: 'approve' },
+      });
+      return { planMessage, events };
+    };
+
+    it('gives the AI the plan points to report on and records the report with its answer', async () => {
+      const id = await generated();
+      const { events } = await approve(id);
+      expect(calls[1]?.advanced?.planItems).toEqual(['Ajouter des clients', 'Une barre']);
+      const reports = events.filter((e) => e.type === 'plan_report');
+      expect(reports).toHaveLength(1);
+      expect(events.at(-2)).toBe(reports[0]);
+      expect(reports[0]).toMatchObject({
+        items: [{ done: true }, { done: false, reason: 'Trop long pour ce tour' }],
+      });
+      const last = (await conversation(id)).messages.at(-1)!;
+      expect(last.planReport?.items).toEqual([
+        { text: 'Ajouter des clients', done: true },
+        { text: 'Une barre', done: false, reason: 'Trop long pour ce tour' },
+      ]);
+    });
+
+    it('never gives a plan report to a turn that is not carrying out a plan', async () => {
+      const id = await generated();
+      scripts = [talk];
+      await chat(id, { message: 'Comment marche la gravité ?', advanced: true });
+      expect(calls[0]?.advanced?.planItems).toBeUndefined();
+      expect((await conversation(id)).messages.at(-1)?.planReport).toBeUndefined();
+    });
+
+    it('counts every point as not done when the AI changed nothing', async () => {
+      const id = await generated();
+      scripts = [
+        planAfterWriting,
+        (input) => {
+          input.onEvent({
+            type: 'plan_report',
+            items: [{ text: 'Ajouter des clients', done: true }],
+          });
+          return ok('Rien à faire.');
+        },
+      ];
+      await chat(id, { message: 'Ajoute des clients', advanced: true });
+      const planMessage = (await conversation(id)).messages.at(-1)!;
+      const events = await chat(id, {
+        message: 'Oui',
+        planAction: { messageId: planMessage.id, action: 'approve' },
+      });
+      expect(events.find((e) => e.type === 'plan_report')).toMatchObject({
+        items: [{ text: 'Ajouter des clients', done: false }],
+      });
+      expect((await conversation(id)).messages.at(-1)?.planReport?.items).toEqual([
+        { text: 'Ajouter des clients', done: false },
+      ]);
+    });
+
+    it('does not record a report when the turn fails', async () => {
+      const id = await generated();
+      scripts = [
+        planAfterWriting,
+        (input) => {
+          input.onEvent({
+            type: 'plan_report',
+            items: [{ text: 'Ajouter des clients', done: true }],
+          });
+          return { outcome: 'error', sessionId: null, finalText: '', detail: 'boom' };
+        },
+      ];
+      await chat(id, { message: 'Ajoute des clients', advanced: true });
+      const planMessage = (await conversation(id)).messages.at(-1)!;
+      await chat(id, {
+        message: 'Oui',
+        planAction: { messageId: planMessage.id, action: 'approve' },
+      });
+      expect((await conversation(id)).messages.at(-1)?.planReport).toBeUndefined();
+    });
+
+    it('continues on the points that were not done, and reports on those only', async () => {
+      const id = await generated();
+      await approve(id);
+      const reportMessage = (await conversation(id)).messages.at(-1)!;
+      scripts = [
+        (input) => {
+          writeFileSync(join(input.gameDir, 'src', 'bar.js'), 'export const bar = 1;\n');
+          input.onEvent({ type: 'plan_report', items: [{ text: 'Une barre', done: true }] });
+          return ok("J'ai ajouté la barre.");
+        },
+      ];
+      const events = await chat(id, {
+        message: 'Continue',
+        continuePlan: { messageId: reportMessage.id },
+      });
+      expect(calls[2]?.advanced).toMatchObject({
+        allowWrite: true,
+        planAnswer: { action: 'continue', plan: '1. Une barre (Trop long pour ce tour)' },
+        planItems: ['Une barre'],
+      });
+      expect((events.at(-1) as Extract<ChatEvent, { type: 'done' }>).step?.kind).toBe('ai');
+      const last = (await conversation(id)).messages.at(-1)!;
+      expect(last.planReport?.items).toEqual([{ text: 'Une barre', done: true }]);
+    });
+
+    it('refuses to continue when no point is left or the message is unknown', async () => {
+      const id = await generated();
+      scripts = [talk];
+      await chat(id, { message: 'Bonjour', advanced: true });
+      const talkMessage = (await conversation(id)).messages.at(-1)!;
+      for (const messageId of [talkMessage.id, 'unknown']) {
+        const events = await chat(id, { message: 'Continue', continuePlan: { messageId } });
+        expect(events.at(-1)).toMatchObject({
+          type: 'error',
+          messageKey: 'errors:plan_unavailable',
+        });
+      }
+      expect(calls).toHaveLength(1);
+    });
+
+    it('lines the reported points up with the plan', () => {
+      const items = ['Un', 'Deux', 'Trois'];
+      expect(
+        alignPlanReport(items, [
+          { point: 2, done: false, reason: 'Pas le temps' },
+          { point: 1, done: true },
+          { point: 9, done: true },
+        ]),
+      ).toEqual([
+        { text: 'Un', done: true },
+        { text: 'Deux', done: false, reason: 'Pas le temps' },
+        { text: 'Trois', done: false },
+      ]);
+    });
+
+    it('lets the report tool through the path guard', () => {
+      expect(checkToolCall(REPORT_PLAN_STATUS_TOOL, {}, env.config.dataDir)).toBeNull();
+    });
+  });
+
   it('puts the plan back to pending when carrying it out fails', async () => {
     const id = await generated();
     scripts = [
@@ -478,7 +640,7 @@ describe('advanced prompts and tools', () => {
   });
 
   it.each(['fr', 'en'] as const)('has a turn prompt for each answer to a plan (%s)', (locale) => {
-    for (const action of ['approve', 'modify', 'refuse']) {
+    for (const action of ['approve', 'modify', 'refuse', 'continue']) {
       const text = renderPrompt(`chat-turn-plan-${action}`, locale, {
         message: 'MSG',
         plan: '1. Un\n2. Deux',

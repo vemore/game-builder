@@ -135,6 +135,52 @@ describe('useChat', () => {
     expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ step: null, reloadGame: false }));
   });
 
+  it('shows the plan report of an answer, and asks to continue the points left undone', async () => {
+    const { result } = mount();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    const items = [
+      { text: 'Un', done: true },
+      { text: 'Deux', done: false, reason: 'Trop long' },
+    ];
+    script([
+      { type: 'text', delta: 'Voilà.' },
+      { type: 'plan_report', items },
+      { type: 'done', step: STEP, reloadGame: true, messageId: 'srv-9' },
+    ]);
+    await act(async () => result.current.send('Oui'));
+    expect(result.current.messages.at(-1)).toMatchObject({
+      serverId: 'srv-9',
+      planReport: { items },
+    });
+
+    script([{ type: 'done', step: null, reloadGame: false }]);
+    await act(async () =>
+      result.current.send('Continue', { continuePlan: { messageId: 'srv-9' } }),
+    );
+    const body = mocks.streamChat.mock.calls.at(-1)![1] as ChatRequest;
+    expect(body.continuePlan).toEqual({ messageId: 'srv-9' });
+  });
+
+  it('shows the recorded plan report when the project is reopened', async () => {
+    const report = { items: [{ text: 'Un', done: false, reason: 'Trop long' }] };
+    mocks.conversation.mockResolvedValue({
+      advanced: true,
+      messages: [
+        {
+          id: 'a2',
+          role: 'assistant',
+          text: 'Fini.',
+          createdAt: STEP.createdAt,
+          mode: 'advanced',
+          planReport: report,
+        },
+      ],
+    });
+    const { result } = mount();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.messages[0]).toMatchObject({ planReport: report });
+  });
+
   it('links the answer to the step it created', async () => {
     const { result } = mount();
     await waitFor(() => expect(result.current.loaded).toBe(true));

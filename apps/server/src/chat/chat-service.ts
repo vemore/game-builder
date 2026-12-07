@@ -6,6 +6,7 @@ import {
   type ChatEvent,
   type ChatRequest,
   type ConversationPlan,
+  type PlanReportItem,
   type ProjectBuild,
   type Step,
 } from '@game-builder/shared';
@@ -76,6 +77,8 @@ interface TurnCapture {
   text: string;
   plan?: { title?: string; items: string[] };
   choices?: string[];
+  /** Status of each point of the plan carried out in this turn (GB-011). */
+  planReport?: PlanReportItem[];
 }
 
 /** How the turn was asked for: mode and the child's answer to a plan. */
@@ -85,7 +88,9 @@ interface TurnMode {
   generate?: boolean;
   /** False while the child modifies or refuses a plan: the game must not change. */
   allowWrite: boolean;
-  planAnswer?: { action: 'approve' | 'modify' | 'refuse'; plan: string };
+  planAnswer?: { action: 'approve' | 'modify' | 'refuse' | 'continue'; plan: string };
+  /** Plan points this turn carries out; the AI reports the status of each (GB-011). */
+  planItems?: string[];
 }
 
 const PLAN_STATUS = {
@@ -96,6 +101,13 @@ const PLAN_STATUS = {
 
 function planLines(plan: ConversationPlan): string {
   return plan.items.map((item, i) => `${i + 1}. ${item}`).join('\n');
+}
+
+/** The points still to do, numbered, with the reason the previous answer gave. */
+function leftLines(items: PlanReportItem[]): string {
+  return items
+    .map((item, i) => `${i + 1}. ${item.text}${item.reason ? ` (${item.reason})` : ''}`)
+    .join('\n');
 }
 
 function addUsage(
@@ -222,6 +234,10 @@ export class ChatService {
         capture.plan = { items: event.items, ...(event.title && { title: event.title }) };
       } else if (event.type === 'choices') {
         capture.choices = event.choices;
+      } else if (event.type === 'plan_report') {
+        // Held back: the corrected report is sent once, just before `done` (see finish).
+        capture.planReport = event.items;
+        return;
       }
       rawEmit(event);
     };
@@ -243,7 +259,10 @@ export class ChatService {
           this.conversations?.setPlanStatus(projectId, target, 'pending'),
         );
       }
-      const hasContent = capture.text.trim() || capture.plan || capture.choices;
+      // Only a finished turn reports on its plan; with no step created nothing was really done.
+      let planReport = event.type === 'done' && !signal.aborted ? capture.planReport : undefined;
+      if (planReport && !stepId) planReport = planReport.map((item) => ({ ...item, done: false }));
+      const hasContent = capture.text.trim() || capture.plan || capture.choices || planReport;
       let messageId: string | undefined;
       if (this.conversations && (hasContent || event.type === 'error' || stepId)) {
         const message = await this.safely(projectId, () =>
@@ -254,11 +273,13 @@ export class ChatService {
             ...(stepId && { stepId }),
             ...(capture.plan && { plan: { ...capture.plan, status: 'pending' as const } }),
             ...(capture.choices && { choices: capture.choices }),
+            ...(planReport && { planReport: { items: planReport } }),
             ...(event.type === 'error' && { errorKey: event.messageKey }),
           }),
         );
         messageId = message?.id;
       }
+      if (planReport) rawEmit({ type: 'plan_report', items: planReport });
       emit(event.type === 'done' && messageId ? { ...event, messageId } : event);
     };
     try {
@@ -329,11 +350,32 @@ export class ChatService {
           advanced,
           allowWrite: action === 'approve',
           planAnswer: { action, plan: planLines(target.plan) },
+          ...(action === 'approve' && { planItems: target.plan.items }),
         };
         planTarget = { messageId: target.id };
         await this.safely(projectId, () =>
           this.conversations?.setPlanStatus(projectId, target.id, PLAN_STATUS[action]),
         );
+      } else if (request.continuePlan) {
+        // GB-011: carry on with the points a previous answer reported as not done.
+        const target = stored?.messages.find((m) => m.id === request.continuePlan?.messageId);
+        const left = target?.planReport?.items.filter((item) => !item.done) ?? [];
+        if (!advanced || left.length === 0) {
+          stats.outcome = 'error';
+          stats.detail = 'nothing left to continue';
+          emit({
+            type: 'error',
+            messageKey: 'errors:plan_unavailable',
+            detail: 'no unfinished plan point',
+          });
+          return;
+        }
+        mode = {
+          advanced,
+          allowWrite: true,
+          planAnswer: { action: 'continue', plan: leftLines(left) },
+          planItems: left.map((item) => item.text),
+        };
       }
       if (!request.hidden) {
         await this.safely(projectId, () =>
@@ -511,6 +553,7 @@ export class ChatService {
     capture.text = '';
     delete capture.plan;
     delete capture.choices;
+    delete capture.planReport;
     const gameDir = this.store.gameDir(projectId);
 
     // Usage figures arrive during the turn (rate_limit_event): when they cross the configured
@@ -553,6 +596,7 @@ export class ChatService {
           advanced: {
             allowWrite: mode.allowWrite,
             ...(mode.planAnswer && { planAnswer: mode.planAnswer }),
+            ...(mode.planItems && { planItems: mode.planItems }),
           },
         }),
         resumeSessionId: mode.generate ? null : await this.sessions.get(projectId),

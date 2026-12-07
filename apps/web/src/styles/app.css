@@ -3134,6 +3134,28 @@ button {
   font-weight: 800;
 }
 
+.plan-report {
+  margin: 10px 0 0;
+  padding: 10px 14px 12px;
+  background: #e8f7e4;
+  border: 3px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.plan-report__items {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-report__items li + li {
+  margin-top: 4px;
+}
+
+.plan-report__reason {
+  font-style: italic;
+}
+
 .plan__actions {
   display: flex;
   flex-wrap: wrap;
