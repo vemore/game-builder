@@ -188,8 +188,8 @@
       "author": "Kenney",
       "page": "https://opengameart.org/content/mini-arcade",
       "license": "CC0",
-      "kind": "sprite",
-      "tags": ["2d", "arcade", "pixel-art"],
+      "kind": "model",
+      "tags": ["3d", "arcade"],
       "approxSizeMB": 1.3,
       "profile": "starter"
     },
@@ -387,7 +387,12 @@
       "kind": "sprite",
       "tags": ["2d", "topdown", "shooter", "desert"],
       "approxSizeMB": 0.5,
-      "profile": "full"
+      "profile": "full",
+      "classify": {
+        "styles": ["pixel-art"],
+        "themes": ["desert"],
+        "views": ["topdown"]
+      }
     },
     {
       "id": "kenney-scribble-platformer-expansion",
