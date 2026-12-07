@@ -22,3 +22,8 @@ Contour par coque inversée (maillage en faces arrière légèrement agrandi) ou
 - Performance : une passe de dessin en plus par maillage contouré (environ 70 avec les 30 arbres par défaut), aucune passe d'image ni cible de rendu. Mesure en rendu logiciel (SwiftShader, 960x540) : 58 ms par image en cartoon-3d contre 77 en low-poly avec 30 arbres, 74 contre 82 avec 80 arbres, donc pas de régression. Pas mesuré sur GPU réel.
 - Tests : `assets-tools/test/explore3d-cartoon.test.mjs` (normales lissées, matériaux toon, contours, exclusions, maillage animé, modèles unlit).
 - Clips `style-cartoon-3d-explore-3d` et `style-cartoon-3d-race-3d` ré-enregistrés ; les autres clips 3D (low-poly, genres, règles) n'ont pas changé de rendu : empreintes rafraîchies (`--rehash`).
+
+## Correctif (2026-12-07, retour du test navigateur)
+
+- Constat : le héros vu de dos (caméra derrière, soleil devant lui) restait toujours dans la bande d'ombre, donc très sombre (Aventurier brun-rouge) et les bandes peu lisibles.
+- Correction : le héros (primitives, modèles glTF, conducteur) utilise des bandes plus douces (`HERO_BANDS` / `getHeroGradient` dans `materials.js` : plancher d'ombre 0,68 au lieu de 0,45, toujours cinq paliers nets). `applyCartoonLook` et `toonMaterialOf` acceptent une option `gradient` (copies toon mises en cache par gradient). Le décor garde les bandes d'origine. Tests ajoutés ; clips cartoon-3d ré-enregistrés.

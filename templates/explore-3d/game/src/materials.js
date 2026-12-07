@@ -19,22 +19,51 @@ const BAND_STEPS = [
   [0.625, 0.8],
   [0.875, 1],
 ];
-export const TOON_BANDS = Array.from({ length: 16 }, (_, i) => {
-  const dot = -1 + (i + 0.5) / 8; // middle of the texel
-  return BAND_STEPS.reduce((level, [from, value]) => (dot >= from ? value : level), 0.45);
-});
+/** Band levels (16 values, never decreasing) of a list of [from dot, level] steps. */
+function bandsOf(steps) {
+  return Array.from({ length: 16 }, (_, i) => {
+    const dot = -1 + (i + 0.5) / 8; // middle of the texel
+    return steps.reduce((level, [from, value]) => (dot >= from ? value : level), steps[0][1]);
+  });
+}
+export const TOON_BANDS = bandsOf([[-1, 0.45], ...BAND_STEPS]);
+
+/**
+ * Softer bands for the hero. The chase camera looks at the hero from behind and the sun is in
+ * front of it, so its back always sits in the shade band: with the world bands it came out
+ * dark and the steps were hard to read. A higher shade floor keeps its own colour readable.
+ */
+const HERO_BAND_STEPS = [
+  [-1, 0.68],
+  [0, 0.76],
+  [0.375, 0.84],
+  [0.625, 0.92],
+  [0.875, 1],
+];
+export const HERO_BANDS = bandsOf(HERO_BAND_STEPS);
+
+function makeGradient(levels) {
+  const data = new Uint8Array(levels.map((v) => Math.round(v * 255)));
+  const texture = new THREE.DataTexture(data, data.length, 1, THREE.RedFormat);
+  texture.minFilter = THREE.NearestFilter;
+  texture.magFilter = THREE.NearestFilter;
+  texture.needsUpdate = true;
+  texture.userData.shared = true;
+  return texture;
+}
 
 /** Band gradient texture used by MeshToonMaterial (created once). */
 export function getToonGradient() {
-  if (!toonGradient) {
-    const data = new Uint8Array(TOON_BANDS.map((v) => Math.round(v * 255)));
-    toonGradient = new THREE.DataTexture(data, data.length, 1, THREE.RedFormat);
-    toonGradient.minFilter = THREE.NearestFilter;
-    toonGradient.magFilter = THREE.NearestFilter;
-    toonGradient.needsUpdate = true;
-    toonGradient.userData.shared = true;
-  }
+  toonGradient ??= makeGradient(TOON_BANDS);
   return toonGradient;
+}
+
+let heroGradient = null;
+
+/** Softer band gradient of the hero (created once). */
+export function getHeroGradient() {
+  heroGradient ??= makeGradient(HERO_BANDS);
+  return heroGradient;
 }
 
 /**

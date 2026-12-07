@@ -76,21 +76,28 @@ export function hullGeometryOf(geometry) {
   return hull;
 }
 
-const toonMaterials = new WeakMap();
+const toonMaterials = new WeakMap(); // source material -> Map(gradient -> toon copy)
 
 /**
  * Toon copy of a lit (PBR / Phong / Lambert) material, cached per source material. With `unlit`,
  * plain `MeshBasicMaterial`s are converted too: glTF models exported "unlit" (the Kenney
  * characters) would otherwise stay flat next to the lit world. Other materials come back as is.
+ * `gradient`: band texture of the copy (default: the world bands); an own (not shared) toon
+ * material gets it too.
  */
-export function toonMaterialOf(material, unlit = false) {
-  if (material.isMeshToonMaterial) return material;
+export function toonMaterialOf(material, unlit = false, gradient = getToonGradient()) {
+  if (material.isMeshToonMaterial) {
+    if (!material.userData.shared) material.gradientMap = gradient;
+    return material;
+  }
   const lit =
     material.isMeshStandardMaterial ||
     material.isMeshPhongMaterial ||
     material.isMeshLambertMaterial;
   if (!lit && !(unlit && material.isMeshBasicMaterial)) return material;
-  let toon = toonMaterials.get(material);
+  let byGradient = toonMaterials.get(material);
+  if (!byGradient) toonMaterials.set(material, (byGradient = new Map()));
+  let toon = byGradient.get(gradient);
   if (!toon) {
     toon = new THREE.MeshToonMaterial({
       name: material.name,
@@ -105,10 +112,10 @@ export function toonMaterialOf(material, unlit = false) {
       emissive: material.emissive,
       emissiveMap: material.emissiveMap,
       emissiveIntensity: material.emissiveIntensity,
-      gradientMap: getToonGradient(),
+      gradientMap: gradient,
     });
     toon.userData.shared = true;
-    toonMaterials.set(material, toon);
+    byGradient.set(gradient, toon);
   }
   return toon;
 }
@@ -156,16 +163,17 @@ export function addOutline(mesh) {
  * `unlit`: also convert unlit glTF materials (for loaded models, not for our own primitives,
  * whose `MeshBasicMaterial` eyes must stay flat).
  * Meshes flagged `userData.noOutline` (terrain, waving flag) keep no outline.
+ * `gradient`: band texture of the toon materials (the hero uses softer bands).
  */
-export function applyCartoonLook(root, { unlit = false } = {}) {
+export function applyCartoonLook(root, { unlit = false, gradient } = {}) {
   const meshes = [];
   root.traverse((o) => {
     if (o.isMesh && !o.userData.isOutline) meshes.push(o);
   });
   for (const mesh of meshes) {
     mesh.material = Array.isArray(mesh.material)
-      ? mesh.material.map((m) => toonMaterialOf(m, unlit))
-      : toonMaterialOf(mesh.material, unlit);
+      ? mesh.material.map((m) => toonMaterialOf(m, unlit, gradient))
+      : toonMaterialOf(mesh.material, unlit, gradient);
     if (wantsOutline(mesh)) addOutline(mesh);
   }
   return root;

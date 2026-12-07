@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { clamp, damp, angleDiff } from './utils.js';
-import { makeMaterial } from './materials.js';
+import { getHeroGradient, makeMaterial } from './materials.js';
 import { isolateMainMaterial } from './tint.js';
 import { applyCartoonLook } from './toon.js';
 
@@ -109,27 +109,28 @@ export class Hero {
     this.actions = null;
     const { heroMode, visualStyle, heroColor } = this.values;
     const cartoon = visualStyle === 'cartoon-3d';
+    const gradient = cartoon ? getHeroGradient() : undefined;
     if (this.model && heroMode !== 'vehicle') {
       // The character chosen by the child (skinned models need SkeletonUtils to be cloned).
       this.visual = cloneSkinned(this.model);
-      if (cartoon) applyCartoonLook(this.visual, { unlit: true });
+      if (cartoon) applyCartoonLook(this.visual, { unlit: true, gradient });
       this.tintMainMaterial(this.visual, heroColor);
       this.setupAnimations(this.visual, this.model.userData.clips ?? []);
     } else if (heroMode === 'vehicle') {
       this.visual = buildVehicle(visualStyle, heroColor, this.tinted);
-      if (cartoon) applyCartoonLook(this.visual);
+      if (cartoon) applyCartoonLook(this.visual, { gradient });
       if (this.model) {
         // The chosen character drives the vehicle.
         const driver = cloneSkinned(this.model);
         driver.scale.setScalar(0.5);
         driver.position.set(0, 0.55, -0.1);
-        if (cartoon) applyCartoonLook(driver, { unlit: true });
+        if (cartoon) applyCartoonLook(driver, { unlit: true, gradient });
         this.visual.add(driver);
         this.setupAnimations(driver, this.model.userData.clips ?? [], 'idle');
       }
     } else {
       this.visual = buildCharacter(visualStyle, heroColor, this.tinted);
-      if (cartoon) applyCartoonLook(this.visual);
+      if (cartoon) applyCartoonLook(this.visual, { gradient });
     }
     this.group.add(this.visual);
   }

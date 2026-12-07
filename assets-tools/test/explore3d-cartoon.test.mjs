@@ -10,7 +10,9 @@ const src = (file) => path.join(REPO_ROOT, 'templates/explore-3d/game/src', file
 const { smoothNormals } = await import(src('outline-normals.js'));
 const { applyCartoonLook, getOutlineMaterial, hullGeometryOf, toonMaterialOf, outlinePixels } =
   await import(src('toon.js'));
-const { TOON_BANDS, makeMaterial } = await import(src('materials.js'));
+const { TOON_BANDS, HERO_BANDS, getHeroGradient, getToonGradient, makeMaterial } = await import(
+  src('materials.js')
+);
 
 const outlinesOf = (root) => {
   const found = [];
@@ -144,4 +146,35 @@ test('unlit glTF materials become toon only for loaded models (unlit option)', (
   eyes.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial()));
   applyCartoonLook(eyes);
   assert.equal(outlinesOf(eyes).length, 0);
+});
+
+test('hero bands: a higher shade floor than the world, still stepped and increasing', () => {
+  assert.equal(HERO_BANDS.length, 16);
+  assert.ok(HERO_BANDS[0] > TOON_BANDS[0] + 0.15, 'back of the hero is lit enough');
+  assert.ok(new Set(HERO_BANDS).size >= 4, 'bands stay visible');
+  assert.deepEqual(
+    [...HERO_BANDS].sort((a, b) => a - b),
+    [...HERO_BANDS],
+  );
+  assert.equal(HERO_BANDS.at(-1), 1);
+  assert.notEqual(getHeroGradient(), getToonGradient());
+});
+
+test('the gradient option gives toon copies (cached per gradient) and own toon materials the hero bands', () => {
+  const hero = getHeroGradient();
+  const pbr = new THREE.MeshStandardMaterial({ color: '#336699' });
+  const world = toonMaterialOf(pbr);
+  const soft = toonMaterialOf(pbr, false, hero);
+  assert.notEqual(soft, world);
+  assert.equal(soft.gradientMap, hero);
+  assert.equal(world.gradientMap, getToonGradient());
+  assert.equal(toonMaterialOf(pbr, false, hero), soft);
+  const own = makeMaterial('cartoon-3d', { color: '#ff7a3d' });
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), own));
+  applyCartoonLook(group, { gradient: hero });
+  assert.equal(own.gradientMap, hero);
+  const shared = toonMaterialOf(new THREE.MeshStandardMaterial());
+  toonMaterialOf(shared, false, hero);
+  assert.equal(shared.gradientMap, getToonGradient(), 'shared toon materials are left alone');
 });
