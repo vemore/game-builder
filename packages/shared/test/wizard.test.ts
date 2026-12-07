@@ -110,6 +110,13 @@ describe('wizard catalogue', () => {
       'cartoon',
       'hand-drawn',
     ]);
+    // GB-029: both 3D styles are offered, for both 3D genres.
+    for (const genreId of ['race-3d', 'explore-3d', 'custom'] as const) {
+      expect(
+        visibleChoices(style, { dimension: '3d', genre: genreId }).map((c) => c.id),
+        genreId,
+      ).toEqual(['low-poly', 'cartoon-3d']);
+    }
     const rules = getWizardStep('rules');
     const arcade = visibleChoices(rules, { dimension: '2d', genre: 'arcade' }).map((c) => c.id);
     expect(arcade).not.toContain('collect-coins');

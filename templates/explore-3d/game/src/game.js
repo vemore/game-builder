@@ -6,6 +6,7 @@ import { Hero } from './hero.js';
 import { Collectibles } from './collectibles.js';
 import { ChaseCamera } from './camera.js';
 import { Hud } from './hud.js';
+import { setOutlineViewport } from './toon.js';
 import { t } from './strings.js';
 
 /**
@@ -71,6 +72,7 @@ export class Game {
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    setOutlineViewport(h, this.camera.fov); // cartoon outline: same width in pixels at any size
   }
 
   /** (Re)create world, collectibles and hero mesh from the current values. */

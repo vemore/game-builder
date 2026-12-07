@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { disposeTree } from './utils.js';
 import { makeMaterial } from './materials.js';
+import { applyCartoonLook } from './toon.js';
 
 const COIN_GEO = new THREE.CylinderGeometry(0.45, 0.45, 0.12, 16);
 COIN_GEO.rotateX(Math.PI / 2); // face toward +Z so the spin looks like a coin
@@ -28,6 +29,7 @@ export class Collectibles {
         const mesh = new THREE.Mesh(COIN_GEO, coinMat);
         mesh.position.set(spot.x, spot.y + 1.1, spot.z);
         mesh.castShadow = true;
+        if (values.visualStyle === 'cartoon-3d') applyCartoonLook(mesh);
         this.group.add(mesh);
         this.coins.push({ mesh, baseY: spot.y + 1.1, phase: spot.x, taken: false });
       }
@@ -61,6 +63,8 @@ export class Collectibles {
     beam.position.y = 20;
     group.add(pole, flag, beam);
     pole.castShadow = flag.castShadow = true;
+    // The pole gets the cartoon outline; the waving flag keeps a clean edge.
+    if (style === 'cartoon-3d') applyCartoonLook(pole);
     return { group, flag, flagMat, beamMat, x: spot.x, z: spot.z, y: spot.y, open: false };
   }
 

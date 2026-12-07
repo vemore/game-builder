@@ -183,7 +183,7 @@
     },
     "visualStyle": {
       "label": "Visual style",
-      "explain": "Low-poly has faceted shapes like origami. Cartoon is smooth and colourful like an animated film.",
+      "explain": "Low-poly has faceted shapes like origami. Cartoon is round and colourful, with a black outline and shadows in bands, like an animated film.",
       "options": {
         "low-poly": "Low-poly",
         "cartoon-3d": "Cartoon 3D"

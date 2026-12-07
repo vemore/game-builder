@@ -58,6 +58,46 @@ describe('Wizard', () => {
     expect(screen.queryByRole('radio', { name: /Course 3D/ })).toBeNull();
   });
 
+  it('offers Low-poly and Cartoon 3D on the style step of a 3D game, then the themes of the picked style (GB-029)', async () => {
+    vi.spyOn(api, 'searchAssets').mockResolvedValue({ total: 0, entries: [] });
+    const project: Project = {
+      ...sampleProject,
+      dimension: '3d',
+      genre: 'race-3d',
+      templateId: 'explore-3d',
+      wizard: { dimension: '3d', genre: 'race-3d' },
+    };
+    const themes = vi.spyOn(api, 'themes').mockResolvedValue({ themes: [] });
+    const picked: Project = {
+      ...project,
+      style: 'cartoon-3d',
+      wizard: { ...project.wizard, style: 'cartoon-3d' },
+    };
+    const answer = vi.spyOn(api, 'answerWizard').mockResolvedValue({ project: picked, step: null });
+    function ThreeD() {
+      const [p, setP] = useState<Project>(project);
+      return (
+        <Wizard project={p} onProjectChange={setP} onGenerated={vi.fn()} onGenerating={vi.fn()} />
+      );
+    }
+    renderApp(<ThreeD />);
+    expect(await screen.findByRole('radio', { name: 'Low-poly' })).toBeInTheDocument();
+    const cartoon = screen.getByRole('radio', { name: 'Cartoon 3D' });
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    // 2D styles never show up in 3D.
+    expect(screen.queryByRole('radio', { name: 'Pixel art' })).toBeNull();
+    fireEvent.click(cartoon);
+    await waitFor(() =>
+      expect(answer).toHaveBeenCalledWith('my-game', { stepId: 'style', value: 'cartoon-3d' }),
+    );
+    await waitFor(() =>
+      expect(themes).toHaveBeenCalledWith(
+        { dimension: '3d', style: 'cartoon-3d', genre: 'race-3d' },
+        expect.anything(),
+      ),
+    );
+  });
+
   it('keeps cards keyboard-friendly: glossary words are real buttons, a Pick button is the radio (GB-018, GB-021)', () => {
     vi.spyOn(api, 'searchAssets').mockResolvedValue({ total: 0, entries: [] });
     const onProjectChange = vi.fn();

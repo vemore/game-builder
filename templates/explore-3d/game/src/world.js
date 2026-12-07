@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { createRng, disposeTree } from './utils.js';
 import { createTerrain, SEA_LEVEL } from './terrain.js';
 import { makeMaterial } from './materials.js';
+import { applyCartoonLook } from './toon.js';
 
 /** Cheap shared geometries for the primitive trees and rocks. */
 const GEO = {
@@ -51,24 +52,33 @@ export function createWorld(scene, values, models) {
     }
   }
 
-  const waterMaterial = new THREE.MeshStandardMaterial({
-    color: values.waterColor,
-    transparent: true,
-    opacity: 0.82,
-    roughness: 0.25,
-    metalness: 0.1,
-  });
+  const cartoon = values.visualStyle === 'cartoon-3d';
+  const waterMaterial = cartoon
+    ? makeMaterial('cartoon-3d', { color: values.waterColor, transparent: true, opacity: 0.85 })
+    : new THREE.MeshStandardMaterial({
+        color: values.waterColor,
+        transparent: true,
+        opacity: 0.82,
+        roughness: 0.25,
+        metalness: 0.1,
+      });
   const water = new THREE.Mesh(new THREE.PlaneGeometry(radius * 12, radius * 12), waterMaterial);
   water.rotation.x = -Math.PI / 2;
   water.position.y = SEA_LEVEL - 0.05;
   root.add(water);
 
   // --- Lights --------------------------------------------------------------------------
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x557755, 1.1);
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-  sun.position.set(30, 50, 20);
+  // Toon bands come from the sun: less flat ambient light lets the bands read on the ground.
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x557755, cartoon ? 0.85 : 1.1);
+  const sun = new THREE.DirectionalLight(0xffffff, cartoon ? 2.6 : 2.2);
+  // A lower sun for the toon look: the ground then sits in the middle of a light band, and
+  // the slopes of the hills step to the next band instead of staying in the top one.
+  const sunHeight = cartoon ? 28 : 50;
+  sun.position.set(30, sunHeight, 20);
   sun.castShadow = values.shadows;
   sun.shadow.mapSize.set(1024, 1024);
+  // The low toon sun grazes the surfaces: without a bias the shadow map draws stripes on them.
+  if (cartoon) sun.shadow.normalBias = 0.1;
   const cam = sun.shadow.camera;
   cam.left = -35;
   cam.right = 35;
@@ -102,13 +112,16 @@ export function createWorld(scene, values, models) {
     makeMaterial(values.visualStyle, { color: '#5b3d2a' }),
     makeMaterial(values.visualStyle, { color: '#2e8b4a' }),
   ];
+  // The glTF tree gets its cartoon look once; the clones share the toon materials and outlines.
+  const treeModel =
+    models.tree && cartoon ? applyCartoonLook(models.tree.clone(), { unlit: true }) : models.tree;
   for (let i = 0; i < values.treeCount; i++) {
     const spot = findLandSpot(0.7, 1.3);
     if (!spot) continue;
     const scale = 0.8 + rng() * 0.7;
     let tree;
-    if (models.tree) {
-      tree = models.tree.clone();
+    if (treeModel) {
+      tree = treeModel.clone();
     } else {
       tree = new THREE.Group();
       const trunk = new THREE.Mesh(GEO.trunk, treeMaterials[0]);
@@ -117,6 +130,7 @@ export function createWorld(scene, values, models) {
       crown.position.y = 2.2;
       trunk.castShadow = crown.castShadow = true;
       tree.add(trunk, crown);
+      if (cartoon) applyCartoonLook(tree);
     }
     tree.position.set(spot.x, spot.y - 0.05, spot.z);
     tree.scale.multiplyScalar(scale);
@@ -136,6 +150,7 @@ export function createWorld(scene, values, models) {
     rock.position.set(spot.x, spot.y + scale * 0.25, spot.z);
     rock.rotation.set(rng() * 3, rng() * 3, rng() * 3);
     rock.castShadow = rock.receiveShadow = true;
+    if (cartoon) applyCartoonLook(rock);
     root.add(rock);
     obstacles.push({ x: spot.x, z: spot.z, r: scale * 0.85 });
   }
@@ -184,7 +199,7 @@ export function createWorld(scene, values, models) {
     },
     /** Keep the shadow camera centred on the hero. */
     followLight(x, z) {
-      sun.position.set(x + 30, 50, z + 20);
+      sun.position.set(x + 30, sunHeight, z + 20);
       sun.target.position.set(x, 0, z);
     },
     dispose() {

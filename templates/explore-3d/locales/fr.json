@@ -79,7 +79,7 @@
       },
       "visualStyle": {
         "label": "Style visuel",
-        "explain": "Le low-poly a des formes en facettes comme un origami. Le cartoon est lisse et coloré comme un dessin animé.",
+        "explain": "Le low-poly a des formes en facettes comme un origami. Le cartoon est rond et coloré, avec un contour noir et des ombres en bandes, comme un dessin animé.",
         "options": {
           "low-poly": "Low-poly",
           "cartoon-3d": "Cartoon 3D"

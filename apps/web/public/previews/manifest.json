@@ -16,7 +16,7 @@
     },
     "genre-explore-3d": {
       "template": "explore-3d",
-      "templateHash": "f56c0543dd4e",
+      "templateHash": "ed00b863e251",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -40,7 +40,7 @@
     },
     "genre-race-3d": {
       "template": "explore-3d",
-      "templateHash": "f56c0543dd4e",
+      "templateHash": "ed00b863e251",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -76,7 +76,7 @@
     },
     "rule-collect-coins-3d": {
       "template": "explore-3d",
-      "templateHash": "f56c0543dd4e",
+      "templateHash": "ed00b863e251",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -112,7 +112,7 @@
     },
     "rule-lives-3d": {
       "template": "explore-3d",
-      "templateHash": "f56c0543dd4e",
+      "templateHash": "ed00b863e251",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -136,7 +136,7 @@
     },
     "rule-reach-the-end-3d": {
       "template": "explore-3d",
-      "templateHash": "f56c0543dd4e",
+      "templateHash": "ed00b863e251",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -160,7 +160,7 @@
     },
     "rule-score-3d": {
       "template": "explore-3d",
-      "templateHash": "f56c0543dd4e",
+      "templateHash": "ed00b863e251",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -184,7 +184,7 @@
     },
     "rule-timer-3d": {
       "template": "explore-3d",
-      "templateHash": "f56c0543dd4e",
+      "templateHash": "ed00b863e251",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -196,7 +196,7 @@
     },
     "style-cartoon": {
       "template": "platformer-2d",
-      "templateHash": "87e16d0e4b5c",
+      "templateHash": "b3a187ecb979",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -208,7 +208,7 @@
     },
     "style-cartoon-3d": {
       "template": "explore-3d",
-      "templateHash": "f56c0543dd4e",
+      "templateHash": "ed00b863e251",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -220,26 +220,26 @@
     },
     "style-cartoon-3d-explore-3d": {
       "template": "explore-3d",
-      "templateHash": "f56c0543dd4e",
+      "templateHash": "ed00b863e251",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 69440,
-        "gif": 134520,
-        "jpg": 16001
+        "webm": 113221,
+        "gif": 169693,
+        "jpg": 21380
       }
     },
     "style-cartoon-3d-race-3d": {
       "template": "explore-3d",
-      "templateHash": "f56c0543dd4e",
+      "templateHash": "ed00b863e251",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 67525,
-        "gif": 127413,
-        "jpg": 16324
+        "webm": 103838,
+        "gif": 155569,
+        "jpg": 21564
       }
     },
     "style-cartoon-arcade": {
@@ -280,7 +280,7 @@
     },
     "style-hand-drawn": {
       "template": "platformer-2d",
-      "templateHash": "87e16d0e4b5c",
+      "templateHash": "b3a187ecb979",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -328,7 +328,7 @@
     },
     "style-low-poly": {
       "template": "explore-3d",
-      "templateHash": "f56c0543dd4e",
+      "templateHash": "ed00b863e251",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -340,7 +340,7 @@
     },
     "style-low-poly-explore-3d": {
       "template": "explore-3d",
-      "templateHash": "f56c0543dd4e",
+      "templateHash": "ed00b863e251",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -352,7 +352,7 @@
     },
     "style-low-poly-race-3d": {
       "template": "explore-3d",
-      "templateHash": "f56c0543dd4e",
+      "templateHash": "ed00b863e251",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -364,7 +364,7 @@
     },
     "style-pixel-art": {
       "template": "platformer-2d",
-      "templateHash": "87e16d0e4b5c",
+      "templateHash": "b3a187ecb979",
       "width": 640,
       "height": 360,
       "durationMs": 4000,

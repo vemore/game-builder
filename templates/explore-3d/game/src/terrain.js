@@ -67,6 +67,7 @@ export function createTerrain({ radius, hilliness, seed, visualStyle, groundColo
   const material = makeMaterial(visualStyle, { vertexColors: true });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.receiveShadow = true;
+  mesh.userData.noOutline = true; // a heightfield has no silhouette worth outlining
 
   const tmp = new THREE.Color();
   const grass = new THREE.Color();
