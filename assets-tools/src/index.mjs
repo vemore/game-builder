@@ -94,7 +94,7 @@ const curated = new Map(loadSources().map((p) => [p.id, p]));
 const usedIds = new Set();
 let thumbs = 0;
 
-async function findAnimations({ lib, pack, cls, atlasCandidates, looseFiles }) {
+async function findAnimations({ lib, pack, cls, atlasCandidates, looseFiles, curatedAnimations }) {
   const parsers = anim;
   const { atlases, images: atlasImages } = readAtlases(root, lib, atlasCandidates, parsers);
   const ui = cls.role === 'ui' || pack.kind === 'ui';
@@ -124,6 +124,7 @@ async function findAnimations({ lib, pack, cls, atlasCandidates, looseFiles }) {
     ...(cls.preferredPrefix ? { preferredPrefix: cls.preferredPrefix } : {}),
     interfacePack: ui,
     sheets,
+    ...(curatedAnimations?.length ? { curated: curatedAnimations } : {}),
   });
 }
 
@@ -254,6 +255,7 @@ for (const lib of libs) {
     cls,
     atlasCandidates,
     looseFiles,
+    curatedAnimations: curated.get(lib)?.classify?.animations,
   });
   animations.push(...packAnimations);
   packSummaries.push({

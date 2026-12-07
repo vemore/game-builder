@@ -498,8 +498,23 @@ export interface GroupSheet {
   rows: Rect[][];
 }
 
+/**
+ * An animation picked by eye in a pack whose pictures are numbered tiles (`tile_0012.png`) that no
+ * name rule can group (sources.json `classify.animations`, GB-056).
+ */
+export interface CuratedAnimation {
+  /** Lowercase words joined by dashes, e.g. `monster-teal`. */
+  subject: string;
+  action: AnimationAction;
+  /** Pictures in play order, relative to the pack folder. */
+  frames: string[];
+  fps?: number;
+}
+
 export interface GroupOptions {
   library: string;
+  /** Animations picked by hand: they replace a grouped animation with the same id. */
+  curated?: CuratedAnimation[];
   kind?: 'sprite' | 'tileset' | 'ui';
   /** Page of the pack. */
   source: string;
@@ -909,6 +924,22 @@ export function groupAnimations(
       s.rects,
     );
     if (!out.has(entry.id)) out.set(entry.id, entry);
+  }
+  // --- animations picked by hand (a missing or empty picture drops the whole animation) ---
+  const bySize = new Map(files.map((f) => [f.path, f]));
+  for (const c of opts.curated ?? []) {
+    const found = c.frames.map((rel) => bySize.get(`${lib}/${rel}`));
+    if (found.length < 1 || found.some((f) => !f?.width || !f.height)) continue;
+    const list = found as Required<GroupFile>[];
+    const entry = make(
+      c.subject,
+      c.action,
+      'sequence',
+      list[0]!.path,
+      list.map((f) => ({ path: f.path })),
+      list.map((f) => ({ w: f.width, h: f.height })),
+    );
+    out.set(entry.id, c.fps ? { ...entry, fps: c.fps } : entry);
   }
   return [...out.values()].sort((a, b) => a.id.localeCompare(b.id));
 }

@@ -199,6 +199,10 @@
     "sha256": "c80c6b26dadd3c57974e466545a88bf29461085bb47abe5c28ee92dbe824ffa4",
     "size": 163245
   },
+  "https://opengameart.org/sites/default/files/kenney_pixel-platformer.zip": {
+    "sha256": "d01a196dbe3cc964e00d83ba3b987df62f332dc9260c9f941b4fbcc9047130f4",
+    "size": 260312
+  },
   "https://opengameart.org/sites/default/files/kenney_pixelplatformerfarmexpansion.zip": {
     "sha256": "72c5ee0dda3dfa1b95ff25c74a7ff6878e58851276a7766551218cbd55da6d61",
     "size": 182691

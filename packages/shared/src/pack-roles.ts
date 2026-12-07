@@ -40,6 +40,12 @@ const tiles = (dir: string, ...numbers: number[]): PackRoleItem[] =>
   numbers.map((n) => still(`${dir}/tile_${String(n).padStart(4, '0')}.png`));
 const tile = (dir: string, n: number) => `${dir}/tile_${String(n).padStart(4, '0')}.png`;
 
+/** An animation of numbered tiles: `first`, `first + 1`... (`count` pictures). */
+const run = (dir: string, first: number, count: number, fps: number): PackRoleItem => ({
+  frames: Array.from({ length: count }, (_, i) => tile(dir, first + i)),
+  fps,
+});
+
 export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
   // --- pixel art, side view (18 px) ---------------------------------------------------------
   'kenney-pixel-platformer-farm-expansion': {
@@ -56,6 +62,24 @@ export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
     coin: tiles('Tiles', 99, 57),
     gem: tiles('Tiles', 64, 65),
     decor: tiles('Tiles', 9, 73, 25),
+  },
+  // Base pack of the Pixel Platformer family (GB-052): the only one with enemies. Characters are
+  // 24 px tiles, two poses each (spiky ball 8, angry blocks 11-12, drill robots 15-16, little
+  // robots 18-19, big robots 21-22, bats 24-25), so the sheet gives walking enemies to the
+  // Food / Farm / Industrial expansions that have none.
+  'kenney-pixel-platformer': {
+    enemy: [
+      run('Tiles/Characters', 15, 2, 4),
+      run('Tiles/Characters', 21, 2, 4),
+      run('Tiles/Characters', 24, 2, 6),
+      run('Tiles/Characters', 18, 2, 4),
+      run('Tiles/Characters', 11, 2, 3),
+      ...tiles('Tiles/Characters', 8),
+    ],
+    // Coins 151 and 152, diamond 65 and key 23, then the pine, cactus, mushroom, sprouts and signs.
+    coin: tiles('Tiles', 151, 152),
+    gem: tiles('Tiles', 65, 23),
+    decor: tiles('Tiles', 126, 127, 128, 124, 80, 82),
   },
   // --- pixel art, top view (16 px) ----------------------------------------------------------
   'kenney-tiny-farm': {
@@ -87,6 +111,18 @@ export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
     coin: tiles('Default/Tiles', 110, 109),
     gem: tiles('Default/Tiles', 133, 117),
     decor: tiles('Default/Tiles', 102, 86, 103),
+  },
+  'kenney-desert-shooter-pack': {
+    // The four monsters of the Enemies sheet (three poses of a walk each; the fourth picture of a
+    // row is a squashed one) and the scenery of the Tiles sheet (GB-056).
+    enemy: [
+      run('PNG/Enemies/Tiles', 12, 3, 5),
+      run('PNG/Enemies/Tiles', 8, 3, 5),
+      run('PNG/Enemies/Tiles', 0, 3, 5),
+      run('PNG/Enemies/Tiles', 4, 3, 5),
+    ],
+    gem: tiles('PNG/Tiles/Tiles', 57, 218),
+    decor: tiles('PNG/Tiles/Tiles', 63, 58, 81, 76, 82, 202, 220, 50),
   },
   'kenney-pixel-shmup': {
     enemy: stills('Ships/ship_0005.png', 'Ships/ship_0006.png', 'Ships/ship_0004.png'),

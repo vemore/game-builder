@@ -346,6 +346,17 @@
       "profile": "full"
     },
     {
+      "id": "kenney-pixel-platformer",
+      "name": "Pixel Platformer",
+      "author": "Kenney",
+      "page": "https://opengameart.org/content/pixel-platformer-0",
+      "license": "CC0",
+      "kind": "sprite",
+      "tags": ["2d", "platformer", "pixel-art"],
+      "approxSizeMB": 0.6,
+      "profile": "full"
+    },
+    {
       "id": "kenney-pixel-platformer-food-expansion",
       "name": "Pixel Platformer Food Expansion",
       "author": "Kenney",
@@ -392,7 +403,49 @@
         "styles": ["pixel-art"],
         "themes": ["desert"],
         "views": ["topdown"],
-        "groundTiles": ["PNG/Tiles/Tiles/tile_0065.png", "PNG/Tiles/Tiles/tile_0064.png"]
+        "groundTiles": ["PNG/Tiles/Tiles/tile_0065.png", "PNG/Tiles/Tiles/tile_0064.png"],
+        "animations": [
+          {
+            "subject": "monster-teal",
+            "action": "walk",
+            "fps": 5,
+            "frames": [
+              "PNG/Enemies/Tiles/tile_0000.png",
+              "PNG/Enemies/Tiles/tile_0001.png",
+              "PNG/Enemies/Tiles/tile_0002.png"
+            ]
+          },
+          {
+            "subject": "monster-purple",
+            "action": "walk",
+            "fps": 5,
+            "frames": [
+              "PNG/Enemies/Tiles/tile_0004.png",
+              "PNG/Enemies/Tiles/tile_0005.png",
+              "PNG/Enemies/Tiles/tile_0006.png"
+            ]
+          },
+          {
+            "subject": "monster-yellow",
+            "action": "walk",
+            "fps": 5,
+            "frames": [
+              "PNG/Enemies/Tiles/tile_0008.png",
+              "PNG/Enemies/Tiles/tile_0009.png",
+              "PNG/Enemies/Tiles/tile_0010.png"
+            ]
+          },
+          {
+            "subject": "monster-blue",
+            "action": "walk",
+            "fps": 5,
+            "frames": [
+              "PNG/Enemies/Tiles/tile_0012.png",
+              "PNG/Enemies/Tiles/tile_0013.png",
+              "PNG/Enemies/Tiles/tile_0014.png"
+            ]
+          }
+        ]
       }
     },
     {

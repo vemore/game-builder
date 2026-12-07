@@ -6,7 +6,13 @@ import { ctx, TILE } from './context.js';
 import { buildLevel } from './level.js';
 import { buildTextures } from './textures.js';
 import { emit } from '/vendor/gb-bridge.js';
-import { aliasStillPicture, loadAnimation, stillIsFirstPicture } from '/vendor/gb-anim.js';
+import {
+  aliasStillPicture,
+  loadAnimation,
+  prefersReducedMotion,
+  stillIsFirstPicture,
+  wobbleAngle,
+} from '/vendor/gb-anim.js';
 import { heroFrameKey, heroTextures, pickHeroFrame } from '/vendor/gb-hero.js';
 import { play, setSoundEnabled } from './sfx.js';
 import { t } from './strings.js';
@@ -250,12 +256,16 @@ export class GameScene extends Phaser.Scene {
         .setOrigin(0.5, 1);
       this.enemies.add(sprite);
       if (useArt) sprite.setScale(32 / Math.max(sprite.width, sprite.height));
-      if (useArt && this.anims.exists('anim_enemy')) sprite.play('anim_enemy');
+      const animated = useArt && this.anims.exists('anim_enemy');
+      if (animated) sprite.play('anim_enemy');
       this.fitBody(sprite, 18, 12);
       sprite.setCollideWorldBounds(true);
       sprite.enemy = {
         alive: true,
         art: useArt,
+        // A lone picture rocks on its feet while it walks, so it does not slide like a sticker (GB-053).
+        wobble: useArt && !animated && !prefersReducedMotion(),
+        phase: Math.random() * 6,
         wander: new Phaser.Math.Vector2(0, 0),
         wanderTimer: Math.random() * 2,
         stun: 0,
@@ -554,6 +564,10 @@ export class GameScene extends Phaser.Scene {
         sprite.setTint(e.chasing ? 0xff9a9a : 0xffffff);
       }
       if (Math.abs(sprite.body.velocity.x) > 5) sprite.setFlipX(sprite.body.velocity.x < 0);
+      if (e.wobble) {
+        const moving = sprite.body.velocity.lengthSq() > 64;
+        sprite.setAngle(moving ? wobbleAngle(this.time.now, e.phase) : sprite.angle * 0.8);
+      }
     }
   }
 

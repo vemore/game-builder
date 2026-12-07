@@ -7,7 +7,13 @@ import { buildLevel } from './level.js';
 import { rng } from './draw.js';
 import { buildTextures } from './textures.js';
 import { emit } from '/vendor/gb-bridge.js';
-import { aliasStillPicture, loadAnimation, stillIsFirstPicture } from '/vendor/gb-anim.js';
+import {
+  aliasStillPicture,
+  loadAnimation,
+  prefersReducedMotion,
+  stillIsFirstPicture,
+  wobbleAngle,
+} from '/vendor/gb-anim.js';
 import { heroFrameKey, heroTextures, pickHeroFrame } from '/vendor/gb-hero.js';
 import { play, setSoundEnabled } from './sfx.js';
 import { t } from './strings.js';
@@ -235,12 +241,15 @@ export class GameScene extends Phaser.Scene {
       const sprite = this.physics.add.sprite(e.x, e.y, key).setOrigin(0.5, 1).setDepth(4);
       (bat ? this.bats : this.walkers).add(sprite);
       if (useArt) sprite.setScale(34 / Math.max(sprite.width, sprite.height));
-      if (useArt && this.anims.exists('anim_enemy')) sprite.play('anim_enemy');
+      const animated = useArt && this.anims.exists('anim_enemy');
+      if (animated) sprite.play('anim_enemy');
       sprite.enemy = {
         ...e,
         dir: Math.random() < 0.5 ? -1 : 1,
         phase: Math.random() * 6,
         art: useArt,
+        // A lone picture rocks on its feet so the enemy does not slide like a sticker (GB-053).
+        wobble: useArt && !animated && !prefersReducedMotion(),
         alive: true,
       };
       this.fitBody(sprite, bat ? 28 : 30, bat ? 20 : 22);
@@ -554,6 +563,8 @@ export class GameScene extends Phaser.Scene {
           sprite.setVelocityX(e.dir * s.enemySpeed);
         }
         sprite.setFlipX(e.dir > 0);
+        if (e.wobble)
+          sprite.setAngle(wobbleAngle(this.time.now, e.phase, e.type === 'bat' ? 0.7 : 1));
         if (!e.art)
           sprite.setTexture(
             `${e.type === 'bat' ? 'bat' : 'walker'}_${frameIndex === 0 ? 'a' : 'b'}`,

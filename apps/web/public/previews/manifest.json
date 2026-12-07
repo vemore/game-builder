@@ -4,7 +4,7 @@
   "clips": {
     "genre-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "d4fec82d004c",
+      "templateHash": "b2febafe30c1",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -16,7 +16,7 @@
     },
     "genre-explore-3d": {
       "template": "explore-3d",
-      "templateHash": "defb420be21c",
+      "templateHash": "f56c0543dd4e",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -28,7 +28,7 @@
     },
     "genre-platformer": {
       "template": "platformer-2d",
-      "templateHash": "3126975dfebc",
+      "templateHash": "87e16d0e4b5c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -40,7 +40,7 @@
     },
     "genre-race-3d": {
       "template": "explore-3d",
-      "templateHash": "defb420be21c",
+      "templateHash": "f56c0543dd4e",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -52,7 +52,7 @@
     },
     "genre-topdown": {
       "template": "topdown-2d",
-      "templateHash": "9726dd6b8e1e",
+      "templateHash": "49049e189cb8",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -64,7 +64,7 @@
     },
     "rule-collect-coins-2d": {
       "template": "platformer-2d",
-      "templateHash": "3126975dfebc",
+      "templateHash": "87e16d0e4b5c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -76,7 +76,7 @@
     },
     "rule-collect-coins-3d": {
       "template": "explore-3d",
-      "templateHash": "defb420be21c",
+      "templateHash": "f56c0543dd4e",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -88,7 +88,7 @@
     },
     "rule-enemies-2d": {
       "template": "platformer-2d",
-      "templateHash": "3126975dfebc",
+      "templateHash": "87e16d0e4b5c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -100,7 +100,7 @@
     },
     "rule-lives-2d": {
       "template": "platformer-2d",
-      "templateHash": "3126975dfebc",
+      "templateHash": "87e16d0e4b5c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -112,7 +112,7 @@
     },
     "rule-lives-3d": {
       "template": "explore-3d",
-      "templateHash": "defb420be21c",
+      "templateHash": "f56c0543dd4e",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -124,7 +124,7 @@
     },
     "rule-reach-the-end-2d": {
       "template": "platformer-2d",
-      "templateHash": "3126975dfebc",
+      "templateHash": "87e16d0e4b5c",
       "width": 640,
       "height": 360,
       "durationMs": 5000,
@@ -136,7 +136,7 @@
     },
     "rule-reach-the-end-3d": {
       "template": "explore-3d",
-      "templateHash": "defb420be21c",
+      "templateHash": "f56c0543dd4e",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -148,7 +148,7 @@
     },
     "rule-score-2d": {
       "template": "platformer-2d",
-      "templateHash": "3126975dfebc",
+      "templateHash": "87e16d0e4b5c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -160,7 +160,7 @@
     },
     "rule-score-3d": {
       "template": "explore-3d",
-      "templateHash": "defb420be21c",
+      "templateHash": "f56c0543dd4e",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -172,7 +172,7 @@
     },
     "rule-timer-2d": {
       "template": "platformer-2d",
-      "templateHash": "3126975dfebc",
+      "templateHash": "87e16d0e4b5c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -184,7 +184,7 @@
     },
     "rule-timer-3d": {
       "template": "explore-3d",
-      "templateHash": "defb420be21c",
+      "templateHash": "f56c0543dd4e",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -196,7 +196,7 @@
     },
     "style-cartoon": {
       "template": "platformer-2d",
-      "templateHash": "3126975dfebc",
+      "templateHash": "87e16d0e4b5c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -208,7 +208,7 @@
     },
     "style-cartoon-3d": {
       "template": "explore-3d",
-      "templateHash": "defb420be21c",
+      "templateHash": "f56c0543dd4e",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -220,7 +220,7 @@
     },
     "style-cartoon-3d-explore-3d": {
       "template": "explore-3d",
-      "templateHash": "defb420be21c",
+      "templateHash": "f56c0543dd4e",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -232,7 +232,7 @@
     },
     "style-cartoon-3d-race-3d": {
       "template": "explore-3d",
-      "templateHash": "defb420be21c",
+      "templateHash": "f56c0543dd4e",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -244,7 +244,7 @@
     },
     "style-cartoon-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "d4fec82d004c",
+      "templateHash": "b2febafe30c1",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -256,7 +256,7 @@
     },
     "style-cartoon-platformer": {
       "template": "platformer-2d",
-      "templateHash": "3126975dfebc",
+      "templateHash": "87e16d0e4b5c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -268,7 +268,7 @@
     },
     "style-cartoon-topdown": {
       "template": "topdown-2d",
-      "templateHash": "9726dd6b8e1e",
+      "templateHash": "49049e189cb8",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -280,7 +280,7 @@
     },
     "style-hand-drawn": {
       "template": "platformer-2d",
-      "templateHash": "3126975dfebc",
+      "templateHash": "87e16d0e4b5c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -292,7 +292,7 @@
     },
     "style-hand-drawn-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "d4fec82d004c",
+      "templateHash": "b2febafe30c1",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -304,7 +304,7 @@
     },
     "style-hand-drawn-platformer": {
       "template": "platformer-2d",
-      "templateHash": "3126975dfebc",
+      "templateHash": "87e16d0e4b5c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -316,7 +316,7 @@
     },
     "style-hand-drawn-topdown": {
       "template": "topdown-2d",
-      "templateHash": "9726dd6b8e1e",
+      "templateHash": "49049e189cb8",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -328,7 +328,7 @@
     },
     "style-low-poly": {
       "template": "explore-3d",
-      "templateHash": "defb420be21c",
+      "templateHash": "f56c0543dd4e",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -340,7 +340,7 @@
     },
     "style-low-poly-explore-3d": {
       "template": "explore-3d",
-      "templateHash": "defb420be21c",
+      "templateHash": "f56c0543dd4e",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -352,7 +352,7 @@
     },
     "style-low-poly-race-3d": {
       "template": "explore-3d",
-      "templateHash": "defb420be21c",
+      "templateHash": "f56c0543dd4e",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -364,7 +364,7 @@
     },
     "style-pixel-art": {
       "template": "platformer-2d",
-      "templateHash": "3126975dfebc",
+      "templateHash": "87e16d0e4b5c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -376,7 +376,7 @@
     },
     "style-pixel-art-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "d4fec82d004c",
+      "templateHash": "b2febafe30c1",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -388,7 +388,7 @@
     },
     "style-pixel-art-platformer": {
       "template": "platformer-2d",
-      "templateHash": "3126975dfebc",
+      "templateHash": "87e16d0e4b5c",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -400,7 +400,7 @@
     },
     "style-pixel-art-topdown": {
       "template": "topdown-2d",
-      "templateHash": "9726dd6b8e1e",
+      "templateHash": "49049e189cb8",
       "width": 640,
       "height": 360,
       "durationMs": 4000,

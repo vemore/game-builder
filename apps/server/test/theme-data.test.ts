@@ -369,6 +369,83 @@ describe('pickThemeSlots: roles reserved for their own theme (GB-033)', () => {
   });
 });
 
+describe('pickThemeSlots: base pack enemies and Desert Shooter monsters (GB-052, GB-056)', () => {
+  const tile = (library: string, dir: string, n: number): AssetManifestEntry => ({
+    ...sprite(library, `${dir}/tile_${String(n).padStart(4, '0')}`, ['tiles'], 24),
+    kind: 'tileset',
+  });
+
+  it('lends the walking enemies of the base Pixel Platformer pack to a theme whose pack has none', () => {
+    const packs = new Map([
+      [
+        'kenney-pixel-platformer',
+        pack('kenney-pixel-platformer', {
+          styles: ['pixel-art'],
+          views: ['side'],
+          resolution: 'small',
+        }),
+      ],
+      [
+        'kenney-pixel-platformer-food-expansion',
+        pack('kenney-pixel-platformer-food-expansion', {
+          styles: ['pixel-art'],
+          views: ['side'],
+          resolution: 'small',
+        }),
+      ],
+    ]);
+    const food = theme({
+      id: 'food',
+      style: 'pixel-art',
+      views: ['side'],
+      mainPack: 'kenney-pixel-platformer-food-expansion',
+      packs: ['kenney-pixel-platformer-food-expansion'],
+      compatiblePacks: ['kenney-pixel-platformer'],
+    });
+    const entries = [15, 16, 21, 22].map((n) =>
+      tile('kenney-pixel-platformer', 'Tiles/Characters', n),
+    );
+    const slots = pickThemeSlots(
+      { style: 'pixel-art', theme: food, packs, entries, animations: [], views: ['side'] },
+      ['enemy', 'enemy2'],
+    );
+    expect(slots.enemy?.animation?.frames.map((f) => f.path)).toEqual([
+      'kenney-pixel-platformer/Tiles/Characters/tile_0015.png',
+      'kenney-pixel-platformer/Tiles/Characters/tile_0016.png',
+    ]);
+    expect(slots.enemy?.pixelArt).toBe(true);
+    expect(slots.enemy2?.animation?.frames[0]?.path).toContain('tile_0021');
+  });
+
+  it('draws the monsters and the scenery of the Desert Shooter pack from the pack itself', () => {
+    const id = 'kenney-desert-shooter-pack';
+    const packs = new Map([
+      [id, pack(id, { styles: ['pixel-art'], views: ['topdown'], resolution: 'small' })],
+    ]);
+    const desert = theme({
+      id: 'desert',
+      style: 'pixel-art',
+      views: ['topdown'],
+      mainPack: id,
+      packs: [id],
+      compatiblePacks: [],
+    });
+    const entries = [
+      ...[12, 13, 14, 8, 9, 10].map((n) => tile(id, 'PNG/Enemies/Tiles', n)),
+      ...[63, 58, 81].map((n) => tile(id, 'PNG/Tiles/Tiles', n)),
+    ];
+    const slots = pickThemeSlots(
+      { style: 'pixel-art', theme: desert, packs, entries, animations: [], views: ['topdown'] },
+      ['enemy', 'enemy2', 'decor', 'decor2'],
+    );
+    expect(slots.enemy?.animation?.frames).toHaveLength(3);
+    expect(slots.enemy?.animation?.frames[0]?.path).toBe(`${id}/PNG/Enemies/Tiles/tile_0012.png`);
+    expect(slots.enemy2?.animation?.frames[0]?.path).toBe(`${id}/PNG/Enemies/Tiles/tile_0008.png`);
+    expect(slots.decor?.url).toBe(`/assets/${id}/PNG/Tiles/Tiles/tile_0063.png`);
+    expect(slots.decor2?.url).toContain('tile_0058');
+  });
+});
+
 describe('buildThemePreview', () => {
   const base = {
     packs: new Map([['main', pack('main', { resolution: 'tiny', tileSize: 16 })]]),

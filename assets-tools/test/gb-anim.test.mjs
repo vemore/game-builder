@@ -161,3 +161,21 @@ test('aliasStillPicture shares the decoded picture instead of loading it again',
   textures.clear();
   assert.equal(anim.aliasStillPicture({ textures: { exists: () => false } }, strip, 'x'), false);
 });
+
+test('wobbleAngle rocks a lone picture within its limit and out of step per phase (GB-053)', () => {
+  const samples = Array.from({ length: 200 }, (_, i) => anim.wobbleAngle(i * 17));
+  assert.ok(samples.every((a) => Math.abs(a) <= anim.WOBBLE_DEGREES + 1e-9));
+  assert.ok(Math.max(...samples) > anim.WOBBLE_DEGREES * 0.9);
+  assert.ok(Math.min(...samples) < -anim.WOBBLE_DEGREES * 0.9);
+  assert.equal(anim.wobbleAngle(0), 0);
+  assert.notEqual(anim.wobbleAngle(100, 0), anim.wobbleAngle(100, 2));
+  // A slower speed gives smaller steps between two close instants.
+  assert.ok(
+    Math.abs(anim.wobbleAngle(50, 0, 0.5) - anim.wobbleAngle(0, 0, 0.5)) <
+      Math.abs(anim.wobbleAngle(50, 0, 1) - anim.wobbleAngle(0, 0, 1)),
+  );
+});
+
+test('prefersReducedMotion is false without matchMedia', () => {
+  assert.equal(anim.prefersReducedMotion(), false);
+});

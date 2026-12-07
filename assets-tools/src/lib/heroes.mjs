@@ -148,6 +148,18 @@ const DESERT = {
   3: ['Lapin bleu', 'Blue rabbit', ['rabbit', 'animal']],
 };
 
+/**
+ * Kenney Pixel Platformer (Tiles/Characters, 24 px): little astronauts, two poses each (the walk).
+ * Key = number of the first tile -> [fr, en, tags] (GB-052).
+ */
+const SPACEKIDS = {
+  0: ['Petit astronaute vert', 'Little green astronaut', ['green']],
+  2: ['Petit astronaute bleu', 'Little blue astronaut', ['blue']],
+  4: ['Petit astronaute rose', 'Little pink astronaut', ['pink', 'cyclops']],
+  6: ['Petit astronaute jaune', 'Little yellow astronaut', ['yellow']],
+  9: ['Petit astronaute beige', 'Little beige astronaut', ['beige']],
+};
+
 /** Tiny Farm tiles that are characters -> [fr, en, tags] (GB-033). */
 const FARM = {
   '0108': ['Fermière', 'Farm girl', ['human', 'girl', 'farm']],
@@ -337,6 +349,36 @@ const SOURCES = [
     describe: (key) => ({
       name: { fr: DESERT[key][0], en: DESERT[key][1] },
       tags: ['character', 'pixel-art', 'desert', 'topdown', 'animated', ...DESERT[key][2]],
+    }),
+  },
+  {
+    // 24 px tiles of the characters sheet: five little astronauts, a two-picture walk each (GB-052).
+    pack: 'kenney-pixel-platformer',
+    dimension: '2d',
+    views: ['side'],
+    facing: 'side',
+    pixelArt: true,
+    match: (p) => {
+      const m = /^[^/]+\/Tiles\/Characters\/tile_(\d{4})\.png$/.exec(p);
+      if (!m) return null;
+      const n = Number(m[1]);
+      for (const first of Object.keys(SPACEKIDS).map(Number)) {
+        if (n === first || n === first + 1) return { key: String(first), pose: String(n - first) };
+      }
+      return null;
+    },
+    poses: { 0: ['idle', 'walk'], 1: 'walk' },
+    describe: (key) => ({
+      name: { fr: SPACEKIDS[key][0], en: SPACEKIDS[key][1] },
+      tags: [
+        'character',
+        'pixel-art',
+        'astronaut',
+        'alien',
+        'platformer',
+        'animated',
+        ...SPACEKIDS[key][2],
+      ],
     }),
   },
   {

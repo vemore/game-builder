@@ -169,6 +169,29 @@ export function aliasStillPicture(scene, anim, key) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Pictures without animation (GB-053)
+// ---------------------------------------------------------------------------------------------
+
+/** Largest tilt (degrees) of the rocking of a lone picture. */
+export const WOBBLE_DEGREES = 7;
+
+/**
+ * Tilt (degrees) that makes a lone picture rock gently, like a toy: apply it with
+ * `sprite.setAngle(...)` on a sprite whose origin is at its feet. Pure and cheap, call it every
+ * frame. `speed` scales the pace (1 is about 2 rocks per second), `phase` (radians) keeps several
+ * sprites from rocking in step. Only the angle changes: a physics body does not rotate, so the
+ * collisions are untouched (a scale change would resize the body).
+ */
+export function wobbleAngle(timeMs, phase = 0, speed = 1) {
+  return Math.sin((timeMs / 1000) * Math.PI * 4 * speed + phase) * WOBBLE_DEGREES;
+}
+
+/** True when the player asked the system for less motion: the games then keep the picture still. */
+export function prefersReducedMotion() {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Canvas 2D
 // ---------------------------------------------------------------------------------------------
 

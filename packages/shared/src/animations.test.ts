@@ -432,3 +432,41 @@ describe('groupAnimations: sheets and candidates', () => {
     expect(isSheetCandidate(f('Double/hero_sheet.png', 400, 300))).toBe(false);
   });
 });
+
+describe('groupAnimations: curated animations (GB-056)', () => {
+  const tiles = files(
+    ['PNG/Enemies/Tiles/tile_0000.png', 24, 24],
+    ['PNG/Enemies/Tiles/tile_0001.png', 24, 20],
+    ['PNG/Enemies/Tiles/tile_0002.png', 24, 22],
+  );
+  const curated = [
+    {
+      subject: 'monster-teal',
+      action: 'walk' as const,
+      fps: 5,
+      frames: [0, 1, 2].map((n) => `PNG/Enemies/Tiles/tile_000${n}.png`),
+    },
+  ];
+
+  it('groups numbered tiles that no name rule can group', () => {
+    expect(run(tiles)).toEqual([]);
+    const list = run(tiles, [], { curated });
+    const a = find(list, 'monster-teal-walk');
+    expect(a?.frames.map((f) => f.path)).toEqual(
+      [0, 1, 2].map((n) => `${LIB}/PNG/Enemies/Tiles/tile_000${n}.png`),
+    );
+    expect(a).toMatchObject({ fps: 5, loop: true, width: 24, height: 24, origin: 'sequence' });
+    expect(AnimationEntrySchema.safeParse(a).success).toBe(true);
+  });
+
+  it('drops an animation with a missing picture and keeps the default cadence', () => {
+    const missing = [
+      { ...curated[0]!, frames: [...curated[0]!.frames, 'PNG/Enemies/Tiles/none.png'] },
+    ];
+    expect(run(tiles, [], { curated: missing })).toEqual([]);
+    const { fps: _fps, ...noFps } = curated[0]!;
+    expect(find(run(tiles, [], { curated: [noFps] }), 'monster-teal-walk')?.fps).toBe(
+      DEFAULT_FPS.walk,
+    );
+  });
+});

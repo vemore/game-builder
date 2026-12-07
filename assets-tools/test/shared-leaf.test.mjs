@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT } from '../src/lib/paths.mjs';
-import { THEME_IDS } from '../src/lib/sources.mjs';
+import { ANIMATION_ACTIONS, THEME_IDS } from '../src/lib/sources.mjs';
 import { STYLE_DIMENSION } from '../src/lib/pack-names.mjs';
 
 // assets-tools loads these shared modules with plain Node (type stripping): they must stay
@@ -26,6 +26,8 @@ for (const file of LEAVES) {
 test('assets-tools catalogues stay in sync with packages/shared', async () => {
   const shared = await import(path.join(REPO_ROOT, 'packages/shared/src/themes.ts'));
   assert.deepEqual([...THEME_IDS], [...shared.THEME_IDS]);
+  const animations = await import(path.join(REPO_ROOT, 'packages/shared/src/animations.ts'));
+  assert.deepEqual([...ANIMATION_ACTIONS], [...animations.ANIMATION_ACTIONS]);
   assert.deepEqual(Object.keys(STYLE_DIMENSION), [...shared.STYLE_IDS]);
   for (const [style, dim] of Object.entries(STYLE_DIMENSION)) {
     assert.equal(shared.styleDimension(style), dim);

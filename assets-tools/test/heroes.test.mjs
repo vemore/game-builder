@@ -192,3 +192,32 @@ test('hand-drawn characters of the scribble packs become heroes (GB-038)', () =>
   assert.equal(round.image, `${expansion}/character_round_red.png`);
   assert.ok(round.views.includes('side'));
 });
+
+test('the base Pixel Platformer pack gives five little astronauts with a two-picture walk (GB-052)', () => {
+  const lib = 'kenney-pixel-platformer';
+  const entries = [
+    // Characters sheet (24 px): walkers 0-7, spiky ball 8, beige walker 9-10, enemies 11 and more.
+    ...Array.from({ length: 27 }, (_, n) =>
+      tile(lib, 'Tiles/Characters', n, { width: 24, height: 24 }),
+    ),
+    // Plain tiles of the same pack are not characters.
+    tile(lib, 'Tiles', 4, { width: 18, height: 18 }),
+  ];
+  const heroes = buildHeroes(entries).filter((h) => h.library === lib);
+  assert.equal(heroes.length, 5);
+  for (const h of heroes) {
+    assert.deepEqual(h.views, ['side']);
+    assert.equal(h.pixelArt, true);
+    assert.equal(h.frames.walk.length, 2);
+    assert.equal(h.frames.idle.length, 1);
+    assert.ok(h.image.includes('/Tiles/Characters/'));
+  }
+  assert.deepEqual(heroes.map((h) => h.name.en).slice(0, 2), [
+    'Little green astronaut',
+    'Little blue astronaut',
+  ]);
+  assert.deepEqual(heroes.at(-1).frames.walk, [
+    `${lib}/Tiles/Characters/tile_0009.png`,
+    `${lib}/Tiles/Characters/tile_0010.png`,
+  ]);
+});

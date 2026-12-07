@@ -26,6 +26,27 @@ export const THEME_IDS = [
   'animals',
   'abstract',
 ];
+/** Same list as ANIMATION_ACTIONS in packages/shared (a test keeps them equal). */
+export const ANIMATION_ACTIONS = [
+  'idle',
+  'walk',
+  'run',
+  'move',
+  'fly',
+  'swim',
+  'jump',
+  'hurt',
+  'dead',
+  'fall',
+  'duck',
+  'climb',
+  'attack',
+  'spin',
+  'shoot',
+  'explode',
+  'open',
+  'loop',
+];
 const VIEWS = ['side', 'topdown', '3d', 'ui'];
 const ROLES = ['theme', 'support'];
 
@@ -38,7 +59,7 @@ function checkClassify(p) {
   };
   if (typeof c !== 'object' || c === null) bad('not an object');
   for (const k of Object.keys(c))
-    if (!['styles', 'themes', 'views', 'usable', 'role', 'groundTiles'].includes(k))
+    if (!['styles', 'themes', 'views', 'usable', 'role', 'groundTiles', 'animations'].includes(k))
       bad(`unknown key ${k}`);
   const list = (v, allowed, name) => {
     if (v === undefined) return;
@@ -56,6 +77,21 @@ function checkClassify(p) {
       c.groundTiles.some((x) => typeof x !== 'string' || x.startsWith('/') || x.includes('..')))
   )
     bad('groundTiles');
+  if (c.animations !== undefined) {
+    const okPath = (x) => typeof x === 'string' && !x.startsWith('/') && !x.includes('..');
+    const ok = (a) =>
+      a &&
+      typeof a === 'object' &&
+      /^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.subject) &&
+      ANIMATION_ACTIONS.includes(a.action) &&
+      Array.isArray(a.frames) &&
+      a.frames.length >= 1 &&
+      a.frames.length <= 32 &&
+      a.frames.every(okPath) &&
+      (a.fps === undefined || (Number.isFinite(a.fps) && a.fps > 0 && a.fps <= 60));
+    if (!Array.isArray(c.animations) || c.animations.length > 64 || !c.animations.every(ok))
+      bad('animations');
+  }
   if (c.usable !== undefined && typeof c.usable !== 'boolean') bad('usable');
   if (c.role !== undefined && !ROLES.includes(c.role)) bad('role');
 }

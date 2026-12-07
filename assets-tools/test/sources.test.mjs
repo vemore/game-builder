@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { loadSources, selectPacks } from '../src/lib/sources.mjs';
 import { tokenize, deriveTags } from '../src/lib/tags.mjs';
 
@@ -53,4 +56,41 @@ test('the 3D kits without a natural theme are support packs (GB-028)', () => {
     assert.equal(byId.get(id)?.classify?.role, 'support', id);
     assert.equal(byId.get(id)?.classify?.themes, undefined, id);
   }
+});
+
+test('the base Pixel Platformer pack is a CC0 download of the full profile (GB-052)', () => {
+  const p = loadSources().find((x) => x.id === 'kenney-pixel-platformer');
+  assert.ok(p);
+  assert.equal(p.license, 'CC0');
+  assert.equal(p.profile, 'full');
+  assert.match(p.page, /^https:\/\/opengameart\.org\/content\//);
+});
+
+test('curated animations of a pack are validated (GB-056)', () => {
+  const desert = loadSources().find((x) => x.id === 'kenney-desert-shooter-pack');
+  assert.equal(desert.classify.animations.length, 4);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gb-sources-'));
+  const load = (animations) => {
+    const file = path.join(dir, 'sources.json');
+    const pack = {
+      id: 'p',
+      name: 'P',
+      page: 'https://opengameart.org/content/p',
+      license: 'CC0',
+      kind: 'sprite',
+      approxSizeMB: 1,
+      profile: 'full',
+      classify: { animations },
+    };
+    fs.writeFileSync(file, JSON.stringify({ packs: [pack] }));
+    return loadSources(file);
+  };
+  const ok = { subject: 'monster-teal', action: 'walk', frames: ['a/tile_0000.png'] };
+  assert.doesNotThrow(() => load([ok]));
+  assert.throws(() => load([{ ...ok, action: 'dance' }]), /animations/);
+  assert.throws(() => load([{ ...ok, subject: 'Monster Teal' }]), /animations/);
+  assert.throws(() => load([{ ...ok, frames: ['../x.png'] }]), /animations/);
+  assert.throws(() => load([{ ...ok, frames: [] }]), /animations/);
+  assert.throws(() => load([{ ...ok, fps: 0 }]), /animations/);
+  fs.rmSync(dir, { recursive: true, force: true });
 });
