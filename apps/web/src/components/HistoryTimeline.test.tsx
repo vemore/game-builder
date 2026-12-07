@@ -20,6 +20,20 @@ describe('HistoryTimeline', () => {
     expect(onRestore).toHaveBeenCalledWith(sampleSteps[1]);
   });
 
+  it('shows the full title of the selected step, the list keeps the short one', () => {
+    const steps = [
+      {
+        ...sampleSteps[0]!,
+        title: { text: 'Titre court…', full: 'Titre court puis la fin complète du titre.' },
+      },
+      sampleSteps[1]!,
+    ];
+    renderApp(<HistoryTimeline steps={steps} onRestore={vi.fn()} />);
+    expect(screen.queryByText('Titre court puis la fin complète du titre.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Étape 2/ }));
+    expect(screen.getByText('Titre court puis la fin complète du titre.')).toBeInTheDocument();
+  });
+
   it('does not offer to restore the current step', () => {
     renderApp(<HistoryTimeline steps={sampleSteps} onRestore={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /Étape 2/ }));

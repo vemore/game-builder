@@ -197,16 +197,17 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
   );
 
   const onRestore = useCallback(
-    async (step: Step) => {
+    async (step: Step, undoStepId?: string) => {
       setRestoring(true);
       try {
-        const res = await api.restore(id, step.id);
+        const res = await api.restore(id, step.id, undoStepId ? { undoStepId } : undefined);
         studio.setProject(res.project);
         // Restoring a step from before generation leaves no game: back to the wizard.
         studio.setConfig(res.config.params.length ? res.config : null);
         await studio.refreshSteps();
         // The conversation stays (it is recorded); the companion tells where we are now.
-        chat.notice(t('studio:chat.restored', { index: step.index }));
+        // Undoing a code step: the recorded message names the step that was taken back.
+        chat.notice(res.undoNotice ?? t('studio:chat.restored', { index: step.index }));
         reloadGame();
         toast.show(t('studio:history.restored', { index: step.index }), 'success');
       } catch (e) {
@@ -236,9 +237,9 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
 
   const onCodeUndo = useCallback(
     async (step: Step) => {
-      await onRestore(step);
+      await onRestore(step, studio.steps[0]?.id);
     },
-    [onRestore],
+    [onRestore, studio.steps],
   );
 
   const onFixRequest = useCallback(

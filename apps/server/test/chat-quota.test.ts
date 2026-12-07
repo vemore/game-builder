@@ -11,7 +11,7 @@ import type { ChatEvent } from '@game-builder/shared';
 import { AssetIndex } from '../src/assets/asset-index';
 import { SessionStore } from '../src/agent/session-store';
 import type { AgentRunner, AgentTurnInput, AgentTurnResult } from '../src/agent/types';
-import { ChatService, summaryTitle } from '../src/chat/chat-service';
+import { ChatService, fullSummaryTitle, summaryTitle } from '../src/chat/chat-service';
 import { ProjectStore } from '../src/store/project-store';
 import { TemplateRegistry } from '../src/templates/template-registry';
 import { makeTempRoot } from './helpers';
@@ -405,5 +405,11 @@ describe('summaryTitle', () => {
     );
     expect(summaryTitle('')).toBe('');
     expect(summaryTitle('a '.repeat(80)).length).toBeLessThanOrEqual(100);
+  });
+
+  it('keeps the full sentence for the detail view', () => {
+    const long = `${'mot '.repeat(60)}fin.`;
+    expect(fullSummaryTitle(long)).toBe(long);
+    expect(summaryTitle(long).length).toBeLessThanOrEqual(100);
   });
 });

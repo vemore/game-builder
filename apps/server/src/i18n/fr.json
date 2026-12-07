@@ -7,6 +7,9 @@
     "baseReady": "J'ai préparé le chantier de ton jeu",
     "built": "J'ai construit ton jeu"
   },
+  "conversation": {
+    "undone": "Changement annulé : {{title}}"
+  },
   "slot": {
     "hero": "le héros"
   },

@@ -21,6 +21,7 @@ const TRAILER_KIND = 'GB-Kind';
 const TRAILER_KEY = 'GB-Title-Key';
 const TRAILER_PARAMS = 'GB-Title-Params';
 const TRAILER_RESTORED = 'GB-Restored-From';
+const TRAILER_FULL = 'GB-Title-Full';
 
 /** Git's well-known empty tree: the state before the first step. */
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
@@ -120,6 +121,7 @@ export class GitRepo {
     if (input.title.params && Object.keys(input.title.params).length) {
       lines.push(`${TRAILER_PARAMS}: ${JSON.stringify(input.title.params)}`);
     }
+    if (input.title.full) lines.push(`${TRAILER_FULL}: ${JSON.stringify(input.title.full)}`);
     if (input.restoredFromId) lines.push(`${TRAILER_RESTORED}: ${input.restoredFromId}`);
     const args = ['commit', '-q', '--no-verify', '-m', lines.join('\n')];
     if (options.allowEmpty) args.push('--allow-empty');
@@ -280,6 +282,15 @@ function parseStep(record: string, index: number): Step {
       title.params = JSON.parse(params) as StepTitle['params'];
     } catch {
       // ignore malformed params
+    }
+  }
+  const full = trailers.get(TRAILER_FULL);
+  if (full) {
+    try {
+      const parsed: unknown = JSON.parse(full);
+      if (typeof parsed === 'string' && parsed.trim()) title.full = parsed.slice(0, 1000);
+    } catch {
+      // ignore a malformed full title
     }
   }
   const restored = trailers.get(TRAILER_RESTORED);

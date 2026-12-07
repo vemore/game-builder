@@ -809,13 +809,17 @@ export class ProjectStore {
     text: string,
     locale: Locale,
     fallbackKey = 'server:step.ai',
+    full?: string,
   ): Promise<Step | null> {
     const repo = this.repo(id);
     if (!(await repo.hasChanges())) return null;
     const project = await this.get(id);
     await this.touch(project);
     const clean = text.replace(/\s+/g, ' ').trim().slice(0, 200);
-    const title: StepTitle = clean ? { text: clean } : this.title(locale, fallbackKey);
+    const fullClean = full?.replace(/\s+/g, ' ').trim() ?? '';
+    const title: StepTitle = clean
+      ? { text: clean, ...(fullClean.length > clean.length && { full: fullClean.slice(0, 1000) }) }
+      : this.title(locale, fallbackKey);
     return repo.commit({ kind: 'ai', title });
   }
 

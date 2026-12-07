@@ -13,6 +13,8 @@ export const StepTitleSchema = z.object({
   text: z.string().min(1).max(200),
   key: z.string().optional(),
   params: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+  /** AI-written titles: the complete sentence when `text` (the short list title) was shortened. */
+  full: z.string().max(1000).optional(),
 });
 export type StepTitle = z.infer<typeof StepTitleSchema>;
 

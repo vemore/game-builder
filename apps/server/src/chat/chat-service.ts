@@ -622,6 +622,7 @@ export class ChatService {
       summaryTitle(result.finalText),
       request.locale,
       mode.generate ? 'server:step.built' : 'server:step.ai',
+      fullSummaryTitle(result.finalText),
     );
     return { kind: 'ok', step };
   }
@@ -632,16 +633,25 @@ export class ChatService {
  * start with a short summary such as "J'ai ajouté des chauves-souris.").
  */
 export function summaryTitle(text: string): string {
+  const sentence = firstSentence(text);
+  if (sentence.length <= 100) return sentence;
+  const cut = sentence.slice(0, 99);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 60))}…`;
+}
+
+/** The same first sentence, not shortened (kept to show in the detail of the step, GB-008). */
+export function fullSummaryTitle(text: string): string {
+  return firstSentence(text).slice(0, 1000);
+}
+
+function firstSentence(text: string): string {
   const plain = text
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/[#*_`>]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   if (!plain) return '';
-  const sentence = /^(.+?[.!?…])(\s|$)/.exec(plain)?.[1] ?? plain;
-  if (sentence.length <= 100) return sentence;
-  const cut = sentence.slice(0, 99);
-  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 60))}…`;
+  return /^(.+?[.!?…])(\s|$)/.exec(plain)?.[1] ?? plain;
 }
 
 const GameInfoSchema = z.object({

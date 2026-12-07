@@ -138,6 +138,20 @@ describe('HTTP API', () => {
       restore.json().config.params.find((p: { key: string }) => p.key === 'gravity').value,
     ).toBe(800);
 
+    // Undoing a step keeps the conversation and records "Changement annulé : <titre>".
+    const undo = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${id}/history/${generated.id}/restore`,
+      payload: { undoStepId: history[0].id },
+    });
+    expect(undo.statusCode).toBe(200);
+    expect(undo.json().undoNotice).toContain('Changement annulé : ');
+    const convo = (await ctx.app.inject(`/api/projects/${id}/conversation`)).json();
+    expect(convo.messages.at(-1)).toMatchObject({
+      role: 'assistant',
+      text: undo.json().undoNotice,
+    });
+
     const up = await ctx.app.inject({
       method: 'POST',
       url: `/api/projects/${id}/uploads`,

@@ -109,8 +109,11 @@ export function HistoryTimeline({
                   </span>
                 </span>
               </button>
-              {selected && (!isCurrent || onShowChanges) && (
+              {selected && (step.title.full || !isCurrent || onShowChanges) && (
                 <div className="timeline__detail">
+                  {step.title.full && !step.title.key && (
+                    <p className="timeline__full">{step.title.full}</p>
+                  )}
                   {!isCurrent && (
                     <button
                       type="button"

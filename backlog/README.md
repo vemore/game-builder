@@ -13,8 +13,8 @@ Constats issus du parcours complet de l'application du 2026-12-06 (v0.1.0, conte
 | [GB-005](GB-005-mode-avance-dialogue.md)           | Mode avancé : vrai dialogue avec Claude                                      | Fonctionnel             | Moyenne  | fait   |
 | [GB-006](GB-006-dimension-didactique.md)           | Dimension didactique : expliquer les concepts et le vocabulaire              | Fonctionnel / pédagogie | Haute    | fait   |
 | [GB-007](GB-007-petits-defauts.md)                 | Petits défauts relevés pendant le parcours                                   | Bugs / finitions        | Moyenne  | fait   |
-| [GB-008](GB-008-titres-etapes-ia-tronques.md)      | Titres d'étapes de l'IA coupés à 100 caractères                              | Amélioration            | Basse    | prêt   |
-| [GB-009](GB-009-annuler-code-efface-chat.md)       | Annuler une modification de code efface la conversation                      | UX                      | Basse    | prêt   |
+| [GB-008](GB-008-titres-etapes-ia-tronques.md)      | Titres d'étapes de l'IA coupés à 100 caractères                              | Amélioration            | Basse    | fait   |
+| [GB-009](GB-009-annuler-code-efface-chat.md)       | Annuler une modification de code efface la conversation                      | UX                      | Basse    | fait   |
 | [GB-010](GB-010-tests-dependants-glossaire.md)     | Tests de composants dépendants du texte du glossaire                         | Dette                   | Basse    | prêt   |
 | [GB-011](GB-011-plan-execution-verifiee.md)        | Mode avancé : vérifier qu'un plan validé a été exécuté en entier             | Fonctionnel             | Basse    | prêt   |
 | [GB-012](GB-012-autre-idee-style-heros-adaptes.md) | « Autre idée » : style et recherche de héros adaptés à l'idée                | UX                      | Basse    | fait   |

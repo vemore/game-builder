@@ -48,6 +48,7 @@ import {
   type ProjectListResponse,
   type ProjectResponse,
   type QuotaStatus,
+  RestoreRequestSchema,
   type RestoreResponse,
   type SaveThumbnailResponse,
   type SetSlotResponse,
@@ -66,6 +67,7 @@ import type { ChatService } from '../chat/chat-service';
 import type { ConversationStore } from '../chat/conversation-store';
 import type { ThumbnailStore } from '../store/thumbnail-store';
 import type { IdeaService } from '../idea/idea-service';
+import { t } from '../i18n';
 import { HttpError, invalid } from '../errors';
 import type { ProjectStore } from '../store/project-store';
 import type { TemplateRegistry } from '../templates/template-registry';
@@ -218,10 +220,32 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
     '/api/projects/:id/history/:stepId/restore',
     async (req): Promise<RestoreResponse> => {
       await mutable(req.params.id);
+      const { undoStepId } = parse(RestoreRequestSchema, req.body ?? {});
+      const undone = undoStepId
+        ? (await store.history(req.params.id)).find((s) => s.id.startsWith(undoStepId))
+        : undefined;
       const { project, step, config } = await store.restore(req.params.id, req.params.stepId);
       await sessions.reset(req.params.id);
+      let undoNotice: string | undefined;
+      if (undone) {
+        // The conversation stays; the companion learns that the step was taken back (GB-009).
+        undoNotice = t(project.locale, 'server:conversation.undone', {
+          title: undone.title.full ?? undone.title.text,
+        });
+        const advanced = (await conversations.get(project.id)).advanced;
+        await conversations.append(project.id, {
+          role: 'assistant',
+          text: undoNotice,
+          mode: advanced ? 'advanced' : 'guided',
+        });
+      }
       // Restoring a step from before the generation leaves no game: empty parameter list.
-      return { project, step, config: config ?? { schemaVersion: 1, params: [] } };
+      return {
+        project,
+        step,
+        config: config ?? { schemaVersion: 1, params: [] },
+        ...(undoNotice && { undoNotice }),
+      };
     },
   );
 

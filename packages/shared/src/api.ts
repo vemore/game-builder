@@ -224,10 +224,23 @@ export type HistoryResponse = z.infer<typeof HistoryResponseSchema>;
  * content of :stepId and a NEW step (kind 'restore') is committed. Nothing is lost.
  * Also resets the AI conversation context for the project.
  */
+export const RestoreRequestSchema = z
+  .object({
+    /**
+     * The restore undoes this step (the "Annuler ce changement" button of the code view, GB-009):
+     * the conversation keeps its messages and gets "Changement annulé : <title>".
+     */
+    undoStepId: z.string().regex(/^[0-9a-f]{7,64}$/),
+  })
+  .partial();
+export type RestoreRequest = z.infer<typeof RestoreRequestSchema>;
+
 export const RestoreResponseSchema = z.object({
   project: ProjectSchema,
   step: StepSchema,
   config: GameConfigSchema,
+  /** Message added to the recorded conversation when `undoStepId` was given. */
+  undoNotice: z.string().optional(),
 });
 export type RestoreResponse = z.infer<typeof RestoreResponseSchema>;
 

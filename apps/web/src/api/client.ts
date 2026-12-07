@@ -27,6 +27,7 @@ import {
   QuotaStatusSchema,
   TemplateListResponseSchema,
   RestoreResponseSchema,
+  type RestoreRequest,
   SaveThumbnailResponseSchema,
   SetSlotResponseSchema,
   UploadResponseSchema,
@@ -179,8 +180,8 @@ export const api = {
   history: async (id: string) =>
     (await request('GET', API.history(id), HistoryResponseSchema)).steps,
 
-  restore: (id: string, stepId: string) =>
-    request('POST', API.restore(id, stepId), RestoreResponseSchema),
+  restore: (id: string, stepId: string, body?: RestoreRequest) =>
+    request('POST', API.restore(id, stepId), RestoreResponseSchema, body ? { body } : {}),
 
   getConfig: async (id: string) =>
     (await request('GET', API.config(id), ConfigResponseSchema)).config,
