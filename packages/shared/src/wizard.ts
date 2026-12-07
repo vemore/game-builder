@@ -1,6 +1,7 @@
 import type { Dimension } from './project';
 import type { TemplateId } from './template';
 import { readCustomRules } from './idea';
+import { INVENTED_THEME_ID, THEME_IDS } from './themes';
 
 /**
  * Wizard step catalogue. Pure data: ids, i18n keys and which templates match. The UI renders it
@@ -13,7 +14,15 @@ import { readCustomRules } from './idea';
  *   choice help   : wizard:<stepId>.choices.<choiceId>.explain   (one simple sentence + example)
  */
 
-export const WIZARD_STEP_IDS = ['dimension', 'genre', 'idea', 'style', 'hero', 'rules'] as const;
+export const WIZARD_STEP_IDS = [
+  'dimension',
+  'genre',
+  'idea',
+  'style',
+  'theme',
+  'hero',
+  'rules',
+] as const;
 export type WizardStepId = (typeof WIZARD_STEP_IDS)[number];
 
 export const GENRE_IDS = [
@@ -166,6 +175,17 @@ export const WIZARD_STEPS: readonly WizardStep[] = [
     ],
   },
   {
+    // GB-022: the theme of the game inside the chosen style. The cards are the themes the server
+    // finds for (dimension, style) (GET /api/themes); only "Thème inventé" is static.
+    id: 'theme',
+    kind: 'single',
+    titleKey: 'wizard:theme.title',
+    explainKey: 'wizard:theme.explain',
+    allowCustomText: true,
+    customValue: INVENTED_THEME_ID,
+    choices: [choice('theme', INVENTED_THEME_ID, '💭')],
+  },
+  {
     id: 'hero',
     kind: 'single',
     titleKey: 'wizard:hero.title',
@@ -277,6 +297,8 @@ export function validChoiceIds(step: WizardStep, answers: WizardRecord): string[
   if (step.id === 'rules' && answers.genre === 'custom') {
     return readCustomRules(answers).map((r) => r.id);
   }
+  // Pack themes depend on the packs installed: the server checks that one exists for the style.
+  if (step.id === 'theme') return [...THEME_IDS, INVENTED_THEME_ID];
   return visibleChoices(step, answers).map((c) => c.id);
 }
 

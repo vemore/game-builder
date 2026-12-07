@@ -1,0 +1,267 @@
+import type { ThemeChoice, ThemePreview, ThemeSprite } from '@game-builder/shared';
+import { useEffect, useRef, useState } from 'react';
+import { usePrefersReducedMotion } from './PreviewMedia';
+
+/** Canvas size (16:9, drawn at this size and scaled by CSS). */
+export const SCENE_WIDTH = 320;
+export const SCENE_HEIGHT = 180;
+/** One walk across the scene takes this long, then it starts again. */
+export const SCENE_LOOP_MS = 4000;
+const TILE = 36;
+const ACTOR_H = 58;
+const EXTRA_H = 40;
+/** Pictures of a 3D theme change this often. */
+const PICTURE_MS = 1800;
+
+const urlOf = (path: string) => `/assets/${path.split('/').map(encodeURIComponent).join('/')}`;
+
+/** Every picture a scene needs (loaded once each). */
+export function scenePictures(preview: ThemePreview): string[] {
+  const paths = new Set<string>();
+  if (preview.background) paths.add(preview.background);
+  for (const p of preview.ground) paths.add(p);
+  for (const sprite of [preview.actor, ...preview.extras]) {
+    for (const f of sprite?.frames ?? []) paths.add(f);
+  }
+  for (const p of preview.pictures) paths.add(p);
+  return [...paths];
+}
+
+/** Frame of a sprite shown `timeMs` after the start (always the first one when `still`). */
+export function spriteFrame(sprite: ThemeSprite, timeMs: number, still: boolean): string {
+  if (still || sprite.frames.length === 1) return sprite.frames[0]!;
+  const index = Math.floor((timeMs / 1000) * sprite.fps) % sprite.frames.length;
+  return sprite.frames[index]!;
+}
+
+type Images = ReadonlyMap<string, HTMLImageElement>;
+
+function drawSprite(
+  g: CanvasRenderingContext2D,
+  images: Images,
+  path: string,
+  cx: number,
+  baseline: number,
+  height: number,
+  flip: boolean,
+): void {
+  const img = images.get(path);
+  if (!img || !img.naturalWidth) return;
+  const scale = height / img.naturalHeight;
+  const w = img.naturalWidth * scale;
+  g.save();
+  g.translate(cx, baseline);
+  if (flip) g.scale(-1, 1);
+  g.drawImage(img, -w / 2, -height, w, height);
+  g.restore();
+}
+
+/**
+ * Paints the scene of a 2D theme at `timeMs` (pure drawing, no timers): background, ground (a
+ * strip for side views, the whole floor for top-down views), the actor walking across and one or
+ * two extras (an enemy coming the other way, an item bobbing). With `still` everything stands at
+ * the same place on its first frame (reduced motion).
+ */
+export function drawThemeScene(
+  g: CanvasRenderingContext2D,
+  images: Images,
+  choice: Pick<ThemeChoice, 'views' | 'preview'>,
+  timeMs: number,
+  still: boolean,
+): void {
+  const { preview } = choice;
+  const side = choice.views.includes('side') || !choice.views.length;
+  g.imageSmoothingEnabled = !preview.pixelated;
+  const sky = g.createLinearGradient(0, 0, 0, SCENE_HEIGHT);
+  sky.addColorStop(0, '#bfe3ff');
+  sky.addColorStop(1, '#f0f9ff');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
+  const bg = preview.background ? images.get(preview.background) : undefined;
+  if (bg && bg.naturalWidth) {
+    const scale = Math.max(SCENE_WIDTH / bg.naturalWidth, SCENE_HEIGHT / bg.naturalHeight);
+    const w = bg.naturalWidth * scale;
+    const h = bg.naturalHeight * scale;
+    g.drawImage(bg, (SCENE_WIDTH - w) / 2, SCENE_HEIGHT - h, w, h);
+  }
+  const ground = preview.ground.map((p) => images.get(p)).filter((i): i is HTMLImageElement => !!i);
+  let baseline = SCENE_HEIGHT - TILE;
+  if (side) {
+    if (ground.length) {
+      for (let x = 0, i = 0; x < SCENE_WIDTH; x += TILE, i++) {
+        g.drawImage(ground[i % ground.length]!, x, SCENE_HEIGHT - TILE, TILE, TILE);
+      }
+    } else {
+      g.fillStyle = '#9bd36b';
+      g.fillRect(0, SCENE_HEIGHT - TILE, SCENE_WIDTH, TILE);
+    }
+  } else {
+    if (ground.length) {
+      for (let y = 0, row = 0; y < SCENE_HEIGHT; y += TILE, row++) {
+        for (let x = 0, col = 0; x < SCENE_WIDTH; x += TILE, col++) {
+          g.drawImage(ground[(row * 3 + col * 7) % ground.length]!, x, y, TILE, TILE);
+        }
+      }
+    }
+    baseline = SCENE_HEIGHT / 2 + ACTOR_H / 2;
+  }
+  const phase = still ? 0.35 : (timeMs % SCENE_LOOP_MS) / SCENE_LOOP_MS;
+  const [first, second] = preview.extras;
+  // Item bobbing in the air, enemy coming the other way, then the actor.
+  if (second) {
+    const bob = still ? 0 : Math.sin((timeMs / 1000) * 4) * 4;
+    drawSprite(
+      g,
+      images,
+      spriteFrame(second, timeMs, still),
+      SCENE_WIDTH * 0.62,
+      baseline - ACTOR_H - 6 + bob,
+      EXTRA_H * 0.7,
+      false,
+    );
+  }
+  if (first) {
+    const x = SCENE_WIDTH + EXTRA_H - ((phase * 0.8 + 0.1) % 1) * (SCENE_WIDTH + EXTRA_H * 2);
+    drawSprite(g, images, spriteFrame(first, timeMs, still), x, baseline, EXTRA_H, true);
+  }
+  if (preview.actor) {
+    const x = -ACTOR_H / 2 + phase * (SCENE_WIDTH + ACTOR_H);
+    drawSprite(g, images, spriteFrame(preview.actor, timeMs, still), x, baseline, ACTOR_H, false);
+  }
+}
+
+/** Loads the pictures of a scene; `onLoad` runs after each one arrives. Returns the live map. */
+function loadPictures(paths: readonly string[], onLoad: () => void): Map<string, HTMLImageElement> {
+  const images = new Map<string, HTMLImageElement>();
+  for (const path of paths) {
+    const img = new Image();
+    img.onload = () => {
+      images.set(path, img);
+      onLoad();
+    };
+    img.src = urlOf(path);
+  }
+  return images;
+}
+
+/** True while the element is on screen (always true without IntersectionObserver). */
+function useVisible(ref: React.RefObject<Element | null>): boolean {
+  const [visible, setVisible] = useState(typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => setVisible(entries.some((e) => e.isIntersecting)),
+      { rootMargin: '80px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return visible;
+}
+
+interface ThemeSceneProps {
+  choice: Pick<ThemeChoice, 'views' | 'preview'>;
+  className?: string;
+}
+
+/**
+ * Small live scene of a theme (GB-022 step E), drawn from pictures of the theme's own packs:
+ * a canvas for 2D, a cross-fade of the pack's preview pictures for 3D. Pictures load only while
+ * the card is on screen; animation stops off-screen and with `prefers-reduced-motion` (a still
+ * picture). Purely decorative, so hidden from screen readers.
+ */
+export function ThemeScene({ choice, className }: ThemeSceneProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const visible = useVisible(rootRef);
+  const reduced = usePrefersReducedMotion();
+  const { preview } = choice;
+  const cls =
+    `theme-scene${preview.pixelated ? ' theme-scene--pixel' : ''} ${className ?? ''}`.trim();
+
+  return (
+    <div ref={rootRef} className={cls} aria-hidden="true" data-reduced-motion={reduced}>
+      {preview.kind === '3d' ? (
+        <ThemePictures pictures={preview.pictures} active={visible} reduced={reduced} />
+      ) : (
+        <ThemeCanvas choice={choice} active={visible} reduced={reduced} />
+      )}
+    </div>
+  );
+}
+
+function ThemeCanvas({
+  choice,
+  active,
+  reduced,
+}: {
+  choice: Pick<ThemeChoice, 'views' | 'preview'>;
+  active: boolean;
+  reduced: boolean;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas || !active) return;
+    const g = canvas.getContext('2d');
+    if (!g) return;
+    let raf = 0;
+    let stopped = false;
+    const start = performance.now();
+    const paint = (now: number) => drawThemeScene(g, images, choice, now - start, reduced);
+    const images = loadPictures(scenePictures(choice.preview), () => {
+      if (reduced) paint(performance.now());
+    });
+    if (reduced) {
+      paint(start);
+      return () => {
+        stopped = true;
+      };
+    }
+    const loop = (now: number) => {
+      if (stopped) return;
+      paint(now);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(raf);
+    };
+  }, [choice, active, reduced]);
+  return (
+    <canvas ref={ref} className="theme-scene__canvas" width={SCENE_WIDTH} height={SCENE_HEIGHT} />
+  );
+}
+
+function ThemePictures({
+  pictures,
+  active,
+  reduced,
+}: {
+  pictures: readonly string[];
+  active: boolean;
+  reduced: boolean;
+}) {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (!active || reduced || pictures.length < 2) return;
+    const timer = window.setInterval(() => setIndex((i) => (i + 1) % pictures.length), PICTURE_MS);
+    return () => window.clearInterval(timer);
+  }, [active, reduced, pictures.length]);
+  if (!pictures.length) return <span className="theme-scene__emoji">🧊</span>;
+  return (
+    <>
+      {pictures.map((path, i) => (
+        <img
+          key={path}
+          className={`theme-scene__picture${i === (reduced ? 0 : index) ? ' is-active' : ''}`}
+          src={active ? urlOf(path) : undefined}
+          alt=""
+          loading="lazy"
+          draggable={false}
+        />
+      ))}
+    </>
+  );
+}

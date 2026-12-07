@@ -12,6 +12,8 @@ export const IDEA_KEYS = {
   answers: 'idea.answers',
   /** CustomRule[] written by the AI (ids r1..rn, set by the server). */
   rules: 'idea.rules',
+  /** ThemeSuggestion proposed by the AI for the idea (GB-022 step E). */
+  theme: 'idea.theme',
 } as const;
 
 /** A question about the idea, with ready-made answers (buttons); a free answer is always possible. */
@@ -61,3 +63,24 @@ export const readIdeaAnswers = (wizard: Record_): IdeaAnswer[] =>
 
 export const readCustomRules = (wizard: Record_): CustomRule[] =>
   readList(wizard[IDEA_KEYS.rules], CustomRuleSchema);
+
+/** The theme the AI proposes for a custom idea ("Autre idée"): a theme id or `invented`. */
+export const ThemeSuggestionSchema = z.object({
+  themeId: z.string().min(1),
+  customText: z.string().max(300).optional(),
+  reason: z.string().max(300),
+  /** Style the suggestion was made for (a suggestion for another style is stale). */
+  style: z.string(),
+});
+export type ThemeSuggestion = z.infer<typeof ThemeSuggestionSchema>;
+
+export function readThemeSuggestion(wizard: Record_): ThemeSuggestion | null {
+  const raw = wizard[IDEA_KEYS.theme];
+  if (!raw) return null;
+  try {
+    const parsed = ThemeSuggestionSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}

@@ -1,5 +1,6 @@
 import type { Dimension } from './project';
 import type { RuleId, WizardStepId } from './wizard';
+import { INVENTED_THEME_ID, THEME_IDS } from './themes';
 
 /**
  * Previews of the wizard cards (GB-001). A preview is either a `clip` (3 to 5 second loop recorded
@@ -8,7 +9,7 @@ import type { RuleId, WizardStepId } from './wizard';
  *
  * Files live in `apps/web/public/previews/` and are served at `/previews/<id>.<ext>`.
  */
-export type PreviewKind = 'clip' | 'art';
+export type PreviewKind = 'clip' | 'art' | 'scene';
 
 export interface PreviewRef {
   id: string;
@@ -48,11 +49,13 @@ export const PREVIEW_ART_IDS = [
   'hero-online',
   'hero-generate',
   'hero-upload',
+  'theme-invented',
 ] as const;
 export type PreviewArtId = (typeof PREVIEW_ART_IDS)[number];
 
 const CLIPS: ReadonlySet<string> = new Set(PREVIEW_CLIP_IDS);
 const ART: ReadonlySet<string> = new Set(PREVIEW_ART_IDS);
+const THEME_ID_SET: ReadonlySet<string> = new Set(THEME_IDS);
 
 const GENRE_CLIPS: Record<string, string> = {
   platformer: 'genre-platformer',
@@ -88,6 +91,11 @@ export function previewFor(
     case 'hero':
       id = `hero-${choiceId}`;
       break;
+    case 'theme':
+      // Pack themes are live scenes drawn by the web app (ThemeScene); only the invented one is art.
+      if (choiceId === INVENTED_THEME_ID) id = 'theme-invented';
+      else return THEME_ID_SET.has(choiceId) ? { id: `theme-${choiceId}`, kind: 'scene' } : null;
+      break;
     case 'rules':
       id = `rule-${choiceId as RuleId}-${dimension === '3d' ? '3d' : '2d'}`;
       break;
@@ -107,6 +115,7 @@ export function previewUrls(ref: PreviewRef): {
   poster: string;
 } {
   const base = `/previews/${ref.id}`;
+  // A `scene` has no file: the web app draws it live from the theme (see ThemeScene).
   return ref.kind === 'clip'
     ? { webm: `${base}.webm`, gif: `${base}.gif`, poster: `${base}.jpg` }
     : { poster: `${base}.svg` };

@@ -4,6 +4,7 @@ import {
   type AssetSlotsFile,
   type Dimension,
   type HeroEntry,
+  type HeroResult,
   type OnlineAssetResult,
   type Project,
 } from '@game-builder/shared';
@@ -165,6 +166,9 @@ interface HeroStepProps {
   mode: string | null;
   dimension: Dimension | undefined;
   genre: string | undefined;
+  /** Theme and style of the project: the heroes of the theme's packs come first (GB-022). */
+  theme?: string | undefined;
+  style?: string | undefined;
   busy: boolean;
   /** The hero slot changed: reload the project. */
   onChanged: () => Promise<void>;
@@ -306,8 +310,8 @@ function OtherWays({ props, query }: { props: HeroStepProps; query: string }) {
 function HeroLibrary(props: HeroStepProps & { onPicked: () => void }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language.startsWith('en') ? 'en' : 'fr';
-  const { query: q, onQuery: setQ, dimension, genre } = props;
-  const [heroes, setHeroes] = useState<HeroEntry[] | null>(null);
+  const { query: q, onQuery: setQ, dimension, genre, theme, style } = props;
+  const [heroes, setHeroes] = useState<HeroResult[] | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -315,7 +319,10 @@ function HeroLibrary(props: HeroStepProps & { onPicked: () => void }) {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       api
-        .heroes({ q: q.trim(), genre, dimension, lng: locale, limit: 60 }, controller.signal)
+        .heroes(
+          { q: q.trim(), genre, dimension, theme, style, lng: locale, limit: 60 },
+          controller.signal,
+        )
         .then((res) => {
           setHeroes(res.heroes);
           setSuggestions(res.suggestions);
@@ -329,13 +336,15 @@ function HeroLibrary(props: HeroStepProps & { onPicked: () => void }) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [q, genre, dimension, locale]);
+  }, [q, genre, dimension, theme, style, locale]);
 
   const pick = async (hero: HeroEntry) => {
     setSaving(true);
     await chooseHero(props, hero, props.onPicked);
     setSaving(false);
   };
+
+  const hasThemeGroup = heroes?.some((h) => h.fit === 'theme') ?? false;
 
   return (
     <div className="hero-picker">
@@ -372,10 +381,33 @@ function HeroLibrary(props: HeroStepProps & { onPicked: () => void }) {
       )}
       {heroes !== null && heroes.length > 0 && (
         <>
+          {hasThemeGroup && (
+            <>
+              <h3 className="hero-group-title">{t('wizard:ui.hero.themeGroup')}</h3>
+              <ul
+                className="hero-grid hero-grid--theme"
+                aria-label={t('wizard:ui.hero.themeGroup')}
+              >
+                {heroes
+                  .filter((h) => h.fit === 'theme')
+                  .map((hero) => (
+                    <HeroTile
+                      key={hero.id}
+                      hero={hero}
+                      disabled={saving || props.busy}
+                      onPick={pick}
+                    />
+                  ))}
+              </ul>
+              <h3 className="hero-group-title">{t('wizard:ui.hero.otherGroup')}</h3>
+            </>
+          )}
           <ul className="hero-grid">
-            {heroes.map((hero) => (
-              <HeroTile key={hero.id} hero={hero} disabled={saving || props.busy} onPick={pick} />
-            ))}
+            {heroes
+              .filter((h) => !hasThemeGroup || h.fit !== 'theme')
+              .map((hero) => (
+                <HeroTile key={hero.id} hero={hero} disabled={saving || props.busy} onPick={pick} />
+              ))}
           </ul>
           <details className="hero-ways hero-ways--small">
             <summary>{t('wizard:ui.hero.notFound')}</summary>

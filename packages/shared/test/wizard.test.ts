@@ -15,6 +15,11 @@ import {
   readCustomRules,
   CUSTOM_BASE_TEMPLATE,
   IDEA_KEYS,
+  INVENTED_THEME_ID,
+  THEME_IDS,
+  WIZARD_STEP_IDS,
+  previewFor,
+  validChoiceIds,
   type CustomRule,
   type TemplateMeta,
 } from '../src';
@@ -58,6 +63,7 @@ describe('wizard catalogue', () => {
       'dimension',
       'genre',
       'style',
+      'theme',
       'hero',
       'rules',
     ]);
@@ -132,6 +138,59 @@ describe('wizard catalogue', () => {
           const value = lookup(wizard, path as string);
           expect(typeof value, `${lng} ${k}`).toBe('string');
         }
+      }
+    }
+  });
+
+  it('has the theme step between the style and the hero (GB-022)', () => {
+    expect(WIZARD_STEP_IDS).toEqual([
+      'dimension',
+      'genre',
+      'idea',
+      'style',
+      'theme',
+      'hero',
+      'rules',
+    ]);
+    const steps = wizardStepsFor({ dimension: '2d', genre: 'platformer' }).map((s) => s.id);
+    expect(steps).toEqual(['dimension', 'genre', 'style', 'theme', 'hero', 'rules']);
+    const theme = getWizardStep('theme');
+    expect(theme).toMatchObject({ kind: 'single', allowCustomText: true, customValue: 'invented' });
+    // The only static card is the invented theme; the pack themes come from the server.
+    expect(theme.choices.map((c) => c.id)).toEqual([INVENTED_THEME_ID]);
+    expect(validChoiceIds(theme, { dimension: '2d', style: 'pixel-art' })).toEqual([
+      ...THEME_IDS,
+      INVENTED_THEME_ID,
+    ]);
+    expect(isValidAnswer(theme, 'forest', {})).toBe(true);
+    expect(isValidAnswer(theme, 'invented', {})).toBe(true);
+    expect(isValidAnswer(theme, 'lava-castle', {})).toBe(false);
+  });
+
+  it('previews a theme as a live scene, the invented one as an illustration', () => {
+    expect(previewFor('theme', 'forest')).toEqual({ id: 'theme-forest', kind: 'scene' });
+    expect(previewFor('theme', 'invented')).toEqual({ id: 'theme-invented', kind: 'art' });
+    expect(previewFor('theme', 'nope')).toBeNull();
+  });
+
+  it('has FR and EN names for every theme id, and a title for the step', () => {
+    for (const lng of ['fr', 'en']) {
+      const wizard = loadNs(lng, 'wizard');
+      for (const id of [...THEME_IDS, INVENTED_THEME_ID]) {
+        for (const part of ['label', 'explain']) {
+          expect(
+            typeof lookup(wizard, `theme.choices.${id}.${part}`),
+            `${lng} theme.choices.${id}.${part}`,
+          ).toBe('string');
+        }
+      }
+      for (const key of [
+        'theme.title',
+        'theme.explain',
+        'ui.hero.themeGroup',
+        'ui.theme.suggested',
+      ]) {
+        expect(typeof lookup(wizard, key), `${lng} ${key}`).toBe('string');
       }
     }
   });

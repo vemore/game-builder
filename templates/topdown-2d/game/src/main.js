@@ -11,7 +11,7 @@ import {
 } from '/vendor/gb-bridge.js';
 import { ctx, GAME_WIDTH, GAME_HEIGHT } from './context.js';
 import { createInput } from './input.js';
-import { resolveArtUrls } from './assets.js';
+import { readSlotAnimations, resolveArtUrls } from './assets.js';
 import { readHero } from '/vendor/gb-hero.js';
 import { GameScene } from './GameScene.js';
 import { HudScene } from './hud.js';
@@ -50,9 +50,10 @@ async function boot() {
   loading.textContent = t('loading');
 
   const { values } = await loadConfig();
-  const { slots } = await loadAssetSlots();
+  const { slots, theme } = await loadAssetSlots();
   ctx.settings = { ...values };
-  ctx.artUrls = await resolveArtUrls(ART_SLOTS, slots);
+  ctx.artUrls = await resolveArtUrls(ART_SLOTS, slots, { theme });
+  ctx.artAnims = readSlotAnimations(Object.keys(ART_SLOTS), slots);
   ctx.hero = readHero(slots);
   ctx.input = createInput({ touchMode: 'stick', touchButtons: [{ id: 'a', label: '⚔' }] });
 

@@ -36,10 +36,19 @@
       "f2": "Many great games started from a very simple idea, like dodging obstacles or collecting objects.",
       "f3": "Behind every game, whether platformer, racing or adventure, a game loop is running non-stop."
     },
+    "idea": {
+      "f1": "Game makers often write a “design document”: a page that says how you win, what is hard and what is fun.",
+      "f2": "A good question before making a game: what does the player do again and again? That is the heart of the game."
+    },
     "style": {
       "f1": "Pixel art is made of small squares of colour. With so few pixels, every dot counts!",
       "f2": "Low-poly is a 3D style with few facets: simple shapes that keep the game light and recognisable.",
       "f3": "The visual style changes the mood: the same game can feel cute, mysterious or retro depending on its pictures."
+    },
+    "theme": {
+      "f1": "A theme is a mood: forest, space or dungeon, the pictures already tell a story before you even play.",
+      "f2": "In one game, all the pictures should share the same style and size, otherwise it looks like a collage!",
+      "f3": "The scenery of a game is often made of small repeated tiles: a few drawings are enough for a big world."
     },
     "hero": {
       "f1": "The images and sounds of a game are called assets. The ones in the library are free to use.",
@@ -50,10 +59,6 @@
       "f1": "A good reward makes you want to play again: a coin, a happy sound, a new level.",
       "f2": "A fun game raises the difficulty bit by bit: easy at first to learn, harder later.",
       "f3": "Lives add a little risk: you fear losing, so winning tastes better."
-    },
-    "idea": {
-      "f1": "Game makers often write a “design document”: a page that says how you win, what is hard and what is fun.",
-      "f2": "A good question before making a game: what does the player do again and again? That is the heart of the game."
     }
   }
 }

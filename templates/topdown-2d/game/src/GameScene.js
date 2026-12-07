@@ -6,6 +6,7 @@ import { ctx, TILE } from './context.js';
 import { buildLevel } from './level.js';
 import { buildTextures } from './textures.js';
 import { emit } from '/vendor/gb-bridge.js';
+import { loadAnimation } from '/vendor/gb-anim.js';
 import { heroFrameKey, heroTextures, pickHeroFrame } from '/vendor/gb-hero.js';
 import { play, setSoundEnabled } from './sfx.js';
 import { t } from './strings.js';
@@ -22,6 +23,9 @@ export class GameScene extends Phaser.Scene {
   preload() {
     // Optional library art. A failed load is simply ignored (procedural graphics are used).
     for (const [key, url] of Object.entries(ctx.artUrls)) this.load.image(`art_${key}`, url);
+    // Animated art of a theme (enemy walking, coin spinning): played by gb-anim as `anim_<slot>`.
+    for (const [key, anim] of Object.entries(ctx.artAnims))
+      loadAnimation(this, anim, `anim_${key}`);
     // The hero chosen by the child (every animation frame).
     for (const { key, url } of heroTextures(ctx.hero)) this.load.image(key, url);
   }
@@ -146,6 +150,7 @@ export class GameScene extends Phaser.Scene {
     for (const g of this.level.gems) {
       const gem = this.physics.add.sprite(g.x, g.y, useArt ? 'art_gem' : 'gem').setDepth(g.y);
       if (useArt) gem.setScale(22 / Math.max(gem.width, gem.height));
+      if (useArt && this.anims.exists('anim_gem')) gem.play('anim_gem');
       this.gemGroup.add(gem);
       this.tweens.add({
         targets: gem,
@@ -222,6 +227,7 @@ export class GameScene extends Phaser.Scene {
         .setOrigin(0.5, 1);
       this.enemies.add(sprite);
       if (useArt) sprite.setScale(32 / Math.max(sprite.width, sprite.height));
+      if (useArt && this.anims.exists('anim_enemy')) sprite.play('anim_enemy');
       this.fitBody(sprite, 18, 12);
       sprite.setCollideWorldBounds(true);
       sprite.enemy = {

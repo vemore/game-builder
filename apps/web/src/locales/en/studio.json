@@ -217,5 +217,8 @@
   },
   "hero": {
     "generateRequest": "Draw my hero with code, in the style of the game, with a small animation, and use it as the player's character: {{text}}"
+  },
+  "theme": {
+    "generateRequest": "Draw the theme \"{{text}}\" with code, in the style of the game: the scenery, the enemies and the items, so that everything looks like this theme."
   }
 }

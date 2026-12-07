@@ -19,6 +19,7 @@ import {
   readCustomRules,
   CUSTOM_BASE_TEMPLATE,
   IDEA_KEYS,
+  INVENTED_THEME_ID,
   DEFAULT_LOCALE,
   type ProjectBuild,
   type AssetSlotsFile,
@@ -47,7 +48,11 @@ import {
   type Credit,
 } from '@game-builder/shared';
 import { validateGame, type ValidationResult } from '../agent/validate-game';
+import type { AnimationIndex } from '../assets/animation-index';
 import type { AssetIndex } from '../assets/asset-index';
+import type { PackIndexStore } from '../assets/pack-index';
+import type { ThemeCatalog } from '../assets/theme-catalog';
+import { pickThemeSlots } from '../assets/theme-slots';
 import { HeroIndex } from '../assets/hero-index';
 import { buildCodeView, buildStepDiff, listGameFiles, readGameFile } from '../code/code-view';
 import { applyEdit, planCodeEdit, revertEdit } from '../code/code-edit';
@@ -66,6 +71,10 @@ export interface ProjectStoreOptions {
   assets: AssetIndex;
   /** Hero index (defaults to the one of data/assets). */
   heroes?: HeroIndex;
+  /** Themes of the asset packs (GB-022): without them any theme id is accepted and no slot is filled. */
+  themes?: Pick<ThemeCatalog, 'isAvailable'>;
+  packs?: Pick<PackIndexStore, 'index'>;
+  animations?: Pick<AnimationIndex, 'animations'>;
   now?: () => Date;
   /** Load check run after a code edit (defaults to `validateGame`). */
   validate?: (gameDir: string) => Promise<ValidationResult>;
@@ -96,6 +105,9 @@ export class ProjectStore {
   private readonly templates: TemplateRegistry;
   private readonly assets: AssetIndex;
   private readonly heroes: HeroIndex;
+  private readonly themes: ProjectStoreOptions['themes'];
+  private readonly packs: ProjectStoreOptions['packs'];
+  private readonly animations: ProjectStoreOptions['animations'];
   private readonly now: () => Date;
   private readonly validate: (gameDir: string) => Promise<ValidationResult>;
   private readonly mutex = new KeyedMutex();
@@ -105,6 +117,9 @@ export class ProjectStore {
     this.templates = options.templates;
     this.assets = options.assets;
     this.heroes = options.heroes ?? new HeroIndex(options.assets.assetsDir);
+    this.themes = options.themes;
+    this.packs = options.packs;
+    this.animations = options.animations;
     this.now = options.now ?? (() => new Date());
     this.validate = options.validate ?? validateGame;
   }
@@ -174,6 +189,7 @@ export class ProjectStore {
         dimension: null,
         genre: null,
         style: null,
+        theme: null,
         templateId: null,
         wizard: {},
         locale: req.locale ?? DEFAULT_LOCALE,
@@ -235,6 +251,15 @@ export class ProjectStore {
       if (wizardStep.kind === 'questions' && !req.ideaAnswers?.length) {
         throw invalid('ideaAnswers expected for the idea step');
       }
+      // A pack theme must exist for the style (the invented theme always does).
+      if (stepId === 'theme' && value !== INVENTED_THEME_ID && this.themes) {
+        const style = project.wizard.style;
+        if (!style || !(await this.themes.isAvailable(style, value))) {
+          throw new HttpError('invalid_request', `theme "${value}" is not available`, {
+            messageKey: 'errors:theme_unavailable',
+          });
+        }
+      }
 
       const generated = this.isGenerated(id);
       if (
@@ -266,11 +291,22 @@ export class ProjectStore {
       if (stepId === 'idea' && req.ideaAnswers) {
         const before = wizard[IDEA_KEYS.answers];
         wizard[IDEA_KEYS.answers] = JSON.stringify(req.ideaAnswers);
-        // Other answers: the custom rules must be imagined again.
+        // Other answers: the custom rules (and the theme proposed for the idea) are stale.
         if (before !== wizard[IDEA_KEYS.answers]) {
           delete wizard[IDEA_KEYS.rules];
+          delete wizard[IDEA_KEYS.theme];
           delete wizard.rules;
         }
+      }
+      // The theme belongs to a (dimension, style): another one makes it stale (the hero stays).
+      if (
+        (stepId === 'dimension' || stepId === 'style') &&
+        answers[stepId] !== undefined &&
+        answers[stepId] !== value
+      ) {
+        delete wizard.theme;
+        delete wizard[`theme${CUSTOM_TEXT_SUFFIX}`];
+        delete wizard[IDEA_KEYS.theme];
       }
       const order = WIZARD_STEP_IDS.indexOf(stepId);
       for (const later of WIZARD_STEP_IDS.slice(order + 1)) {
@@ -347,6 +383,12 @@ export class ProjectStore {
           }
         }
         await writeJson(join(gameDir, 'assets.json'), AssetSlotsFileSchema.parse(slots));
+      }
+
+      // Theme (GB-022 step E): the non-hero slots come from the packs of the theme, and games with
+      // a theme no longer look pictures up in the global manifest (any style).
+      if (!custom && meta && answers.theme) {
+        await this.fillThemeSlots(id, gameDir, project, meta.assetSlots?.map((s) => s.key) ?? []);
       }
 
       const next = ProjectSchema.parse({
@@ -728,7 +770,8 @@ export class ProjectStore {
    */
   async setIdeaData(
     id: string,
-    key: (typeof IDEA_KEYS)['questions'] | (typeof IDEA_KEYS)['rules'],
+    key:
+      (typeof IDEA_KEYS)['questions'] | (typeof IDEA_KEYS)['rules'] | (typeof IDEA_KEYS)['theme'],
     value: unknown,
     expectText: string | undefined,
   ): Promise<Project> {
@@ -804,6 +847,37 @@ export class ProjectStore {
       : this.title(locale, 'projects:step.wizardNone');
   }
 
+  /** Write the theme and the slots it fills (keeping what the child chose) into game/assets.json. */
+  private async fillThemeSlots(
+    id: string,
+    gameDir: string,
+    project: Project,
+    slotKeys: readonly string[],
+  ): Promise<void> {
+    const themeId = project.wizard.theme;
+    if (!themeId) return;
+    const file = await this.readSlots(id);
+    file.theme = themeId;
+    if (themeId !== INVENTED_THEME_ID && this.packs && this.animations) {
+      const index = await this.packs.index();
+      const theme = index.themes.find((t) => t.id === themeId && t.style === project.wizard.style);
+      if (theme) {
+        const picked = pickThemeSlots(
+          {
+            style: project.wizard.style ?? null,
+            theme,
+            packs: new Map(index.packs.map((p) => [p.id, p])),
+            entries: await this.assets.entries(),
+            animations: await this.animations.animations(),
+          },
+          slotKeys.filter((k) => !file.slots[k]),
+        );
+        Object.assign(file.slots, picked);
+      }
+    }
+    await writeJson(join(gameDir, 'assets.json'), AssetSlotsFileSchema.parse(file));
+  }
+
   private answersOf(project: Project): WizardAnswers {
     return project.wizard as WizardAnswers;
   }
@@ -815,6 +889,7 @@ export class ProjectStore {
       dimension,
       genre: answers.genre ?? null,
       style: answers.style ?? null,
+      theme: answers.theme ?? null,
       // The template is frozen once the game exists.
       templateId: generated ? project.templateId : resolveTemplateId(answers),
     };

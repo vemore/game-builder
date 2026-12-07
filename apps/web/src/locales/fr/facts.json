@@ -36,10 +36,19 @@
       "f2": "Beaucoup de grands jeux sont nés d'une idée toute simple, comme éviter des obstacles ou ramasser des objets.",
       "f3": "Derrière chaque jeu, qu'il soit de plateforme, de course ou d'aventure, il y a une boucle de jeu qui tourne sans arrêt."
     },
+    "idea": {
+      "f1": "Les créateurs de jeux écrivent souvent un « document de conception » : une page qui dit comment on gagne, ce qui est difficile et ce qui est amusant.",
+      "f2": "Une bonne question avant de créer : qu'est-ce que le joueur fait encore et encore ? C'est le cœur du jeu."
+    },
     "style": {
       "f1": "Le pixel art est fait de petits carrés de couleur. Avec peu de pixels, chaque point compte !",
       "f2": "Le low-poly est un style 3D avec peu de facettes : des formes simples qui rendent le jeu léger et reconnaissable.",
       "f3": "Le style visuel change l'ambiance : le même jeu peut sembler mignon, mystérieux ou rétro selon ses images."
+    },
+    "theme": {
+      "f1": "Un thème, c'est une ambiance : forêt, espace ou donjon, les images racontent déjà une histoire avant même de jouer.",
+      "f2": "Dans un même jeu, toutes les images doivent avoir le même style et la même taille, sinon on dirait un collage !",
+      "f3": "Les décors d'un jeu sont souvent faits de petites tuiles répétées : quelques dessins suffisent pour un grand monde."
     },
     "hero": {
       "f1": "Les images et les sons d'un jeu s'appellent des assets. Ceux de la bibliothèque sont libres de droits.",
@@ -50,10 +59,6 @@
       "f1": "Une bonne récompense donne envie de rejouer : une pièce, un son joyeux, un nouveau niveau.",
       "f2": "Un jeu amusant augmente la difficulté petit à petit : facile au début pour apprendre, plus dur ensuite.",
       "f3": "Les vies ajoutent un peu de risque : on a peur de perdre, donc la victoire a plus de goût."
-    },
-    "idea": {
-      "f1": "Les créateurs de jeux écrivent souvent un « document de conception » : une page qui dit comment on gagne, ce qui est difficile et ce qui est amusant.",
-      "f2": "Une bonne question avant de créer : qu'est-ce que le joueur fait encore et encore ? C'est le cœur du jeu."
     }
   }
 }

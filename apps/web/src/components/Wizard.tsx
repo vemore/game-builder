@@ -1,7 +1,9 @@
 import {
+  INVENTED_THEME_ID,
   WIZARD_STEPS,
   WIZARD_STEP_IDS,
   previewFor,
+  readThemeSuggestion,
   validChoiceIds,
   visibleChoices,
   wizardStepsFor,
@@ -11,6 +13,8 @@ import {
   type GenerateResponse,
   type PreviewRef,
   type Project,
+  type ThemeChoice,
+  type ThemeSuggestion,
   type WizardAnswers,
   type WizardChoice,
   type WizardStep,
@@ -24,6 +28,7 @@ import { DidYouKnow, GlossaryText } from '../learning';
 import { CustomRules, IdeaQuestions } from './IdeaSteps';
 import { HeroStep, chosenHero } from './HeroStep';
 import { PreviewMedia } from './PreviewMedia';
+import { ThemeScene } from './ThemeScene';
 import { Spinner } from './Spinner';
 
 /** What the right panel shows while the child looks at a card (hover, focus) or after a pick. */
@@ -31,6 +36,8 @@ export interface WizardPreview {
   preview: PreviewRef;
   label: string;
   explain: string;
+  /** A theme card: the right panel plays its live scene instead of a recorded preview. */
+  scene?: ThemeChoice;
 }
 
 interface WizardProps {
@@ -82,6 +89,11 @@ export function Wizard({
   );
   const [heroMode, setHeroMode] = useState<string | null>(project.wizard.hero ?? null);
   const [heroQuery, setHeroQuery] = useState('');
+  const [themes, setThemes] = useState<ThemeChoice[] | null>(null);
+  const [suggestion, setSuggestion] = useState<ThemeSuggestion | null>(null);
+  const [suggestionFailed, setSuggestionFailed] = useState(false);
+  const [themePick, setThemePick] = useState<string | null>(null);
+  const [themeText, setThemeText] = useState(project.wizard['theme.customText'] ?? '');
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
@@ -94,6 +106,58 @@ export function Wizard({
   const choices = visibleChoices(step, answers);
   const furthest = firstUnanswered(answers);
   const isLast = viewIndex === steps.length - 1;
+
+  // Theme step: the themes of the (dimension, style), with their live scenes (GB-022).
+  const themeStep = step.id === 'theme';
+  const dimension = answers.dimension as Dimension | undefined;
+  useEffect(() => {
+    if (!themeStep || !answers.style) return;
+    const controller = new AbortController();
+    setThemes(null);
+    api
+      .themes({ dimension, style: answers.style, genre: answers.genre }, controller.signal)
+      .then((res) => setThemes(res.themes))
+      .catch((e: unknown) => {
+        if (!(e instanceof DOMException && e.name === 'AbortError')) setThemes([]);
+      });
+    return () => controller.abort();
+  }, [themeStep, dimension, answers.style, answers.genre]);
+
+  // "Autre idée": the companion proposes the theme that fits the idea (cached in the project).
+  const cachedSuggestion = project.wizard['idea.theme'];
+  useEffect(() => {
+    if (!themeStep || !custom || !answers.style) return;
+    const cached = readThemeSuggestion(project.wizard);
+    if (cached && cached.style === answers.style) {
+      setSuggestion(cached);
+      setSuggestionFailed(false);
+      return;
+    }
+    let cancelled = false;
+    setSuggestion(null);
+    api
+      .ideaTheme(project.id, { locale })
+      .then((res) => {
+        if (cancelled) return;
+        onProjectChange(res.project);
+      })
+      .catch(() => {
+        if (!cancelled) setSuggestionFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // The project object changes on every answer: only these values start a new proposal.
+  }, [themeStep, custom, answers.style, project.id, locale, cachedSuggestion]);
+
+  // The proposal pre-selects its card (or the invented-theme panel with the proposed description).
+  useEffect(() => {
+    if (!suggestion || answers.theme !== undefined) return;
+    if (suggestion.themeId === INVENTED_THEME_ID) {
+      setThemePick(INVENTED_THEME_ID);
+      setThemeText((current) => current || suggestion.customText || '');
+    }
+  }, [suggestion, answers.theme]);
 
   // A card that disappears (step change) never fires mouseleave: clear the right-panel preview.
   useEffect(() => onPreview?.(null), [step.id, onPreview]);
@@ -115,7 +179,10 @@ export function Wizard({
       const index = WIZARD_STEPS.findIndex((s) => s.id === target.id);
       const stored = project.wizard[target.id];
       let working = project;
-      if (stored !== undefined && stored !== value) {
+      // Style and theme changes keep the later answers: the server drops the stale theme itself
+      // and the hero stays (only its order depends on the theme).
+      const keepsLater = target.id === 'style' || target.id === 'theme';
+      if (stored !== undefined && stored !== value && !keepsLater) {
         const dropped = WIZARD_STEPS.slice(index + 1).map((s) => s.id as string);
         const hasLater = Object.keys(project.wizard).some((k) =>
           dropped.some((d) => k === d || k.startsWith(`${d}.`)),
@@ -137,6 +204,11 @@ export function Wizard({
         ...(text ? { customText: text } : {}),
         ...(ideaAnswers ? { ideaAnswers } : {}),
       });
+      if (target.id === 'style' && stored !== value) {
+        setThemePick(null);
+        setThemeText('');
+        setSuggestion(null);
+      }
       onProjectChange(res.project);
       return res.project;
     },
@@ -154,6 +226,33 @@ export function Wizard({
       setBusy(false);
     }
   };
+
+  /** A theme card: a pack theme is saved at once, the invented one opens its description. */
+  const pickTheme = (id: string) => {
+    if (busy) return;
+    if (id === INVENTED_THEME_ID) {
+      setThemePick(INVENTED_THEME_ID);
+      return;
+    }
+    setThemePick(null);
+    void run(async () => {
+      await save(step, id);
+      goTo(viewIndex + 1);
+    });
+  };
+
+  const continueInvented = () =>
+    run(async () => {
+      await save(step, INVENTED_THEME_ID, themeText.trim());
+      goTo(viewIndex + 1);
+    });
+
+  const continueSuggested = () =>
+    run(async () => {
+      if (!suggestion) return;
+      await save(step, suggestion.themeId, suggestion.customText);
+      goTo(viewIndex + 1);
+    });
 
   const pickSingle = (choice: WizardChoice) => {
     if (busy) return;
@@ -263,7 +362,27 @@ export function Wizard({
         </p>
       </header>
 
-      {step.kind !== 'questions' && !customRules && (
+      {themeStep && (
+        <ThemeCards
+          themes={themes}
+          answers={answers}
+          suggestion={suggestion}
+          suggestionFailed={suggestionFailed}
+          custom={custom}
+          picked={themePick}
+          text={themeText}
+          onText={setThemeText}
+          busy={busy}
+          dimension={dimension}
+          choices={choices}
+          onPick={pickTheme}
+          onPreview={onPreview}
+          onContinueInvented={() => void continueInvented()}
+          onContinueSuggested={() => void continueSuggested()}
+        />
+      )}
+
+      {step.kind !== 'questions' && !customRules && !themeStep && (
         <div
           className={`wizard-choices wizard-choices--${step.kind}`}
           role={step.kind === 'multi' ? 'group' : 'radiogroup'}
@@ -358,6 +477,8 @@ export function Wizard({
           mode={heroMode}
           dimension={answers.dimension as Dimension | undefined}
           genre={answers.genre}
+          theme={answers.theme}
+          style={answers.style}
           busy={busy}
           query={heroQuery}
           onQuery={setHeroQuery}
@@ -509,6 +630,10 @@ interface ChoiceCardProps {
   dimension: Dimension | undefined;
   onPreview: ((preview: WizardPreview | null) => void) | undefined;
   onClick: () => void;
+  /** Theme card: live scene shown in the art area. */
+  scene?: ThemeChoice;
+  /** Short label of a badge shown instead of "Choisi" (the companion's proposal). */
+  badge?: string;
 }
 
 /**
@@ -527,12 +652,15 @@ function ChoiceCard({
   dimension,
   onPreview,
   onClick,
+  scene,
+  badge,
 }: ChoiceCardProps) {
   const { t } = useTranslation();
   const preview = text ? null : previewFor(stepId, choice.id, dimension);
   const label = text ? text.label : t(choice.labelKey);
   const explain = text ? text.explain : t(choice.explainKey);
-  const show = () => preview && onPreview?.({ preview, label, explain });
+  const show = () =>
+    preview && onPreview?.({ preview, label, explain, ...(scene ? { scene } : {}) });
   const hide = () => onPreview?.(null);
   return (
     <button
@@ -549,7 +677,9 @@ function ChoiceCard({
       onBlur={hide}
     >
       <span className="choice__art" aria-hidden="true">
-        {preview ? (
+        {scene ? (
+          <ThemeScene choice={scene} />
+        ) : preview && preview.kind !== 'scene' ? (
           <PreviewMedia preview={preview} className="choice__media" />
         ) : (
           <span className="choice__emoji">{choice.emoji}</span>
@@ -564,8 +694,145 @@ function ChoiceCard({
         </span>
       </span>
       {selected && (
-        <span className="choice__badge">{kind === 'multi' ? '✓' : t('wizard:ui.selected')}</span>
+        <span className={`choice__badge${badge ? ' choice__badge--suggested' : ''}`}>
+          {badge ?? (kind === 'multi' ? '✓' : t('wizard:ui.selected'))}
+        </span>
       )}
     </button>
+  );
+}
+
+interface ThemeCardsProps {
+  /** Themes of the style, null while loading. */
+  themes: ThemeChoice[] | null;
+  answers: WizardAnswers;
+  suggestion: ThemeSuggestion | null;
+  suggestionFailed: boolean;
+  custom: boolean;
+  /** `invented` while its description panel is open. */
+  picked: string | null;
+  text: string;
+  onText: (text: string) => void;
+  busy: boolean;
+  dimension: Dimension | undefined;
+  /** The static choices of the step (the invented theme). */
+  choices: WizardChoice[];
+  onPick: (id: string) => void;
+  onPreview: ((preview: WizardPreview | null) => void) | undefined;
+  onContinueInvented: () => void;
+  onContinueSuggested: () => void;
+}
+
+/**
+ * The theme step (GB-022): one card per theme of the chosen style, each with a small live scene
+ * of its own packs, then "Thème inventé" with a free description. With "Autre idée" the companion's
+ * proposal comes first, pre-selected, with its reason.
+ */
+function ThemeCards(props: ThemeCardsProps) {
+  const { t } = useTranslation();
+  const { themes, answers, suggestion, custom, picked, busy, dimension } = props;
+  const chosen = answers.theme;
+  const suggestedId = suggestion?.themeId;
+  const proposed = chosen === undefined ? suggestedId : undefined;
+  const ordered = useMemo(() => {
+    if (!themes) return [];
+    return [...themes].sort((a, b) => Number(b.id === suggestedId) - Number(a.id === suggestedId));
+  }, [themes, suggestedId]);
+  const invented = props.choices.find((c) => c.id === INVENTED_THEME_ID);
+  const inventedOpen = picked === INVENTED_THEME_ID || chosen === INVENTED_THEME_ID;
+  return (
+    <>
+      {custom && suggestion && chosen === undefined && (
+        <p className="theme-suggestion" role="status">
+          <strong>{t('wizard:ui.theme.suggested')}</strong>
+          {suggestion.reason
+            ? ` ${t('wizard:ui.theme.reason', { reason: suggestion.reason })}`
+            : ''}
+        </p>
+      )}
+      {custom && props.suggestionFailed && !suggestion && chosen === undefined && (
+        <p className="muted theme-note">{t('wizard:ui.theme.resting')}</p>
+      )}
+      {themes === null && <Spinner label={t('wizard:ui.theme.loading')} />}
+      {themes !== null && themes.length === 0 && (
+        <p className="muted theme-note">{t('wizard:ui.theme.none')}</p>
+      )}
+      <div
+        className="wizard-choices wizard-choices--single"
+        role="radiogroup"
+        aria-label={t('wizard:theme.title')}
+      >
+        {ordered.map((theme, i) => {
+          return (
+            <ChoiceCard
+              key={`${theme.style}-${theme.id}`}
+              choice={{
+                id: theme.id,
+                emoji: '🌍',
+                labelKey: `wizard:theme.choices.${theme.id}.label`,
+                explainKey: `wizard:theme.choices.${theme.id}.explain`,
+              }}
+              index={i}
+              kind="single"
+              stepId="theme"
+              selected={chosen === theme.id || proposed === theme.id}
+              disabled={busy}
+              dimension={dimension}
+              scene={theme}
+              {...(proposed === theme.id && chosen === undefined
+                ? { badge: t('wizard:ui.theme.suggested') }
+                : {})}
+              onPreview={props.onPreview}
+              onClick={() => props.onPick(theme.id)}
+            />
+          );
+        })}
+        {invented && (
+          <ChoiceCard
+            key={invented.id}
+            choice={invented}
+            index={ordered.length}
+            kind="single"
+            stepId="theme"
+            selected={chosen === INVENTED_THEME_ID || picked === INVENTED_THEME_ID}
+            disabled={busy}
+            dimension={dimension}
+            onPreview={props.onPreview}
+            onClick={() => props.onPick(INVENTED_THEME_ID)}
+          />
+        )}
+      </div>
+      {inventedOpen && (
+        <div className="wizard__custom">
+          <label htmlFor="theme-custom">{t('wizard:ui.theme.describeLabel')}</label>
+          <textarea
+            id="theme-custom"
+            rows={3}
+            maxLength={300}
+            value={props.text}
+            placeholder={t('wizard:ui.theme.describe')}
+            onChange={(e) => props.onText(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={busy}
+            onClick={props.onContinueInvented}
+          >
+            {t('wizard:ui.next')}
+          </button>
+        </div>
+      )}
+      {!inventedOpen && proposed !== undefined && proposed !== INVENTED_THEME_ID && (
+        <button
+          type="button"
+          className="btn btn--primary"
+          disabled={busy}
+          onClick={props.onContinueSuggested}
+        >
+          {t('wizard:ui.next')} →
+        </button>
+      )}
+    </>
   );
 }

@@ -8,6 +8,7 @@ import { AssetIndex } from './assets/asset-index';
 import { HeroIndex } from './assets/hero-index';
 import { AnimationIndex } from './assets/animation-index';
 import { PackIndexStore } from './assets/pack-index';
+import { ThemeCatalog } from './assets/theme-catalog';
 import { PackVisionJob } from './assets/pack-vision';
 import { OnlineAssets, type OnlineHttp } from './assets/online-source';
 import { ClaudeAgentRunner } from './agent/claude-agent-runner';
@@ -82,7 +83,16 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     rootDir: config.rootDir,
     http: options.onlineHttp,
   });
-  const store = new ProjectStore({ projectsDir: config.projectsDir, templates, assets, heroes });
+  const themeCatalog = new ThemeCatalog({ packs, assets, animations, heroes });
+  const store = new ProjectStore({
+    projectsDir: config.projectsDir,
+    templates,
+    assets,
+    heroes,
+    themes: themeCatalog,
+    packs,
+    animations,
+  });
   const sessions = new SessionStore(config.stateDir);
   const conversations = new ConversationStore(config.stateDir);
   const thumbnails = new ThumbnailStore(config.stateDir);
@@ -114,7 +124,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     packs,
     logger: log,
   });
-  const ideas = new IdeaService({ store, runner, guard, logger: log });
+  const ideas = new IdeaService({ store, runner, guard, themes: themeCatalog, logger: log });
 
   const visionJob = new PackVisionJob({
     assetsDir: config.assetsDir,
@@ -175,6 +185,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     assets,
     heroes,
     packs,
+    themes: themeCatalog,
     animations,
     online,
     guard,

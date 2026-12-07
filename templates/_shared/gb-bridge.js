@@ -34,14 +34,19 @@ export async function loadConfig() {
   return { config, values };
 }
 
-/** Fetch ./assets.json. Returns { slots } (empty when the file is absent or invalid). */
+/**
+ * Fetch ./assets.json. Returns { slots, theme } (empty slots when the file is absent or invalid;
+ * `theme` is the theme id of the game, or null). A game with a theme takes its art from its slots
+ * only: it must not look pictures up in the global manifest (any style).
+ */
 export async function loadAssetSlots() {
   try {
     const data = await fetchJson('./assets.json');
     const slots = data && typeof data.slots === 'object' && data.slots ? data.slots : {};
-    return { slots };
+    const theme = data && typeof data.theme === 'string' && data.theme ? data.theme : null;
+    return { slots, theme };
   } catch {
-    return { slots: {} };
+    return { slots: {}, theme: null };
   }
 }
 

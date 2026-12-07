@@ -80,6 +80,8 @@
     }
   },
   "theme": {
+    "title": "Quel thème pour ton jeu ?",
+    "explain": "Le thème, c'est le décor et les personnages de ton jeu : une forêt, un donjon, l'espace… Chaque carte montre une petite scène.",
     "choices": {
       "grassland": {
         "label": "Prairie",
@@ -266,7 +268,9 @@
       "onlineNoMore": "Tu as récupéré assez d'images pour aujourd'hui. Reviens demain, ou choisis dans la bibliothèque.",
       "generateLabel": "Décris ton héros",
       "generatePlaceholder": "Un petit chat ninja orange avec une écharpe…",
-      "generateHint": "Dès que ton jeu est prêt, le compagnon dessinera ce héros avec du code : des formes, des couleurs et une petite animation, dans le style de ton jeu."
+      "generateHint": "Dès que ton jeu est prêt, le compagnon dessinera ce héros avec du code : des formes, des couleurs et une petite animation, dans le style de ton jeu.",
+      "themeGroup": "Héros de ton thème",
+      "otherGroup": "Autres héros"
     },
     "summary": {
       "title": "Tes choix",
@@ -295,6 +299,16 @@
       "failed": "Oups, le compagnon n'a pas réussi à inventer des règles.",
       "other": "D'autres idées de règles"
     },
-    "buildHint": "Le compagnon va construire ton jeu de zéro. Ça prend quelques minutes : tu pourras suivre son travail."
+    "buildHint": "Le compagnon va construire ton jeu de zéro. Ça prend quelques minutes : tu pourras suivre son travail.",
+    "theme": {
+      "suggested": "Proposé par le compagnon",
+      "reason": "Pourquoi : {{reason}}",
+      "none": "Aucun thème en images n'est prêt pour ce style : invente le tien !",
+      "describeLabel": "Décris ton thème (facultatif)",
+      "describe": "Par exemple : une crêperie en Bretagne avec des mouettes",
+      "resting": "Le compagnon se repose : pas de proposition pour le moment. Tu peux choisir toi-même.",
+      "loading": "Je cherche des thèmes…",
+      "sceneLabel": "Petite scène du thème {{name}}"
+    }
   }
 }

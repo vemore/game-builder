@@ -6,6 +6,9 @@ import {
   AssetSearchQuerySchema,
   HeroSearchQuerySchema,
   PackIndexQuerySchema,
+  ThemeListQuerySchema,
+  type ThemeListResponse,
+  type IdeaThemeResponse,
   OnlineDownloadRequestSchema,
   OnlineSearchQuerySchema,
   type AnimationSearchResponse,
@@ -56,6 +59,7 @@ import type { AnimationIndex } from '../assets/animation-index';
 import type { AssetIndex } from '../assets/asset-index';
 import type { HeroIndex } from '../assets/hero-index';
 import type { PackIndexStore } from '../assets/pack-index';
+import type { ThemeCatalog } from '../assets/theme-catalog';
 import type { OnlineAssets } from '../assets/online-source';
 import type { SessionStore } from '../agent/session-store';
 import type { ChatService } from '../chat/chat-service';
@@ -74,6 +78,7 @@ export interface ApiDeps {
   assets: AssetIndex;
   heroes: HeroIndex;
   packs: PackIndexStore;
+  themes: ThemeCatalog;
   animations: AnimationIndex;
   online: OnlineAssets;
   guard: QuotaGuard;
@@ -103,6 +108,7 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
     assets,
     heroes,
     packs,
+    themes: themeCatalog,
     animations,
     online,
     guard,
@@ -184,6 +190,18 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
     await mutable(req.params.id);
     const body = parse(IdeaRequestSchema, req.body);
     return ideas.rules(req.params.id, body.locale, body.refresh);
+  });
+
+  app.post<IdParams>('/api/projects/:id/idea/theme', async (req): Promise<IdeaThemeResponse> => {
+    await mutable(req.params.id);
+    const body = parse(IdeaRequestSchema, req.body);
+    const { project, suggestion } = await ideas.theme(req.params.id, body.locale, body.refresh);
+    return {
+      project,
+      themeId: suggestion.themeId,
+      ...(suggestion.customText ? { customText: suggestion.customText } : {}),
+      reason: suggestion.reason,
+    };
   });
 
   app.post<IdParams>('/api/projects/:id/generate', async (req): Promise<GenerateResponse> => {
@@ -343,9 +361,28 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
   );
 
   // Playable characters (GB-002), filtered for the project's dimension and genre.
-  app.get('/api/heroes', async (req): Promise<HeroSearchResponse> =>
-    heroes.search(parse(HeroSearchQuerySchema, req.query ?? {})),
-  );
+  app.get('/api/heroes', async (req): Promise<HeroSearchResponse> => {
+    const query = parse(HeroSearchQuerySchema, req.query ?? {});
+    // With a theme, the heroes of its packs come first, then those of compatible packs.
+    let fit: ((library: string) => 'theme' | 'compatible' | undefined) | undefined;
+    if (query.theme && query.style) {
+      const entry = (await packs.index()).themes.find(
+        (t) => t.id === query.theme && t.style === query.style,
+      );
+      if (entry) {
+        const inTheme = new Set(entry.packs);
+        const compatible = new Set(entry.compatiblePacks);
+        fit = (lib) =>
+          inTheme.has(lib) ? 'theme' : compatible.has(lib) ? 'compatible' : undefined;
+      }
+    }
+    return heroes.search(query, fit);
+  });
+
+  // Themes of the wizard theme step (GB-022 step E), with the data of their live scene.
+  app.get('/api/themes', async (req): Promise<ThemeListResponse> => ({
+    themes: await themeCatalog.list(parse(ThemeListQuerySchema, req.query ?? {})),
+  }));
 
   // Animations of the asset packs (GB-022 step C).
   app.get('/api/animations', async (req): Promise<AnimationSearchResponse> =>

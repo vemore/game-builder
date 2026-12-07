@@ -155,6 +155,56 @@ export const PackIndexSchema = z.object({
 export type PackIndex = z.infer<typeof PackIndexSchema>;
 
 // ---------------------------------------------------------------------------------------------
+// Theme choices of the wizard (GB-022 step E)
+// ---------------------------------------------------------------------------------------------
+
+/** Wizard-only theme id: the companion draws everything in code (no pack behind it). */
+export const INVENTED_THEME_ID = 'invented';
+
+const PreviewPathSchema = z
+  .string()
+  .min(1)
+  .refine((p) => !p.startsWith('/') && !p.split('/').includes('..'), 'unsafe path');
+
+/** A small animated (or still) sprite of a theme scene: pictures of the library, in play order. */
+export const ThemeSpriteSchema = z.object({
+  /** Paths relative to /assets/. One path = a still picture. */
+  frames: z.array(PreviewPathSchema).min(1).max(32),
+  fps: z.number().positive().max(60),
+});
+export type ThemeSprite = z.infer<typeof ThemeSpriteSchema>;
+
+/**
+ * What the live scene of a theme card draws (computed by the server from the theme packs).
+ * 2D: a background, repeating ground tiles, the actor walking across and extras (enemy, item).
+ * 3D: pictures of the packs (their preview renders) shown one after the other.
+ */
+export const ThemePreviewSchema = z.object({
+  kind: z.enum(['2d', '3d']),
+  /** Draw without smoothing (tiny and small resolutions). */
+  pixelated: z.boolean(),
+  tileSize: z.number().int().positive().optional(),
+  background: PreviewPathSchema.optional(),
+  ground: z.array(PreviewPathSchema).max(6).default([]),
+  actor: ThemeSpriteSchema.optional(),
+  extras: z.array(ThemeSpriteSchema).max(3).default([]),
+  pictures: z.array(PreviewPathSchema).max(6).default([]),
+});
+export type ThemePreview = z.infer<typeof ThemePreviewSchema>;
+
+/** One card of the theme step: a theme of the (dimension, style) of the project, with its scene. */
+export const ThemeChoiceSchema = z.object({
+  id: ThemeIdSchema,
+  dimension: z.enum(['2d', '3d']),
+  style: StyleIdSchema,
+  views: z.array(z.enum(PACK_VIEWS)),
+  mainPack: z.string(),
+  packs: z.array(z.string()),
+  preview: ThemePreviewSchema,
+});
+export type ThemeChoice = z.infer<typeof ThemeChoiceSchema>;
+
+// ---------------------------------------------------------------------------------------------
 // Compatibility and themes (pure)
 // ---------------------------------------------------------------------------------------------
 

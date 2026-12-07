@@ -123,10 +123,39 @@ export const AssetSlotsFileSchema = z.object({
       preview: z.string().optional(),
       /** 2D animation frames as URLs: `idle`, `walk`, `jump`, `hurt`. */
       frames: z.record(z.string(), z.array(z.string())).optional(),
+      /**
+       * Animation of the slot (GB-022 step E, theme slots): an entry of animations.json as played
+       * by /vendor/gb-anim.js. `url` stays the still picture, so games that ignore it still work.
+       */
+      animation: z
+        .object({
+          id: z.string(),
+          fps: z.number().positive(),
+          loop: z.boolean(),
+          width: z.number().int().positive(),
+          height: z.number().int().positive(),
+          frames: z
+            .array(
+              z.object({
+                path: z.string(),
+                x: z.number().int().optional(),
+                y: z.number().int().optional(),
+                w: z.number().int().optional(),
+                h: z.number().int().optional(),
+              }),
+            )
+            .min(1),
+        })
+        .optional(),
       /** Where the picture comes from (also written to game/credits.json). */
       credit: z.object({ source: z.string(), author: z.string().optional() }).optional(),
     }),
   ),
+  /**
+   * Theme the slots were filled from (GB-022): games with a theme use their slots only and skip
+   * the global manifest lookup (which would pick a picture of any style).
+   */
+  theme: z.string().optional(),
 });
 export type AssetSlotsFile = z.infer<typeof AssetSlotsFileSchema>;
 

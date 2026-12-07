@@ -15,3 +15,7 @@ Faire suggérer à l'IA 1 ou 2 styles adaptés à l'idée lors de l'appel des r�
 
 - Fusion partielle avec GB-022 : la partie style/thème adapté à l'idée passe dans GB-022 (l'IA propose le thème adapté à l'idée « Autre idée »).
 - GB-012 ne garde que la recherche de héros préremplie avec des mots-clés tirés de l'idée (par exemple « cuisinier » pour une crêperie), au lieu de `player`.
+
+## Avancement
+
+- 2026-12-07 : la partie thème adapté à l'idée est faite dans GB-022 étape E (`POST /api/projects/:id/idea/theme`, carte proposée et présélectionnée dans l'étape « Thème »). Reste ici seulement la recherche de héros préremplie avec des mots tirés de l'idée.

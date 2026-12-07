@@ -263,6 +263,18 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
     autoHero.current = false;
     chat.send(t('studio:hero.generateRequest', { text: project?.wizard['hero.customText'] ?? '' }));
   }, [config, buildPending, chat.loaded, chat.streaming, chat, t, project]);
+  // "Thème inventé" with a description on a catalogue game: once the game exists, the companion
+  // draws the scenery in code (without a description the template keeps its own drawn look).
+  const autoTheme = useRef(false);
+  useEffect(() => {
+    if (!autoTheme.current || !config || buildPending || !chat.loaded || chat.streaming) return;
+    // The hero drawing, when asked, goes first: one turn at a time.
+    if (autoHero.current) return;
+    autoTheme.current = false;
+    chat.send(
+      t('studio:theme.generateRequest', { text: project?.wizard['theme.customText'] ?? '' }),
+    );
+  }, [config, buildPending, chat.loaded, chat.streaming, chat, t, project]);
   useEffect(() => {
     if (!autoBuild.current || !config || !buildPending || !chat.loaded || chat.streaming) return;
     autoBuild.current = false;
@@ -299,7 +311,15 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
         onGenerated={(result) => {
           if (result) {
             if (result.project.build?.status === 'pending') autoBuild.current = true;
-            else if (result.project.wizard.hero === 'generate') autoHero.current = true;
+            else {
+              if (result.project.wizard.hero === 'generate') autoHero.current = true;
+              if (
+                result.project.theme === 'invented' &&
+                result.project.wizard['theme.customText']?.trim()
+              ) {
+                autoTheme.current = true;
+              }
+            }
             record({ type: 'game', dimension: result.project.dimension });
             studio.setProject(result.project);
             studio.setConfig(result.config);

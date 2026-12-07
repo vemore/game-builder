@@ -19,6 +19,8 @@ import {
   HistoryResponseSchema,
   IdeaQuestionsResponseSchema,
   IdeaRulesResponseSchema,
+  IdeaThemeResponseSchema,
+  ThemeListResponseSchema,
   PatchConfigResponseSchema,
   ProjectListResponseSchema,
   ProjectResponseSchema,
@@ -41,6 +43,7 @@ import {
   type OnlineSearchQuery,
   type SaveThumbnailRequest,
   type SetSlotRequest,
+  type ThemeListQuery,
   type UpdateProjectRequest,
   type WizardAnswerRequest,
 } from '@game-builder/shared';
@@ -157,6 +160,21 @@ export const api = {
     request('POST', API.ideaQuestions(id), IdeaQuestionsResponseSchema, { body }),
   ideaRules: (id: string, body: IdeaRequest) =>
     request('POST', API.ideaRules(id), IdeaRulesResponseSchema, { body }),
+
+  ideaTheme: (id: string, body: IdeaRequest) =>
+    request('POST', API.ideaTheme(id), IdeaThemeResponseSchema, { body }),
+
+  /** Themes of the project's dimension / style, with the data of their live scenes. */
+  themes: (params: ThemeListQuery, signal?: AbortSignal) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== '') query.set(key, String(value));
+    }
+    const qs = query.toString();
+    return request('GET', `${API.themes}${qs ? `?${qs}` : ''}`, ThemeListResponseSchema, {
+      signal,
+    });
+  },
 
   history: async (id: string) =>
     (await request('GET', API.history(id), HistoryResponseSchema)).steps,

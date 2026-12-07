@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { AssetKindSchema, AssetManifestEntrySchema } from './assets';
 import { HeroEntrySchema } from './heroes';
-import { PackEntrySchema, ThemeEntrySchema } from './themes';
+import { PackEntrySchema, ThemeChoiceSchema, ThemeEntrySchema } from './themes';
 import { GameConfigSchema, GameConfigValuesSchema } from './game-config';
 import {
   CreateProjectRequestSchema,
@@ -28,6 +28,7 @@ export const API = {
   generate: (id: string) => `/api/projects/${id}/generate`,
   ideaQuestions: (id: string) => `/api/projects/${id}/idea/questions`,
   ideaRules: (id: string) => `/api/projects/${id}/idea/rules`,
+  ideaTheme: (id: string) => `/api/projects/${id}/idea/theme`,
   history: (id: string) => `/api/projects/${id}/history`,
   restore: (id: string, stepId: string) => `/api/projects/${id}/history/${stepId}/restore`,
   config: (id: string) => `/api/projects/${id}/config`,
@@ -49,6 +50,7 @@ export const API = {
   assets: '/api/assets',
   heroes: '/api/heroes',
   packs: '/api/packs',
+  themes: '/api/themes',
   animations: '/api/animations',
   onlineSearch: '/api/online-assets/search',
   onlineDownload: '/api/online-assets/download',
@@ -174,6 +176,40 @@ export const IdeaRulesResponseSchema = z.object({
   rules: z.array(CustomRuleSchema).min(1),
 });
 export type IdeaRulesResponse = z.infer<typeof IdeaRulesResponseSchema>;
+
+/**
+ * POST /api/projects/:id/idea/theme ("Autre idée" and the theme step, GB-022 step E): one short AI
+ * call (no tools) that proposes the theme fitting the child's idea among the themes available for
+ * the project's dimension / style / views, or an invented one with a description. The suggestion is
+ * cached in `project.wizard['idea.theme']` (JSON) and dropped when the idea, the dimension or the
+ * style change. Same errors as the other idea calls (503 `quota_paused`, `agent_unavailable`).
+ */
+export const IdeaThemeResponseSchema = z.object({
+  project: ProjectSchema,
+  /** A THEME_IDS id the server found available, or `invented`. */
+  themeId: z.string(),
+  /** Description of the invented theme (`themeId` = `invented`). */
+  customText: z.string().optional(),
+  /** One sentence, in the project language, on why this theme fits. */
+  reason: z.string(),
+});
+export type IdeaThemeResponse = z.infer<typeof IdeaThemeResponseSchema>;
+
+/**
+ * GET /api/themes?dimension=&style=&genre= : the themes of the theme step, for the project's
+ * dimension and style, filtered on the views the genre needs (platformer = side, top-down =
+ * topdown, arcade = side or topdown, 3D = 3d, custom = all) and sorted by content richness. Each
+ * carries the data of its live scene. An empty list leaves only "Thème inventé".
+ */
+export const ThemeListQuerySchema = z.object({
+  dimension: z.enum(['2d', '3d']).optional(),
+  style: z.string().optional(),
+  genre: z.string().optional(),
+});
+export type ThemeListQuery = z.infer<typeof ThemeListQuerySchema>;
+
+export const ThemeListResponseSchema = z.object({ themes: z.array(ThemeChoiceSchema) });
+export type ThemeListResponse = z.infer<typeof ThemeListResponseSchema>;
 
 // ---------------------------------------------------------------------------------------------
 // History
@@ -618,15 +654,25 @@ export const HeroSearchQuerySchema = z.object({
   q: z.string().optional(),
   genre: z.string().optional(),
   dimension: z.enum(['2d', '3d']).optional(),
+  /** Theme id (GB-022): heroes of the theme packs come first, then those of compatible packs. */
+  theme: z.string().optional(),
+  /** Style id, used with `theme` to find the packs of the theme. */
+  style: z.string().optional(),
   lng: LocaleSchema.optional(),
   limit: z.coerce.number().int().min(1).max(200).default(60),
   offset: z.coerce.number().int().min(0).default(0),
 });
 export type HeroSearchQuery = z.infer<typeof HeroSearchQuerySchema>;
 
+/** A hero of the search, with how well it fits the theme asked for (`theme` + `style`). */
+export const HeroResultSchema = HeroEntrySchema.extend({
+  fit: z.enum(['theme', 'compatible']).optional(),
+});
+export type HeroResult = z.infer<typeof HeroResultSchema>;
+
 export const HeroSearchResponseSchema = z.object({
   total: z.number().int().min(0),
-  heroes: z.array(HeroEntrySchema),
+  heroes: z.array(HeroResultSchema),
   suggestions: z.array(z.string()),
 });
 export type HeroSearchResponse = z.infer<typeof HeroSearchResponseSchema>;

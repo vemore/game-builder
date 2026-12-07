@@ -80,6 +80,8 @@
     }
   },
   "theme": {
+    "title": "Which theme for your game?",
+    "explain": "The theme is the scenery and the characters of your game: a forest, a dungeon, space... Each card shows a small scene.",
     "choices": {
       "grassland": {
         "label": "Grassland",
@@ -266,7 +268,9 @@
       "onlineNoMore": "You have got enough pictures for today. Come back tomorrow, or choose from the library.",
       "generateLabel": "Describe your hero",
       "generatePlaceholder": "A little orange ninja cat with a scarf…",
-      "generateHint": "As soon as your game is ready, the companion will draw this hero with code: shapes, colours and a little animation, in the style of your game."
+      "generateHint": "As soon as your game is ready, the companion will draw this hero with code: shapes, colours and a little animation, in the style of your game.",
+      "themeGroup": "Heroes of your theme",
+      "otherGroup": "Other heroes"
     },
     "summary": {
       "title": "Your choices",
@@ -295,6 +299,16 @@
       "failed": "Oops, the companion could not invent rules.",
       "other": "Other rule ideas"
     },
-    "buildHint": "The companion will build your game from scratch. It takes a few minutes: you will be able to follow its work."
+    "buildHint": "The companion will build your game from scratch. It takes a few minutes: you will be able to follow its work.",
+    "theme": {
+      "suggested": "Suggested by the companion",
+      "reason": "Why: {{reason}}",
+      "none": "No theme with pictures is ready for this style: invent your own!",
+      "describeLabel": "Describe your theme (optional)",
+      "describe": "For example: a crepe shop in Brittany with seagulls",
+      "resting": "The companion is resting: no suggestion for now. You can choose yourself.",
+      "loading": "Looking for themes...",
+      "sceneLabel": "Small scene of the {{name}} theme"
+    }
   }
 }

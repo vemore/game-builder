@@ -2,6 +2,7 @@ import type { Project } from '@game-builder/shared';
 import { WIZARD_STEPS, previewFor } from '@game-builder/shared';
 import { useTranslation } from 'react-i18next';
 import { PreviewMedia } from './PreviewMedia';
+import { ThemeScene } from './ThemeScene';
 import type { WizardPreview } from './Wizard';
 
 /** The picked choices, in wizard order, as readable chips. */
@@ -12,7 +13,20 @@ function pickedChoices(project: Project) {
     return answer
       .split(',')
       .filter(Boolean)
-      .map((id) => ({ step, choice: step.choices.find((c) => c.id === id) }))
+      .map((id) => ({
+        step,
+        // Pack themes are not in the static catalogue: their label key follows the convention.
+        choice:
+          step.choices.find((c) => c.id === id) ??
+          (step.id === 'theme'
+            ? {
+                id,
+                emoji: '🌍',
+                labelKey: `wizard:theme.choices.${id}.label`,
+                explainKey: `wizard:theme.choices.${id}.explain`,
+              }
+            : undefined),
+      }))
       .filter((p): p is { step: typeof step; choice: NonNullable<typeof p.choice> } => !!p.choice);
   });
 }
@@ -41,7 +55,8 @@ export function GamePlaceholder({
       choice,
       preview: previewFor(step.id, choice.id, project.dimension),
     }))
-    .find((p) => p.preview !== null);
+    // A theme scene needs the data of its card: only a hovered card can show it.
+    .find((p) => p.preview !== null && p.preview.kind !== 'scene');
   const shown: WizardPreview | null =
     hovered ??
     (last?.preview
@@ -58,11 +73,15 @@ export function GamePlaceholder({
         {shown && !generating ? (
           <>
             <div className="placeholder__screen">
-              <PreviewMedia
-                key={shown.preview.id}
-                preview={shown.preview}
-                className="placeholder__media"
-              />
+              {shown.scene ? (
+                <ThemeScene key={shown.preview.id} choice={shown.scene} />
+              ) : (
+                <PreviewMedia
+                  key={shown.preview.id}
+                  preview={shown.preview}
+                  className="placeholder__media"
+                />
+              )}
             </div>
             <figcaption className="placeholder__caption" aria-live="polite">
               <strong>{shown.label}</strong>

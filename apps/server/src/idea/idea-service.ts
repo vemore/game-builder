@@ -6,24 +6,31 @@ import {
   IDEA_KEYS,
   IDEA_QUESTIONS_MAX,
   IdeaQuestionSchema,
+  INVENTED_THEME_ID,
   readCustomRules,
   readIdeaAnswers,
   readIdeaQuestions,
+  readThemeSuggestion,
   type CustomRule,
   type IdeaQuestion,
   type Locale,
   type Project,
+  type ThemeSuggestion,
 } from '@game-builder/shared';
 import { z } from 'zod';
 import { renderPrompt } from '../agent/prompts';
 import type { AgentRunner } from '../agent/types';
+import type { ThemeCatalog } from '../assets/theme-catalog';
 import { HttpError, conflict } from '../errors';
+import { t } from '../i18n';
 import type { ProjectStore } from '../store/project-store';
 
 export interface IdeaServiceOptions {
   store: ProjectStore;
   runner: AgentRunner;
   guard: QuotaGuard;
+  /** Themes available for a style (the theme suggestion picks among them). */
+  themes?: Pick<ThemeCatalog, 'list'>;
   /** Give up on one AI call after this long (ms). */
   timeoutMs?: number;
   logger?: { info(obj: unknown, msg?: string): void; warn(obj: unknown, msg?: string): void };
@@ -64,6 +71,34 @@ export function parseQuestions(text: string): IdeaQuestion[] {
     .map((q, i) => IdeaQuestionSchema.parse({ id: `q${i + 1}`, ...q }));
   if (!questions.length) throw new Error('no usable question');
   return questions;
+}
+
+const RawThemeSchema = z.object({
+  theme: z.string().min(1),
+  description: z.string().optional(),
+  reason: z.string().optional(),
+});
+
+/**
+ * The AI's theme proposal, checked against the themes available: an unknown id becomes the
+ * invented theme (with the AI's description), so the wizard never offers a theme it cannot build.
+ */
+export function parseThemeSuggestion(
+  text: string,
+  available: readonly string[],
+  style: string,
+): ThemeSuggestion {
+  const raw = RawThemeSchema.parse(extractJson(text));
+  const id = raw.theme.trim().toLowerCase();
+  const description = clip(raw.description ?? '', 300);
+  const reason = clip(raw.reason ?? '', 300);
+  if (available.includes(id)) return { themeId: id, reason, style };
+  return {
+    themeId: INVENTED_THEME_ID,
+    ...(description ? { customText: description } : {}),
+    reason,
+    style,
+  };
 }
 
 export function parseRules(text: string): CustomRule[] {
@@ -147,6 +182,58 @@ export class IdeaService {
       const rules = this.parse(id, () => parseRules(text));
       const next = await this.options.store.setIdeaData(id, IDEA_KEYS.rules, rules, idea);
       return { project: next, rules };
+    });
+  }
+
+  /**
+   * The theme that fits the idea (step E): one AI call among the themes of the project's style.
+   * Needs the style answer; the result is kept in `project.wizard['idea.theme']`.
+   */
+  async theme(
+    id: string,
+    locale: Locale,
+    refresh = false,
+  ): Promise<{ project: Project; suggestion: ThemeSuggestion }> {
+    const project = await this.customProject(id);
+    const style = project.wizard.style;
+    if (!style || !project.dimension) throw conflict('choose a style first');
+    const cached = readThemeSuggestion(project.wizard);
+    if (cached && cached.style === style && !refresh) return { project, suggestion: cached };
+    return this.once(`${id}:theme`, async () => {
+      const idea = project.wizard['genre.customText'];
+      const available = this.options.themes
+        ? await this.options.themes.list({ dimension: project.dimension!, style, genre: 'custom' })
+        : [];
+      const answers = readIdeaAnswers(project.wizard);
+      const text = await this.ask(
+        id,
+        locale,
+        renderPrompt('idea-theme', locale, {
+          idea,
+          dimension: dimensionOf(project),
+          style: t(locale, `wizard:style.choices.${style}.label`, {}, style),
+          answers: answers.length
+            ? answers.map((a) => `- ${a.question} -> ${a.answer}`).join('\n')
+            : '-',
+          themes: available.length
+            ? available
+                .map(
+                  (th) =>
+                    `- ${th.id} : ${t(locale, `wizard:theme.choices.${th.id}.label`, {}, th.id)}`,
+                )
+                .join('\n')
+            : '-',
+        }),
+      );
+      const suggestion = this.parse(id, () =>
+        parseThemeSuggestion(
+          text,
+          available.map((th) => th.id),
+          style,
+        ),
+      );
+      const next = await this.options.store.setIdeaData(id, IDEA_KEYS.theme, suggestion, idea);
+      return { project: next, suggestion };
     });
   }
 

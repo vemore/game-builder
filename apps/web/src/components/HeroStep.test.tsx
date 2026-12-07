@@ -35,7 +35,13 @@ const atHero: Project = {
   dimension: '2d',
   genre: 'platformer',
   templateId: 'platformer-2d',
-  wizard: { dimension: '2d', genre: 'platformer', style: 'cartoon', hero: 'library' },
+  wizard: {
+    dimension: '2d',
+    genre: 'platformer',
+    style: 'cartoon',
+    theme: 'grassland',
+    hero: 'library',
+  },
 };
 
 /** The studio owns the project: mimic it, with the hero slot written by PUT /slots/hero. */
@@ -51,8 +57,8 @@ function Harness({ start = atHero }: { start?: Project }) {
   );
 }
 
-/** The wizard opens on the first unanswered step: go back to the hero step (4th). */
-const goToHero = () => fireEvent.click(screen.getByRole('button', { name: /^Étape 4/ }));
+/** The wizard opens on the first unanswered step: go back to the hero step (5th). */
+const goToHero = () => fireEvent.click(screen.getByRole('button', { name: /^Étape 5/ }));
 
 describe('hero step (GB-002)', () => {
   afterEach(() => {
@@ -178,7 +184,13 @@ describe('hero step (GB-002)', () => {
       dimension: '3d',
       genre: 'explore-3d',
       templateId: 'explore-3d',
-      wizard: { dimension: '3d', genre: 'explore-3d', style: 'low-poly', hero: 'library' },
+      wizard: {
+        dimension: '3d',
+        genre: 'explore-3d',
+        style: 'low-poly',
+        theme: 'forest',
+        hero: 'library',
+      },
     };
     const { container } = renderApp(<Harness start={project} />);
     goToHero();

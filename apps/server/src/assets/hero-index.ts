@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import {
   HeroIndexSchema,
   type HeroEntry,
+  type HeroResult,
   type HeroSearchQuery,
   type HeroSearchResponse,
   heroFitsProject,
@@ -56,16 +57,34 @@ export class HeroIndex {
     return all.filter((h) => heroFitsProject(h, genre, dimension)).sort(compareHeroes);
   }
 
-  async search(query: HeroSearchQuery): Promise<HeroSearchResponse> {
+  /**
+   * `fit` ranks the libraries of the theme asked for (GB-022 step E): `theme` heroes come first,
+   * then `compatible` ones, then the rest, each group keeping its own order (relevance or default).
+   */
+  async search(
+    query: HeroSearchQuery,
+    fit?: (library: string) => 'theme' | 'compatible' | undefined,
+  ): Promise<HeroSearchResponse> {
     const fitting = await this.forProject(query.genre, query.dimension);
     const q = (query.q ?? '').trim();
     const scored = fitting
       .map((hero) => ({ hero, score: q ? heroSearchScore(hero, q) : 1 }))
       .filter((s) => s.score > 0);
     if (q) scored.sort((a, b) => b.score - a.score);
+    const tier = (h: HeroEntry) => {
+      const f = fit?.(h.library);
+      return f === 'theme' ? 0 : f === 'compatible' ? 1 : 2;
+    };
+    if (fit) scored.sort((a, b) => tier(a.hero) - tier(b.hero)); // stable
+    const heroes: HeroResult[] = scored
+      .slice(query.offset, query.offset + query.limit)
+      .map(({ hero }) => {
+        const f = fit?.(hero.library);
+        return f ? { ...hero, fit: f } : hero;
+      });
     return {
       total: scored.length,
-      heroes: scored.slice(query.offset, query.offset + query.limit).map((s) => s.hero),
+      heroes,
       suggestions: suggestHeroWords(fitting, query.lng ?? 'fr'),
     };
   }
