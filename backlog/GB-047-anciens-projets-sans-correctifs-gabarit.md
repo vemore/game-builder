@@ -10,3 +10,7 @@ Les projets créés avant un changement de gabarit gardent leur copie du code da
 ## Piste de correction
 
 Proposer un moyen de rafraîchir les fichiers de gabarit d'un projet (en gardant params, assets.json et modifications de l'utilisateur), ou indiquer qu'il faut recréer les anciens projets de test. Question : quel périmètre de fusion ?
+
+## Complément (workflow tickets prêts, 2026-12-07)
+
+Exemple : test-gb027-b-1fa1, créé avant le déploiement de GB-034, garde la double charge de la première image d'animation. Acceptable en phase de test (recréer les projets) ; sinon prévoir un mécanisme de rafraîchissement.

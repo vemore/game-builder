@@ -10,3 +10,7 @@ Avec un projet cartoon vue du dessus, l'aperçu de style (étape 3) et les aper�
 ## Piste de correction
 
 Choisir cartes et clips de style, de thème et de règles selon le genre comme `previewFor('style', ...)` le fait maintenant, ou générer des variantes top-down et arcade-canvas ; à défaut masquer le contenu propre au genre. Question : budget de clips à enregistrer ?
+
+## Complément (workflow tickets prêts, 2026-12-07)
+
+Dans l'étape Règles (6), les cartes Ramasser des pièces, Atteindre l'arrivée, Ennemis, Score et Vies utilisent une illustration de plateforme vue de côté même pour une Aventure vue du dessus.

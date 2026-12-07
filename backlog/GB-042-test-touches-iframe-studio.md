@@ -10,3 +10,7 @@ Les frappes de l'automatisation Chrome (touche, répétition) ne déplacent pas 
 ## Piste de correction
 
 Ajouter un point d'entrée de test (message postMessage « input » du studio) ou une touche maintenue persistante pour que la QA vérifie les entrées dans l'iframe. Question : acceptable d'exposer ce hook en production ?
+
+## Complément (workflow tickets prêts, 2026-12-07)
+
+Le testeur navigateur ne peut pas piloter le jeu dans l'iframe cross-origin (/play et aperçu du studio) : touches synthétiques et dispatch JS ne bougent pas le héros. Piste : crochet de test (postMessage d'entrée ou paramètre de requête de debug simulant des touches maintenues) ou vérification via l'état du jeu.
