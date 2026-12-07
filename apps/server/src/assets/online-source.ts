@@ -23,6 +23,7 @@ import {
 } from './sprite-sheet';
 import { sniffImage } from '../util/image';
 import { readJson, writeJson } from '../util/fs';
+import { KeyedMutex } from '../util/keyed-mutex';
 import type { HeroIndex } from './hero-index';
 
 /**
@@ -422,6 +423,12 @@ export class OnlineAssets {
   }
 
   private async countDownload(): Promise<void> {
+    await this.quotaMutex.run('quota', () => this.countDownloadLocked());
+  }
+
+  private readonly quotaMutex = new KeyedMutex();
+
+  private async countDownloadLocked(): Promise<void> {
     let count = 0;
     try {
       const file = await readJson<QuotaFile>(this.quotaFile);

@@ -15,6 +15,7 @@ import { extractJson } from '../idea/idea-service';
 import { findPromptsDir, renderPrompt } from '../agent/prompts';
 import type { AgentRunner } from '../agent/types';
 import { readJson, writeJson } from '../util/fs';
+import { KeyedMutex } from '../util/keyed-mutex';
 import type { AssetIndex } from './asset-index';
 import type { PackIndexStore } from './pack-index';
 import { buildPackSample } from './pack-sample';
@@ -286,12 +287,17 @@ export class PackVisionJob {
     }
   }
 
-  private async save(): Promise<void> {
-    try {
-      await writeJson(this.cachePath, this.cache);
-    } catch (err) {
-      this.o.logger?.warn({ err }, 'cannot write the pack vision cache');
-    }
+  private readonly saveMutex = new KeyedMutex();
+
+  /** Serialised: each write snapshots the latest cache, so an older state never lands last. */
+  private save(): Promise<void> {
+    return this.saveMutex.run('cache', async () => {
+      try {
+        await writeJson(this.cachePath, this.cache);
+      } catch (err) {
+        this.o.logger?.warn({ err }, 'cannot write the pack vision cache');
+      }
+    });
   }
 
   private valid(pack: PackEntry): CacheEntry | null {

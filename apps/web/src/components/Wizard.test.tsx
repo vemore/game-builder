@@ -4,6 +4,7 @@ import type { Project } from '@game-builder/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import { ApiClientError } from '../api/errors';
+import { i18n } from '../i18n';
 import { sampleProject } from '../test/fixtures';
 import { renderApp } from '../test/render';
 import { Wizard } from './Wizard';
@@ -37,9 +38,10 @@ describe('Wizard', () => {
 
     renderApp(<Harness onProjectChange={onProjectChange} />);
 
-    expect(
-      screen.getByRole('heading', { name: 'Ton jeu sera en 2D ou en 3D ?' }),
-    ).toBeInTheDocument();
+    // The title holds glossary words (2D, 3D): compare with the i18n text, not a literal.
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
+      i18n.t('wizard:dimension.title'),
+    );
     expect(screen.getByText(/comme dans un livre d'images/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: /2D/ }));

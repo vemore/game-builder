@@ -1,6 +1,6 @@
 # GB-010 — Tests de composants dépendants du texte du glossaire
 
-- **Type** : Dette · **Priorité** : basse · **Statut** : prêt
+- **Type** : Dette · **Priorité** : basse · **Statut** : fait
 - **Origine** : constat remonté par un agent pendant le traitement de GB-001 à GB-007 (2026-12-06)
 
 ## Constat
@@ -14,3 +14,7 @@ Chercher par rôle ou par `data-testid`, ou utiliser l'aide `test/glossary.ts` p
 ## Décisions (réponses de l'utilisateur, 2026-12-07)
 
 - Pas de question ouverte : remplacer les requêtes par texte complet par des requêtes par rôle ou `data-testid`, et utiliser `test/glossary.ts` là où le texte lié compte.
+
+## Avancement
+
+Le texte français complet des requêtes qui contenaient des mots du glossaire (titre du Wizard, textes de l'étape héros) est remplacé par les chaînes i18n (`i18n.t`), donc indépendant des termes et des liens. Les autres requêtes (rôle/nom) ne contenaient pas de mot du glossaire (vérifié par script).

@@ -11,6 +11,7 @@ import {
   suggestHeroWords,
 } from '@game-builder/shared';
 import { readJson, writeJson } from '../util/fs';
+import { KeyedMutex } from '../util/keyed-mutex';
 
 export interface HeroIndexLogger {
   warn(obj: unknown, msg?: string): void;
@@ -33,6 +34,8 @@ async function mtimeOf(file: string): Promise<number> {
  */
 export class HeroIndex {
   private cache: { key: string; heroes: HeroEntry[]; byId: Map<string, HeroEntry> } | null = null;
+
+  private readonly mutex = new KeyedMutex();
 
   constructor(
     readonly assetsDir: string,
@@ -91,14 +94,17 @@ export class HeroIndex {
 
   /** Remember a hero downloaded from the web (replaces an older entry with the same id). */
   async addOnline(hero: HeroEntry): Promise<void> {
-    const current = await this.readOnline();
-    const next = [...current.filter((h) => h.id !== hero.id), hero];
-    await writeJson(this.file(ONLINE_FILE), {
-      version: 1,
-      generatedAt: new Date().toISOString(),
-      heroes: next,
+    // Serialised: read-modify-write of one file must not interleave (lost entries).
+    await this.mutex.run(ONLINE_FILE, async () => {
+      const current = await this.readOnline();
+      const next = [...current.filter((h) => h.id !== hero.id), hero];
+      await writeJson(this.file(ONLINE_FILE), {
+        version: 1,
+        generatedAt: new Date().toISOString(),
+        heroes: next,
+      });
+      this.cache = null;
     });
-    this.cache = null;
   }
 
   private async readOnline(): Promise<HeroEntry[]> {

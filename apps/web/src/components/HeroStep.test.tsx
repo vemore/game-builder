@@ -4,6 +4,7 @@ import type { HeroEntry, Project } from '@game-builder/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import { ApiClientError } from '../api/errors';
+import { i18n } from '../i18n';
 import { sampleProject } from '../test/fixtures';
 import { renderApp } from '../test/render';
 import { Wizard } from './Wizard';
@@ -197,10 +198,12 @@ describe('hero step (GB-002)', () => {
     };
     const { container } = renderApp(<Harness start={project} />);
     goToHero();
-    await waitFor(() => expect(container.textContent).toMatch(/ne marche que pour les jeux en 2D/));
+    await waitFor(() =>
+      expect(container.textContent).toContain(i18n.t('wizard:ui.hero.onlineOnly2d')),
+    );
     expect(container.textContent).not.toMatch(/Chercher en ligne/);
     expect(container.textContent).not.toMatch(/trouvé en ligne/);
-    expect(container.textContent).toMatch(/dans la bibliothèque, dessiné par le compagnon/);
+    expect(container.textContent).toContain(i18n.t('wizard:hero.explain3d'));
     expect(
       await screen.findByRole('button', { name: /Le compagnon le dessine/ }),
     ).toBeInTheDocument();
@@ -217,7 +220,7 @@ describe('hero step (GB-002)', () => {
     await waitFor(() =>
       expect(container.textContent).toMatch(/Je n'ai rien trouvé pour « licorne »/),
     );
-    expect(container.textContent).toMatch(/Il n'y a pas « licorne » dans la bibliothèque/);
+    expect(container.textContent).toContain(i18n.t('wizard:ui.hero.otherWays', { q: 'licorne' }));
     expect(screen.getByRole('button', { name: /Chercher en ligne/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Le compagnon le dessine/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Mon dessin/ })).toBeInTheDocument();

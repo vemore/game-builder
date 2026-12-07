@@ -907,3 +907,32 @@ describe('online heroes from other formats and separate frames (GB-013)', () => 
     expect(asked).toHaveLength(1);
   });
 });
+
+describe('HeroIndex concurrent writes', () => {
+  it('keeps every entry when many addOnline calls run at once', async () => {
+    const { HeroIndex } = await import('../src/assets/hero-index');
+    const { mkdtempSync, readdirSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const dir = mkdtempSync(join(tmpdir(), 'gb-heroidx-'));
+    const index = new HeroIndex(dir);
+    const make = (i: number) => ({
+      id: `online/hero-${i}`,
+      library: 'online',
+      origin: 'online' as const,
+      dimension: '2d' as const,
+      views: ['side' as const],
+      name: { fr: `Heros ${i}`, en: `Hero ${i}` },
+      tags: ['hero'],
+      image: `online/hero-${i}/a.png`,
+      facing: 'side' as const,
+      license: 'CC0' as const,
+      source: 'https://opengameart.org/content/x',
+    });
+    await Promise.all(Array.from({ length: 20 }, (_, i) => index.addOnline(make(i))));
+    const written = JSON.parse(readFileSync(join(dir, 'online-heroes.json'), 'utf8')) as {
+      heroes: { id: string }[];
+    };
+    expect(new Set(written.heroes.map((h) => h.id)).size).toBe(20);
+    expect(readdirSync(dir).filter((f) => f.endsWith('.tmp'))).toEqual([]);
+  });
+});
