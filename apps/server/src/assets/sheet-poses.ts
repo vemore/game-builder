@@ -15,6 +15,8 @@ import type { ExtraRuns, PoseRef } from './sprite-sheet';
  */
 
 export interface PoseAnswer {
+  /** The line that is the hero's walk, when line 0 is not (GB-045). */
+  walk: PoseRef | null;
   jump: PoseRef | null;
   hurt: PoseRef | null;
 }
@@ -150,10 +152,18 @@ export function parsePoseAnswer(text: string, runCount: number): PoseAnswer {
     const n = typeof value === 'number' ? value : Number(value);
     return Number.isInteger(n) && n >= 1 && n <= runCount ? { run: n - 1 } : null;
   };
-  const jump = ref(raw.jump);
-  const hurt = ref(raw.hurt);
-  // One row cannot be both.
-  return { jump, hurt: hurt && jump && hurt.run === jump.run ? null : hurt };
+  // One row cannot have two roles: the walk first, then the jump, then the hurt pose.
+  const taken = new Set<number>();
+  const once = (value: unknown): PoseRef | null => {
+    const r = ref(value);
+    if (!r || taken.has(r.run)) return null;
+    taken.add(r.run);
+    return r;
+  };
+  const walk = once(raw.walk);
+  const jump = once(raw.jump);
+  const hurt = once(raw.hurt);
+  return { walk, jump, hurt };
 }
 
 export interface PoseLabellerOptions {

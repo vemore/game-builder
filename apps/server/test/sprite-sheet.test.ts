@@ -136,6 +136,23 @@ describe('cutSprites', () => {
     expect(result.height).toBe(16);
   });
 
+  it('cuts sprites that fill their cell from edge to edge on a regular grid (GB-043)', () => {
+    // 3 x 3 cells of 32 px; the nose and the tail of neighbours meet on the cell line, and a finer
+    // grid (16 px) would cut every body in two.
+    const pig = (lx: number, ly: number, v: number): Rgba | null => {
+      if (ly === 14 && (lx <= 2 || lx >= 29)) return DARK; // tail and nose reach the cell edge
+      if (ly >= 8 && ly < 24 && lx >= 3 && lx < 29) return lx < 8 ? BLUE : [230, 170, 130, 255];
+      if (ly >= 24 && ly < 28 && [6 + v, 10 + v, 20 + v, 24 + v].includes(lx)) return DARK;
+      return null;
+    };
+    const png = makePng(96, 96, (x, y) => pig(x % 32, y % 32, Math.floor(x / 32) % 2) ?? CLEAR);
+    const result = cutSprites(png);
+    expect(result.kind).toBe('sheet');
+    expect(result.frames).toHaveLength(3);
+    expect(result.width).toBeGreaterThanOrEqual(28);
+    expect(result.width).toBeLessThanOrEqual(32);
+  });
+
   it('refuses a picture made of several different things', () => {
     const png = makePng(120, 80, (x, y) => {
       if (x >= 4 && x < 44 && y >= 4 && y < 44) return BLUE;
@@ -310,10 +327,11 @@ describe('cutSprites', () => {
       return null;
     };
     /** Each pose is `[variant, body, width scale]`; a different pose is much bigger or another colour. */
-    const rowSheet = (rows: ('walk' | 'big' | 'other')[][]) =>
-      makePng(rows[0]!.length * 30, rows.length * 40, (x, y) => {
-        const kind = rows[Math.floor(y / 40)]![Math.floor(x / 30)]!;
+    const rowSheet = (rows: ('walk' | 'big' | 'other' | 'none')[][]) =>
+      makePng(Math.max(...rows.map((r) => r.length)) * 30, rows.length * 40, (x, y) => {
+        const kind = rows[Math.floor(y / 40)]![Math.floor(x / 30)] ?? 'none';
         const col = Math.floor(x / 30);
+        if (kind === 'none') return CLEAR;
         const lx = (x % 30) - 6;
         const ly = (y % 40) - 6;
         if (kind === 'walk') return pose(lx, ly, col, BLUE) ?? CLEAR;
@@ -344,6 +362,34 @@ describe('cutSprites', () => {
       );
       expect(result.kind).toBe('sheet');
       expect(result.frames).toHaveLength(4);
+    });
+
+    it('takes the walk of the hero, not the longer run of an enemy (GB-045)', () => {
+      // 'walk' is the blue hero, 'other' a red enemy: the red run is the longest (5 poses) but
+      // the hero owns most of the poses of the sheet and starts it.
+      const result = cutSprites(
+        rowSheet([
+          ['walk', 'other', 'other', 'other', 'other', 'other'],
+          ['walk', 'walk', 'walk', 'walk'],
+          ['walk', 'walk', 'walk'],
+        ]),
+      );
+      expect(result.kind).toBe('sheet');
+      expect(result.frames).toHaveLength(4);
+      for (const frame of result.frames) {
+        const { data } = PNG.sync.read(frame);
+        for (let i = 0; i < data.length; i += 4) expect(data[i]! < 150).toBe(true); // no red
+      }
+    });
+
+    it('still takes the longest run when the hero has no walk of its own', () => {
+      const result = cutSprites(
+        rowSheet([
+          ['walk', 'other', 'other', 'other', 'other', 'other'],
+          ['walk', 'big', 'walk', 'big', 'walk'],
+        ]),
+      );
+      expect(result.frames).toHaveLength(5);
     });
 
     it('keeps only the first pose when no two neighbours look alike', () => {
@@ -642,6 +688,33 @@ describe('other formats and separate frames (GB-013)', () => {
       // Without a frame the jump is the middle of its run (here the second pose, 6 x 6).
       const middle = applyPoses(base, { jump: { run: 0 } });
       expect(middle).toMatchObject({ width: 6, height: 6 });
+    });
+
+    it('replaces the walk by the run the AI names as the hero walk (GB-045)', () => {
+      const crop = (w: number, h: number, shade: number) => ({
+        w,
+        h,
+        data: new Uint8Array(w * h * 4).fill(shade),
+      });
+      const png = (w: number, h: number) => makePng(w, h, () => [255, 255, 255, 255]);
+      const base = {
+        kind: 'sheet' as const,
+        frames: [png(4, 4), png(4, 4)],
+        width: 4,
+        height: 4,
+        pixelArt: true,
+        extraRuns: {
+          walk: [crop(4, 4, 255), crop(4, 4, 255)],
+          runs: [[crop(5, 6, 200), crop(5, 6, 200), crop(5, 6, 200)], [crop(3, 3, 100)]],
+        },
+      };
+      const named = applyPoses(base, { walk: { run: 0 } });
+      expect(named.frames).toHaveLength(3);
+      expect(named).toMatchObject({ width: 5, height: 6 });
+      expect(PNG.sync.read(named.frames[0]!).data[3]).toBe(200);
+      // A single pose is not a walk, and a missing row changes nothing.
+      expect(applyPoses(base, { walk: { run: 1 } }).frames).toHaveLength(2);
+      expect(applyPoses(base, { walk: { run: 9 } }).frames).toHaveLength(2);
     });
 
     it('ignores references to rows that do not exist', () => {

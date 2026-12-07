@@ -19,6 +19,7 @@ import {
   parseSearchResults,
   pickFiles,
   looksLikeCharacter,
+  queryWords,
   toEnglishQuery,
   type OnlineHttp,
 } from '../src/assets/online-source';
@@ -506,6 +507,76 @@ describe('heroes API and online downloads', () => {
     const none = await get('/api/online-assets/search?q=dragon&dimension=2d');
     expect(none.body.results).toEqual([]);
     expect(http.urls.some((u) => u.endsWith('/content/fbx-dragon'))).toBe(true);
+  });
+
+  describe('multi-word searches (GB-046)', () => {
+    const row = (slug: string, title: string) =>
+      `<div class="views-row"><span class="art-preview-title"><a href="/content/${slug}">${title}</a></span></div>`;
+    const offer = (slug: string, title: string) => {
+      http.pages[`https://opengameart.org/content/${slug}`] = pageHtml({ title });
+      return row(slug, title);
+    };
+    const keysSearched = () =>
+      http.urls
+        .filter((u) => u.includes('art-search-advanced'))
+        .map((u) => new URL(u).searchParams.get('keys'));
+    const ids = (res: { body: { results: { id: string }[] } }) => res.body.results.map((r) => r.id);
+
+    it('searches each word when no page holds them all, and puts the best match first', async () => {
+      http.searches['ninja girl'] =
+        offer('ninja-adventure', 'Ninja Adventure') + offer('alien-ninja', 'Alien ninja');
+      http.searches['ninja'] =
+        offer('ninja-adventure', 'Ninja Adventure') +
+        offer('ninja-girl', 'Ninja Girl - Free Sprite');
+      http.searches['girl'] =
+        offer('adventurer-girl', 'Adventurer Girl') +
+        offer('unrelated', 'Something else entirely') +
+        offer('alien-ninja', 'Alien ninja');
+      http.searches['unrelated'] = '';
+      const res = await get('/api/online-assets/search?q=ninja%20girl&dimension=2d');
+      expect(ids(res)).toEqual(['ninja-girl', 'ninja-adventure', 'alien-ninja', 'adventurer-girl']);
+      expect(keysSearched()).toEqual(['ninja girl', 'ninja', 'girl']);
+    });
+
+    it('does not repeat the search word by word when a page holds every word', async () => {
+      http.searches['ninja girl'] =
+        offer('ninja-adventure', 'Ninja Adventure') +
+        offer('ninja-girl', 'Ninja Girl - Free Sprite');
+      const res = await get('/api/online-assets/search?q=ninja%20girl&dimension=2d');
+      expect(ids(res)).toEqual(['ninja-girl', 'ninja-adventure']);
+      expect(keysSearched()).toEqual(['ninja girl']);
+    });
+
+    it('searches the words of a French query too, and ignores filler words', async () => {
+      http.searches['ninja girl'] = offer('ninja-adventure', 'Ninja Adventure');
+      http.searches['ninja'] = offer('ninja-girl', 'Ninja Girl');
+      http.searches['girl'] = '';
+      const res = await get('/api/online-assets/search?q=ninja%20fille&dimension=2d');
+      expect(ids(res)).toEqual(['ninja-girl', 'ninja-adventure']);
+      expect(queryWords('The ninja, free sprite of a girl')).toEqual(['ninja', 'girl']);
+    });
+
+    it('does not remember a page that failed to load: it is offered at the next search', async () => {
+      const flaky = row('flaky-hero', 'Flaky Hero');
+      http.searches['flaky'] = flaky;
+      expect(ids(await get('/api/online-assets/search?q=flaky&dimension=2d'))).toEqual([]);
+      http.pages['https://opengameart.org/content/flaky-hero'] = pageHtml({ title: 'Flaky Hero' });
+      expect(ids(await get('/api/online-assets/search?q=flaky&dimension=2d'))).toEqual([
+        'flaky-hero',
+      ]);
+    });
+
+    it('makes one search when the same one is asked twice at once, then answers from memory', async () => {
+      http.searches['solo'] = offer('solo-hero', 'Solo Hero');
+      const [a, b] = await Promise.all([
+        get('/api/online-assets/search?q=solo&dimension=2d'),
+        get('/api/online-assets/search?q=solo&dimension=2d'),
+      ]);
+      expect(ids(a)).toEqual(['solo-hero']);
+      expect(ids(b)).toEqual(['solo-hero']);
+      await get('/api/online-assets/search?q=solo&dimension=2d');
+      expect(keysSearched()).toEqual(['solo']);
+    });
   });
 
   it('does not offer or download a font page', async () => {

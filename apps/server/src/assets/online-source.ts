@@ -54,7 +54,9 @@ const SEARCH_CACHE_MS = 10 * 60 * 1000;
 /** Search results whose pages are inspected (the ones without a usable file are dropped). */
 const SEARCH_CANDIDATES = 16;
 const SEARCH_RESULTS = 12;
-const INSPECT_CONCURRENCY = 4;
+const INSPECT_CONCURRENCY = 6;
+/** Candidates inspected for each single word of such a search. */
+const WORD_CANDIDATES = 8;
 /** Files tried (best first) on a page or in an archive before giving up. */
 const MAX_FILE_TRIES = 3;
 /** Archives bigger than this are not opened while searching (so they are not offered). */
@@ -387,6 +389,50 @@ interface QuotaFile {
   count: number;
 }
 
+/** Whether the search could not look at everything (a page or a file failed to load). */
+interface SearchOutcome {
+  incomplete: boolean;
+}
+
+interface KeptResult {
+  result: OnlineAssetResult;
+  page: ParsedAssetPage;
+}
+
+const isNetworkError = (err: unknown) =>
+  err instanceof HttpError && err.code === 'online_unavailable';
+
+const SEARCH_STOP_WORDS = /^(?:the|and|for|with|free|sprites?|sheets?|packs?|cc0|art|assets?)$/i;
+
+/** The words of a typed query worth searching alone: at least three letters, no filler. */
+export function queryWords(q: string): string[] {
+  return [
+    ...new Set(
+      q
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter((w) => w.length >= 3 && !SEARCH_STOP_WORDS.test(w)),
+    ),
+  ];
+}
+
+/** How many of the words a page holds in its title, tags or address (any translation). */
+function wordsHeld(k: KeptResult, words: readonly string[]): number {
+  const text = `${k.page.title} ${k.page.tags.join(' ')} ${k.result.id}`
+    .toLowerCase()
+    .replace(/-/g, ' ');
+  return words.filter((w) => expandSearchTerm(w).some((a) => text.includes(a.toLowerCase())))
+    .length;
+}
+
+/** Pages that hold more of the words first; as many words keeps the order of the search. */
+function rankByWords(kept: KeptResult[], words: readonly string[]): KeptResult[] {
+  return kept
+    .map((k, index) => ({ k, index, held: wordsHeld(k, words) }))
+    .sort((a, b) => b.held - a.held || a.index - b.index)
+    .map((x) => x.k);
+}
+
 const slugOf = (id: string) => id.replace(/[^a-z0-9-]/g, '');
 
 export class OnlineAssets {
@@ -456,51 +502,113 @@ export class OnlineAssets {
     return { source: 'opengameart', results, quota: await this.quota() };
   }
 
-  /** Search results of one query, keeping only the pages that offer a usable file. */
-  private async searchUsable(q: string, dimension: '2d' | '3d'): Promise<OnlineAssetResult[]> {
+  /** Searches being run, so that the same search typed twice at once is made once. */
+  private readonly running = new Map<string, Promise<OnlineAssetResult[]>>();
+
+  /**
+   * Search results of one query, keeping only the pages that offer a usable file, the pages that
+   * hold the most words of the query first. OpenGameArt answers a multi-word query with the pages
+   * that mention the words anywhere, and its own order does not favour a page whose title has
+   * them all ("ninja girl"): when the whole query gives few usable pages, each word is searched
+   * too and the pages are merged (GB-046).
+   */
+  private searchUsable(q: string, dimension: '2d' | '3d'): Promise<OnlineAssetResult[]> {
     const key = `${dimension}:${q.toLowerCase()}`;
     const cached = this.searches.get(key);
-    if (cached && Date.now() - cached.at < SEARCH_CACHE_MS) return cached.results;
+    if (cached && Date.now() - cached.at < SEARCH_CACHE_MS) return Promise.resolve(cached.results);
+    let running = this.running.get(key);
+    if (!running) {
+      running = this.runSearch(q, dimension, key).finally(() => this.running.delete(key));
+      this.running.set(key, running);
+    }
+    return running;
+  }
+
+  private async runSearch(q: string, dimension: '2d' | '3d', key: string) {
+    const words = [...q.toLowerCase().split(/[\s,]+/), ...toEnglishQuery(q).split(' ')];
+    const outcome: SearchOutcome = { incomplete: false };
+    const seen = new Set<string>();
+    const fresh = (list: OnlineAssetResult[]) =>
+      list.filter((c) => !seen.has(c.id) && seen.add(c.id));
+    let kept = await this.keepUsable(
+      fresh((await this.candidates(q, dimension)).slice(0, SEARCH_CANDIDATES)),
+      dimension,
+      words,
+      outcome,
+    );
+    const single = queryWords(q);
+    // No page holds every word of the query: search each word alone and merge. The pages found
+    // that way must hold at least one of the words in their title, tags or address.
+    if (single.length >= 2 && !kept.some((k) => wordsHeld(k, single) === single.length)) {
+      for (const word of single) {
+        const more = fresh((await this.candidates(word, dimension)).slice(0, WORD_CANDIDATES));
+        kept = kept.concat(
+          (await this.keepUsable(more, dimension, words, outcome)).filter(
+            (k) => wordsHeld(k, single) > 0,
+          ),
+        );
+      }
+    }
+    // One word: the order of OpenGameArt (which also reads the descriptions) is kept.
+    const results = (single.length >= 2 ? rankByWords(kept, single) : kept)
+      .map((k) => k.result)
+      .slice(0, SEARCH_RESULTS);
+    // A page that could not be read because of the network must not vanish for ten minutes.
+    if (!outcome.incomplete) this.searches.set(key, { at: Date.now(), results });
+    return results;
+  }
+
+  /** The pages OpenGameArt lists for one query (CC0, right art type), in its order. */
+  private async candidates(q: string, dimension: '2d' | '3d'): Promise<OnlineAssetResult[]> {
     const url =
       `https://${HOST}/art-search-advanced?keys=${encodeURIComponent(q)}` +
       `&field_art_type_tid%5B%5D=${ART_TYPE[dimension]}` +
       `&field_art_licenses_tid%5B%5D=${CC0_LICENSE_TID}&sort_by=count&sort_order=DESC`;
-    const words = [...q.toLowerCase().split(/[\s,]+/), ...toEnglishQuery(q).split(' ')];
-    const candidates = parseSearchResults(await this.http.getText(url)).slice(0, SEARCH_CANDIDATES);
-    const usable: (OnlineAssetResult | null)[] = new Array(candidates.length).fill(null);
+    return parseSearchResults(await this.http.getText(url));
+  }
+
+  /** The candidates whose page offers a usable file, with their page, in the same order. */
+  private async keepUsable(
+    candidates: OnlineAssetResult[],
+    dimension: '2d' | '3d',
+    words: string[],
+    outcome: SearchOutcome,
+  ): Promise<KeptResult[]> {
+    const usable: (KeptResult | null)[] = new Array(candidates.length).fill(null);
     let next = 0;
     const worker = async () => {
       while (next < candidates.length) {
         const index = next++;
         const candidate = candidates[index]!;
-        const page = await this.inspectPage(candidate.id);
+        const page = await this.inspectPage(candidate.id, outcome);
         if (
           page &&
           isUsablePage(page, dimension) &&
           (dimension === '3d' || looksLikeCharacter(page, words)) &&
-          (await this.isBuildable(candidate.id, page, dimension))
+          (await this.isBuildable(candidate.id, page, dimension, outcome))
         ) {
-          usable[index] = candidate;
+          usable[index] = { result: candidate, page };
         }
       }
     };
     await Promise.all(Array.from({ length: INSPECT_CONCURRENCY }, worker));
-    const results = usable
-      .filter((r): r is OnlineAssetResult => r !== null)
-      .slice(0, SEARCH_RESULTS);
-    this.searches.set(key, { at: Date.now(), results });
-    return results;
+    return usable.filter((r): r is KeptResult => r !== null);
   }
 
   /** The parsed asset page (cached): null when it cannot be read. */
-  private async inspectPage(id: string): Promise<ParsedAssetPage | null> {
+  private async inspectPage(id: string, outcome?: SearchOutcome): Promise<ParsedAssetPage | null> {
     const slug = slugOf(id);
     const cached = this.pages.get(slug);
     if (cached && Date.now() - cached.at < SEARCH_CACHE_MS) return cached.page;
     let page: ParsedAssetPage | null = null;
     try {
       page = parseAssetPage(await this.http.getText(`https://${HOST}/content/${slug}`));
-    } catch {
+    } catch (err) {
+      // A network failure is not an answer: the page is tried again next time.
+      if (isNetworkError(err)) {
+        if (outcome) outcome.incomplete = true;
+        return null;
+      }
       // unreadable page: not offered
     }
     this.pages.set(slug, { at: Date.now(), page });
@@ -513,13 +621,19 @@ export class OnlineAssets {
    * only holds GIFs, or whose picture is a banner, is never offered. 3D pages are only checked
    * on their file selection (glTF files are too big to fetch while searching).
    */
-  private async isBuildable(id: string, page: ParsedAssetPage, dimension: '2d' | '3d') {
+  private async isBuildable(
+    id: string,
+    page: ParsedAssetPage,
+    dimension: '2d' | '3d',
+    outcome?: SearchOutcome,
+  ) {
     if (dimension === '3d') return true;
     const { direct, zips } = pickFiles(page.files, dimension);
     if (direct.length === 0 && zips.every((z) => z.length > MAX_SEARCH_ARCHIVE_BYTES)) return false;
     try {
       return (await this.build2d(slugOf(id), page, MAX_SEARCH_ARCHIVE_BYTES)) !== null;
-    } catch {
+    } catch (err) {
+      if (outcome && isNetworkError(err)) outcome.incomplete = true;
       return false;
     }
   }
@@ -593,7 +707,7 @@ export class OnlineAssets {
     if (!piece.cut || !runs || !label) return piece;
     try {
       const answer = await label(runs);
-      if (!answer || (!answer.jump && !answer.hurt)) return piece;
+      if (!answer || (!answer.walk && !answer.jump && !answer.hurt)) return piece;
       return pieceOfCut(applyPoses(piece.cut, answer));
     } catch {
       return piece;

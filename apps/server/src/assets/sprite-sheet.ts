@@ -85,6 +85,8 @@ const POSE_MAX_WIDTH_DIFF = 0.25;
 const POSE_MAX_HEIGHT_DIFF = 0.2;
 const POSE_MIN_OVERLAP = 0.62;
 const POSE_MIN_COLOUR_MATCH = 0.88;
+/** Poses sharing at least this share of their colours are the same character (a hero's poses). */
+const HERO_GROUP_COLOUR_MATCH = 0.7;
 /** JPEG noise spreads the colours of a pose over more histogram bins. */
 const LOSSY_POSE_MIN_COLOUR_MATCH = 0.7;
 
@@ -253,6 +255,9 @@ interface Grid {
 }
 
 const GRID_MAX_CROSSING = 0.05;
+/** Grids crossing at most this times the fewest crossings, or this share of the mass, compete. */
+const GRID_CROSSING_SLACK = 3;
+const GRID_CROSSING_FLOOR = 0.01;
 /** Share of a cell edge that may be crossed by one shape: more means a line cuts through it. */
 const GRID_MAX_EDGE_SHARE = 0.6;
 
@@ -293,15 +298,23 @@ function detectGrid(fg: Uint8Array, w: number, h: number): Grid | null {
     }
     return total;
   };
-  let best: (Grid & { area: number; n: number }) | null = null;
+  const candidates: (Grid & { area: number; n: number })[] = [];
   for (const cw of sizes(w)) {
     for (const ch of sizes(h)) {
-      if ((w / cw) * (h / ch) < 6 || (best && cw * ch >= best.area)) continue;
+      if ((w / cw) * (h / ch) < 6) continue;
       const n = crossing(cw, ch);
-      if (n >= 0 && n / mass <= GRID_MAX_CROSSING) best = { cw, ch, area: cw * ch, n };
+      if (n >= 0 && n / mass <= GRID_MAX_CROSSING) candidates.push({ cw, ch, area: cw * ch, n });
     }
   }
-  return best && best.n > 0 ? { cw: best.cw, ch: best.ch } : null;
+  if (candidates.length === 0) return null;
+  // Lines through a gap cross nothing, so a finer grid than the real one looks as good and
+  // separates more: the finest wins. But a line through a body crosses many pixels: when sprites
+  // fill their cell edge to edge (GB-043) the real grid crosses next to nothing, while every
+  // finer grid cuts bodies. So only grids that cross about as little as the best one compete.
+  const fewest = Math.min(...candidates.map((c) => c.n));
+  const allowed = Math.max(fewest * GRID_CROSSING_SLACK, mass * GRID_CROSSING_FLOOR);
+  const best = candidates.filter((c) => c.n <= allowed).reduce((a, b) => (b.area < a.area ? b : a));
+  return best.n > 0 ? { cw: best.cw, ch: best.ch } : null;
 }
 
 /** Connected components of the foreground mask (8 neighbours): label per pixel and boxes. */
@@ -512,15 +525,22 @@ function buildRows(blobs: Box[]): Box[][] {
  * the first pose of the run and like their neighbour (earliest on a tie, at most `MAX_FRAMES`).
  * A run of one means that no two neighbours look alike (front, back, side views...).
  */
-function walkRun(rows: Box[][], crops: Map<Box, Crop>, minColourMatch: number): Box[] {
+function walkRun(
+  rows: Box[][],
+  crops: Map<Box, Crop>,
+  minColourMatch: number,
+  only?: ReadonlySet<Box>,
+): Box[] {
   let best: Box[] = [];
   for (const row of rows) {
     for (let start = 0; start < row.length; start++) {
+      if (only && !only.has(row[start]!)) continue;
       const first = crops.get(row[start]!)!;
       const run = [row[start]!];
       for (let k = start + 1; k < row.length && run.length < MAX_FRAMES; k++) {
         const next = crops.get(row[k]!)!;
         if (
+          (only && !only.has(row[k]!)) ||
           !similarPose(first, next, minColourMatch) ||
           !similarPose(crops.get(run[run.length - 1]!)!, next, minColourMatch)
         )
@@ -531,6 +551,49 @@ function walkRun(rows: Box[][], crops: Map<Box, Crop>, minColourMatch: number): 
     }
   }
   return best;
+}
+
+/**
+ * Groups the poses of a sheet by character: reading order (rows top to bottom, left to right),
+ * each pose joining the first group whose first pose has the same colours (`HERO_GROUP_COLOUR_MATCH`),
+ * or starting a new one. Poses of one character vary a little (a raised glove), two characters
+ * of different colours (a hero and its enemies) stay far apart.
+ */
+function colourGroups(rows: Box[][], crops: Map<Box, Crop>): Box[][] {
+  const groups: Box[][] = [];
+  for (const b of rows.flat()) {
+    const crop = crops.get(b)!;
+    const group = groups.find(
+      (g) => colourMatch(crops.get(g[0]!)!, crop) >= HERO_GROUP_COLOUR_MATCH,
+    );
+    if (group) group.push(b);
+    else groups.push([b]);
+  }
+  return groups;
+}
+
+/**
+ * The walk of the hero of a sheet that shows several characters (GB-045). The longest run of
+ * similar poses can belong to an enemy (six red poses in a row, while the hero has fewer): the
+ * character who owns the most poses, the first one in reading order counting half as much again
+ * (a sheet starts with its hero), is the hero. The longest run of THAT character replaces the
+ * plain longest run when it belongs to another character and is a real cycle (two poses or more).
+ */
+function heroWalkRun(
+  rows: Box[][],
+  crops: Map<Box, Crop>,
+  minColourMatch: number,
+  longest: Box[],
+): Box[] {
+  if (longest.length === 0) return longest;
+  const groups = colourGroups(rows, crops);
+  if (groups.length < 2) return longest;
+  const first = rows[0]![0]!;
+  const weight = (g: Box[]) => g.length * (g.includes(first) ? 1.5 : 1);
+  const hero = groups.reduce((a, b) => (weight(b) > weight(a) ? b : a));
+  if (hero.includes(longest[0]!)) return longest;
+  const run = walkRun(rows, crops, minColourMatch, new Set(hero));
+  return run.length >= 2 ? run : longest;
 }
 
 /**
@@ -716,9 +779,12 @@ export function cutPixels(
 
   const rows = buildRows(similar);
   const crops = new Map<Box, Crop>(similar.map((b) => [b, cropBlob(px, labels, w, b)]));
-  const run = walkRun(rows, crops, lossy ? LOSSY_POSE_MIN_COLOUR_MATCH : POSE_MIN_COLOUR_MATCH);
-  // A catalogue (a tile atlas, a pack preview) is many different things, not one character.
-  if (sprites.length >= CATALOGUE_SPRITES && run.length < CATALOGUE_MIN_RUN) {
+  const minColourMatch = lossy ? LOSSY_POSE_MIN_COLOUR_MATCH : POSE_MIN_COLOUR_MATCH;
+  const longest = walkRun(rows, crops, minColourMatch);
+  const run = heroWalkRun(rows, crops, minColourMatch, longest);
+  // A catalogue (a tile atlas, a pack preview) is many different things, not one character. The
+  // longest cycle counts, not the hero's: a sheet of enemies and heroes is not a catalogue.
+  if (sprites.length >= CATALOGUE_SPRITES && longest.length < CATALOGUE_MIN_RUN) {
     throw new SpriteUnsupportedError('a catalogue of different pictures');
   }
   if (run.length < 2) return single(rows[0]![0]!, true);
@@ -877,8 +943,12 @@ export function sheetFrameRects(data: Buffer): SheetRects | null {
   return { rows: runs.map((r) => r.map(rectOf)), run: best.map(rectOf) };
 }
 
-/** A hero smaller than this in width or height is an icon or a glyph, not a character. */
+/**
+ * A hero whose longer side is under this, or whose shorter side is under `MIN_HERO_SHORT_SIDE`,
+ * is an icon or a glyph, not a character. A tiny but real character (10 x 14) stays valid.
+ */
 const MIN_HERO_SIDE = 12;
+const MIN_HERO_SHORT_SIDE = 8;
 
 /** True when every visible pixel of every frame has the same colour (a flat glyph or icon). */
 function isFlatColour(frames: readonly Buffer[]): boolean {
@@ -897,12 +967,15 @@ function isFlatColour(frames: readonly Buffer[]): boolean {
 }
 
 /**
- * Refuses what cannot be a character: a hero under 12 px in either dimension (an icon), and
+ * Refuses what cannot be a character: a hero under 12 px on its longer side or 8 px on its shorter side (an icon), and
  * frames that are all one flat colour with no shading, which is what the letters and digits of a
  * font look like once cut. Returns its argument.
  */
 export function assertHero(result: SpriteResult): SpriteResult {
-  if (Math.min(result.width, result.height) < MIN_HERO_SIDE) {
+  if (
+    Math.max(result.width, result.height) < MIN_HERO_SIDE ||
+    Math.min(result.width, result.height) < MIN_HERO_SHORT_SIDE
+  ) {
     throw new SpriteUnsupportedError('too small to be a character');
   }
   if (isFlatColour(result.frames)) {
@@ -1130,14 +1203,16 @@ export interface PoseRef {
 }
 
 /**
- * Names the jump and hurt poses of a sheet among its other runs of poses (`extraRuns`), once
- * someone (the AI) has looked at them. The jump pose defaults to the middle of its run and the
- * hurt pose to the first one. Refs that point at nothing are ignored. Frames are re-rendered
- * on a bigger common canvas when a chosen pose does not fit the walk's one.
+ * Names the walk, jump and hurt poses of a sheet among its other runs of poses (`extraRuns`),
+ * once someone (the AI) has looked at them. `walk` replaces the walk cycle found by the shapes
+ * when that one is not the hero's walk (an idle row, an enemy): the run must have two poses or
+ * more. The jump pose defaults to the middle of its run and the hurt pose to the first one.
+ * Refs that point at nothing are ignored. Frames are re-rendered on a bigger common canvas when
+ * a chosen pose does not fit the walk's one.
  */
 export function applyPoses(
   result: SpriteResult,
-  picks: { jump?: PoseRef | null; hurt?: PoseRef | null },
+  picks: { walk?: PoseRef | null; jump?: PoseRef | null; hurt?: PoseRef | null },
 ): SpriteResult {
   const { extraRuns, ...rest } = result;
   if (!extraRuns) return rest;
@@ -1147,15 +1222,20 @@ export function applyPoses(
     const index = Math.min(Math.max(ref.frame ?? fallback(run.length), 0), run.length - 1);
     return run[index]!;
   };
+  const chosenWalk = picks.walk ? extraRuns.runs[picks.walk.run] : undefined;
+  const walk = chosenWalk && chosenWalk.length >= 2 ? chosenWalk : extraRuns.walk;
   const jump = pose(picks.jump, (n) => Math.floor(n / 2));
   const hurt = pose(picks.hurt, () => 0);
-  if (!jump && !hurt) return rest;
+  if (!jump && !hurt && walk === extraRuns.walk) return rest;
   const poses = [jump, hurt].filter((p): p is PoseCrop => p !== null);
-  const { w, h } = canvasOf([...extraRuns.walk, ...poses]);
+  const { w, h } = canvasOf([...walk, ...poses]);
   return {
     ...rest,
-    // Same pictures, a canvas that holds every pose.
-    frames: w === rest.width && h === rest.height ? rest.frames : renderCrops(extraRuns.walk, w, h),
+    // The walk pictures on a canvas that holds every pose.
+    frames:
+      walk === extraRuns.walk && w === rest.width && h === rest.height
+        ? rest.frames
+        : renderCrops(walk, w, h),
     width: w,
     height: h,
     pixelArt: Math.max(w, h) <= 64,

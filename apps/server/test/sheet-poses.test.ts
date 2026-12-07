@@ -41,19 +41,38 @@ describe('contactSheet', () => {
 describe('parsePoseAnswer', () => {
   it('turns row numbers (1 and more) into run indexes', () => {
     expect(parsePoseAnswer('{"jump": 2, "hurt": 3}', 3)).toEqual({
+      walk: null,
       jump: { run: 1 },
       hurt: { run: 2 },
     });
     expect(parsePoseAnswer('Voici : {"jump": "1", "hurt": null} merci', 3)).toEqual({
+      walk: null,
       jump: { run: 0 },
       hurt: null,
     });
   });
 
   it('ignores row 0 (the walk), unknown rows and the same row used twice', () => {
-    expect(parsePoseAnswer('{"jump": 0, "hurt": 9}', 3)).toEqual({ jump: null, hurt: null });
-    expect(parsePoseAnswer('{"jump": 2, "hurt": 2}', 3)).toEqual({ jump: { run: 1 }, hurt: null });
-    expect(parsePoseAnswer('{"jump": 1.5}', 3)).toEqual({ jump: null, hurt: null });
+    expect(parsePoseAnswer('{"jump": 0, "hurt": 9}', 3)).toEqual({
+      walk: null,
+      jump: null,
+      hurt: null,
+    });
+    expect(parsePoseAnswer('{"jump": 2, "hurt": 2}', 3)).toEqual({
+      walk: null,
+      jump: { run: 1 },
+      hurt: null,
+    });
+    expect(parsePoseAnswer('{"jump": 1.5}', 3)).toEqual({ walk: null, jump: null, hurt: null });
+  });
+
+  it('reads the line that is the hero walk (GB-045), which no other pose can reuse', () => {
+    expect(parsePoseAnswer('{"walk": 2, "jump": 2, "hurt": 1}', 3)).toEqual({
+      walk: { run: 1 },
+      jump: null,
+      hurt: { run: 0 },
+    });
+    expect(parsePoseAnswer('{"walk": 0}', 3).walk).toBeNull();
   });
 
   it('throws on text that holds no JSON', () => {
@@ -96,11 +115,11 @@ describe('createPoseLabeller', () => {
     const guard = guardOf();
     const { runner, complete } = runnerOf({});
     const answer = await createPoseLabeller({ runner, guard })(runs());
-    expect(answer).toEqual({ jump: { run: 0 }, hurt: { run: 2 } });
+    expect(answer).toEqual({ walk: null, jump: { run: 0 }, hurt: { run: 2 } });
     const input = complete.mock.calls[0]![0];
     expect(input.images).toHaveLength(2);
     expect(input.images![0]!.mediaType).toBe('image/png');
-    expect(input.prompt).toContain('{"jump"');
+    expect(input.prompt).toContain('{"walk"');
     expect(input.prompt).toContain('3'); // the number of rows
   });
 

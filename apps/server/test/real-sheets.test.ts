@@ -22,12 +22,17 @@ const ACCEPTED: Record<string, { walk: number; size: [number, number] }> = {
   'miss-princess.png': { walk: 2, size: [16, 16] },
   'cat-idle.png': { walk: 3, size: [14, 12] },
   'zombies-skeletons.png': { walk: 2, size: [16, 22] },
+  // The poses of one character touch the edge of their 32 x 32 cell (GB-043).
+  'piglook-32x32.png': { walk: 3, size: [32, 22] },
+  // The hero's walk, not the longer one of an enemy (GB-045): see the dedicated test below.
+  'classic-hero-and-baddies.png': { walk: 4, size: [10, 14] },
+  // A catalogue only by accident of the grid detection: one character seen from four sides.
+  'egyptian-rpg.png': { walk: 4, size: [12, 22] },
 };
 
 const REFUSED: Record<string, RegExp> = {
   'critters-8x8.png': /no transparency and no plain background/,
   'arcade-atlas.png': /separate shapes/,
-  'egyptian-catalogue.png': /catalogue/,
 };
 
 describe('real sprite sheets', () => {
@@ -55,6 +60,29 @@ describe('real sprite sheets', () => {
       expect(() => cutSprites(load(name))).toThrow(reason);
     });
   }
+
+  it('takes the walk of the hero, not of an enemy, in a sheet of heroes and baddies (GB-045)', () => {
+    const result = cutSprites(load('classic-hero-and-baddies.png'));
+    expect(result.kind).toBe('sheet');
+    expect([result.width, result.height]).toEqual([10, 14]);
+    expect(result.frames.length).toBeGreaterThanOrEqual(3);
+    // The hero wears a green shirt; the baddies are red and blue.
+    const count = { green: 0, red: 0, blue: 0 };
+    for (const frame of result.frames) {
+      const { data } = PNG.sync.read(frame);
+      for (let i = 0; i < data.length; i += 4) {
+        const [r, g, b] = [data[i]!, data[i + 1]!, data[i + 2]!];
+        if (data[i + 3]! < 16) continue;
+        if (g > r + 30 && g > b + 30) count.green++;
+        else if (r > 150 && g < 90 && b < 90) count.red++;
+        else if (b > r + 40 && b > g) count.blue++;
+      }
+    }
+    expect(count.green).toBeGreaterThan(10 * result.frames.length);
+    expect(count.red + count.blue).toBe(0);
+    // The poses of the other characters stay out of the extra poses of the hero.
+    expect(result.extraRuns!.runs.length).toBeGreaterThan(3);
+  });
 
   it('cuts the same sheets saved as high quality JPEG (flat background, no alpha)', () => {
     for (const name of ['old-hero.png', 'player-sprite.png', 'girl-adventurer.png']) {
