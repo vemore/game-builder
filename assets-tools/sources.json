@@ -121,7 +121,8 @@
       "kind": "tileset",
       "tags": ["2d", "pixel-art", "monochrome", "tiles", "rpg"],
       "approxSizeMB": 0.7,
-      "profile": "starter"
+      "profile": "starter",
+      "classify": { "themes": ["dungeon"] }
     },
     {
       "id": "kenney-pixel-shmup",
@@ -527,7 +528,8 @@
       "kind": "model",
       "tags": ["3d", "platformer", "level", "blocks"],
       "approxSizeMB": 2.8,
-      "profile": "starter"
+      "profile": "starter",
+      "classify": { "styles": ["cartoon-3d"], "themes": ["grassland"] }
     },
     {
       "id": "kenney-prototype-kit",
@@ -604,7 +606,8 @@
       "kind": "model",
       "tags": ["3d", "town", "fantasy", "buildings"],
       "approxSizeMB": 3.7,
-      "profile": "starter"
+      "profile": "starter",
+      "classify": { "styles": ["cartoon-3d"], "themes": ["town"] }
     },
     {
       "id": "kenney-blocky-characters",
@@ -692,7 +695,8 @@
       "kind": "model",
       "tags": ["3d", "nature", "trees", "rocks"],
       "approxSizeMB": 10.0,
-      "profile": "starter"
+      "profile": "starter",
+      "classify": { "styles": ["cartoon-3d"] }
     },
     {
       "id": "kenney-tower-defense-kit",
@@ -780,7 +784,8 @@
       "kind": "model",
       "tags": ["3d", "buildings"],
       "approxSizeMB": 1.5,
-      "profile": "full"
+      "profile": "full",
+      "classify": { "styles": ["cartoon-3d"] }
     },
     {
       "id": "kenney-city-kit-commercial",
@@ -791,7 +796,8 @@
       "kind": "model",
       "tags": ["3d", "city", "buildings"],
       "approxSizeMB": 3.9,
-      "profile": "full"
+      "profile": "full",
+      "classify": { "styles": ["cartoon-3d"] }
     },
     {
       "id": "kenney-city-kit-industrial",
@@ -802,7 +808,8 @@
       "kind": "model",
       "tags": ["3d", "city", "industrial"],
       "approxSizeMB": 4.8,
-      "profile": "full"
+      "profile": "full",
+      "classify": { "styles": ["cartoon-3d"] }
     },
     {
       "id": "kenney-city-kit-roads",
@@ -813,7 +820,8 @@
       "kind": "model",
       "tags": ["3d", "city", "roads"],
       "approxSizeMB": 2.7,
-      "profile": "full"
+      "profile": "full",
+      "classify": { "styles": ["cartoon-3d"] }
     },
     {
       "id": "kenney-city-kit-suburban",
@@ -824,7 +832,8 @@
       "kind": "model",
       "tags": ["3d", "city", "suburban", "houses"],
       "approxSizeMB": 2.9,
-      "profile": "full"
+      "profile": "full",
+      "classify": { "styles": ["cartoon-3d"] }
     },
     {
       "id": "kenney-coaster-kit",
@@ -967,7 +976,8 @@
       "kind": "model",
       "tags": ["3d", "medieval", "retro"],
       "approxSizeMB": 1.9,
-      "profile": "full"
+      "profile": "full",
+      "classify": { "styles": ["cartoon-3d"] }
     },
     {
       "id": "kenney-skyboxes-space",

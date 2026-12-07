@@ -248,7 +248,7 @@ export class PackVisionJob {
     while (!signal.aborted) {
       const step = await this.step({}, signal);
       if (step.kind === 'processed') continue;
-      if (step.kind === 'done') await this.sleep(60_000, signal);
+      if (step.kind === 'done') await this.sleep(15_000, signal);
       else await this.sleep(Math.max(1000, step.ms), signal);
     }
   }
@@ -466,7 +466,7 @@ export class PackVisionJob {
     const candidates = this.candidates(all);
     ctx.seen?.add(pack.id);
     this.setStatus(candidates, { state: 'running' });
-    const model = this.o.model ?? '';
+    const model = this.o.model ?? 'default';
     const entries = (await this.o.assets.entries()).filter((e) => e.library === pack.id);
     const sample = buildPackSample(this.o.assetsDir, pack, entries);
 
