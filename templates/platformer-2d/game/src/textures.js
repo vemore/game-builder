@@ -68,7 +68,7 @@ function drawGrassTop(ctx, s) {
   ctx.fillRect(0, 0, TILE, 4);
   if (s.visualStyle !== 'hand-drawn') {
     ctx.strokeStyle = shade(grass, -0.4);
-    ctx.lineWidth = pixel ? 3 : 2.5;
+    ctx.lineWidth = pixel ? 3 : s.visualStyle === 'cartoon' ? 5 : 2.5;
     ctx.beginPath();
     for (let x = 0; x <= TILE; x += step) {
       const edge = pixel ? Math.round(grassEdge(x) / 4) * 4 : grassEdge(x);
@@ -203,20 +203,35 @@ function drawHills(ctx, s, w, h) {
   const hill = mix(mix(s.skyColor, s.groundColor, 0.5), '#ffffff', 0.15);
   const far = mix(s.skyColor, s.groundColor, 0.3);
   const layer = (color, base, amp, phase) => {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(0, h);
+    const ridge = [];
     for (let x = 0; x <= w; x += 6) {
       const y =
         h -
         base -
         amp * Math.sin((x / w) * Math.PI * 2 + phase) -
         amp * 0.5 * Math.sin((x / w) * Math.PI * 4 + phase * 2);
-      ctx.lineTo(x, s.visualStyle === 'pixel-art' ? Math.round(y / 8) * 8 : y);
+      ridge.push([x, s.visualStyle === 'pixel-art' ? Math.round(y / 8) * 8 : y]);
     }
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (const [x, y] of ridge) ctx.lineTo(x, y);
     ctx.lineTo(w, h);
     ctx.closePath();
     ctx.fill();
+    // Cartoon: a thick dark line along the ridge. Hand-drawn: a thin pencil line.
+    if (s.visualStyle !== 'pixel-art') {
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = s.visualStyle === 'cartoon' ? 5 : 1.6;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ridge.forEach(([x, y], i) => {
+        const jitter = s.visualStyle === 'hand-drawn' ? Math.sin(x * 0.9 + phase) * 1.2 : 0;
+        if (i === 0) ctx.moveTo(x, y + jitter);
+        else ctx.lineTo(x, y + jitter);
+      });
+      ctx.stroke();
+    }
   };
   layer(far, 190, 40, 1);
   layer(hill, 140, 36, 3);
@@ -224,16 +239,24 @@ function drawHills(ctx, s, w, h) {
 
 function drawClouds(ctx, s, w) {
   const st = s.visualStyle;
-  const puff = (x, y, k) => {
-    for (const [dx, dy, rw, rh] of [
+  const parts = (x, y, k) =>
+    [
       [0, 8, 46, 22],
       [18, 0, 40, 28],
       [44, 9, 42, 20],
-    ]) {
-      shape(ctx, st, 'ellipse', x + dx * k, y + dy * k, rw * k, rh * k, '#ffffff', {
-        outline: null,
-        shine: false,
-      });
+    ].map(([dx, dy, rw, rh]) => [x + dx * k, y + dy * k, rw * k, rh * k]);
+  const puff = (x, y, k) => {
+    if (st === 'cartoon') {
+      // Thick outline behind the whole cloud, so the puffs merge into one shape.
+      ctx.fillStyle = OUTLINE;
+      for (const [px, py, pw, ph] of parts(x, y, k)) {
+        ctx.beginPath();
+        ctx.ellipse(px + pw / 2, py + ph / 2, pw / 2 + 4, ph / 2 + 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    for (const [px, py, pw, ph] of parts(x, y, k)) {
+      shape(ctx, st, 'ellipse', px, py, pw, ph, '#ffffff', { outline: null, shine: false });
     }
   };
   puff(30, 60, 1.2);

@@ -14,6 +14,7 @@ import { createInput } from './input.js';
 import { readSlotAnimations, resolveArtUrls } from './assets.js';
 import { readHero } from '/vendor/gb-hero.js';
 import { GameScene } from './GameScene.js';
+import { HudScene } from './hud.js';
 import { t } from './strings.js';
 
 // Changing one of these needs a new level: the scene restarts (debounced, so dragging a slider is fine).
@@ -64,7 +65,7 @@ async function boot() {
     pixelArt: ctx.settings.visualStyle === 'pixel-art',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     physics: { default: 'arcade', arcade: { gravity: { y: 0 }, debug: false } },
-    scene: [GameScene],
+    scene: [GameScene, HudScene], // the HUD scene is started by GameScene
   });
 
   let restartTimer = null;

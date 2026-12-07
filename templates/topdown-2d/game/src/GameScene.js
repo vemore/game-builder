@@ -10,6 +10,7 @@ import { loadAnimation } from '/vendor/gb-anim.js';
 import { heroFrameKey, heroTextures, pickHeroFrame } from '/vendor/gb-hero.js';
 import { play, setSoundEnabled } from './sfx.js';
 import { t } from './strings.js';
+import { applyPhaserStyle } from '/vendor/gb-style.js';
 
 const ATTACK_COOLDOWN = 0.32; // seconds between two sword swings
 const HURT_TIME = 0.25; // seconds the hero is knocked back (no control)
@@ -34,6 +35,7 @@ export class GameScene extends Phaser.Scene {
     ctx.scene = this;
     const s = ctx.settings;
     this.cameras.main.fadeIn(250);
+    applyPhaserStyle(this, s.visualStyle);
     buildTextures(this, s);
     setSoundEnabled(s.sound);
     this.level = buildLevel(s);
@@ -402,6 +404,7 @@ export class GameScene extends Phaser.Scene {
     const s = ctx.settings;
     buildTextures(this, s); // redraws the same texture keys: sprites update in place
     setSoundEnabled(s.sound);
+    applyPhaserStyle(this, s.visualStyle);
     for (const { ts, key } of this.tiled) {
       ts.setTexture(key);
       ts.updateTileTexture?.(); // Canvas renderer keeps a private copy of the tile

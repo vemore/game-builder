@@ -36,7 +36,8 @@
         "choice": "cartoon"
       },
       "set": {
-        "theme": "candy"
+        "theme": "candy",
+        "backgroundColor": "#8fd8f5"
       }
     },
     {
@@ -45,7 +46,9 @@
         "choice": "hand-drawn"
       },
       "set": {
-        "theme": "sketch"
+        "theme": "sketch",
+        "backgroundColor": "#f3ecd6",
+        "ballColor": "#e0475b"
       }
     },
     {

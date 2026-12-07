@@ -23,11 +23,20 @@ export const PREVIEW_CLIP_IDS = [
   'genre-arcade',
   'genre-race-3d',
   'genre-explore-3d',
-  'style-pixel-art',
-  'style-cartoon',
-  'style-hand-drawn',
-  'style-low-poly',
-  'style-cartoon-3d',
+  // Each style is shown on the scene of the genre the child chose (GB-017 / GB-019).
+  'style-pixel-art-platformer',
+  'style-pixel-art-topdown',
+  'style-pixel-art-arcade',
+  'style-cartoon-platformer',
+  'style-cartoon-topdown',
+  'style-cartoon-arcade',
+  'style-hand-drawn-platformer',
+  'style-hand-drawn-topdown',
+  'style-hand-drawn-arcade',
+  'style-low-poly-explore-3d',
+  'style-low-poly-race-3d',
+  'style-cartoon-3d-explore-3d',
+  'style-cartoon-3d-race-3d',
   'rule-collect-coins-2d',
   'rule-reach-the-end-2d',
   'rule-enemies-2d',
@@ -57,6 +66,15 @@ const CLIPS: ReadonlySet<string> = new Set(PREVIEW_CLIP_IDS);
 const ART: ReadonlySet<string> = new Set(PREVIEW_ART_IDS);
 const THEME_ID_SET: ReadonlySet<string> = new Set(THEME_IDS);
 
+/** Scene of each genre in the style clips; any other genre (custom) uses the default of its dimension. */
+const STYLE_SCENES: Record<string, string> = {
+  platformer: 'platformer',
+  'topdown-adventure': 'topdown',
+  arcade: 'arcade',
+  'race-3d': 'race-3d',
+  'explore-3d': 'explore-3d',
+};
+
 const GENRE_CLIPS: Record<string, string> = {
   platformer: 'genre-platformer',
   'topdown-adventure': 'genre-topdown',
@@ -69,12 +87,13 @@ const GENRE_CLIPS: Record<string, string> = {
 /**
  * Preview of a wizard choice, or null when it has none (custom rules written by the AI).
  * `dimension` picks the scene of the rules (2D platformer or 3D island); the dimension step shows
- * the first genre of each dimension.
+ * the first genre of each dimension. The styles are shown on the scene of the chosen `genre`.
  */
 export function previewFor(
   stepId: WizardStepId | string,
   choiceId: string,
   dimension?: Dimension | null,
+  genre?: string | null,
 ): PreviewRef | null {
   let id: string | undefined;
   switch (stepId) {
@@ -86,7 +105,7 @@ export function previewFor(
       id = GENRE_CLIPS[choiceId];
       break;
     case 'style':
-      id = `style-${choiceId}`;
+      id = `style-${choiceId}-${(genre && STYLE_SCENES[genre]) || (dimension === '3d' ? 'explore-3d' : 'platformer')}`;
       break;
     case 'hero':
       id = `hero-${choiceId}`;

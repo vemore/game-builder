@@ -10,7 +10,7 @@ import { loadAnimation } from '/vendor/gb-anim.js';
 import { heroFrameKey, heroTextures, pickHeroFrame } from '/vendor/gb-hero.js';
 import { play, setSoundEnabled } from './sfx.js';
 import { t } from './strings.js';
-import { createHud } from './hud.js';
+import { applyPhaserStyle } from '/vendor/gb-style.js';
 
 const HERO_W = 24; // hitbox size in px
 const HERO_H = 36;
@@ -37,6 +37,7 @@ export class GameScene extends Phaser.Scene {
     ctx.scene = this;
     const s = ctx.settings;
     this.cameras.main.fadeIn(250);
+    applyPhaserStyle(this, s.visualStyle);
     buildTextures(this, s);
     setSoundEnabled(s.sound);
     this.level = buildLevel(s);
@@ -79,11 +80,11 @@ export class GameScene extends Phaser.Scene {
     cam.startFollow(this.player, true, 0.12, 0.12);
     cam.setDeadzone(60, 40);
 
-    this.hud = createHud(this);
-    this.hud.update(this);
+    // The HUD lives in its own scene: the style filters of this camera never touch the text.
+    if (this.scene.isActive('Hud')) ctx.hud?.reset();
+    else this.scene.launch('Hud');
     emit('score', { value: 0 });
     if (s.useLives) emit('lives', { value: this.lives });
-    this.showHint();
   }
 
   // --- world building -------------------------------------------------------------------------
@@ -238,7 +239,7 @@ export class GameScene extends Phaser.Scene {
     this.burst(coin.x, coin.y, 0xffd23a, 6);
     this.floatText(coin.x, coin.y - 10, '+10', '#ffd23a');
     if (ctx.settings.reachTheEnd && this.coinsTaken === this.totalCoins && this.totalCoins > 0)
-      this.hud.toast(t('toast.goalOpen'));
+      ctx.hud?.toast(t('toast.goalOpen'));
     this.checkWin(false);
   }
 
@@ -276,7 +277,7 @@ export class GameScene extends Phaser.Scene {
     this.player.setVelocity(dirX * 260, -300);
     this.hurtTime = 0.3;
     this.invulnerable = 1.4;
-    this.hud.toast(t('toast.hurt'), 600);
+    ctx.hud?.toast(t('toast.hurt'), 600);
     if (ctx.settings.useLives) this.loseLife('lives');
   }
 
@@ -289,7 +290,7 @@ export class GameScene extends Phaser.Scene {
   /** Fell into a pit: back to the last safe spot (costs a life when lives are on). */
   fellInPit() {
     play('hurt');
-    this.hud.toast(t('toast.fell'), 900);
+    ctx.hud?.toast(t('toast.fell'), 900);
     if (ctx.settings.useLives) {
       this.loseLife('lives');
       if (this.status !== 'playing') return;
@@ -307,7 +308,7 @@ export class GameScene extends Phaser.Scene {
     const needFlag = s.reachTheEnd || !needCoins;
     if (needFlag) {
       if (atFlag && coinsOk) this.endGame(true);
-      else if (atFlag && !coinsOk) this.hud.toast(t('toast.goalLocked'), 900);
+      else if (atFlag && !coinsOk) ctx.hud?.toast(t('toast.goalLocked'), 900);
     } else if (coinsOk) {
       this.endGame(true);
     }
@@ -319,7 +320,7 @@ export class GameScene extends Phaser.Scene {
     play(won ? 'win' : 'lose');
     emit(won ? 'win' : 'lose');
     this.player.setVelocityX(0);
-    this.hud.showEnd(won, reasonKey);
+    ctx.hud?.showEnd(won, reasonKey);
   }
 
   restart() {
@@ -367,11 +368,6 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  showHint() {
-    const touch = window.matchMedia?.('(pointer: coarse)').matches;
-    this.hud.hint(t(touch ? 'hint.touch' : 'hint.keys'), 6000);
-  }
-
   // --- live parameter changes -----------------------------------------------------------------
 
   /** Called by main.js after non-structural settings changed (colours, style, sound...). */
@@ -379,6 +375,7 @@ export class GameScene extends Phaser.Scene {
     const s = ctx.settings;
     buildTextures(this, s); // redraws the same texture keys: sprites update in place
     setSoundEnabled(s.sound);
+    applyPhaserStyle(this, s.visualStyle);
     for (const { ts, key } of this.tiled) {
       ts.setTexture(key);
       ts.updateTileTexture?.(); // Canvas renderer keeps a private copy of the tile
@@ -406,7 +403,6 @@ export class GameScene extends Phaser.Scene {
     this.updatePlayer(dt, input);
     this.updateEnemies(dt);
     this.updateRules(dt);
-    this.hud.update(this);
   }
 
   updatePlayer(dt, input) {

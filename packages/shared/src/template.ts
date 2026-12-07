@@ -30,6 +30,8 @@ export const VENDOR_URLS = {
   threeAddons: '/vendor/three-addons/',
   /** Animations of the asset packs (Phaser and canvas). <- templates/_shared/gb-anim.js */
   anim: '/vendor/gb-anim.js',
+  /** Rendering of each 2D visual style and text-free preview mode. <- templates/_shared/gb-style.js */
+  style: '/vendor/gb-style.js',
 } as const;
 
 /** Import map every three.js game must put in its index.html, verbatim. */

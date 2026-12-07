@@ -3,6 +3,13 @@
 import { W, H, PADDLE_Y, PADDLE_HEIGHT } from './constants.js';
 import { t } from './strings.js';
 import { heroImageFor } from '/vendor/gb-hero.js';
+import { isPreview, previewLabel } from '/vendor/gb-style.js';
+
+const CARTOON_OUTLINE = '#2b2233';
+
+/** "Label : value", or "symbol value" in a preview clip (those show no words). */
+const counter = (key, value) =>
+  isPreview() ? `${previewLabel(key, '')} ${value}`.trim() : `${t(key)} : ${value}`;
 
 /** Brick colours per row, for each theme. */
 const PALETTES = {
@@ -60,7 +67,7 @@ function drawBackground(ctx, game) {
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
     for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 2); // scanlines
   } else {
-    ctx.strokeStyle = 'rgba(255,255,255,0.10)'; // notebook paper lines
+    ctx.strokeStyle = 'rgba(70,100,160,0.22)'; // notebook paper lines
     for (let y = 30; y < H; y += 30) {
       ctx.beginPath();
       ctx.moveTo(0, y);
@@ -87,6 +94,9 @@ function drawBrick(ctx, brick, theme) {
     ctx.fillStyle = brick.flash ? '#ffffff' : color;
     roundRect(ctx, x, y, w, h, 10);
     ctx.fill();
+    ctx.strokeStyle = CARTOON_OUTLINE;
+    ctx.lineWidth = 4;
+    ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     roundRect(ctx, x + 6, y + 3, w - 12, 5, 3);
     ctx.fill();
@@ -148,6 +158,10 @@ function drawPaddle(ctx, game) {
   if (game.values.theme === 'sketch') {
     ctx.strokeStyle = '#2b2b2b';
     ctx.lineWidth = 2.5;
+    ctx.stroke();
+  } else if (game.values.theme === 'candy') {
+    ctx.strokeStyle = CARTOON_OUTLINE;
+    ctx.lineWidth = 4;
     ctx.stroke();
   }
   if (game.wideTimer > 0) {
@@ -217,6 +231,10 @@ function drawBall(ctx, game) {
     ctx.strokeStyle = '#2b2b2b';
     ctx.lineWidth = 2;
     ctx.stroke();
+  } else if (game.values.theme === 'candy') {
+    ctx.strokeStyle = CARTOON_OUTLINE;
+    ctx.lineWidth = 4;
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -267,20 +285,21 @@ function drawHud(ctx, game) {
   ctx.shadowColor = 'rgba(0,0,0,0.6)';
   ctx.shadowBlur = 4;
   ctx.textAlign = 'left';
-  if (v.showScore) ctx.fillText(`${t('hud.score')} : ${game.score}`, 16, 28);
+  if (v.showScore) ctx.fillText(counter('hud.score', game.score), 16, 28);
   ctx.textAlign = 'center';
   if (v.useTimer) {
     ctx.fillStyle = game.timeLeft <= 10 ? '#ff6b6b' : '#ffffff';
-    ctx.fillText(`${t('hud.time')} : ${Math.ceil(game.timeLeft)}`, W / 2, 28);
+    ctx.fillText(counter('hud.time', Math.ceil(game.timeLeft)), W / 2, 28);
   }
   ctx.textAlign = 'right';
   ctx.fillStyle = '#ffffff';
   if (v.useLives)
-    ctx.fillText(`${t('hud.lives')} : ${'❤'.repeat(Math.max(0, game.lives))}`, W - 16, 28);
+    ctx.fillText(counter('hud.lives', '❤'.repeat(Math.max(0, game.lives))), W - 16, 28);
   ctx.restore();
 }
 
 function drawOverlay(ctx, game) {
+  if (isPreview()) return; // the preview clips show no text
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

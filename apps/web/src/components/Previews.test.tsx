@@ -26,15 +26,15 @@ describe('PreviewMedia (GB-001)', () => {
   it('plays the WebM loop (muted, looping, with a poster) when the browser supports it', () => {
     mockMedia({ webm: true, reducedMotion: false });
     const { container } = renderApp(
-      <PreviewMedia preview={{ id: 'style-pixel-art', kind: 'clip' }} />,
+      <PreviewMedia preview={{ id: 'style-pixel-art-platformer', kind: 'clip' }} />,
     );
     const video = container.querySelector('video')!;
     expect(video).not.toBeNull();
     expect(video.loop).toBe(true);
     expect(video.muted).toBe(true);
-    expect(video.getAttribute('poster')).toBe('/previews/style-pixel-art.jpg');
+    expect(video.getAttribute('poster')).toBe('/previews/style-pixel-art-platformer.jpg');
     expect(video.querySelector('source')?.getAttribute('src')).toBe(
-      '/previews/style-pixel-art.webm',
+      '/previews/style-pixel-art-platformer.webm',
     );
     expect(video.getAttribute('aria-hidden')).toBe('true');
   });
@@ -42,11 +42,11 @@ describe('PreviewMedia (GB-001)', () => {
   it('falls back to the GIF without WebM support', () => {
     mockMedia({ webm: false, reducedMotion: false });
     const { container } = renderApp(
-      <PreviewMedia preview={{ id: 'style-pixel-art', kind: 'clip' }} />,
+      <PreviewMedia preview={{ id: 'style-pixel-art-platformer', kind: 'clip' }} />,
     );
     expect(container.querySelector('video')).toBeNull();
     expect(container.querySelector('img')?.getAttribute('src')).toBe(
-      '/previews/style-pixel-art.gif',
+      '/previews/style-pixel-art-platformer.gif',
     );
   });
 
@@ -102,7 +102,7 @@ describe('Wizard cards with previews (GB-001)', () => {
     );
   });
 
-  it('draws the same scene in each style of the style step', () => {
+  it('draws each style on the scene of the chosen genre', () => {
     mockMedia({ webm: false, reducedMotion: false });
     const project: Project = {
       ...sampleProject,
@@ -118,10 +118,56 @@ describe('Wizard cards with previews (GB-001)', () => {
       .getAllByRole('radio')
       .map((card) => card.querySelector('img')?.getAttribute('src'));
     expect(sources).toEqual([
-      '/previews/style-pixel-art.gif',
-      '/previews/style-cartoon.gif',
-      '/previews/style-hand-drawn.gif',
+      '/previews/style-pixel-art-platformer.gif',
+      '/previews/style-cartoon-platformer.gif',
+      '/previews/style-hand-drawn-platformer.gif',
     ]);
+  });
+});
+
+describe('style clips follow the chosen genre (GB-017)', () => {
+  it('shows the top-down and arcade scenes, and the 3D scenes, in the style step', () => {
+    mockMedia({ webm: false, reducedMotion: false });
+    const noop = () => undefined;
+    const cases: [Project, string[]][] = [
+      [
+        {
+          ...sampleProject,
+          dimension: '2d',
+          genre: 'topdown-adventure',
+          wizard: { dimension: '2d', genre: 'topdown-adventure' },
+        },
+        ['style-pixel-art-topdown', 'style-cartoon-topdown', 'style-hand-drawn-topdown'],
+      ],
+      [
+        {
+          ...sampleProject,
+          dimension: '2d',
+          genre: 'arcade',
+          wizard: { dimension: '2d', genre: 'arcade' },
+        },
+        ['style-pixel-art-arcade', 'style-cartoon-arcade', 'style-hand-drawn-arcade'],
+      ],
+      [
+        {
+          ...sampleProject,
+          dimension: '3d',
+          genre: 'race-3d',
+          wizard: { dimension: '3d', genre: 'race-3d' },
+        },
+        ['style-low-poly-race-3d', 'style-cartoon-3d-race-3d'],
+      ],
+    ];
+    for (const [project, ids] of cases) {
+      const { unmount } = renderApp(
+        <Wizard project={project} onProjectChange={noop} onGenerated={noop} onGenerating={noop} />,
+      );
+      const sources = screen
+        .getAllByRole('radio')
+        .map((card) => card.querySelector('img')?.getAttribute('src'));
+      expect(sources).toEqual(ids.map((id) => `/previews/${id}.gif`));
+      unmount();
+    }
   });
 });
 
@@ -148,14 +194,14 @@ describe('GamePlaceholder (right panel of the wizard)', () => {
       <GamePlaceholder
         project={project}
         hovered={{
-          preview: { id: 'style-cartoon', kind: 'clip' },
+          preview: { id: 'style-cartoon-platformer', kind: 'clip' },
           label: 'Dessin animé',
           explain: 'Des couleurs vives.',
         }}
       />,
     );
     expect(container.querySelector('.placeholder__media')?.getAttribute('src')).toBe(
-      '/previews/style-cartoon.gif',
+      '/previews/style-cartoon-platformer.gif',
     );
     expect(screen.getByText('Des couleurs vives.')).toBeInTheDocument();
   });

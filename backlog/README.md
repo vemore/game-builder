@@ -22,9 +22,9 @@ Constats issus du parcours complet de l'application du 2026-12-06 (v0.1.0, conte
 | [GB-014](GB-014-couleur-heros-3d.md)               | Appliquer la couleur du héros aux modèles 3D                                 | UX                      | Basse    | prêt   |
 | [GB-015](GB-015-course-index-heros-en-ligne.md)    | Accès concurrent non protégé à l'index des héros téléchargés                 | Dette                   | Basse    | prêt   |
 | [GB-016](GB-016-webgl-iframe-focus.md)             | Focus bloqué dans l'iframe du studio (et 3D en navigateur sans affichage)    | Bug                     | Basse    | prêt   |
-| [GB-017](GB-017-apercus-en-anglais.md)             | Aperçus animés des cartes en anglais                                         | Amélioration            | Basse    | prêt   |
+| [GB-017](GB-017-apercus-en-anglais.md)             | Aperçus animés des cartes en anglais                                         | Amélioration            | Basse    | fait   |
 | [GB-018](GB-018-glossaire-clavier-cartes.md)       | Mots du glossaire inaccessibles au clavier dans les cartes de choix          | Accessibilité           | Basse    | prêt   |
-| [GB-019](GB-019-apercus-styles-identiques.md)      | Les aperçus de style sont presque identiques                                 | UX                      | Moyenne  | prêt   |
+| [GB-019](GB-019-apercus-styles-identiques.md)      | Les aperçus de style sont presque identiques                                 | UX                      | Moyenne  | fait   |
 | [GB-020](GB-020-etape-heros-finitions.md)          | Étape héros : finitions relevées en test réel                                | UX                      | Basse    | prêt   |
 | [GB-021](GB-021-glossaire-nom-accessible.md)       | Mots du glossaire : le mot disparaît pour les lecteurs d'écran               | Accessibilité           | Basse    | prêt   |
 | [GB-022](GB-022-packs-assets-animations-themes.md) | Exploiter les packs d'assets entiers : animations et thèmes cohérents        | Fonctionnel             | Moyenne  | fait   |

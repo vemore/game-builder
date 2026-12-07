@@ -1,11 +1,11 @@
 // Records the wizard previews (GB-001) from the real templates:
 //
-//   node --import tsx tools/previews/record.mjs [--only id,id] [--no-gif] [--gif-only] [--check] [--rehash]
+//   node --import tsx tools/previews/record.mjs [--only id,id] [--assets dir] [--dump dir] [--no-gif] [--gif-only] [--check] [--rehash]
 //   npm run previews:record            (same thing)
 //   npm run previews:check             (is every clip there and recorded from the current templates?)
 //
 // For each scenario (scenarios.mjs) it starts the studio server in this process on a temporary data
-// folder (the CC0 library of data/assets is read as is), creates a project from the template with
+// folder (the CC0 library of data/assets, or --assets <dir>, is read as is), creates a project from the template with
 // the wizard API, sets the scenario parameters, opens the game in headless Chromium with software
 // WebGL, plays scripted keys on a fake clock and takes one screenshot per frame. The frames are
 // encoded as WebM (VP9), GIF (fallback for old Safari) and
@@ -36,6 +36,14 @@ const CRF = 40;
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
+const assetsDir = (() => {
+  const i = args.indexOf('--assets');
+  return resolve(i >= 0 && args[i + 1] ? args[i + 1] : join(ROOT, 'data', 'assets'));
+})();
+const dumpDir = (() => {
+  const i = args.indexOf('--dump');
+  return i >= 0 && args[i + 1] ? resolve(args[i + 1]) : null;
+})();
 const only = (() => {
   const i = args.indexOf('--only');
   return i >= 0 && args[i + 1] ? new Set(args[i + 1].split(',')) : null;
@@ -120,8 +128,9 @@ async function startStudio(dataDir) {
   const { loadServerConfig } = await import('../../apps/server/src/config.ts');
   const { DEFAULT_QUOTA_CONFIG, QuotaGuard } = await import('@game-builder/quota');
   const config = loadServerConfig({ ...process.env, DATA_DIR: dataDir, HOST: '127.0.0.1' });
-  // The CC0 library is only read: share the real one.
-  config.assetsDir = join(ROOT, 'data', 'assets');
+  // The CC0 library is only read: share the real one (or another with --assets <dir>, for instance
+  // the full library of the deployed container, whose packs the style clips use).
+  config.assetsDir = assetsDir;
   const guard = new QuotaGuard({
     config: DEFAULT_QUOTA_CONFIG,
     providers: [],
@@ -155,10 +164,24 @@ async function createGame(base, scenario) {
     ['dimension', scenario.dimension],
     ['genre', scenario.genre],
     ['style', scenario.style],
+    // The theme of the packs of the style (the non-hero slots come from it at generation).
+    ...(scenario.theme ? [['theme', scenario.theme]] : []),
   ]) {
     await api(base, 'POST', `/api/projects/${id}/wizard`, { stepId, value });
   }
   await api(base, 'POST', `/api/projects/${id}/generate`);
+  // The hero: a sprite of a pack of the style (hero library, or any manifest asset).
+  if (scenario.hero?.file) {
+    // A picture of the library that is not in the hero index (scribble characters): upload it.
+    const form = new FormData();
+    form.append('file', new Blob([readFileSync(join(assetsDir, scenario.hero.file))]), 'hero.png');
+    const res = await fetch(`${base}/api/projects/${id}/uploads`, { method: 'POST', body: form });
+    if (!res.ok) throw new Error(`upload ${scenario.hero.file}: HTTP ${res.status}`);
+    const { upload } = await res.json();
+    await api(base, 'PUT', `/api/projects/${id}/slots/hero`, { uploadPath: upload.path });
+  } else if (scenario.hero) {
+    await api(base, 'PUT', `/api/projects/${id}/slots/hero`, scenario.hero);
+  }
   if (Object.keys(scenario.values).length)
     await api(base, 'PATCH', `/api/projects/${id}/config`, {
       values: scenario.values,
@@ -254,13 +277,22 @@ async function record() {
       const problems = [];
       page.on('pageerror', (e) => problems.push(e.message));
       await page.addInitScript(FAKE_CLOCK);
-      await page.goto(`${studio.base}/games/${id}/index.html?lang=fr`);
+      await page.goto(`${studio.base}/games/${id}/index.html?lang=fr&preview=1`);
       await boot(page, scenario.warmupMs);
       const { frames, captured } = await film(page, scenario);
       await page.close();
       if (problems.length) console.warn(`  ! ${scenario.id}: ${problems[0]}`);
 
       const base = join(OUT_DIR, scenario.id);
+      if (dumpDir) {
+        // Review aid: four frames of the clip, to look at what the recording really shows.
+        await mkdir(dumpDir, { recursive: true });
+        for (const k of [0.15, 0.4, 0.65, 0.9])
+          await writeFile(
+            join(dumpDir, `${scenario.id}-${k}.jpg`),
+            frames[Math.floor(frames.length * k)],
+          );
+      }
       await encodeWebm(frames, { fps: FPS, ...VIEW, crf: CRF, out: `${base}.webm` });
       if (!flag('no-gif')) await encodeGif(`${base}.webm`, { ...GIF, out: `${base}.gif` });
       // Poster: a frame once the action has started.

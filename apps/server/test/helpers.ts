@@ -52,6 +52,10 @@ export function makeTempRoot(): { root: string; config: ServerConfig; cleanup: (
   mkdirSync(join(root, 'templates', '_shared'), { recursive: true });
   writeFileSync(join(root, 'templates', '_shared', 'gb-bridge.js'), 'export function ready() {}\n');
   writeFileSync(
+    join(root, 'templates', '_shared', 'gb-style.js'),
+    'export const isPreview = () => false;\n',
+  );
+  writeFileSync(
     join(tpl, 'template.json'),
     JSON.stringify({
       schemaVersion: 1,

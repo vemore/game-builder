@@ -240,6 +240,7 @@ describe('HTTP API', () => {
       200,
     );
     expect((await ctx.app.inject('/vendor/gb-bridge.js')).statusCode).toBe(200);
+    expect((await ctx.app.inject('/vendor/gb-style.js')).statusCode).toBe(200);
     // Dot segments are normalised before routing: never reaches node_modules.
     const escape = await ctx.app.inject('/vendor/three-addons/%2e%2e/%2e%2e/%2e%2e/package.json');
     expect(escape.body).not.toContain('"version"');

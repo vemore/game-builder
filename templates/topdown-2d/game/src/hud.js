@@ -3,6 +3,10 @@
 // GameScene through ctx.scene.
 import { ctx, GAME_WIDTH, GAME_HEIGHT } from './context.js';
 import { t } from './strings.js';
+import { isPreview, previewLabel } from '/vendor/gb-style.js';
+
+/** Counter label: the word, or a symbol in a preview clip (those show no text). */
+const label = (key) => previewLabel(key, t(key));
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
@@ -52,22 +56,26 @@ export class HudScene extends Phaser.Scene {
     if (!g || !g.level) return;
     const s = ctx.settings;
     const lines = [];
-    if (s.showScore) lines.push(`${t('hud.score')} ${g.score}`);
+    if (s.showScore) lines.push(`${label('hud.score')} ${g.score}`);
     if (s.collectCoins && g.totalGems > 0)
-      lines.push(`${t('hud.gems')} ${g.gemsTaken}/${g.totalGems}`);
-    this.left.setText(lines.join('\n'));
-    this.right.setText(s.useLives ? `${t('hud.lives')} ${'❤'.repeat(Math.max(0, g.lives))}` : '');
-    this.center.setText(s.useTimer ? `${t('hud.time')} ${Math.ceil(g.timeLeft)}` : '');
+      lines.push(`${label('hud.gems')} ${g.gemsTaken}/${g.totalGems}`);
+    this.left.setText(lines.join('\n').trim());
+    this.right.setText(
+      s.useLives ? `${label('hud.lives')} ${'❤'.repeat(Math.max(0, g.lives))}`.trim() : '',
+    );
+    this.center.setText(s.useTimer ? `${label('hud.time')} ${Math.ceil(g.timeLeft)}`.trim() : '');
     this.center.setColor(s.useTimer && g.timeLeft < 10 ? '#ff7a7a' : '#ffffff');
   }
 
   toast(text, hold = 1400) {
+    if (isPreview()) return;
     this.toastText.setText(text).setAlpha(1);
     this.tweens.killTweensOf(this.toastText);
     this.tweens.add({ targets: this.toastText, alpha: 0, delay: hold, duration: 400 });
   }
 
   hint(text, hold = 5000) {
+    if (isPreview()) return;
     this.hintText.setText(text).setAlpha(1);
     this.tweens.killTweensOf(this.hintText);
     this.tweens.add({ targets: this.hintText, alpha: 0, delay: hold, duration: 600 });
@@ -75,6 +83,7 @@ export class HudScene extends Phaser.Scene {
 
   /** Win / game over card with a "play again" button (tap, Space or R also restarts). */
   showEnd(won, reasonKey) {
+    if (isPreview()) return;
     const g = ctx.scene;
     const s = ctx.settings;
     const cx = GAME_WIDTH / 2;

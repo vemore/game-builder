@@ -16,7 +16,7 @@ describe('wizard previews (GB-001)', () => {
       for (const step of WIZARD_STEPS) {
         if (step.kind === 'questions') continue;
         for (const choice of visibleChoices(step, { dimension, genre })) {
-          const ref = previewFor(step.id, choice.id, dimension);
+          const ref = previewFor(step.id, choice.id, dimension, genre);
           expect(ref, `${step.id}/${choice.id}/${dimension}`).not.toBeNull();
         }
       }
@@ -30,9 +30,13 @@ describe('wizard previews (GB-001)', () => {
     expect(previewFor('genre', 'custom')).toEqual({ id: 'genre-custom', kind: 'art' });
   });
 
-  it('renders the same scene in each style, and the rules in the scene of the dimension', () => {
-    expect(previewFor('style', 'pixel-art')?.id).toBe('style-pixel-art');
-    expect(previewFor('style', 'cartoon-3d')?.id).toBe('style-cartoon-3d');
+  it('renders the style on the chosen scene, and the rules in the scene of the dimension', () => {
+    expect(previewFor('style', 'pixel-art', '2d', 'platformer')?.id).toBe(
+      'style-pixel-art-platformer',
+    );
+    expect(previewFor('style', 'cartoon-3d', '3d', 'explore-3d')?.id).toBe(
+      'style-cartoon-3d-explore-3d',
+    );
     expect(previewFor('rules', 'enemies', '2d')?.id).toBe('rule-enemies-2d');
     expect(previewFor('rules', 'timer', '3d')?.id).toBe('rule-timer-3d');
     // No 3D clip for a rule the island does not have, and none for AI-written rules.
@@ -40,11 +44,28 @@ describe('wizard previews (GB-001)', () => {
     expect(previewFor('rules', 'r1', '2d')).toBeNull();
   });
 
+  it('shows each style on the scene of the chosen genre (GB-017)', () => {
+    const scenes: [string, string, string][] = [
+      ['platformer', 'platformer', 'style-cartoon-platformer'],
+      ['topdown-adventure', 'topdown', 'style-cartoon-topdown'],
+      ['arcade', 'arcade', 'style-cartoon-arcade'],
+    ];
+    for (const [genre, , id] of scenes)
+      expect(previewFor('style', 'cartoon', '2d', genre)).toEqual({ id, kind: 'clip' });
+    expect(previewFor('style', 'low-poly', '3d', 'race-3d')?.id).toBe('style-low-poly-race-3d');
+    // Custom rules ("Autre idée"): the default scene of the dimension.
+    expect(previewFor('style', 'hand-drawn', '2d', 'custom')?.id).toBe(
+      'style-hand-drawn-platformer',
+    );
+    expect(previewFor('style', 'low-poly', '3d', 'custom')?.id).toBe('style-low-poly-explore-3d');
+    expect(previewFor('style', 'pixel-art', '2d')?.id).toBe('style-pixel-art-platformer');
+  });
+
   it('builds the urls of clips (webm, gif, poster) and of illustrations', () => {
-    expect(previewUrls({ id: 'style-cartoon', kind: 'clip' })).toEqual({
-      webm: '/previews/style-cartoon.webm',
-      gif: '/previews/style-cartoon.gif',
-      poster: '/previews/style-cartoon.jpg',
+    expect(previewUrls({ id: 'style-cartoon-platformer', kind: 'clip' })).toEqual({
+      webm: '/previews/style-cartoon-platformer.webm',
+      gif: '/previews/style-cartoon-platformer.gif',
+      poster: '/previews/style-cartoon-platformer.jpg',
     });
     expect(previewUrls({ id: 'hero-upload', kind: 'art' })).toEqual({
       poster: '/previews/hero-upload.svg',

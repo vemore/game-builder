@@ -45,12 +45,12 @@ const OFF_3D = {
 
 /**
  * Zoomed view for the style clips: the game runs in a 1024x576 window and the recording keeps the
- * 800x450 area at the bottom left (hero, ground, blocks), so textures and outlines (what a style
- * changes) are 1.28 times bigger on the card.
+ * 640x360 area at the bottom left (hero, ground, blocks), so textures and outlines (what a style
+ * changes) are 1.6 times bigger on the card.
  */
 const ZOOM = {
   size: { width: 1024, height: 576 },
-  clip: { x: 112, y: 126, width: 800, height: 450 },
+  clip: { x: 170, y: 210, width: 640, height: 360 },
 };
 
 const platformer = (id, values, play, extra = {}) => ({
@@ -79,7 +79,89 @@ const explore = (id, values, play, extra = {}) => ({
   ...extra,
 });
 
+const RACE_3D = route([
+  [['KeyW'], 2000],
+  [['KeyW', 'KeyD'], 1000],
+  [['KeyW', 'KeyA'], 1000],
+]);
 const HERO_RUN = runRight();
+
+const STYLES_2D = ['pixel-art', 'cartoon', 'hand-drawn'];
+
+/** Top-down walk used by the genre clip and the style clips. */
+const TOPDOWN_WALK = route(
+  [
+    [['ArrowRight'], 1100],
+    [['ArrowDown'], 1000],
+    [['ArrowLeft', 'ArrowDown'], 900],
+    [['ArrowRight'], 1000],
+  ],
+  true,
+);
+
+/** Space launches the ball, then the paddle goes left and right. */
+const ARCADE_PLAY = (t) =>
+  t < 250
+    ? ['Space']
+    : route([
+        [['ArrowRight'], 700],
+        [['ArrowLeft'], 1100],
+        [['ArrowRight'], 1100],
+        [['ArrowLeft'], 800],
+      ])(t - 250);
+
+const heroOf = (heroId) => ({ hero: { heroId } });
+const SCRIBBLE_HERO = {
+  hero: { file: 'kenney-scribble-dungeons/PNG/Default (64px)/Characters/red_character.png' },
+};
+
+/**
+ * Theme and hero of each style and scene: packs of the style (pixel Kenney, cartoon Kenney, Kenney
+ * scribble). A scene whose style has no hero of its own in the packs keeps the drawn hero.
+ */
+const STYLE_ART = {
+  'pixel-art': {
+    platformer: { theme: 'grassland', ...heroOf('kenney-tiny-dungeon/0085') },
+    topdown: { theme: 'dungeon', ...heroOf('kenney-tiny-dungeon/0085') },
+    arcade: { theme: 'space', ...heroOf('kenney-tiny-dungeon/0085') },
+  },
+  cartoon: {
+    platformer: { theme: 'grassland', ...heroOf('kenney-new-platformer-pack/beige') },
+    topdown: { theme: 'scifi', ...heroOf('kenney-topdown-shooter/hitman-1') },
+    arcade: { theme: 'animals', ...heroOf('kenney-jumper-pack/bunny1') },
+  },
+  'hand-drawn': {
+    platformer: { theme: 'grassland', ...SCRIBBLE_HERO },
+    topdown: { theme: 'dungeon', ...SCRIBBLE_HERO },
+    arcade: { theme: 'dungeon', ...SCRIBBLE_HERO },
+  },
+};
+
+const topdown = (id, style, extra = {}) => ({
+  id,
+  template: 'topdown-2d',
+  dimension: '2d',
+  genre: 'topdown-adventure',
+  style,
+  values: { visualStyle: style, cameraZoom: 2 },
+  durationMs: 4000,
+  warmupMs: 1500,
+  play: TOPDOWN_WALK,
+  ...extra,
+});
+
+const arcade = (id, style, extra = {}) => ({
+  id,
+  template: 'arcade-canvas',
+  dimension: '2d',
+  genre: 'arcade',
+  style,
+  values: { ballSpeed: 260, paddleWidth: 240, useLives: false },
+  durationMs: 4000,
+  warmupMs: 1000,
+  play: ARCADE_PLAY,
+  ...extra,
+});
 const WALK_3D = route(
   [
     [['KeyW'], 1500],
@@ -92,62 +174,26 @@ const WALK_3D = route(
 export const SCENARIOS = [
   // ---- Genres (the dimension step shows the first genre of each dimension)
   platformer('genre-platformer', {}, HERO_RUN),
-  {
-    id: 'genre-topdown',
-    template: 'topdown-2d',
-    dimension: '2d',
-    genre: 'topdown-adventure',
-    style: 'cartoon',
-    values: {},
-    durationMs: 4000,
-    warmupMs: 1500,
-    play: route(
-      [
-        [['ArrowRight'], 1100],
-        [['ArrowDown'], 1000],
-        [['ArrowLeft', 'ArrowDown'], 900],
-        [['ArrowRight'], 1000],
-      ],
-      true,
-    ),
-  },
-  {
-    id: 'genre-arcade',
-    template: 'arcade-canvas',
-    dimension: '2d',
-    genre: 'arcade',
-    style: 'pixel-art',
-    values: { ballSpeed: 260, paddleWidth: 240, useLives: false },
-    durationMs: 4000,
-    warmupMs: 1000,
-    // Space launches the ball, then the paddle goes left and right.
-    play: (t) =>
-      t < 250
-        ? ['Space']
-        : route([
-            [['ArrowRight'], 700],
-            [['ArrowLeft'], 1100],
-            [['ArrowRight'], 1100],
-            [['ArrowLeft'], 800],
-          ])(t - 250),
-  },
-  explore(
-    'genre-race-3d',
-    { heroMode: 'vehicle' },
-    route([
-      [['KeyW'], 2000],
-      [['KeyW', 'KeyD'], 1000],
-      [['KeyW', 'KeyA'], 1000],
-    ]),
-  ),
+  topdown('genre-topdown', 'cartoon', { values: {} }),
+  arcade('genre-arcade', 'pixel-art'),
+  explore('genre-race-3d', { heroMode: 'vehicle' }, RACE_3D),
   explore('genre-explore-3d', { heroMode: 'character' }, WALK_3D),
 
-  // ---- Styles: the same platformer scene, then the same island, in each style
-  platformer('style-pixel-art', { visualStyle: 'pixel-art' }, HERO_RUN, { view: ZOOM }),
-  platformer('style-cartoon', { visualStyle: 'cartoon' }, HERO_RUN, { view: ZOOM }),
-  platformer('style-hand-drawn', { visualStyle: 'hand-drawn' }, HERO_RUN, { view: ZOOM }),
-  explore('style-low-poly', { visualStyle: 'low-poly' }, WALK_3D),
-  explore('style-cartoon-3d', { visualStyle: 'cartoon-3d' }, WALK_3D),
+  // ---- Styles: each style on the scene of the genre the child chose (GB-017), with the heroes
+  // and the theme of its own asset packs (GB-019). The rendering of the style comes from
+  // /vendor/gb-style.js; `theme` and `hero` give the game real sprites of that style.
+  ...STYLES_2D.flatMap((style) => [
+    platformer(`style-${style}-platformer`, { visualStyle: style }, HERO_RUN, {
+      view: ZOOM,
+      ...STYLE_ART[style].platformer,
+    }),
+    topdown(`style-${style}-topdown`, style, STYLE_ART[style].topdown),
+    arcade(`style-${style}-arcade`, style, STYLE_ART[style].arcade),
+  ]),
+  explore('style-low-poly-explore-3d', { visualStyle: 'low-poly' }, WALK_3D),
+  explore('style-low-poly-race-3d', { visualStyle: 'low-poly', heroMode: 'vehicle' }, RACE_3D),
+  explore('style-cartoon-3d-explore-3d', { visualStyle: 'cartoon-3d' }, WALK_3D),
+  explore('style-cartoon-3d-race-3d', { visualStyle: 'cartoon-3d', heroMode: 'vehicle' }, RACE_3D),
 
   // ---- Rules, platformer scene
   platformer('rule-collect-coins-2d', { ...OFF_2D, collectCoins: true, coinCount: 60 }, HERO_RUN),

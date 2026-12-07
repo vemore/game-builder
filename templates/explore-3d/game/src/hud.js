@@ -1,6 +1,11 @@
 // DOM heads-up display: score, coins, timer, lives, toasts and the end-of-game panel.
 // Text comes from strings.js. Elements are styled in index.html.
 import { t } from './strings.js';
+import { isPreview } from '/vendor/gb-style.js';
+
+/** "Label : value" (an emoji replaces the word in the preview clips, which show no text). */
+const chip = (emoji, key, value) =>
+  isPreview() ? `${emoji} ${value}` : `${emoji} ${t(key)} : ${value}`.trim();
 
 export class Hud {
   constructor(root, onRestart) {
@@ -36,14 +41,15 @@ export class Hud {
       el.style.display = on ? '' : 'none';
       if (on && el.textContent !== text) el.textContent = text;
     };
-    show(this.el.score, values.showScore, `⭐ ${t('hud.score')} : ${score}`);
-    show(this.el.coins, values.collectCoins, `🪙 ${t('hud.coins')} : ${coins}/${totalCoins}`);
-    show(this.el.time, values.useTimer, `⏱️ ${t('hud.time')} : ${Math.ceil(timeLeft)}`);
-    show(this.el.lives, values.useLives, `${t('hud.lives')} : ${'❤️'.repeat(Math.max(0, lives))}`);
+    show(this.el.score, values.showScore, chip('⭐', 'hud.score', score));
+    show(this.el.coins, values.collectCoins, chip('🪙', 'hud.coins', `${coins}/${totalCoins}`));
+    show(this.el.time, values.useTimer, chip('⏱️', 'hud.time', Math.ceil(timeLeft)));
+    show(this.el.lives, values.useLives, chip('', 'hud.lives', '❤️'.repeat(Math.max(0, lives))));
     this.el.time.classList.toggle('danger', values.useTimer && timeLeft <= 10);
   }
 
   toast(text, seconds = 2.5) {
+    if (isPreview()) return;
     this.el.toast.textContent = text;
     this.el.toast.classList.add('visible');
     clearTimeout(this.toastTimer);
@@ -51,6 +57,7 @@ export class Hud {
   }
 
   hint(text, seconds = 7) {
+    if (isPreview()) return;
     this.el.hint.textContent = text;
     this.el.hint.classList.add('visible');
     clearTimeout(this.hintTimer);
@@ -58,6 +65,7 @@ export class Hud {
   }
 
   showEnd(title, text) {
+    if (isPreview()) return;
     this.el.endTitle.textContent = title;
     this.el.endText.textContent = text;
     this.el.end.hidden = false;

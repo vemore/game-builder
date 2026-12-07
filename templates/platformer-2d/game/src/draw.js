@@ -3,6 +3,8 @@
 // 'hand-drawn' (wobbly sketch lines). Every game graphic is drawn through shape() so that changing
 // the visualStyle parameter restyles the whole game at once.
 
+import { outlineWidth } from '/vendor/gb-style.js';
+
 export const OUTLINE = '#2b2233';
 
 /** Small deterministic random generator (mulberry32). Same seed -> same sequence. */
@@ -239,7 +241,7 @@ export function shape(ctx, style, kind, x, y, w, h, fill, opts = {}) {
     }
     if (outline) {
       ctx.strokeStyle = outline;
-      ctx.lineWidth = Math.max(2, Math.min(4, Math.min(w, h) / 9));
+      ctx.lineWidth = outlineWidth('cartoon', w, h); // thick comic outline
       ctx.lineJoin = 'round';
       ctx.stroke();
     }

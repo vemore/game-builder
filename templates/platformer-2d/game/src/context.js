@@ -5,6 +5,7 @@
 //   artAnims  animations of art slots filled from a theme, slot key -> animation (assets.js)
 //   hero      the hero chosen by the child (gb-hero.js readHero), or null
 //   scene     the running GameScene (set by the scene itself)
+//   hud       the running HudScene (set by the scene itself)
 export const ctx = {
   settings: {},
   input: null,
@@ -12,6 +13,7 @@ export const ctx = {
   artAnims: {},
   hero: null,
   scene: null,
+  hud: null,
 };
 
 export const GAME_WIDTH = 960;

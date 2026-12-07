@@ -48,5 +48,6 @@ export function buildVendorMap(rootDir: string, templatesDir: string): VendorMap
   files.set('gb-touch.js', join(templatesDir, '_shared', 'gb-touch.js'));
   files.set('gb-hero.js', join(templatesDir, '_shared', 'gb-hero.js'));
   files.set('gb-anim.js', join(templatesDir, '_shared', 'gb-anim.js'));
+  files.set('gb-style.js', join(templatesDir, '_shared', 'gb-style.js'));
   return { files, threeAddonsDir: three ? join(three, 'examples', 'jsm') : null };
 }
