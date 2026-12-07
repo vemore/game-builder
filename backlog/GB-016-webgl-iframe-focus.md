@@ -1,6 +1,6 @@
 # GB-016 — Focus bloqué dans l'iframe du studio (et 3D en navigateur sans affichage)
 
-- **Type** : Bug · **Priorité** : basse · **Statut** : prêt
+- **Type** : Bug · **Priorité** : basse · **Statut** : fait
 - **Origine** : constat remonté par un agent pendant le traitement de GB-001 à GB-007 (2026-12-06)
 
 ## Constat
@@ -19,3 +19,7 @@ Dans Chrome avec GPU, sur le conteneur déployé, un jeu `explore-3d` s'affiche 
 
 - Le problème WebGL est propre à Chromium sans affichage : rien à faire.
 - Reste à corriger : n'appeler `window.focus()` qu'après un vrai geste utilisateur, ou s'appuyer sur le focus de l'iframe, dans `templates/{platformer,topdown}-2d/game/src/input.js`.
+
+## Avancement
+
+Fait : les appels `window.focus()` sur `pointerdown` ont été retirés des deux `input.js` ; le clic dans l'iframe donne déjà le focus clavier.

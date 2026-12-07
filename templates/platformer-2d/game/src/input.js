@@ -26,8 +26,8 @@ export function createInput({ touchMode = 'dpad', touchButtons } = {}) {
   });
   window.addEventListener('keyup', (e) => down.delete(e.code));
   window.addEventListener('blur', () => down.clear());
-  // The game lives in an iframe: take keyboard focus as soon as the player touches it.
-  window.addEventListener('pointerdown', () => window.focus());
+  // No window.focus() here: a click inside the iframe already focuses it natively, and calling it
+  // triggers a focus-without-user-activation policy violation in the studio iframe.
 
   const touch = createTouchControls({ mode: touchMode, buttons: touchButtons });
   const held = (names) => names.some((k) => down.has(k));
