@@ -1,6 +1,15 @@
+import { GifWriter } from 'omggif';
+import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
-import { cutSprites, sheetFrameRects, SpriteUnsupportedError } from '../src/assets/sprite-sheet';
+import { cutSprites } from '../src/assets/sprite-cut';
+import {
+  applyPoses,
+  cutFrameImages,
+  cutHeroPictures,
+  sheetFrameRects,
+  SpriteUnsupportedError,
+} from '../src/assets/sprite-sheet';
 import { PNG_1X1, makePng, type Rgba } from './helpers';
 
 const PINK: Rgba = [255, 120, 200, 255];
@@ -400,5 +409,252 @@ describe('sheetFrameRects', () => {
   it('leaves cutSprites alone: the same grid still cuts to one row of frames', () => {
     const png = sheet({ cols: 4, rows: 2, cell: 20, gap: 4, bg: CLEAR });
     expect(cutSprites(png).frames).toHaveLength(4);
+  });
+});
+
+describe('other formats and separate frames (GB-013)', () => {
+  const body = (lx: number, ly: number, c: Rgba): Rgba | null => {
+    if (ly >= 3 && ly <= 12 && lx >= 2 && lx <= 13) return c;
+    if (ly >= 0 && ly <= 2 && lx >= 5 && lx <= 10) return DARK;
+    if (ly >= 13 && ly <= 15 && (lx === 5 || lx === 10)) return DARK;
+    return null;
+  };
+  const rawOf = (png: Buffer) => PNG.sync.read(png).data;
+
+  it('cuts a sheet saved as JPEG (noisy background and all)', () => {
+    const png = sheet({ cols: 4, rows: 1, cell: 24, gap: 4, bg: PINK });
+    const { width, height } = PNG.sync.read(png);
+    const file = jpeg.encode({ data: rawOf(png), width, height }, 85).data;
+    const result = cutSprites(file);
+    expect(result.kind).toBe('sheet');
+    expect(result.frames).toHaveLength(4);
+    // The cut frames are PNG files with a transparent background.
+    const first = PNG.sync.read(result.frames[0]!);
+    expect(first.data[3]).toBe(0);
+  });
+
+  it('cuts a single WebP character', () => {
+    const webp = Buffer.from(
+      'UklGRkIAAABXRUJQVlA4TDYAAAAvF8AHEBcgEEhxJJMsFkwGmP8VjEAgCWzYUec/4FuDoraNpCEZkgE65+4/ov8TEHmAXap/SgM=',
+      'base64',
+    );
+    const result = cutSprites(webp);
+    // Already transparent and one subject: kept as it is (as a PNG file).
+    expect(result.kind).toBe('single');
+    expect(result).toMatchObject({ width: 24, height: 32 });
+    expect(PNG.sync.read(result.frames[0]!)).toMatchObject({ width: 24, height: 32 });
+  });
+
+  it('uses the frames of an animated GIF, on one canvas, with the background removed', () => {
+    const out = Buffer.alloc(8192);
+    // 0 = background colour (opaque pink), 1 = body, 2 = dark.
+    const palette = [0xff78c8, 0x285adc, 0x14141e, 0x000000];
+    const w = new GifWriter(out, 24, 24, { palette });
+    for (const step of [0, 2, 4]) {
+      const px: number[] = [];
+      for (let y = 0; y < 24; y++) {
+        for (let x = 0; x < 24; x++) {
+          const c = body(x - 4 - step / 2, y - 4, BLUE);
+          px.push(c === null ? 0 : c === BLUE ? 1 : 2);
+        }
+      }
+      w.addFrame(0, 0, 24, 24, px, { delay: 8 });
+    }
+    const result = cutSprites(out.subarray(0, w.end()));
+    expect(result.kind).toBe('sheet');
+    expect(result.frames).toHaveLength(3);
+    // The three frames share one canvas (the union of the poses) and a transparent background.
+    const sizes = result.frames.map((f) => `${PNG.sync.read(f).width}x${PNG.sync.read(f).height}`);
+    expect(new Set(sizes).size).toBe(1);
+    expect(PNG.sync.read(result.frames[0]!).data[3]).toBe(0);
+  });
+
+  describe('cutFrameImages', () => {
+    const img = (w: number, h: number, paint: (x: number, y: number) => Rgba) => {
+      const png = PNG.sync.read(makePng(w, h, paint));
+      return { width: w, height: h, data: png.data as unknown as Uint8Array };
+    };
+
+    it('keeps the place of the character when every picture has the same size', () => {
+      // A 4 x 4 square at x = 2 then at x = 10: a shared crop box spans both.
+      const frames = [2, 10].map((x0) =>
+        img(20, 20, (x, y) =>
+          x >= x0 && x < x0 + 4 && y >= 6 && y < 10 ? [200, 0, 0, 255] : [0, 0, 0, 0],
+        ),
+      );
+      const result = cutFrameImages(frames);
+      expect(result.kind).toBe('sheet');
+      expect(result).toMatchObject({ width: 12, height: 4 });
+      const second = PNG.sync.read(result.frames[1]!);
+      expect(second.data[3]).toBe(0);
+      expect(second.data[(0 * 12 + 9) * 4 + 3]).toBe(255);
+    });
+
+    it('crops pictures of different sizes on their own, bottom-centred', () => {
+      const small = img(10, 10, (x, y) => (x < 4 && y < 4 ? [0, 200, 0, 255] : [0, 0, 0, 0]));
+      const big = img(30, 30, (x, y) => (x < 8 && y < 10 ? [0, 200, 0, 255] : [0, 0, 0, 0]));
+      const result = cutFrameImages([small, big]);
+      expect(result).toMatchObject({ width: 8, height: 10 });
+      const first = PNG.sync.read(result.frames[0]!);
+      // 4 x 4 square sits at the bottom, centred.
+      expect(first.data[(9 * 8 + 3) * 4 + 3]).toBe(255);
+      expect(first.data[3]).toBe(0);
+    });
+
+    it('drops empty pictures and fits big ones in 256 px', () => {
+      const empty = img(10, 10, () => [0, 0, 0, 0]);
+      const huge = img(600, 400, (x, y) =>
+        x >= 100 && x < 500 && y >= 0 && y < 400 ? [0, 0, 200, 255] : [0, 0, 0, 0],
+      );
+      const result = cutFrameImages([empty, huge, huge]);
+      expect(result.frames).toHaveLength(2);
+      expect(Math.max(result.width, result.height)).toBe(256);
+    });
+
+    it('refuses pictures with neither transparency nor a plain background', () => {
+      const photo = img(32, 32, (x, y) => [(x * 8) % 256, (y * 8) % 256, (x * y) % 256, 255]);
+      expect(() => cutFrameImages([photo, photo])).toThrow(SpriteUnsupportedError);
+    });
+  });
+
+  describe('cutHeroPictures', () => {
+    const picture = (c: Rgba, h = 20) => {
+      const png = PNG.sync.read(
+        makePng(24, 24, (x, y) =>
+          x >= 6 && x < 18 && y >= 24 - h ? (y < 24 - h + 4 ? DARK : c) : CLEAR,
+        ),
+      );
+      return { width: 24, height: 24, data: png.data as unknown as Uint8Array };
+    };
+
+    it('builds a hero from separate animations on one canvas', () => {
+      const walk = [picture(BLUE), picture(BLUE, 18), picture(BLUE, 19)];
+      const idle = [picture(BLUE, 20), picture(BLUE, 19)];
+      const jump = [picture(BLUE, 12), picture(BLUE, 22), picture(BLUE, 14)];
+      const hurt = [picture(BLUE, 10), picture(BLUE, 16)];
+      const hero = cutHeroPictures({ walk, idle, jump, hurt });
+      expect(hero.frames).toHaveLength(3);
+      expect(hero.idle).toHaveLength(2);
+      // The middle picture of the jump and the first of the hurt.
+      expect(hero.jump).toHaveLength(1);
+      expect(hero.hurt).toHaveLength(1);
+      const heightOf = (f: Buffer) => {
+        const png = PNG.sync.read(f);
+        let top = png.height;
+        for (let y = 0; y < png.height; y++) {
+          for (let x = 0; x < png.width; x++)
+            if (png.data[(y * png.width + x) * 4 + 3]) top = Math.min(top, y);
+        }
+        return png.height - top;
+      };
+      expect(heightOf(hero.jump![0]!)).toBe(22);
+      expect(heightOf(hero.hurt![0]!)).toBe(10);
+      for (const f of [...hero.frames, ...hero.idle!, ...hero.jump!, ...hero.hurt!]) {
+        expect(PNG.sync.read(f)).toMatchObject({ width: hero.width, height: hero.height });
+      }
+    });
+
+    it('needs a walk of two frames', () => {
+      expect(() => cutHeroPictures({ walk: [picture(BLUE)] })).toThrow(SpriteUnsupportedError);
+    });
+  });
+
+  describe('other rows of a sheet (jump and hurt candidates)', () => {
+    const RED: Rgba = [220, 40, 40, 255];
+    /** A pose of a 16 x 20 character; `variant` moves the feet. `tall` stretches the body. */
+    const pose = (lx: number, ly: number, variant: number, body: Rgba, tall = 0): Rgba | null => {
+      if (ly >= 2 && ly < 14 + tall && lx >= 2 && lx < 14) return body;
+      if (ly >= 0 && ly < 2 && lx >= 5 && lx < 11) return DARK;
+      const stride = variant % 2 === 0 ? 0 : 1;
+      const feet = 14 + tall;
+      if (
+        ly >= feet &&
+        ly < feet + 6 &&
+        (lx === 4 + stride || lx === 5 + stride || lx === 10 - stride || lx === 11 - stride)
+      ) {
+        return DARK;
+      }
+      return null;
+    };
+    /** Row 1: the walk (4 poses); row 2: three taller poses of the same colours; row 3: red enemies. */
+    const heroSheet = () =>
+      makePng(4 * 30, 3 * 40, (x, y) => {
+        const row = Math.floor(y / 40);
+        const col = Math.floor(x / 30);
+        const lx = (x % 30) - 6;
+        const ly = (y % 40) - 6;
+        if (row === 0) return pose(lx, ly, col, BLUE) ?? CLEAR;
+        if (row === 1) return col < 3 ? (pose(lx, ly, col, BLUE, 6 + 2 * col) ?? CLEAR) : CLEAR;
+        return col < 2 ? (pose(lx, ly, col, RED) ?? CLEAR) : CLEAR;
+      });
+
+    it('keeps the poses that look like the walk character and leaves the others out', () => {
+      const result = cutSprites(heroSheet());
+      expect(result.kind).toBe('sheet');
+      expect(result.frames).toHaveLength(4);
+      const extra = result.extraRuns!;
+      expect(extra.walk).toHaveLength(4);
+      // The taller poses of the same colours are candidates; the red enemies are not.
+      expect(extra.runs.length).toBeGreaterThanOrEqual(1);
+      expect(extra.runs[0]).toHaveLength(3);
+      const reds = extra.runs.flat().filter((c) => {
+        for (let i = 0; i < c.w * c.h; i++)
+          if (c.data[i * 4 + 3] && c.data[i * 4] > 150) return true;
+        return false;
+      });
+      expect(reds).toHaveLength(0);
+      expect(extra.sheet).toBeInstanceOf(Buffer);
+    });
+
+    it('names the jump and the hurt poses, re-rendering the canvas when a pose is taller', () => {
+      const result = cutSprites(heroSheet());
+      const named = applyPoses(result, { jump: { run: 0 }, hurt: { run: 0, frame: 2 } });
+      expect(named.extraRuns).toBeUndefined();
+      expect(named.jump).toHaveLength(1);
+      expect(named.hurt).toHaveLength(1);
+      expect(named.height).toBeGreaterThanOrEqual(result.height);
+      expect(named.width).toBeGreaterThanOrEqual(result.width);
+      for (const f of [...named.frames, ...named.jump!, ...named.hurt!]) {
+        expect(PNG.sync.read(f)).toMatchObject({ width: named.width, height: named.height });
+      }
+    });
+
+    it('re-renders the walk on a bigger canvas when the chosen pose is bigger', () => {
+      const crop = (w: number, h: number) => ({
+        w,
+        h,
+        data: new Uint8Array(w * h * 4).fill(255),
+      });
+      const png = (w: number, h: number) => makePng(w, h, () => [255, 255, 255, 255]);
+      const base = {
+        kind: 'sheet' as const,
+        frames: [png(4, 4), png(4, 4)],
+        width: 4,
+        height: 4,
+        pixelArt: true,
+        extraRuns: { walk: [crop(4, 4), crop(4, 4)], runs: [[crop(8, 10), crop(6, 6)]] },
+      };
+      const named = applyPoses(base, { jump: { run: 0, frame: 0 }, hurt: { run: 0, frame: 1 } });
+      expect(named).toMatchObject({ width: 8, height: 10, pixelArt: true });
+      for (const f of [...named.frames, ...named.jump!, ...named.hurt!]) {
+        expect(PNG.sync.read(f)).toMatchObject({ width: 8, height: 10 });
+      }
+      // Without a frame the jump is the middle of its run (here the second pose, 6 x 6).
+      const middle = applyPoses(base, { jump: { run: 0 } });
+      expect(middle).toMatchObject({ width: 6, height: 6 });
+    });
+
+    it('ignores references to rows that do not exist', () => {
+      const result = cutSprites(heroSheet());
+      const none = applyPoses(result, { jump: { run: 5 }, hurt: null });
+      expect(none.jump).toBeUndefined();
+      expect(none.hurt).toBeUndefined();
+      expect(none.frames).toEqual(result.frames);
+    });
+
+    it('offers no extra poses for a single row', () => {
+      const result = cutSprites(sheet({ cols: 4, rows: 1, cell: 24, gap: 4, bg: PINK }));
+      expect(result.extraRuns).toBeUndefined();
+    });
   });
 });

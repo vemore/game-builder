@@ -11,7 +11,16 @@ import {
   type OnlineSearchResponse,
 } from '@game-builder/shared';
 import { HttpError } from '../errors';
-import { cutSprites, SpriteUnsupportedError, type SpriteResult } from './sprite-sheet';
+import { decodeImage, ImageDecodeError, type RgbaImage } from './image-decode';
+import { findHeroFrames, type HeroFrameFiles } from './hero-frames';
+import type { PoseLabeller } from './sheet-poses';
+import { cutSprites } from './sprite-cut';
+import {
+  applyPoses,
+  cutHeroPictures,
+  SpriteUnsupportedError,
+  type SpriteResult,
+} from './sprite-sheet';
 import { sniffImage } from '../util/image';
 import { readJson, writeJson } from '../util/fs';
 import type { HeroIndex } from './hero-index';
@@ -26,6 +35,7 @@ import type { HeroIndex } from './hero-index';
  *  2. the search is filtered on CC0, and the licence is checked AGAIN on the asset page right
  *     before any download: every licence listed must be exactly "CC0";
  *  3. files are validated by their bytes (PNG/JPEG/GIF/WebP images, glTF binary) and size-capped;
+ *     the four picture formats are decoded (see image-decode.ts);
  *  4. a daily download limit protects the host, and the offline case is a clean error.
  * The AI agent has no network tool: only this server code downloads.
  */
@@ -211,8 +221,13 @@ export function isStrictlyCc0(licenses: readonly string[]): boolean {
   return licenses.length > 0 && licenses.every((l) => l.trim() === 'CC0');
 }
 
-/** Extension of the files a hero can be made of: 2D pictures are PNG (the only format cut). */
-const wantedExt = (dimension: '2d' | '3d') => (dimension === '3d' ? '.glb' : '.png');
+/**
+ * Extensions of the files a hero can be made of, best first: a 3D hero is a glTF binary, a 2D one
+ * a picture. PNG sheets come before animated GIFs, WebP and JPEG (which have no transparency).
+ */
+const IMAGE_EXTENSIONS_2D = ['.png', '.gif', '.webp', '.jpg', '.jpeg'] as const;
+const wantedExts = (dimension: '2d' | '3d'): readonly string[] =>
+  dimension === '3d' ? ['.glb'] : IMAGE_EXTENSIONS_2D;
 
 /**
  * Among the files of a page, the ones we know how to use for this dimension. The single source
@@ -221,8 +236,12 @@ const wantedExt = (dimension: '2d' | '3d') => (dimension === '3d' ? '.glb' : '.p
  */
 export function pickFiles(files: readonly OnlineFile[], dimension: '2d' | '3d') {
   const ext = (f: OnlineFile) => extname(f.name).toLowerCase();
+  const exts = wantedExts(dimension);
   const usable = files.filter((f) => !PROMO_NAME.test(f.name));
-  const direct = usable.filter((f) => ext(f) === wantedExt(dimension));
+  const direct = usable
+    .filter((f) => exts.includes(ext(f)))
+    // Best format first, the order of the page otherwise.
+    .sort((a, b) => exts.indexOf(ext(a)) - exts.indexOf(ext(b)));
   // 3D archives only when their name says glTF: most hold FBX or Blender files, which the 3D
   // template cannot load.
   const zips = files.filter(
@@ -235,8 +254,8 @@ export function pickFiles(files: readonly OnlineFile[], dimension: '2d' | '3d') 
 }
 
 /**
- * True when a page offers something the server can try to turn into a hero: a PNG (2D) or glTF
- * binary with a preview picture (3D), or an archive. GIF, JPEG and WebP files are never used.
+ * True when a page offers something the server can try to turn into a hero: a PNG, GIF, WebP or
+ * JPEG picture (2D) or glTF binary with a preview picture (3D), or an archive.
  */
 export function hasUsableFile(page: ParsedAssetPage, dimension: '2d' | '3d'): boolean {
   const { direct, zips } = pickFiles(page.files, dimension);
@@ -358,6 +377,8 @@ export interface OnlineAssetsOptions {
   rootDir: string;
   http?: OnlineHttp;
   now?: () => Date;
+  /** Names the jump and hurt rows of a downloaded sheet (the AI); absent = walk only. */
+  poseLabeller?: PoseLabeller;
 }
 
 interface QuotaFile {
@@ -534,11 +555,12 @@ export class OnlineAssets {
     if (dimension === '2d' && !looksLikeCharacter(page)) {
       throw unsupportedFile('the page is not a character (font, interface, tiles...)');
     }
-    const piece =
+    const built =
       dimension === '2d'
         ? await this.build2d(slug, page)
         : await this.pickPiece(dimension, page, MAX_FILE_BYTES);
-    if (!piece) throw unsupportedFile('no usable file on this page');
+    if (!built) throw unsupportedFile('no usable file on this page');
+    const piece = await this.withNamedPoses(built);
     const dir = join(this.options.assetsDir, 'online', slug);
     await rm(dir, { recursive: true, force: true });
     await mkdir(dir, { recursive: true });
@@ -551,6 +573,23 @@ export class OnlineAssets {
     } catch (err) {
       await rm(dir, { recursive: true, force: true });
       throw err;
+    }
+  }
+
+  /**
+   * A sheet with other rows of poses than its walk: the AI names the jump and the hurt rows (one
+   * call, only here at download time). Without answer the hero keeps just its walk.
+   */
+  private async withNamedPoses(piece: HeroPiece): Promise<HeroPiece> {
+    const runs = piece.cut?.extraRuns;
+    const label = this.options.poseLabeller;
+    if (!piece.cut || !runs || !label) return piece;
+    try {
+      const answer = await label(runs);
+      if (!answer || (!answer.jump && !answer.hurt)) return piece;
+      return pieceOfCut(applyPoses(piece.cut, answer));
+    } catch {
+      return piece;
     }
   }
 
@@ -590,6 +629,8 @@ export class OnlineAssets {
     const frames = piece.frames && {
       idle: piece.frames.idle.map(saved),
       ...(piece.frames.walk ? { walk: piece.frames.walk.map(saved) } : {}),
+      ...(piece.frames.jump ? { jump: piece.frames.jump.map(saved) } : {}),
+      ...(piece.frames.hurt ? { hurt: piece.frames.hurt.map(saved) } : {}),
     };
     return {
       id: `online/${slug}`,
@@ -639,18 +680,7 @@ export class OnlineAssets {
           image: `preview.${info.ext}`,
         };
       }
-      const cut = cutSprites(data);
-      const files = frameFiles(cut);
-      const names = files.map((f) => f.name);
-      return {
-        files,
-        main: names[0]!,
-        image: names[0]!,
-        frames: names.length > 1 ? { idle: [names[0]!], walk: names } : { idle: names },
-        width: cut.width,
-        height: cut.height,
-        pixelArt: cut.pixelArt,
-      };
+      return pieceOfCut(cutSprites(data));
     } catch (err) {
       if (err instanceof SpriteUnsupportedError) return null;
       if (err instanceof HttpError && err.messageKey === 'errors:online_unsupported') return null;
@@ -658,7 +688,7 @@ export class OnlineAssets {
     }
   }
 
-  /** Check the bytes of a downloaded file: glTF binary (3D) or a PNG of a sane size (2D). */
+  /** Check the bytes of a downloaded file: glTF binary (3D) or a picture of a sane size (2D). */
   private validate(name: string, data: Buffer, dimension: '2d' | '3d'): void {
     if (dimension === '3d') {
       if (data.length < 12 || data.toString('ascii', 0, 4) !== 'glTF') {
@@ -669,13 +699,34 @@ export class OnlineAssets {
     const info = sniffImage(data);
     if (
       !info ||
-      info.ext !== 'png' ||
       !info.width ||
       !info.height ||
       info.width > MAX_IMAGE_SIDE ||
       info.height > MAX_IMAGE_SIDE
     ) {
-      throw unsupportedFile(`not a usable PNG: ${name}`);
+      throw unsupportedFile(`not a usable picture: ${name}`);
+    }
+  }
+
+  /** A hero from the animations found in the names of a zip (decoding only the frames kept). */
+  private async heroFromFrames(root: string, groups: HeroFrameFiles): Promise<HeroPiece | null> {
+    const load = async (paths: readonly string[] | undefined): Promise<RgbaImage[] | undefined> => {
+      if (!paths) return undefined;
+      return Promise.all(
+        paths.map(async (path) => decodeImage(await readFile(join(root, path)))[0]!),
+      );
+    };
+    try {
+      const cut = cutHeroPictures({
+        walk: (await load(groups.walk))!,
+        idle: await load(groups.idle),
+        jump: await load(groups.jump),
+        hurt: await load(groups.hurt),
+      });
+      return pieceOfCut(cut);
+    } catch (err) {
+      if (err instanceof SpriteUnsupportedError || err instanceof ImageDecodeError) return null;
+      throw err;
     }
   }
 
@@ -697,10 +748,11 @@ export class OnlineAssets {
       };
       const out = join(tmp, 'x');
       await extractZip(zipPath, out);
+      const exts = wantedExts(dimension);
       const wanted = (await walk(out)).filter(
-        (f) => extname(f).toLowerCase() === wantedExt(dimension) && !PROMO_NAME.test(f),
+        (f) => exts.includes(extname(f).toLowerCase()) && !PROMO_NAME.test(f),
       );
-      const usable: { name: string; size: number }[] = [];
+      const valid: { name: string; size: number; width: number; height: number }[] = [];
       for (const f of wanted) {
         const info = await stat(join(out, f));
         if (info.size <= 0 || info.size > MAX_FILE_BYTES) continue;
@@ -708,12 +760,27 @@ export class OnlineAssets {
           const data = await readFile(join(out, f));
           this.validate(f, data, dimension);
           const image = dimension === '2d' ? sniffImage(data) : null;
-          if (image && Math.min(image.width ?? 0, image.height ?? 0) < 24) continue;
-          usable.push({ name: f, size: info.size });
+          valid.push({
+            name: f,
+            size: info.size,
+            width: image?.width ?? 0,
+            height: image?.height ?? 0,
+          });
         } catch {
           // not a valid file: skip it
         }
       }
+      // A zip of separate frames (`Idle (1).png`, `Run (1).png`...): the animations are found by
+      // their names, like the ones of the asset packs.
+      if (dimension === '2d') {
+        const groups = findHeroFrames(
+          valid.map((v) => ({ path: v.name, width: v.width, height: v.height })),
+        );
+        const piece = groups ? await this.heroFromFrames(out, groups) : null;
+        if (piece) return piece;
+      }
+      // Otherwise the best single file (sheets, strips), small icons left aside.
+      const usable = valid.filter((v) => dimension === '3d' || Math.min(v.width, v.height) >= 24);
       for (const name of rankImageNames(usable).slice(0, MAX_FILE_TRIES)) {
         const piece = await use(name, await readFile(join(out, name)));
         if (piece) return piece;
@@ -732,10 +799,12 @@ interface HeroPiece {
   main: string;
   /** Picture of the card. */
   image: string;
-  frames?: { idle: string[]; walk?: string[] };
+  frames?: { idle: string[]; walk?: string[]; jump?: string[]; hurt?: string[] };
   width?: number;
   height?: number;
   pixelArt?: boolean;
+  /** 2D: the cut hero, kept to name the jump and hurt poses of a sheet at download time. */
+  cut?: SpriteResult;
 }
 
 const unsupportedFile = (detail: string) =>
@@ -753,12 +822,37 @@ function foldWords(text: string): string[] {
     .filter((w) => w.length >= 3);
 }
 
-/** The cut pictures: `hero.png` for a single picture, `frame-<n>.png` for a sheet. */
-function frameFiles(cut: SpriteResult): { name: string; data: Buffer }[] {
-  return cut.frames.map((data, i) => ({
-    name: cut.kind === 'single' ? 'hero.png' : `frame-${i}.png`,
-    data,
-  }));
+/**
+ * The files of a cut hero: `hero.png` for a single picture, `frame-<n>.png` for the walk of a
+ * sheet, `idle-<n>.png` for its own standing frames, `jump.png` and `hurt.png` for the two poses.
+ */
+function pieceOfCut(cut: SpriteResult): HeroPiece {
+  const named = (prefix: string, list: readonly Buffer[]) =>
+    list.map((data, i) => ({ name: `${prefix}${list.length > 1 ? `-${i}` : ''}.png`, data }));
+  const walk =
+    cut.kind === 'single'
+      ? [{ name: 'hero.png', data: cut.frames[0]! }]
+      : cut.frames.map((data, i) => ({ name: `frame-${i}.png`, data }));
+  const idle = cut.idle ? named('idle', cut.idle) : [];
+  const jump = cut.jump ? named('jump', cut.jump) : [];
+  const hurt = cut.hurt ? named('hurt', cut.hurt) : [];
+  const names = (list: { name: string }[]) => list.map((f) => f.name);
+  const first = walk[0]!.name;
+  return {
+    files: [...walk, ...idle, ...jump, ...hurt],
+    main: first,
+    image: first,
+    frames: {
+      idle: idle.length > 0 ? names(idle) : [first],
+      ...(walk.length > 1 ? { walk: names(walk) } : {}),
+      ...(jump.length > 0 ? { jump: names(jump) } : {}),
+      ...(hurt.length > 0 ? { hurt: names(hurt) } : {}),
+    },
+    width: cut.width,
+    height: cut.height,
+    pixelArt: cut.pixelArt,
+    cut,
+  };
 }
 
 async function walk(root: string, rel = ''): Promise<string[]> {

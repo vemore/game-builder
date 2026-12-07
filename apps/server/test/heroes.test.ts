@@ -1,6 +1,9 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { crc32 } from 'node:zlib';
 import { join } from 'node:path';
+import { GifWriter } from 'omggif';
+import jpeg from 'jpeg-js';
+import { PNG } from 'pngjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_QUOTA_CONFIG, QuotaGuard } from '@game-builder/quota';
 import { HeroSearchResponseSchema, heroFitsProject, suggestHeroWords } from '@game-builder/shared';
@@ -152,6 +155,9 @@ describe('online source parsing', () => {
     expect(two.direct.map((x) => x.name)).toEqual(['hero.png']);
     expect(two.zips).toHaveLength(1);
     expect(pickFiles(files, '3d').direct.map((x) => x.name)).toEqual(['m.glb']);
+    // GIF, WebP and JPEG files are tried too, after the PNG ones.
+    const mixed = [f('a.jpg'), f('b.webp'), f('c.gif'), f('d.png'), f('preview.gif')];
+    expect(pickFiles(mixed, '2d').direct.map((x) => x.name)).toEqual(['d.png', 'c.gif', 'b.webp']);
     expect(
       bestImageName([
         { name: 'b/walk.png', size: 1 },
@@ -276,7 +282,10 @@ describe('online search words and names', () => {
         ),
       );
     expect(hasUsableFile(page('cat.png'), '2d')).toBe(true);
-    expect(hasUsableFile(page('cat.gif'), '2d')).toBe(false);
+    expect(hasUsableFile(page('cat.gif'), '2d')).toBe(true);
+    expect(hasUsableFile(page('cat.webp'), '2d')).toBe(true);
+    expect(hasUsableFile(page('cat.jpg'), '2d')).toBe(true);
+    expect(hasUsableFile(page('cat.bmp'), '2d')).toBe(false);
     expect(hasUsableFile(page('bot.fbx', 'application/octet-stream'), '3d')).toBe(false);
     expect(hasUsableFile(page('bot.glb', 'model/gltf-binary'), '3d')).toBe(false); // no preview
     expect(hasUsableFile(page('bot.glb', 'model/gltf-binary', 'p.png'), '3d')).toBe(true);
@@ -670,5 +679,231 @@ describe('shared hero helpers', () => {
     expect(
       suggestHeroWords([{ name: { fr: 'Robot', en: 'Robot' }, tags: ['robot'] }], 'fr'),
     ).toEqual(['robot']);
+  });
+});
+
+describe('online heroes from other formats and separate frames (GB-013)', () => {
+  let env: ReturnType<typeof makeTempRoot>;
+  let ctx: AppContext;
+  let http: FakeHttp;
+  /** Asked for each sheet with more rows than its walk; answers with these rows. */
+  let answer = '{"jump": 1, "hurt": null}';
+  const asked: unknown[] = [];
+
+  const aiRunner: AgentRunner = {
+    ...runner,
+    async complete(input) {
+      asked.push(input.images?.length);
+      return { outcome: 'success', text: answer };
+    },
+  };
+
+  beforeEach(async () => {
+    asked.length = 0;
+    answer = '{"jump": 1, "hurt": null}';
+    env = makeTempRoot();
+    writeManifest(env.config.assetsDir);
+    writeHeroes(env.config.assetsDir);
+    mkdirSync(env.config.webDistDir, { recursive: true });
+    writeFileSync(join(env.config.webDistDir, 'index.html'), '<!doctype html>');
+    mkdirSync(join(env.root, 'assets-tools', 'src', 'lib'), { recursive: true });
+    copyFileSync(
+      join(__dirname, '..', '..', '..', 'assets-tools', 'src', 'lib', 'zip.mjs'),
+      join(env.root, 'assets-tools', 'src', 'lib', 'zip.mjs'),
+    );
+    http = new FakeHttp({});
+    const guard = new QuotaGuard({
+      config: DEFAULT_QUOTA_CONFIG,
+      providers: [],
+      logger: { warn: () => {} },
+    });
+    ctx = await buildApp({ config: env.config, guard, runner: aiRunner, onlineHttp: http });
+  });
+  afterEach(async () => {
+    await ctx.app.close();
+    env.cleanup();
+  });
+
+  const BLUE: [number, number, number, number] = [40, 90, 220, 255];
+  const DARK: [number, number, number, number] = [20, 20, 30, 255];
+  const RED: [number, number, number, number] = [220, 40, 40, 255];
+  const CLEAR: [number, number, number, number] = [0, 0, 0, 0];
+
+  /** One character picture (transparent): `lift` raises the feet (a jump), `h` its height. */
+  const frame = (h = 36, shade: 'blue' | 'red' = 'blue') =>
+    makePng(48, 64, (x, y) => {
+      const top = 64 - 4 - h;
+      if (x < 12 || x >= 36 || y < top || y >= 60) return CLEAR;
+      return y < top + 8 ? DARK : shade === 'blue' ? BLUE : RED;
+    });
+  const names = (prefix: string, count: number, from = 1) =>
+    Array.from({ length: count }, (_, i) => `png/${prefix} (${from + i}).png`);
+
+  const offer = (slug: string, file: string, data: Buffer, type = 'application/octet-stream') => {
+    http.pages[`https://opengameart.org/content/${slug}`] = pageHtml({
+      title: slug,
+      file,
+      fileType: type,
+    });
+    http.files[`https://opengameart.org/sites/default/files/${file}`] = data;
+  };
+  const download = (id: string) =>
+    ctx.app.inject({
+      method: 'POST',
+      url: '/api/online-assets/download',
+      payload: { id, dimension: '2d' },
+    });
+
+  it('recognises the animations of a zip of separate frames (Idle (1).png, Run (1).png...)', async () => {
+    const entries = [
+      ...names('Idle', 4).map((name, i) => ({ name, data: frame(36 - i) })),
+      ...names('Run', 6).map((name, i) => ({ name, data: frame(34 + (i % 2)) })),
+      ...names('Jump', 5).map((name, i) => ({ name, data: frame(30 + i * 3) })),
+      ...names('Dead', 4).map((name, i) => ({ name, data: frame(30 - i * 6) })),
+      ...names('Attack', 4).map((name, i) => ({ name, data: frame(36 + i) })),
+      { name: 'png/Preview.png', data: frame(10) },
+    ];
+    offer('frames-hero', 'frames-hero.zip', storedZip(entries), 'application/zip');
+    const res = await download('frames-hero');
+    expect(res.statusCode).toBe(200);
+    const { hero } = res.json();
+    expect(hero.frames.walk).toHaveLength(6);
+    expect(hero.frames.idle).toHaveLength(4);
+    expect(hero.frames.jump).toHaveLength(1);
+    expect(hero.frames.hurt).toHaveLength(1);
+    for (const file of [
+      ...hero.frames.walk,
+      ...hero.frames.idle,
+      ...hero.frames.jump,
+      ...hero.frames.hurt,
+    ]) {
+      const png = PNG.sync.read(readFileSync(join(env.config.assetsDir, file)));
+      // One canvas for every animation.
+      expect([png.width, png.height]).toEqual([hero.width, hero.height]);
+    }
+    // The hero is usable by a game: slot values carry the four animations.
+    const heroes = await ctx.app.inject({ method: 'GET', url: '/api/heroes?dimension=2d' });
+    const listed = heroes.json().heroes.find((h: { id: string }) => h.id === 'online/frames-hero');
+    expect(Object.keys(listed.frames).sort()).toEqual(['hurt', 'idle', 'jump', 'walk']);
+    // Frames separate in a zip never needed the AI.
+    expect(asked).toHaveLength(0);
+  });
+
+  it('keeps the single-picture path for a zip with no animation names', async () => {
+    const entries = [
+      { name: 'sprites/knight.png', data: frame(40) },
+      { name: 'sprites/tile1.png', data: frame(20) },
+    ];
+    offer('plain-zip', 'plain-zip.zip', storedZip(entries), 'application/zip');
+    const res = await download('plain-zip');
+    expect(res.statusCode).toBe(200);
+    expect(res.json().hero.frames.walk).toBeUndefined();
+  });
+
+  it('uses the frames of an animated GIF, and a WebP picture', async () => {
+    const out = Buffer.alloc(16384);
+    // 0 = background (opaque pink, no transparency), 1 = body, 2 = dark.
+    const writer = new GifWriter(out, 48, 64, {
+      palette: [0xff78c8, 0x285adc, 0x14141e, 0x000000],
+    });
+    for (let step = 0; step < 4; step++) {
+      const px: number[] = [];
+      for (let y = 0; y < 64; y++) {
+        for (let x = 0; x < 48; x++) {
+          const inside = x >= 12 + step && x < 36 && y >= 24 && y < 60;
+          px.push(inside ? (y < 32 ? 2 : 1) : 0);
+        }
+      }
+      writer.addFrame(0, 0, 48, 64, px, { delay: 8 });
+    }
+    offer('gif-hero', 'gif-hero.gif', out.subarray(0, writer.end()), 'image/gif');
+    const gif = await download('gif-hero');
+    expect(gif.statusCode).toBe(200);
+    expect(gif.json().hero.frames.walk).toHaveLength(4);
+
+    const webp = Buffer.from(
+      'UklGRkIAAABXRUJQVlA4TDYAAAAvF8AHEBcgEEhxJJMsFkwGmP8VjEAgCWzYUec/4FuDoraNpCEZkgE65+4/ov8TEHmAXap/SgM=',
+      'base64',
+    );
+    offer('webp-hero', 'webp-hero.webp', webp, 'image/webp');
+    const res = await download('webp-hero');
+    expect(res.statusCode).toBe(200);
+    expect(res.json().hero.frames.idle).toHaveLength(1);
+  });
+
+  it('proposes a JPEG sheet again, with its plain background removed', async () => {
+    const sheet = makePng(4 * 40, 56, (x, y) => {
+      const lx = (x % 40) - 10;
+      const ly = y - 10;
+      return lx >= 0 && lx < 20 && ly >= 0 && ly < 36
+        ? ly < 8
+          ? DARK
+          : BLUE
+        : [255, 120, 200, 255];
+    });
+    const raw = PNG.sync.read(sheet);
+    const file = jpeg.encode({ data: raw.data, width: raw.width, height: raw.height }, 90).data;
+    offer('jpeg-sheet', 'jpeg-sheet.jpg', file, 'image/jpeg');
+    http.searches['jpeg'] =
+      '<div class="views-row"><span class="art-preview-title"><a href="/content/jpeg-sheet">jpeg-sheet</a></span></div>';
+    const search = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/online-assets/search?q=jpeg&dimension=2d',
+    });
+    expect(search.json().results.map((r: { id: string }) => r.id)).toEqual(['jpeg-sheet']);
+    const res = await download('jpeg-sheet');
+    expect(res.statusCode).toBe(200);
+    const walk = res.json().hero.frames.walk as string[];
+    expect(walk).toHaveLength(4);
+    const first = PNG.sync.read(readFileSync(join(env.config.assetsDir, walk[0]!)));
+    // Cropped to the character (20 x 36 px), no pink around it.
+    expect(first.width).toBeLessThanOrEqual(22);
+    expect(first.height).toBeLessThanOrEqual(38);
+    expect(first.data[(first.height - 1) * first.width * 4 + 3]).toBe(255);
+  });
+
+  /** A walk row (4 poses), a row of taller poses of the same character and a red enemy. */
+  const sheetWithRows = () =>
+    makePng(4 * 40, 3 * 64, (x, y) => {
+      const row = Math.floor(y / 64);
+      const col = Math.floor(x / 40);
+      const lx = (x % 40) - 8;
+      const ly = (y % 64) - 6;
+      if (lx < 0 || lx >= 20) return CLEAR;
+      if (row === 0) return ly >= 0 && ly < 30 ? (ly < 6 ? DARK : BLUE) : CLEAR;
+      if (row === 1) {
+        return col < 3 && ly >= 0 && ly < 34 + col * 3 ? (ly < 6 ? DARK : BLUE) : CLEAR;
+      }
+      return col < 2 && ly >= 0 && ly < 30 ? RED : CLEAR;
+    });
+
+  it('names the jump and hurt rows of a sheet through the AI, once, at download time', async () => {
+    offer('sheet-hero', 'sheet-hero.png', sheetWithRows(), 'image/png');
+    answer = '{"jump": 1, "hurt": 1}';
+    const res = await download('sheet-hero');
+    expect(res.statusCode).toBe(200);
+    const { hero } = res.json();
+    expect(hero.frames.walk).toHaveLength(4);
+    // The same row cannot be both: only the jump is kept.
+    expect(hero.frames.jump).toHaveLength(1);
+    expect(hero.frames.hurt).toBeUndefined();
+    expect(asked).toEqual([2]); // the contact sheet and the original sheet
+    for (const file of [...hero.frames.walk, ...hero.frames.jump]) {
+      expect(existsSync(join(env.config.assetsDir, file))).toBe(true);
+    }
+  });
+
+  it('keeps a walk-only hero when the AI knows nothing, and does not ask while searching', async () => {
+    offer('sheet-hero', 'sheet-hero.png', sheetWithRows(), 'image/png');
+    http.searches['sheet'] =
+      '<div class="views-row"><span class="art-preview-title"><a href="/content/sheet-hero">sheet-hero</a></span></div>';
+    await ctx.app.inject({ method: 'GET', url: '/api/online-assets/search?q=sheet&dimension=2d' });
+    expect(asked).toHaveLength(0);
+    answer = '{"jump": null, "hurt": null}';
+    const res = await download('sheet-hero');
+    expect(res.statusCode).toBe(200);
+    expect(res.json().hero.frames.walk).toHaveLength(4);
+    expect(res.json().hero.frames.jump).toBeUndefined();
+    expect(asked).toHaveLength(1);
   });
 });

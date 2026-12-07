@@ -18,7 +18,7 @@ Constats issus du parcours complet de l'application du 2026-12-06 (v0.1.0, conte
 | [GB-010](GB-010-tests-dependants-glossaire.md)     | Tests de composants dépendants du texte du glossaire                         | Dette                   | Basse    | prêt   |
 | [GB-011](GB-011-plan-execution-verifiee.md)        | Mode avancé : vérifier qu'un plan validé a été exécuté en entier             | Fonctionnel             | Basse    | prêt   |
 | [GB-012](GB-012-autre-idee-style-heros-adaptes.md) | « Autre idée » : style et recherche de héros adaptés à l'idée                | UX                      | Basse    | prêt   |
-| [GB-013](GB-013-decoupe-spritesheets-en-ligne.md)  | Découper en images d'animation les planches de sprites téléchargées en ligne | Fonctionnel             | Basse    | prêt   |
+| [GB-013](GB-013-decoupe-spritesheets-en-ligne.md)  | Découper en images d'animation les planches de sprites téléchargées en ligne | Fonctionnel             | Basse    | fait   |
 | [GB-014](GB-014-couleur-heros-3d.md)               | Appliquer la couleur du héros aux modèles 3D                                 | UX                      | Basse    | prêt   |
 | [GB-015](GB-015-course-index-heros-en-ligne.md)    | Accès concurrent non protégé à l'index des héros téléchargés                 | Dette                   | Basse    | prêt   |
 | [GB-016](GB-016-webgl-iframe-focus.md)             | Focus bloqué dans l'iframe du studio (et 3D en navigateur sans affichage)    | Bug                     | Basse    | prêt   |

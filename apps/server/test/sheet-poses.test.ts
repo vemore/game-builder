@@ -1,0 +1,137 @@
+import { PNG } from 'pngjs';
+import { describe, expect, it, vi } from 'vitest';
+import type { QuotaGuard } from '@game-builder/quota';
+import type { AgentCompletionInput, AgentCompletionResult, AgentRunner } from '../src/agent/types';
+import { contactSheet, createPoseLabeller, parsePoseAnswer } from '../src/assets/sheet-poses';
+import type { ExtraRuns, PoseCrop } from '../src/assets/sprite-sheet';
+
+const crop = (w: number, h: number, rgba = [200, 30, 30, 255]): PoseCrop => {
+  const data = new Uint8Array(w * h * 4);
+  for (let i = 0; i < w * h; i++) data.set(rgba, i * 4);
+  return { w, h, data };
+};
+
+const runs = (): ExtraRuns => ({
+  walk: [crop(12, 16), crop(12, 16)],
+  runs: [[crop(12, 16), crop(12, 18)], [crop(14, 12)], [crop(10, 20), crop(10, 20), crop(10, 20)]],
+  sheet: PNG.sync.write(new PNG({ width: 8, height: 8 })),
+});
+
+describe('contactSheet', () => {
+  it('lays the walk and each candidate on a numbered line, scaled up for small sprites', () => {
+    const png = PNG.sync.read(contactSheet(runs()));
+    // 4 lines (walk + 3 candidates), a margin, a label column and 3 poses at 3x on the widest.
+    expect(png.width).toBeGreaterThan(60);
+    expect(png.height).toBeGreaterThan(4 * 20);
+    expect(png.width).toBeLessThan(400);
+    // The poses are painted (a few red pixels), the rest is a checkerboard.
+    let red = 0;
+    for (let i = 0; i < png.width * png.height; i++) if (png.data[i * 4] === 200) red++;
+    expect(red).toBeGreaterThan(500);
+  });
+
+  it('keeps big poses small enough for the model', () => {
+    const big: ExtraRuns = { walk: [crop(500, 600)], runs: [[crop(500, 600), crop(480, 580)]] };
+    const png = PNG.sync.read(contactSheet(big));
+    expect(png.height).toBeLessThan(400);
+    expect(png.width).toBeLessThan(500);
+  });
+});
+
+describe('parsePoseAnswer', () => {
+  it('turns row numbers (1 and more) into run indexes', () => {
+    expect(parsePoseAnswer('{"jump": 2, "hurt": 3}', 3)).toEqual({
+      jump: { run: 1 },
+      hurt: { run: 2 },
+    });
+    expect(parsePoseAnswer('Voici : {"jump": "1", "hurt": null} merci', 3)).toEqual({
+      jump: { run: 0 },
+      hurt: null,
+    });
+  });
+
+  it('ignores row 0 (the walk), unknown rows and the same row used twice', () => {
+    expect(parsePoseAnswer('{"jump": 0, "hurt": 9}', 3)).toEqual({ jump: null, hurt: null });
+    expect(parsePoseAnswer('{"jump": 2, "hurt": 2}', 3)).toEqual({ jump: { run: 1 }, hurt: null });
+    expect(parsePoseAnswer('{"jump": 1.5}', 3)).toEqual({ jump: null, hurt: null });
+  });
+
+  it('throws on text that holds no JSON', () => {
+    expect(() => parsePoseAnswer('je ne sais pas', 3)).toThrow();
+  });
+});
+
+describe('createPoseLabeller', () => {
+  const guardOf = (go = true) =>
+    ({
+      check: vi.fn(async () => ({ go, reason: go ? undefined : 'paused' })),
+      ingestSdkMessage: vi.fn(),
+      reportRateLimitError: vi.fn(),
+    }) as unknown as QuotaGuard & {
+      check: ReturnType<typeof vi.fn>;
+      reportRateLimitError: ReturnType<typeof vi.fn>;
+    };
+  const runnerOf = (
+    answer: Partial<AgentCompletionResult> | (() => Promise<AgentCompletionResult>),
+    available = true,
+  ) => {
+    const complete = vi.fn(async (input: AgentCompletionInput) => {
+      void input;
+      if (typeof answer === 'function') return answer();
+      return {
+        outcome: 'success',
+        text: '{"jump": 1, "hurt": 3}',
+        ...answer,
+      } as AgentCompletionResult;
+    });
+    const runner = {
+      run: vi.fn(),
+      complete,
+      isAvailable: () => available,
+    } as unknown as AgentRunner;
+    return { runner, complete };
+  };
+
+  it('sends the contact sheet and the original sheet, and returns the rows named', async () => {
+    const guard = guardOf();
+    const { runner, complete } = runnerOf({});
+    const answer = await createPoseLabeller({ runner, guard })(runs());
+    expect(answer).toEqual({ jump: { run: 0 }, hurt: { run: 2 } });
+    const input = complete.mock.calls[0]![0];
+    expect(input.images).toHaveLength(2);
+    expect(input.images![0]!.mediaType).toBe('image/png');
+    expect(input.prompt).toContain('{"jump"');
+    expect(input.prompt).toContain('3'); // the number of rows
+  });
+
+  it('asks nothing when there is no other row, no agent, a busy child or a paused guard', async () => {
+    const { runner, complete } = runnerOf({});
+    const label = createPoseLabeller({ runner, guard: guardOf() });
+    expect(await label({ walk: runs().walk, runs: [] })).toBeNull();
+    expect(
+      await createPoseLabeller({ runner: runnerOf({}, false).runner, guard: guardOf() })(runs()),
+    ).toBeNull();
+    expect(
+      await createPoseLabeller({ runner, guard: guardOf(), busy: () => true })(runs()),
+    ).toBeNull();
+    expect(await createPoseLabeller({ runner, guard: guardOf(false) })(runs())).toBeNull();
+    expect(complete).not.toHaveBeenCalled();
+  });
+
+  it('answers null on a rate limit (and tells the guard), an error, or an unusable text', async () => {
+    const guard = guardOf();
+    const limited = runnerOf({ outcome: 'rate_limited', text: '' });
+    expect(await createPoseLabeller({ runner: limited.runner, guard })(runs())).toBeNull();
+    expect(guard.reportRateLimitError).toHaveBeenCalled();
+    const failed = runnerOf({ outcome: 'error', text: '' });
+    expect(
+      await createPoseLabeller({ runner: failed.runner, guard: guardOf() })(runs()),
+    ).toBeNull();
+    const garbage = runnerOf({ text: 'aucune idée' });
+    expect(
+      await createPoseLabeller({ runner: garbage.runner, guard: guardOf() })(runs()),
+    ).toBeNull();
+    const boom = runnerOf(() => Promise.reject(new Error('network')));
+    expect(await createPoseLabeller({ runner: boom.runner, guard: guardOf() })(runs())).toBeNull();
+  });
+});

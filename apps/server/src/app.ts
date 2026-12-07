@@ -11,6 +11,7 @@ import { PackIndexStore } from './assets/pack-index';
 import { ThemeCatalog } from './assets/theme-catalog';
 import { PackVisionJob } from './assets/pack-vision';
 import { OnlineAssets, type OnlineHttp } from './assets/online-source';
+import { createPoseLabeller } from './assets/sheet-poses';
 import { ClaudeAgentRunner } from './agent/claude-agent-runner';
 import { SessionStore } from './agent/session-store';
 import type { AgentRunner } from './agent/types';
@@ -75,14 +76,6 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
   const heroes = new HeroIndex(config.assetsDir, log);
   const packs = new PackIndexStore(config.assetsDir, log);
   const animations = new AnimationIndex(config.assetsDir, log);
-  const online = new OnlineAssets({
-    assetsDir: config.assetsDir,
-    stateDir: config.stateDir,
-    heroes,
-    dailyLimit: config.onlineDailyLimit,
-    rootDir: config.rootDir,
-    http: options.onlineHttp,
-  });
   const themeCatalog = new ThemeCatalog({ packs, assets, animations, heroes });
   const store = new ProjectStore({
     projectsDir: config.projectsDir,
@@ -125,6 +118,21 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     logger: log,
   });
   const ideas = new IdeaService({ store, runner, guard, themes: themeCatalog, logger: log });
+  // Heroes downloaded online: the AI names the jump and hurt rows of a sprite sheet (GB-013).
+  const online = new OnlineAssets({
+    assetsDir: config.assetsDir,
+    stateDir: config.stateDir,
+    heroes,
+    dailyLimit: config.onlineDailyLimit,
+    rootDir: config.rootDir,
+    http: options.onlineHttp,
+    poseLabeller: createPoseLabeller({
+      runner,
+      guard,
+      busy: () => chat.hasAnyTurn() || ideas.busy(),
+      logger: log,
+    }),
+  });
 
   const visionJob = new PackVisionJob({
     assetsDir: config.assetsDir,

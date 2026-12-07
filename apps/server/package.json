@@ -14,12 +14,15 @@
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.337",
+    "@cwasm/webp": "^0.1.5",
     "@fastify/multipart": "^10.1.9",
     "@fastify/static": "^11.0.0",
     "@game-builder/quota": "*",
     "@game-builder/shared": "*",
     "esbuild": "^0.28.2",
     "fastify": "^5.12.8",
+    "jpeg-js": "^0.4.4",
+    "omggif": "^1.0.10",
     "phaser": "^4.2.1",
     "pngjs": "^7.0.0",
     "simple-git": "^4.2.0",
@@ -27,6 +30,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/omggif": "^1.0.5",
     "@types/pngjs": "^6.0.5",
     "tsx": "^4.23.15"
   }

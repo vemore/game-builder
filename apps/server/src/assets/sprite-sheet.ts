@@ -1,4 +1,5 @@
 import { PNG } from 'pngjs';
+import type { RgbaImage } from './image-decode';
 
 /**
  * Cuts a downloaded 2D picture into hero frames (GB-002 follow-up). Pictures found online are
@@ -20,16 +21,47 @@ import { PNG } from 'pngjs';
  * too.
  */
 
+/**
+ * LEAF MODULE: pngjs only (plus `import type`), because assets-tools loads this file directly with
+ * plain Node for `sheetFrameRects` (type stripping, no module resolution of extensionless
+ * imports). Decoding other formats lives in `sprite-cut.ts`; a node test guards this.
+ */
 export class SpriteUnsupportedError extends Error {}
 
 export interface SpriteResult {
   kind: 'single' | 'sheet';
-  /** PNG files, in animation order. A single picture left untouched is the original bytes. */
+  /** PNG files, in animation order (the walk cycle). A single picture is left untouched. */
   frames: Buffer[];
   width: number;
   height: number;
   /** True for small pictures, which look better scaled without smoothing. */
   pixelArt: boolean;
+  /** Standing frames, when the source has some of its own (a zip with an Idle animation). */
+  idle?: Buffer[];
+  /** The picture shown in the air (one pose, the game only plays the first one). */
+  jump?: Buffer[];
+  /** The picture shown when the hero is hurt (one pose). */
+  hurt?: Buffer[];
+  /**
+   * Other runs of similar poses of a sheet (not the walk cycle): candidates for the jump and the
+   * hurt pose, to be named by `applyPoses` (a person or the AI decides which is which).
+   */
+  extraRuns?: ExtraRuns;
+}
+
+/** One pose cut from a sheet (RGBA, cropped to its bounding box). */
+export interface PoseCrop {
+  w: number;
+  h: number;
+  data: Uint8Array;
+}
+
+/** The poses of a sheet that are not its walk cycle, in reading order, and the walk itself. */
+export interface ExtraRuns {
+  walk: PoseCrop[];
+  runs: PoseCrop[][];
+  /** The sheet as a PNG (when it is not too big): its titles help to tell the poses apart. */
+  sheet?: Buffer;
 }
 
 const ALPHA_VISIBLE = 16;
@@ -38,6 +70,11 @@ const MAX_BLOBS = 1500;
 const MAX_FRAMES = 8;
 const BG_CORNER_TOLERANCE = 12;
 const BG_FLOOD_TOLERANCE = 30;
+/** JPEG blurs the edges and adds noise: wider tolerances for pictures from a lossy file. */
+const LOSSY_CORNER_TOLERANCE = 28;
+const LOSSY_FLOOD_TOLERANCE = 70;
+const LOSSY_BG_INSIDE_SHARE = 0.4;
+const BG_INSIDE_SHARE = 0.12;
 /** Sheets with this many shapes and no walk run of `CATALOGUE_MIN_RUN` poses are catalogues. */
 const CATALOGUE_SPRITES = 40;
 const CATALOGUE_MIN_RUN = 5;
@@ -48,6 +85,8 @@ const POSE_MAX_WIDTH_DIFF = 0.25;
 const POSE_MAX_HEIGHT_DIFF = 0.2;
 const POSE_MIN_OVERLAP = 0.62;
 const POSE_MIN_COLOUR_MATCH = 0.88;
+/** JPEG noise spreads the colours of a pose over more histogram bins. */
+const LOSSY_POSE_MIN_COLOUR_MATCH = 0.7;
 
 interface Box {
   x0: number;
@@ -68,18 +107,25 @@ function colourDistance(px: Uint8Array, i: number, r: number, g: number, b: numb
 }
 
 /** Opaque colour of the corners (at least three agree and half of the border matches), or null. */
-function detectBackground(px: Uint8Array, w: number, h: number): [number, number, number] | null {
+function detectBackground(
+  px: Uint8Array,
+  w: number,
+  h: number,
+  lossy = false,
+): [number, number, number] | null {
+  const cornerTolerance = lossy ? LOSSY_CORNER_TOLERANCE : BG_CORNER_TOLERANCE;
+  const floodTolerance = lossy ? LOSSY_FLOOD_TOLERANCE : BG_FLOOD_TOLERANCE;
   const corners = [0, w - 1, (h - 1) * w, h * w - 1];
   for (const c of corners) {
     if (px[c * 4 + 3]! < 255) return null;
     const [r, g, b] = [px[c * 4]!, px[c * 4 + 1]!, px[c * 4 + 2]!];
-    const agree = corners.filter((o) => colourDistance(px, o, r, g, b) <= BG_CORNER_TOLERANCE);
+    const agree = corners.filter((o) => colourDistance(px, o, r, g, b) <= cornerTolerance);
     if (agree.length < 3) continue;
     let match = 0;
     let total = 0;
     const visit = (i: number) => {
       total++;
-      if (colourDistance(px, i, r, g, b) <= BG_FLOOD_TOLERANCE) match++;
+      if (colourDistance(px, i, r, g, b) <= floodTolerance) match++;
     };
     for (let x = 0; x < w; x++) {
       visit(x);
@@ -100,12 +146,14 @@ function floodBackground(
   w: number,
   h: number,
   [r, g, b]: [number, number, number],
+  lossy = false,
 ): Uint8Array {
+  const tolerance = lossy ? LOSSY_FLOOD_TOLERANCE : BG_FLOOD_TOLERANCE;
   const bg = new Uint8Array(w * h);
   const stack = new Int32Array(w * h);
   let top = 0;
   const push = (i: number) => {
-    if (bg[i] || colourDistance(px, i, r, g, b) > BG_FLOOD_TOLERANCE) return;
+    if (bg[i] || colourDistance(px, i, r, g, b) > tolerance) return;
     bg[i] = 1;
     stack[top++] = i;
   };
@@ -134,7 +182,14 @@ function floodBackground(
  * least three similar filled rectangles remain, the colour that dominates the outer ring of each
  * one is flood-filled from its border and made transparent.
  */
-function removeCellBackgrounds(px: Uint8Array, fg: Uint8Array, w: number, h: number): void {
+function removeCellBackgrounds(
+  px: Uint8Array,
+  fg: Uint8Array,
+  w: number,
+  h: number,
+  lossy = false,
+): void {
+  const tolerance = lossy ? LOSSY_FLOOD_TOLERANCE : BG_FLOOD_TOLERANCE;
   const { boxes } = labelBlobs(fg, w, h, null);
   const filled = boxes.filter(
     (b) => boxW(b) >= 8 && boxH(b) >= 8 && b.mass >= boxW(b) * boxH(b) * 0.9,
@@ -166,7 +221,7 @@ function removeCellBackgrounds(px: Uint8Array, fg: Uint8Array, w: number, h: num
     const stack: number[] = [];
     const removed: number[] = [];
     const push = (i: number) => {
-      if (!fg[i] || colourDistance(px, i, r, g, b) > BG_FLOOD_TOLERANCE) return;
+      if (!fg[i] || colourDistance(px, i, r, g, b) > tolerance) return;
       fg[i] = 0;
       px[i * 4 + 3] = 0;
       stack.push(i);
@@ -422,12 +477,12 @@ export function colourMatch(a: Crop, b: Crop): number {
 }
 
 /** True when `b` looks like another pose of the same character as `a` (same size, outline, colours). */
-export function similarPose(a: Crop, b: Crop): boolean {
+export function similarPose(a: Crop, b: Crop, minColourMatch = POSE_MIN_COLOUR_MATCH): boolean {
   return (
     Math.abs(b.w - a.w) <= a.w * POSE_MAX_WIDTH_DIFF &&
     Math.abs(b.h - a.h) <= a.h * POSE_MAX_HEIGHT_DIFF &&
     maskOverlap(a, b) >= POSE_MIN_OVERLAP &&
-    colourMatch(a, b) >= POSE_MIN_COLOUR_MATCH
+    colourMatch(a, b) >= minColourMatch
   );
 }
 
@@ -457,7 +512,7 @@ function buildRows(blobs: Box[]): Box[][] {
  * the first pose of the run and like their neighbour (earliest on a tie, at most `MAX_FRAMES`).
  * A run of one means that no two neighbours look alike (front, back, side views...).
  */
-function walkRun(rows: Box[][], crops: Map<Box, Crop>): Box[] {
+function walkRun(rows: Box[][], crops: Map<Box, Crop>, minColourMatch: number): Box[] {
   let best: Box[] = [];
   for (const row of rows) {
     for (let start = 0; start < row.length; start++) {
@@ -465,7 +520,10 @@ function walkRun(rows: Box[][], crops: Map<Box, Crop>): Box[] {
       const run = [row[start]!];
       for (let k = start + 1; k < row.length && run.length < MAX_FRAMES; k++) {
         const next = crops.get(row[k]!)!;
-        if (!similarPose(first, next) || !similarPose(crops.get(run[run.length - 1]!)!, next))
+        if (
+          !similarPose(first, next, minColourMatch) ||
+          !similarPose(crops.get(run[run.length - 1]!)!, next, minColourMatch)
+        )
           break;
         run.push(row[k]!);
       }
@@ -537,21 +595,23 @@ function hasTextLine(blobs: Box[], main: Box): boolean {
 }
 
 /**
- * Turns a PNG into hero frames. Throws `SpriteUnsupportedError` when it cannot be cut sensibly
- * or is not a PNG.
+ * Turns decoded pixels into hero frames (`image.data` is modified): a single picture or a sheet
+ * with its walk cycle. `originalPng` gives the picture as a PNG file, for a single picture that
+ * needs no change. Throws `SpriteUnsupportedError` when it cannot be cut sensibly. `lossy` is true
+ * for pictures from a JPEG (wider background tolerances).
  */
-function cutRaw(data: Buffer): SpriteResult {
-  let png: PNG;
-  try {
-    png = PNG.sync.read(data);
-  } catch {
-    throw new SpriteUnsupportedError('not a readable PNG');
-  }
-  const { width: w, height: h } = png;
-  const px = png.data as unknown as Uint8Array;
+export function cutPixels(
+  image: RgbaImage,
+  originalPng: () => Buffer,
+  lossy = false,
+): SpriteResult {
+  const { width: w, height: h } = image;
+  const px = image.data;
+  // Kept before the background is removed, for the AI that names the poses of a sheet.
+  const sheetPng = Math.max(w, h) <= MAX_SHOWN_SHEET ? originalPng() : undefined;
   const original = (): SpriteResult => ({
     kind: 'single',
-    frames: [data],
+    frames: [originalPng()],
     width: w,
     height: h,
     pixelArt: Math.max(w, h) <= 64,
@@ -569,19 +629,23 @@ function cutRaw(data: Buffer): SpriteResult {
   if (hasAlpha) {
     for (let i = 0; i < w * h; i++) fg[i] = px[i * 4 + 3]! >= ALPHA_VISIBLE ? 1 : 0;
   } else {
-    const colour = detectBackground(px, w, h);
+    const colour = detectBackground(px, w, h, lossy);
     // A full opaque picture without a plain background (a photo, a scene) cannot be a hero.
     if (!colour) throw new SpriteUnsupportedError('no transparency and no plain background');
-    const bg = floodBackground(px, w, h, colour);
+    const bg = floodBackground(px, w, h, colour, lossy);
     for (let i = 0; i < w * h; i++) {
       if (bg[i]) px[i * 4 + 3] = 0;
       else fg[i] = 1;
     }
     backgroundRemoved = true;
-    removeCellBackgrounds(px, fg, w, h);
+    removeCellBackgrounds(px, fg, w, h, lossy);
     // Pixels of the background colour that the flood could not reach (enclosed by the subject).
     for (let i = 0; i < w * h; i++) {
-      if (fg[i] && colourDistance(px, i, colour[0], colour[1], colour[2]) <= BG_FLOOD_TOLERANCE) {
+      if (
+        fg[i] &&
+        colourDistance(px, i, colour[0], colour[1], colour[2]) <=
+          (lossy ? LOSSY_FLOOD_TOLERANCE : BG_FLOOD_TOLERANCE)
+      ) {
         bgInside++;
       }
     }
@@ -622,7 +686,7 @@ function cutRaw(data: Buffer): SpriteResult {
       throw new SpriteUnsupportedError('several different pictures');
     }
     if (sprites.length >= 3) throw new SpriteUnsupportedError('too many unrelated shapes');
-    if (bgInside > main.mass * 0.12) {
+    if (bgInside > main.mass * (lossy ? LOSSY_BG_INSIDE_SHARE : BG_INSIDE_SHARE)) {
       throw new SpriteUnsupportedError('the background colour is all over the picture (a scene)');
     }
     // Everything dropped as "small" must stay small: a big atlas with a mass of little objects
@@ -652,7 +716,7 @@ function cutRaw(data: Buffer): SpriteResult {
 
   const rows = buildRows(similar);
   const crops = new Map<Box, Crop>(similar.map((b) => [b, cropBlob(px, labels, w, b)]));
-  const run = walkRun(rows, crops);
+  const run = walkRun(rows, crops, lossy ? LOSSY_POSE_MIN_COLOUR_MATCH : POSE_MIN_COLOUR_MATCH);
   // A catalogue (a tile atlas, a pack preview) is many different things, not one character.
   if (sprites.length >= CATALOGUE_SPRITES && run.length < CATALOGUE_MIN_RUN) {
     throw new SpriteUnsupportedError('a catalogue of different pictures');
@@ -660,14 +724,55 @@ function cutRaw(data: Buffer): SpriteResult {
   if (run.length < 2) return single(rows[0]![0]!, true);
   const canvasW = Math.max(...run.map(boxW));
   const canvasH = Math.max(...run.map(boxH));
+  // The other poses of the sheet that look like the same character (a sheet often shows enemies
+  // next to the hero), row by row: one of them may be the jump, another the hurt pose.
+  const inWalk = new Set(run);
+  const cropOf = (b: Box) => {
+    let c = crops.get(b);
+    if (!c) {
+      c = cropBlob(px, labels, w, b);
+      crops.set(b, c);
+    }
+    return c;
+  };
+  const walkFirst = cropOf(run[0]!);
+  const others =
+    sprites.length <= MAX_EXTRA_SPRITES
+      ? sprites.filter(
+          (b) => !inWalk.has(b) && colourMatch(walkFirst, cropOf(b)) >= EXTRA_MIN_COLOUR_MATCH,
+        )
+      : [];
+  const runs = buildRows(others)
+    .flatMap((row) =>
+      Array.from({ length: Math.ceil(row.length / MAX_FRAMES) }, (_, i) =>
+        row.slice(i * MAX_FRAMES, (i + 1) * MAX_FRAMES),
+      ),
+    )
+    .slice(0, MAX_EXTRA_RUNS);
   return {
     kind: 'sheet',
     frames: run.map((b) => renderFrame(crops.get(b)!, canvasW, canvasH)),
     width: canvasW,
     height: canvasH,
     pixelArt: Math.max(canvasW, canvasH) <= 64,
+    ...(runs.length > 0 && {
+      extraRuns: {
+        walk: run.map(cropOf),
+        runs: runs.map((r) => r.map(cropOf)),
+        ...(sheetPng && { sheet: sheetPng }),
+      },
+    }),
   };
 }
+
+/** Runs of poses offered as jump / hurt candidates for one sheet. */
+const MAX_EXTRA_RUNS = 12;
+/** Colours a pose must share with the walk to be a candidate for the same character. */
+const EXTRA_MIN_COLOUR_MATCH = 0.7;
+/** Sheets with more shapes than this are catalogues: no extra poses are looked for. */
+const MAX_EXTRA_SPRITES = 150;
+/** A sheet is shown whole to the AI when neither side is bigger than this. */
+const MAX_SHOWN_SHEET = 1024;
 
 export interface SheetRect {
   x: number;
@@ -696,19 +801,24 @@ const rectOf = (b: Box): SheetRect => ({ x: b.x0, y: b.y0, w: boxW(b), h: boxH(b
  * Runs of consecutive poses of one row that all look like the first of their run and like their
  * neighbour (two or more); the rest of the row starts the next run.
  */
-function runsOfRow(row: Box[], crop: (b: Box) => Crop): Box[][] {
+function runsOfRow(
+  row: Box[],
+  crop: (b: Box) => Crop,
+  minLength = 2,
+  maxLength = MAX_RUN_FRAMES,
+): Box[][] {
   const runs: Box[][] = [];
   let i = 0;
   while (i < row.length) {
     const first = crop(row[i]!);
     const run = [row[i]!];
     let k = i + 1;
-    for (; k < row.length && run.length < MAX_RUN_FRAMES; k++) {
+    for (; k < row.length && run.length < maxLength; k++) {
       const next = crop(row[k]!);
       if (!similarPose(first, next) || !similarPose(crop(run[run.length - 1]!), next)) break;
       run.push(row[k]!);
     }
-    if (run.length >= 2) runs.push(run);
+    if (run.length >= minLength) runs.push(run);
     i = Math.max(k, i + 1);
   }
   return runs;
@@ -787,12 +897,11 @@ function isFlatColour(frames: readonly Buffer[]): boolean {
 }
 
 /**
- * Turns a PNG into hero frames (see `cutRaw`), then refuses what cannot be a character: a hero
- * under 12 px in either dimension (an icon), and frames that are all one flat colour with no
- * shading, which is what the letters and digits of a font look like once cut.
+ * Refuses what cannot be a character: a hero under 12 px in either dimension (an icon), and
+ * frames that are all one flat colour with no shading, which is what the letters and digits of a
+ * font look like once cut. Returns its argument.
  */
-export function cutSprites(data: Buffer): SpriteResult {
-  const result = cutRaw(data);
+export function assertHero(result: SpriteResult): SpriteResult {
   if (Math.min(result.width, result.height) < MIN_HERO_SIDE) {
     throw new SpriteUnsupportedError('too small to be a character');
   }
@@ -800,4 +909,257 @@ export function cutSprites(data: Buffer): SpriteResult {
     throw new SpriteUnsupportedError('flat single-colour shapes (glyphs, not a character)');
   }
   return result;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Frames that already are separate pictures (an animated GIF, the files of a zip) and extra poses
+// of a sheet (GB-013)
+// ---------------------------------------------------------------------------------------------
+
+/** Hero pictures are reduced to fit this many pixels: they are drawn at a few dozen on screen. */
+const MAX_HERO_SIDE = 256;
+/** At most this many frames per animation are kept (evenly spread). */
+const MAX_HERO_FRAMES = 12;
+
+/** `count` items evenly spread over a list (the list itself when it is short enough). */
+function spread<T>(list: readonly T[], count: number): T[] {
+  if (list.length <= count) return [...list];
+  return Array.from({ length: count }, (_, i) => list[Math.floor((i * list.length) / count)]!);
+}
+
+/** Foreground mask of a picture: its transparency, or its plain background flood-filled away. */
+function foregroundOf(image: RgbaImage): Uint8Array {
+  const { width: w, height: h, data: px } = image;
+  const fg = new Uint8Array(w * h);
+  let transparent = 0;
+  for (let i = 0; i < w * h; i++) if (px[i * 4 + 3]! < ALPHA_VISIBLE) transparent++;
+  if (transparent / (w * h) >= 0.02) {
+    for (let i = 0; i < w * h; i++) fg[i] = px[i * 4 + 3]! >= ALPHA_VISIBLE ? 1 : 0;
+    return fg;
+  }
+  const colour = detectBackground(px, w, h);
+  if (!colour) throw new SpriteUnsupportedError('no transparency and no plain background');
+  const bg = floodBackground(px, w, h, colour);
+  for (let i = 0; i < w * h; i++) {
+    if (bg[i]) px[i * 4 + 3] = 0;
+    else fg[i] = 1;
+  }
+  return fg;
+}
+
+/**
+ * Crops of the poses of one animation. When every picture has the same size (an animated GIF, the
+ * files of one zip folder) they share one crop box, so the position of the character inside the
+ * pictures is kept; otherwise each picture is cropped on its own. Empty pictures are dropped.
+ */
+function cropFrames(images: readonly RgbaImage[]): PoseCrop[] {
+  const masks = images.map((img) => ({ img, fg: foregroundOf(img) }));
+  const bounds = masks.map(({ img, fg }) => {
+    let x0 = img.width;
+    let y0 = img.height;
+    let x1 = -1;
+    let y1 = -1;
+    for (let y = 0; y < img.height; y++) {
+      for (let x = 0; x < img.width; x++) {
+        if (!fg[y * img.width + x]) continue;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+    return x1 < 0 ? null : { x0, y0, x1, y1 };
+  });
+  const same = images.every((i) => i.width === images[0]!.width && i.height === images[0]!.height);
+  const shared = bounds.filter((b): b is NonNullable<typeof b> => b !== null);
+  const union =
+    same && shared.length > 0
+      ? {
+          x0: Math.min(...shared.map((b) => b.x0)),
+          y0: Math.min(...shared.map((b) => b.y0)),
+          x1: Math.max(...shared.map((b) => b.x1)),
+          y1: Math.max(...shared.map((b) => b.y1)),
+        }
+      : null;
+  const crops: PoseCrop[] = [];
+  masks.forEach(({ img, fg }, k) => {
+    const box = union ?? bounds[k];
+    if (!box || !bounds[k]) return;
+    const cw = box.x1 - box.x0 + 1;
+    const ch = box.y1 - box.y0 + 1;
+    const data = new Uint8Array(cw * ch * 4);
+    for (let y = 0; y < ch; y++) {
+      for (let x = 0; x < cw; x++) {
+        const i = (box.y0 + y) * img.width + box.x0 + x;
+        if (!fg[i]) continue;
+        data.set(img.data.subarray(i * 4, i * 4 + 4), (y * cw + x) * 4);
+      }
+    }
+    crops.push({ w: cw, h: ch, data });
+  });
+  return crops;
+}
+
+/** Box-filter reduction of a crop (alpha-weighted, so edges stay clean). */
+function shrinkCrop(crop: PoseCrop, factor: number): PoseCrop {
+  if (factor >= 1) return crop;
+  const w = Math.max(1, Math.round(crop.w * factor));
+  const h = Math.max(1, Math.round(crop.h * factor));
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const sy0 = Math.floor((y * crop.h) / h);
+    const sy1 = Math.max(sy0 + 1, Math.floor(((y + 1) * crop.h) / h));
+    for (let x = 0; x < w; x++) {
+      const sx0 = Math.floor((x * crop.w) / w);
+      const sx1 = Math.max(sx0 + 1, Math.floor(((x + 1) * crop.w) / w));
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      let n = 0;
+      for (let sy = sy0; sy < sy1; sy++) {
+        for (let sx = sx0; sx < sx1; sx++) {
+          const i = (sy * crop.w + sx) * 4;
+          const alpha = crop.data[i + 3]!;
+          r += crop.data[i]! * alpha;
+          g += crop.data[i + 1]! * alpha;
+          b += crop.data[i + 2]! * alpha;
+          a += alpha;
+          n++;
+        }
+      }
+      const o = (y * w + x) * 4;
+      if (a > 0) {
+        data[o] = Math.round(r / a);
+        data[o + 1] = Math.round(g / a);
+        data[o + 2] = Math.round(b / a);
+        data[o + 3] = Math.round(a / n);
+      }
+    }
+  }
+  return { w, h, data };
+}
+
+/** The shrink factor that fits all the crops in `MAX_HERO_SIDE` (1 when they already fit). */
+function fitFactor(crops: readonly PoseCrop[]): number {
+  const side = Math.max(...crops.map((c) => Math.max(c.w, c.h)));
+  return side > MAX_HERO_SIDE ? MAX_HERO_SIDE / side : 1;
+}
+
+function renderCrops(crops: readonly PoseCrop[], canvasW: number, canvasH: number): Buffer[] {
+  return crops.map((c) => renderFrame(c, canvasW, canvasH));
+}
+
+const canvasOf = (crops: readonly PoseCrop[]) => ({
+  w: Math.max(...crops.map((c) => c.w)),
+  h: Math.max(...crops.map((c) => c.h)),
+});
+
+/**
+ * Frames that are already separate pictures of the same animation (the frames of an animated
+ * GIF): background removed, cropped, bottom-centred on one canvas. One picture gives a single
+ * hero. Throws `SpriteUnsupportedError` when no frame has a usable background.
+ */
+export function cutFrameImages(images: readonly RgbaImage[]): SpriteResult {
+  const cropped = cropFrames(images);
+  if (cropped.length === 0) throw new SpriteUnsupportedError('nothing left in the pictures');
+  const factor = fitFactor(cropped);
+  const crops = spread(cropped, MAX_HERO_FRAMES).map((c) => shrinkCrop(c, factor));
+  const { w, h } = canvasOf(crops);
+  return {
+    kind: crops.length === 1 ? 'single' : 'sheet',
+    frames: renderCrops(crops, w, h),
+    width: w,
+    height: h,
+    pixelArt: Math.max(w, h) <= 64,
+  };
+}
+
+/** The pictures of each animation of a hero found as separate files (a zip of frames). */
+export interface HeroPictures {
+  walk: readonly RgbaImage[];
+  idle?: readonly RgbaImage[];
+  jump?: readonly RgbaImage[];
+  hurt?: readonly RgbaImage[];
+}
+
+/**
+ * A hero from separate animations: `walk` (two frames or more, required) and optionally `idle`,
+ * `jump` and `hurt`. All the frames share one canvas (bottom-centred) so that switching between
+ * animations does not make the hero jump. The jump and hurt animations are reduced to the one
+ * pose the games show: the middle of the jump (its peak) and the first picture of the hurt.
+ */
+export function cutHeroPictures(pictures: HeroPictures): SpriteResult {
+  return assertHero(buildHero(pictures));
+}
+
+function buildHero(pictures: HeroPictures): SpriteResult {
+  const walk = cropFrames(pictures.walk);
+  if (walk.length < 2) throw new SpriteUnsupportedError('a walk needs two frames or more');
+  const idle = pictures.idle ? cropFrames(pictures.idle) : [];
+  const jump = pictures.jump ? cropFrames(pictures.jump) : [];
+  const hurt = pictures.hurt ? cropFrames(pictures.hurt) : [];
+  const walkKept = spread(walk, MAX_HERO_FRAMES);
+  const idleKept = spread(idle, MAX_HERO_FRAMES);
+  const jumpPose = jump.length > 0 ? [jump[Math.floor(jump.length / 2)]!] : [];
+  const hurtPose = hurt.length > 0 ? [hurt[0]!] : [];
+  const all = [...walkKept, ...idleKept, ...jumpPose, ...hurtPose];
+  const factor = fitFactor(all);
+  const shrink = (list: PoseCrop[]) => list.map((c) => shrinkCrop(c, factor));
+  const walkCrops = shrink(walkKept);
+  const idleCrops = shrink(idleKept);
+  const jumpCrops = shrink(jumpPose);
+  const hurtCrops = shrink(hurtPose);
+  const { w, h } = canvasOf([...walkCrops, ...idleCrops, ...jumpCrops, ...hurtCrops]);
+  return {
+    kind: 'sheet',
+    frames: renderCrops(walkCrops, w, h),
+    width: w,
+    height: h,
+    pixelArt: Math.max(w, h) <= 64,
+    ...(idleCrops.length > 0 && { idle: renderCrops(idleCrops, w, h) }),
+    ...(jumpCrops.length > 0 && { jump: renderCrops(jumpCrops, w, h) }),
+    ...(hurtCrops.length > 0 && { hurt: renderCrops(hurtCrops, w, h) }),
+  };
+}
+
+/** A pose of `ExtraRuns`: the run (index in `runs`) and optionally the frame inside it. */
+export interface PoseRef {
+  run: number;
+  frame?: number;
+}
+
+/**
+ * Names the jump and hurt poses of a sheet among its other runs of poses (`extraRuns`), once
+ * someone (the AI) has looked at them. The jump pose defaults to the middle of its run and the
+ * hurt pose to the first one. Refs that point at nothing are ignored. Frames are re-rendered
+ * on a bigger common canvas when a chosen pose does not fit the walk's one.
+ */
+export function applyPoses(
+  result: SpriteResult,
+  picks: { jump?: PoseRef | null; hurt?: PoseRef | null },
+): SpriteResult {
+  const { extraRuns, ...rest } = result;
+  if (!extraRuns) return rest;
+  const pose = (ref: PoseRef | null | undefined, fallback: (n: number) => number) => {
+    const run = ref ? extraRuns.runs[ref.run] : undefined;
+    if (!ref || !run) return null;
+    const index = Math.min(Math.max(ref.frame ?? fallback(run.length), 0), run.length - 1);
+    return run[index]!;
+  };
+  const jump = pose(picks.jump, (n) => Math.floor(n / 2));
+  const hurt = pose(picks.hurt, () => 0);
+  if (!jump && !hurt) return rest;
+  const poses = [jump, hurt].filter((p): p is PoseCrop => p !== null);
+  const { w, h } = canvasOf([...extraRuns.walk, ...poses]);
+  return {
+    ...rest,
+    // Same pictures, a canvas that holds every pose.
+    frames: w === rest.width && h === rest.height ? rest.frames : renderCrops(extraRuns.walk, w, h),
+    width: w,
+    height: h,
+    pixelArt: Math.max(w, h) <= 64,
+    ...(jump && { jump: renderCrops([jump], w, h) }),
+    ...(hurt && { hurt: renderCrops([hurt], w, h) }),
+  };
 }
