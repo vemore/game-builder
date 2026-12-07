@@ -32,3 +32,7 @@ Cadre machine (Android, émulateur, Flutter, Godot) : [../DEV-TOOLS.md](../DEV-T
 - Gabarits : `templates/<id>/` ; modules partagés `templates/_shared/gb-bridge.js` et `gb-touch.js` (servis en `/vendor/`).
 - Contrats entre les parties (API REST/SSE, gabarits de jeux, assistant, i18n, quota) : [docs/CONTRACTS.md](docs/CONTRACTS.md).
 - Docker : `cd ~/docker/game-builder && docker compose up -d --build` (image construite depuis ce dépôt, `deploy/Dockerfile`), santé sur `/api/health`.
+
+## Tests navigateur
+
+- Le Chrome de test doit utiliser **http://192.168.1.147:8098** : `http://localhost:8098` ne charge pas dans ce navigateur (autre hôte ou résolution vers `::1`), alors que `curl localhost:8098` répond. Le conteneur publie 192.168.1.147:8098 et 127.0.0.1:8098 (pas `::1`) ; le serveur écoute sur 0.0.0.0, ce qui suffit pour l'IP du réseau local.

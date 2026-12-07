@@ -92,11 +92,12 @@ describe('Wizard cards with previews (GB-001)', () => {
     }
     expect(container.querySelector('.choice__explain')).not.toBeNull();
 
-    fireEvent.mouseEnter(cards[1]!);
+    // Pointer already over the card on mount: only a pointermove arrives.
+    fireEvent.pointerMove(cards[1]!);
     expect(onPreview).toHaveBeenLastCalledWith(
       expect.objectContaining({ preview: { id: 'genre-explore-3d', kind: 'clip' }, label: '3D' }),
     );
-    fireEvent.mouseLeave(cards[1]!);
+    fireEvent.pointerLeave(cards[1]!);
     expect(onPreview).toHaveBeenLastCalledWith(null);
     fireEvent.focus(cards[0]!);
     expect(onPreview).toHaveBeenLastCalledWith(

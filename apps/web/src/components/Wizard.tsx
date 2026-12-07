@@ -19,7 +19,7 @@ import {
   type WizardChoice,
   type WizardStep,
 } from '@game-builder/shared';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { errorKeyOf, isApiError } from '../api/errors';
@@ -680,6 +680,14 @@ function ChoiceCard({
   const show = () =>
     preview && onPreview?.({ preview, label, explain, ...(scene ? { scene } : {}) });
   const hide = () => onPreview?.(null);
+  // The pointer may already be over the card when it mounts (no mouseenter fires then):
+  // the first pointermove shows the preview, once per hover.
+  const shown = useRef(false);
+  const showOnce = () => {
+    if (shown.current) return;
+    shown.current = true;
+    show();
+  };
   return (
     <div
       className={`choice${selected ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}`}
@@ -687,8 +695,12 @@ function ChoiceCard({
       onClick={() => {
         if (!disabled) onClick();
       }}
-      onMouseEnter={show}
-      onMouseLeave={hide}
+      onPointerEnter={showOnce}
+      onPointerMove={showOnce}
+      onPointerLeave={() => {
+        shown.current = false;
+        hide();
+      }}
       onFocus={show}
       onBlur={hide}
     >

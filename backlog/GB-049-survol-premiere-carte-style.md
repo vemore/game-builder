@@ -1,6 +1,6 @@
 # GB-049 — Étape Style : le premier survol d'une carte ne change pas l'aperçu
 
-- **Type** : Bug · **Priorité** : basse · **Statut** : prêt
+- **Type** : Bug · **Priorité** : basse · **Statut** : fait
 - **Origine** : test Chrome de GB-019+GB-017 (workflow GB-022, 2026-12-07)
 
 ## Constat
@@ -12,3 +12,7 @@ Par ailleurs, en anglais, le titre de la carte de suivi du plan (GB-011) est « 
 ## Piste de correction
 
 Mettre à jour l'aperçu sur `pointerenter` / `pointermove` (et sur le focus) au lieu du seul `mouseenter`, ou initialiser l'aperçu d'après la carte sous le pointeur. Revoir la clé i18n EN du titre de la carte GB-011.
+
+## Suivi
+
+Aperçu mis à jour sur pointerenter/pointermove (une fois par survol) ; titre EN du rapport de plan : « What is done so far ».
