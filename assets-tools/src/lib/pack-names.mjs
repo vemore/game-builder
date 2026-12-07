@@ -546,6 +546,7 @@ function finish(entry, src, extra) {
     if (o.views) out.views = o.views;
     if (o.usable !== undefined) out.usable = o.usable;
     if (o.role) out.role = o.role;
+    if (o.groundTiles?.length) out.groundTiles = o.groundTiles.map((t) => `${src.id}/${t}`);
     out.classification = {
       source: 'override',
       confidence: 1,

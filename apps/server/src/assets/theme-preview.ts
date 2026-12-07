@@ -38,6 +38,21 @@ const DECOR_WORDS =
 const NOT_A_TILE = /tilemap|packed|preview|sample|sheet|changes|icon|button|panel|logo/i;
 const MOVING_ACTIONS = ['walk', 'move', 'run', 'fly', 'swim', 'loop', 'spin', 'idle'];
 
+/** Tags of pictures that are not terrain, even when they sit in a folder called "Tiles". */
+const NOT_TERRAIN_TAGS = new Set([
+  'characters',
+  'character',
+  'players',
+  'player',
+  'hero',
+  'enemies',
+  'enemy',
+  'items',
+  'weapons',
+  'interface',
+  'ui',
+]);
+
 const isImage = (e: AssetManifestEntry) => /\.(png|webp|gif)$/i.test(e.path);
 
 function sideOf(e: AssetManifestEntry): number {
@@ -54,6 +69,11 @@ function groundScore(e: AssetManifestEntry): number {
 
 /** Square tiles of the theme packs: ground-like names first, then by id (stable). */
 function pickGround(packIds: readonly string[], input: ThemePreviewInput): string[] {
+  // Ground tiles picked by eye (numbered tiles carry no hint): the first pack that has some wins.
+  for (const id of packIds) {
+    const curated = input.packs.get(id)?.groundTiles;
+    if (curated?.length) return [...curated];
+  }
   const tiles: AssetManifestEntry[] = [];
   for (const id of packIds) {
     for (const e of input.entriesByLibrary.get(id) ?? []) {
@@ -61,7 +81,7 @@ function pickGround(packIds: readonly string[], input: ThemePreviewInput): strin
       if (!e.tags.some((t) => t === 'tiles' || t === 'tile' || t === 'ground' || t === 'terrain')) {
         continue;
       }
-      if (NOT_A_TILE.test(e.path)) continue;
+      if (NOT_A_TILE.test(e.path) || e.tags.some((t) => NOT_TERRAIN_TAGS.has(t))) continue;
       const side = sideOf(e);
       if (side < 8 || side > MAX_TILE_SIDE || e.width !== e.height) continue;
       tiles.push(e);

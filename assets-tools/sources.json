@@ -391,7 +391,8 @@
       "classify": {
         "styles": ["pixel-art"],
         "themes": ["desert"],
-        "views": ["topdown"]
+        "views": ["topdown"],
+        "groundTiles": ["PNG/Tiles/Tiles/tile_0065.png", "PNG/Tiles/Tiles/tile_0064.png"]
       }
     },
     {

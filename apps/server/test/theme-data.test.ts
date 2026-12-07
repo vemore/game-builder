@@ -316,6 +316,35 @@ describe('buildThemePreview', () => {
     expect(preview.actor).toBeUndefined();
   });
 
+  it('never draws characters or interface as ground, and prefers the pack ground tiles (GB-027)', () => {
+    const numbered = (folder: string, tag: string) => ({
+      ...sprite('main', `${folder}/tile_0000`, ['tiles', 'tile', tag], 16),
+      path: `main/PNG/${folder}/Tiles/tile_0000.png`,
+    });
+    const entriesByLibrary = new Map([
+      [
+        'main',
+        [
+          numbered('Enemies', 'enemies'),
+          numbered('Interface', 'interface'),
+          numbered('Players', 'players'),
+          numbered('Tiles', 'terrain'),
+        ],
+      ],
+    ]);
+    const heuristic = buildThemePreview({ ...base, theme: theme(), entriesByLibrary });
+    expect(heuristic.ground).toEqual(['main/PNG/Tiles/Tiles/tile_0000.png']);
+    const curated = buildThemePreview({
+      ...base,
+      packs: new Map([
+        ['main', pack('main', { groundTiles: ['main/PNG/Tiles/Tiles/tile_0065.png'] })],
+      ]),
+      theme: theme(),
+      entriesByLibrary,
+    });
+    expect(curated.ground).toEqual(['main/PNG/Tiles/Tiles/tile_0065.png']);
+  });
+
   it('shows the hero, enemy, items and scenery of the theme, and a hero of the style when needed (GB-048)', () => {
     const preview = buildThemePreview({
       ...base,

@@ -140,6 +140,14 @@ const PETS = {
   tiger: ['Tigre cube', 'Cube tiger', ['tiger']],
 };
 
+/** Kenney Desert Shooter (Players sheet, 4 poses per critter, 24 px) -> [fr, en, tags]. */
+const DESERT = {
+  0: ['Renarde au noeud', 'Fox with a bow', ['fox', 'animal', 'girl']],
+  1: ['Ourson brun', 'Brown bear cub', ['bear', 'animal']],
+  2: ['Souris bleue', 'Blue mouse', ['mouse', 'animal']],
+  3: ['Lapin bleu', 'Blue rabbit', ['rabbit', 'animal']],
+};
+
 const slug = (s) =>
   s
     .toLowerCase()
@@ -261,6 +269,26 @@ const SOURCES = [
     }),
   },
   {
+    // Numbered 24 px tiles: 4 critters (Players/Tiles), 4 poses each (stand, step, cheer, down).
+    pack: 'kenney-desert-shooter-pack',
+    dimension: '2d',
+    views: ['topdown'],
+    facing: 'front',
+    pixelArt: true,
+    match: (p) => {
+      const m = /^[^/]+\/PNG\/Players\/Tiles\/tile_(\d{4})\.png$/.exec(p);
+      if (!m) return null;
+      const n = Number(m[1]);
+      return n < 16 ? { key: String(Math.floor(n / 4)), pose: String(n % 4) } : null;
+    },
+    // The first two poses make the walk; the first one is also the idle picture.
+    poses: { 0: ['idle', 'walk'], 1: 'walk', 2: 'jump', 3: 'hurt' },
+    describe: (key) => ({
+      name: { fr: DESERT[key][0], en: DESERT[key][1] },
+      tags: ['character', 'pixel-art', 'desert', 'topdown', 'animated', ...DESERT[key][2]],
+    }),
+  },
+  {
     pack: 'kenney-tiny-dungeon',
     dimension: '2d',
     views: ['side', 'topdown'],
@@ -326,11 +354,11 @@ export function buildHeroes(entries, fileExists = () => false) {
       if (e.library !== src.pack || (e.kind !== 'sprite' && e.kind !== 'tileset')) continue;
       const hit = src.match(e.path);
       if (!hit) continue;
-      const anim = src.poses[hit.pose];
-      if (!anim) continue;
+      const anims = [src.poses[hit.pose] ?? []].flat();
+      if (!anims.length) continue;
       let g = groups.get(hit.key);
       if (!g) groups.set(hit.key, (g = { frames: {}, any: e }));
-      (g.frames[anim] ??= []).push(e);
+      for (const anim of anims) (g.frames[anim] ??= []).push(e);
     }
     for (const [key, g] of [...groups].sort(([a], [b]) => natural(a, b))) {
       const idle = g.frames.idle?.[0] ?? g.frames.walk?.[0];

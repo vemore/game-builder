@@ -118,6 +118,11 @@ export const PackEntrySchema = z.object({
   themes: z.array(ThemeIdSchema).max(3),
   views: z.array(z.enum(PACK_VIEWS)),
   tileSize: z.number().int().positive().optional(),
+  /**
+   * Plain ground tiles picked by eye (sources.json `classify.groundTiles`), as paths relative to
+   * the assets folder: for packs whose tiles are numbered, so no file name says which is ground.
+   */
+  groundTiles: z.array(z.string().min(1)).max(6).optional(),
   resolution: z.enum(PACK_RESOLUTIONS).nullable(),
   /** Folder to prefer when the pack ships Default / Retina / Double versions. */
   preferredPrefix: z.string().optional(),

@@ -83,3 +83,33 @@ test('uniqueNames numbers the later duplicates of the same dimension only', () =
     ['Zombie', 'Zombie', 'Zombie 2'],
   );
 });
+
+test('Desert Shooter critters are heroes: 4 per sheet, walk of two frames, idle shared (GB-027)', () => {
+  const lib = 'kenney-desert-shooter-pack';
+  const tile = (dir, n) =>
+    entry(lib, `PNG/${dir}/Tiles/tile_${String(n).padStart(4, '0')}.png`, {
+      width: 24,
+      height: 24,
+    });
+  const entries = [
+    ...Array.from({ length: 16 }, (_, n) => tile('Players', n)),
+    ...Array.from({ length: 16 }, (_, n) => tile('Enemies', n)),
+    entry(lib, 'PNG/Tiles/Tiles/tile_0065.png', { width: 16, height: 16 }),
+  ];
+  const heroes = buildHeroes(entries);
+  assert.equal(heroes.length, 4);
+  for (const h of heroes) {
+    assert.equal(h.library, lib);
+    assert.deepEqual(h.views, ['topdown']);
+    assert.equal(h.pixelArt, true);
+    assert.equal(h.frames.walk.length, 2);
+    assert.equal(h.frames.idle.length, 1);
+    assert.equal(h.frames.hurt.length, 1);
+    assert.ok(h.image.includes('/Players/'));
+  }
+  assert.equal(heroes[0].image, `${lib}/PNG/Players/Tiles/tile_0000.png`);
+  assert.deepEqual(heroes[1].frames.walk, [
+    `${lib}/PNG/Players/Tiles/tile_0004.png`,
+    `${lib}/PNG/Players/Tiles/tile_0005.png`,
+  ]);
+});

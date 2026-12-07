@@ -38,7 +38,8 @@ function checkClassify(p) {
   };
   if (typeof c !== 'object' || c === null) bad('not an object');
   for (const k of Object.keys(c))
-    if (!['styles', 'themes', 'views', 'usable', 'role'].includes(k)) bad(`unknown key ${k}`);
+    if (!['styles', 'themes', 'views', 'usable', 'role', 'groundTiles'].includes(k))
+      bad(`unknown key ${k}`);
   const list = (v, allowed, name) => {
     if (v === undefined) return;
     if (!Array.isArray(v) || v.some((x) => !allowed.includes(x)))
@@ -48,6 +49,13 @@ function checkClassify(p) {
   list(c.themes, THEME_IDS, 'themes');
   list(c.views, VIEWS, 'views');
   if (c.themes && c.themes.length > 3) bad('at most 3 themes');
+  if (
+    c.groundTiles !== undefined &&
+    (!Array.isArray(c.groundTiles) ||
+      c.groundTiles.length > 6 ||
+      c.groundTiles.some((x) => typeof x !== 'string' || x.startsWith('/') || x.includes('..')))
+  )
+    bad('groundTiles');
   if (c.usable !== undefined && typeof c.usable !== 'boolean') bad('usable');
   if (c.role !== undefined && !ROLES.includes(c.role)) bad('role');
 }

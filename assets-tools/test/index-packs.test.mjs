@@ -110,4 +110,7 @@ test('sources.json classify overrides are validated', () => {
   assert.throws(() => load({ themes: ['nope'] }), /bad classify/);
   assert.throws(() => load({ styles: ['watercolor'] }), /bad classify/);
   assert.throws(() => load({ colour: 'red' }), /bad classify/);
+  assert.equal(load({ groundTiles: ['PNG/Tiles/Tiles/tile_0065.png'] }).length, 1);
+  assert.throws(() => load({ groundTiles: ['../x.png'] }), /bad classify/);
+  assert.throws(() => load({ groundTiles: 'a.png' }), /bad classify/);
 });
