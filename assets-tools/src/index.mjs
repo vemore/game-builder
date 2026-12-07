@@ -128,7 +128,11 @@ async function findAnimations({ lib, pack, cls, atlasCandidates, looseFiles }) {
 }
 
 for (const lib of libs) {
-  const pack = JSON.parse(fs.readFileSync(path.join(root, lib, '_pack.json'), 'utf8'));
+  const marker = JSON.parse(fs.readFileSync(path.join(root, lib, '_pack.json'), 'utf8'));
+  // The marker is a snapshot taken at download time: the curated kind/tags of sources.json win,
+  // so a correction there applies without re-downloading the pack.
+  const cur = curated.get(lib);
+  const pack = cur ? { ...marker, kind: cur.kind, tags: cur.tags ?? marker.tags } : marker;
   const files = [...walk(path.join(root, lib))].filter(
     (f) => f.rel[f.rel.length - 1] !== '_pack.json',
   );
