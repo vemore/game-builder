@@ -415,6 +415,15 @@ describe('POST /idea/theme', () => {
     expect(res.json().error.messageKey).toBe('errors:agent_unavailable');
   });
 
+  it('parseThemeSuggestion keeps one or two clean hero words', () => {
+    const r = parseThemeSuggestion(
+      '{"theme":"forest","reason":"x","heroWords":["Cuisinier","cuisinier","a b","chef","cook"]}',
+      ['forest'],
+      'cartoon',
+    );
+    expect(r.heroWords).toEqual(['cuisinier', 'chef']);
+  });
+
   it('parseThemeSuggestion checks the id against the available themes', () => {
     expect(parseThemeSuggestion('{"theme":"Forest","reason":"x"}', ['forest'], 'cartoon')).toEqual({
       themeId: 'forest',

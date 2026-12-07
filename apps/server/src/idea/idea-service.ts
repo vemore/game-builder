@@ -77,6 +77,7 @@ const RawThemeSchema = z.object({
   theme: z.string().min(1),
   description: z.string().optional(),
   reason: z.string().optional(),
+  heroWords: z.array(z.string()).optional(),
 });
 
 /**
@@ -92,11 +93,21 @@ export function parseThemeSuggestion(
   const id = raw.theme.trim().toLowerCase();
   const description = clip(raw.description ?? '', 300);
   const reason = clip(raw.reason ?? '', 300);
-  if (available.includes(id)) return { themeId: id, reason, style };
+  // Single lowercase words only: the library search matches one word at a time.
+  const words = [
+    ...new Set(
+      (raw.heroWords ?? [])
+        .map((w) => clip(w, 30).toLowerCase())
+        .filter((w) => /^[\p{L}-]{2,}$/u.test(w)),
+    ),
+  ].slice(0, 2);
+  const heroWords = words.length ? { heroWords: words } : {};
+  if (available.includes(id)) return { themeId: id, reason, ...heroWords, style };
   return {
     themeId: INVENTED_THEME_ID,
     ...(description ? { customText: description } : {}),
     reason,
+    ...heroWords,
     style,
   };
 }

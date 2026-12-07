@@ -159,6 +159,12 @@ export function Wizard({
     }
   }, [suggestion, answers.theme]);
 
+  // "Autre idée": the hero search starts with words of the idea (e.g. "cuisinier"), not "player".
+  const ideaHeroQuery = (custom && readThemeSuggestion(project.wizard)?.heroWords?.[0]) || '';
+  useEffect(() => {
+    if (ideaHeroQuery) setHeroQuery((current) => current || ideaHeroQuery);
+  }, [ideaHeroQuery]);
+
   // A card that disappears (step change) never fires mouseleave: clear the right-panel preview.
   useEffect(() => onPreview?.(null), [step.id, onPreview]);
 

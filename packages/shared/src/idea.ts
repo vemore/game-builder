@@ -69,6 +69,8 @@ export const ThemeSuggestionSchema = z.object({
   themeId: z.string().min(1),
   customText: z.string().max(300).optional(),
   reason: z.string().max(300),
+  /** One or two words of the idea (a character: "cuisinier"), the hero search is prefilled with. */
+  heroWords: z.array(z.string().min(1).max(30)).max(2).optional(),
   /** Style the suggestion was made for (a suggestion for another style is stale). */
   style: z.string(),
 });
