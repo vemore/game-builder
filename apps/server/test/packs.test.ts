@@ -5,11 +5,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_QUOTA_CONFIG, QuotaGuard } from '@game-builder/quota';
 import {
   PackIndexResponseSchema,
+  PackVisionResultSchema,
   buildPackIndex,
   type PackEntry,
   type PackIndex,
 } from '@game-builder/shared';
 import { PackIndexStore } from '../src/assets/pack-index';
+import type { AgentRunner } from '../src/agent/types';
 import { buildApp, type AppContext } from '../src/app';
 import { makeTempRoot, writeManifest } from './helpers';
 
@@ -91,6 +93,38 @@ describe('PackIndexStore', () => {
     expect(warnings).toHaveLength(1);
   });
 
+  it('serves the names pass refined by the vision outcomes, then forgets them on request', async () => {
+    writePacks(env.config.assetsDir, sample());
+    const store = new PackIndexStore(env.config.assetsDir);
+    const before = await store.index();
+    expect(await store.index()).toBe(before); // no outcome: the names index itself
+    store.setVisionOutcomes(
+      new Map([
+        [
+          'a',
+          {
+            status: 'ok',
+            result: PackVisionResultSchema.parse({
+              styles: ['pixel-art'],
+              themes: ['space'],
+              views: ['topdown'],
+              confidence: 0.9,
+            }),
+          },
+        ],
+      ]),
+    );
+    const merged = await store.index();
+    expect(merged.packs.find((p) => p.id === 'a')?.themes).toEqual(['space']);
+    expect(merged.themes.map((t) => t.id)).toEqual(['space']);
+    expect(await store.index()).toBe(merged); // cached until something changes
+    expect((await store.namesIndex()).packs.find((p) => p.id === 'a')?.themes).toEqual(['dungeon']);
+    store.setVisionOutcome('a', null);
+    expect((await store.index()).packs.find((p) => p.id === 'a')?.themes).toEqual(['dungeon']);
+    store.setVisionStatus({ state: 'paused', done: 3, total: 9, reason: 'quota' });
+    expect((await store.response()).vision).toMatchObject({ state: 'paused', done: 3 });
+  });
+
   it('reads the bootstrap status', async () => {
     const store = new PackIndexStore(env.config.assetsDir);
     expect(await store.status()).toBeNull();
@@ -135,6 +169,7 @@ describe('GET /api/packs and the gzipped manifest', () => {
     expect(body.packs.map((p) => p.id)).toEqual(['a', 'b']);
     expect(body.themes.map((t) => t.id)).toEqual(['dungeon']);
     expect(body.download).toBeNull();
+    expect(body.vision).toEqual({ state: 'off', done: 0, total: 0, reason: 'not-started' });
     expect(body.generatedAt).toBe('2026-12-07T10:00:00.000Z');
   });
 
@@ -185,5 +220,45 @@ describe('GET /api/packs and the gzipped manifest', () => {
     });
     expect(stale.headers['content-encoding']).toBeUndefined();
     expect(stale.body).toContain('kenney-test/knight');
+  });
+});
+
+describe('GET /api/packs with the vision job', () => {
+  let env: ReturnType<typeof makeTempRoot>;
+  let ctx: AppContext;
+  afterEach(async () => {
+    await ctx.app.close();
+    env.cleanup();
+  });
+
+  async function boot(config: Partial<typeof env.config.packVision>, runner: AgentRunner) {
+    env = makeTempRoot();
+    env.config.packVision = { ...env.config.packVision, ...config };
+    writePacks(env.config.assetsDir, sample());
+    const guard = new QuotaGuard({
+      config: DEFAULT_QUOTA_CONFIG,
+      providers: [],
+      logger: { warn: () => {} },
+    });
+    ctx = await buildApp({ config: env.config, guard, runner, packVision: true });
+    await ctx.app.ready();
+    return PackIndexResponseSchema.parse((await ctx.app.inject('/api/packs')).json());
+  }
+
+  it('reports off when the AI cannot answer', async () => {
+    const body = await boot(
+      {},
+      { run: async () => ({ outcome: 'success', sessionId: null, finalText: '' }) },
+    );
+    expect(body.vision).toMatchObject({ state: 'off', reason: 'no-agent' });
+  });
+
+  it('reports off when GB_PACK_VISION=off', async () => {
+    const runner: AgentRunner = {
+      run: async () => ({ outcome: 'success', sessionId: null, finalText: '' }),
+      complete: async () => ({ outcome: 'success', text: '{}' }),
+    };
+    const body = await boot({ enabled: false }, runner);
+    expect(body.vision).toMatchObject({ state: 'off', reason: 'disabled' });
   });
 });

@@ -25,6 +25,17 @@ export interface ServerConfig {
   allowedHosts: string[];
   /** Online CC0 downloads allowed per day (GB_ONLINE_DAILY_LIMIT); 0 turns the online source off. */
   onlineDailyLimit: number;
+  /** Vision classification of asset packs (GB-022 step B). */
+  packVision: {
+    /** GB_PACK_VISION=off turns the background job off. */
+    enabled: boolean;
+    /** GB_PACK_VISION_MODEL, defaults to the agent model. */
+    model: string | undefined;
+    /** GB_PACK_VISION_INTERVAL_S: minimum seconds between two model calls. */
+    intervalSeconds: number;
+    /** GB_PACK_VISION_DAILY_MAX: model calls per day. */
+    dailyMax: number;
+  };
   logLevel: string;
 }
 
@@ -70,6 +81,12 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
     agentMaxTurns: intFromEnv(env.GB_AGENT_MAX_TURNS, 40),
     allowedHosts: parseAllowedHosts(env.GB_ALLOWED_HOSTS),
     onlineDailyLimit: nonNegativeIntFromEnv(env.GB_ONLINE_DAILY_LIMIT, 20),
+    packVision: {
+      enabled: !/^(off|0|false|no)$/i.test(env.GB_PACK_VISION?.trim() ?? ''),
+      model: env.GB_PACK_VISION_MODEL?.trim() || env.GB_AGENT_MODEL?.trim() || undefined,
+      intervalSeconds: nonNegativeIntFromEnv(env.GB_PACK_VISION_INTERVAL_S, 20),
+      dailyMax: intFromEnv(env.GB_PACK_VISION_DAILY_MAX, 150),
+    },
     logLevel: env.LOG_LEVEL ?? 'info',
   };
 }

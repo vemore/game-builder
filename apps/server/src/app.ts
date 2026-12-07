@@ -7,6 +7,7 @@ import { UPLOAD_MAX_BYTES } from '@game-builder/shared';
 import { AssetIndex } from './assets/asset-index';
 import { HeroIndex } from './assets/hero-index';
 import { PackIndexStore } from './assets/pack-index';
+import { PackVisionJob } from './assets/pack-vision';
 import { OnlineAssets, type OnlineHttp } from './assets/online-source';
 import { ClaudeAgentRunner } from './agent/claude-agent-runner';
 import { SessionStore } from './agent/session-store';
@@ -36,6 +37,8 @@ export interface BuildAppOptions {
   onlineHttp?: OnlineHttp;
   /** Start the background quota monitor (off in tests). */
   monitorQuota?: boolean;
+  /** Start the vision classification of asset packs in the background (off in tests). */
+  packVision?: boolean;
   logger?: FastifyServerOptions['logger'];
 }
 
@@ -46,6 +49,8 @@ export interface AppContext {
   guard: QuotaGuard;
   sessions: SessionStore;
   conversations: ConversationStore;
+  packs: PackIndexStore;
+  visionJob: PackVisionJob;
 }
 
 export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
@@ -97,6 +102,21 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     });
   const chat = new ChatService({ store, runner, guard, sessions, conversations, logger: log });
   const ideas = new IdeaService({ store, runner, guard, logger: log });
+
+  const visionJob = new PackVisionJob({
+    assetsDir: config.assetsDir,
+    stateDir: config.stateDir,
+    packs,
+    assets,
+    runner,
+    guard,
+    enabled: config.packVision.enabled,
+    model: config.packVision.model,
+    intervalMs: config.packVision.intervalSeconds * 1000,
+    dailyMax: config.packVision.dailyMax,
+    busy: () => chat.hasAnyTurn() || ideas.busy(),
+    logger: log,
+  });
 
   registerSecurity(app, config.allowedHosts);
 
@@ -164,5 +184,10 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     app.addHook('onClose', async () => monitor.stop());
   }
 
-  return { app, store, chat, guard, sessions, conversations };
+  if (options.packVision) {
+    app.addHook('onReady', async () => visionJob.start());
+    app.addHook('onClose', async () => visionJob.stop());
+  }
+
+  return { app, store, chat, guard, sessions, conversations, packs, visionJob };
 }

@@ -92,6 +92,10 @@ export function usageOfResult(message: unknown): AgentUsage | undefined {
 export interface AgentCompletionInput {
   system: string;
   prompt: string;
+  /** Pictures shown to the model with the prompt (vision). */
+  images?: { mediaType: 'image/png'; data: string }[];
+  /** Model for this call only (defaults to the runner's model). */
+  model?: string;
   signal: AbortSignal;
   onSdkMessage(message: unknown): void;
 }

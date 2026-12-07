@@ -5,6 +5,7 @@ const config = loadServerConfig();
 const { app } = await buildApp({
   config,
   monitorQuota: true,
+  packVision: true,
   logger: {
     level: config.logLevel,
     // Never log secrets, even by accident.

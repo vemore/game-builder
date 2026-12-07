@@ -3,9 +3,12 @@ import { join } from 'node:path';
 import {
   AssetsStatusSchema,
   PackIndexSchema,
+  mergePackVision,
   type AssetsStatus,
   type PackIndex,
   type PackIndexResponse,
+  type PackVisionStatus,
+  type VisionOutcome,
 } from '@game-builder/shared';
 import { readJson } from '../util/fs';
 
@@ -28,22 +31,66 @@ async function mtimeOf(file: string): Promise<number> {
   }
 }
 
+const VISION_OFF: PackVisionStatus = { state: 'off', done: 0, total: 0, reason: 'not-started' };
+
 /**
- * Asset packs and themes: `data/assets/packs.json` (v2, written by assets-tools) plus the
- * bootstrap status `_status.json`. Reloaded when a file changes; a missing, old (v1) or invalid
- * file behaves as an empty index (a warning is logged once per version of the file).
+ * Asset packs and themes: `data/assets/packs.json` (v2, written by assets-tools, the names pass)
+ * plus the bootstrap status `_status.json`. Reloaded when a file changes; a missing, old (v1) or
+ * invalid file behaves as an empty index (a warning is logged once per version of the file).
+ *
+ * The index served to the rest of the server is the names pass refined by the vision outcomes
+ * (GB-022 step B, set by the PackVisionJob): classification, compatibilities and themes are
+ * recomputed in memory; the file on disk is never rewritten.
  */
 export class PackIndexStore {
   private cache: { key: number; index: PackIndex | null } | null = null;
+  private outcomes = new Map<string, VisionOutcome>();
+  private visionStatus: PackVisionStatus = VISION_OFF;
+  private revision = 0;
+  private merged: { key: number; revision: number; index: PackIndex } | null = null;
 
   constructor(
     readonly assetsDir: string,
     private readonly logger: PackIndexLogger = { warn: () => {} },
   ) {}
 
-  /** The index, or an empty one when `packs.json` is missing or invalid. */
+  /** The index (names + vision), or an empty one when `packs.json` is missing or invalid. */
   async index(): Promise<PackIndex> {
+    const names = await this.load();
+    if (!names) return EMPTY;
+    if (!this.outcomes.size) return names;
+    const key = this.cache?.key ?? -1;
+    if (this.merged?.key === key && this.merged.revision === this.revision) {
+      return this.merged.index;
+    }
+    const index = mergePackVision(names, this.outcomes);
+    this.merged = { key, revision: this.revision, index };
+    return index;
+  }
+
+  /** The names pass alone, as written by assets-tools (what the vision pass starts from). */
+  async namesIndex(): Promise<PackIndex> {
     return (await this.load()) ?? EMPTY;
+  }
+
+  /** Replaces all the vision outcomes (the job loads its cache at start). */
+  setVisionOutcomes(outcomes: ReadonlyMap<string, VisionOutcome>): void {
+    this.outcomes = new Map(outcomes);
+    this.revision++;
+  }
+
+  setVisionOutcome(id: string, outcome: VisionOutcome | null): void {
+    if (outcome) this.outcomes.set(id, outcome);
+    else this.outcomes.delete(id);
+    this.revision++;
+  }
+
+  setVisionStatus(status: PackVisionStatus): void {
+    this.visionStatus = status;
+  }
+
+  get vision(): PackVisionStatus {
+    return this.visionStatus;
   }
 
   async get(id: string) {
@@ -64,12 +111,13 @@ export class PackIndexStore {
 
   async response(onlyUncertain = false): Promise<PackIndexResponse> {
     const loaded = await this.load();
-    const index = loaded ?? EMPTY;
+    const index = await this.index();
     return {
       generatedAt: loaded ? index.generatedAt : null,
       packs: onlyUncertain ? index.packs.filter((p) => p.classification.uncertain) : index.packs,
       themes: index.themes,
       download: await this.status(),
+      vision: this.visionStatus,
     };
   }
 

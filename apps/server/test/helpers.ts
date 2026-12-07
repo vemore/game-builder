@@ -104,6 +104,7 @@ export function makeTempRoot(): { root: string; config: ServerConfig; cleanup: (
     agentMaxTurns: 10,
     allowedHosts: [],
     onlineDailyLimit: 5,
+    packVision: { enabled: true, model: undefined, intervalSeconds: 0, dailyMax: 150 },
     logLevel: 'silent',
   };
   mkdirSync(config.assetsDir, { recursive: true });

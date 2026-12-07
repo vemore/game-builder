@@ -97,6 +97,11 @@ export class IdeaService {
     this.timeoutMs = options.timeoutMs ?? 120_000;
   }
 
+  /** True while an AI call for the wizard is in flight. */
+  busy(): boolean {
+    return this.inflight.size > 0;
+  }
+
   async questions(
     id: string,
     locale: Locale,

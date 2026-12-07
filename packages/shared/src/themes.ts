@@ -262,6 +262,164 @@ export function buildThemes(packs: readonly PackEntry[]): ThemeEntry[] {
   );
 }
 
+// ---------------------------------------------------------------------------------------------
+// Vision pass (step B): what Claude saw on a sample sheet of the pack
+// ---------------------------------------------------------------------------------------------
+
+/** Confidence under which a vision answer is not trusted (the pack is flagged uncertain). */
+export const VISION_MIN_CONFIDENCE = 0.6;
+
+const keepKnown = <T extends string>(ids: readonly T[]) => {
+  return (values: string[]): T[] => {
+    const known = new Set<string>(ids);
+    return [...new Set(values.map((v) => v.trim().toLowerCase()))].filter((v): v is T =>
+      known.has(v),
+    );
+  };
+};
+
+/**
+ * What the model answers about a pack. Lenient on purpose: unknown ids are dropped, the
+ * confidence is clamped to 0..1, nothing else is trusted.
+ */
+export const PackVisionResultSchema = z.object({
+  styles: z.array(z.string()).default([]).transform(keepKnown(STYLE_IDS)),
+  themes: z.array(z.string()).default([]).transform(keepKnown(THEME_IDS)),
+  views: z.array(z.string()).default([]).transform(keepKnown(PACK_VIEWS)),
+  contents: z.array(z.string()).default([]).transform(keepKnown(PACK_CONTENTS)),
+  resolution: z
+    .string()
+    .nullish()
+    .transform((v) => PACK_RESOLUTIONS.find((r) => r === v?.trim().toLowerCase()) ?? null),
+  confidence: z
+    .number()
+    .transform((n) => Math.min(1, Math.max(0, n)))
+    .catch(0),
+  notes: z
+    .string()
+    .optional()
+    .transform((v) => v?.slice(0, 300)),
+});
+export type PackVisionResult = z.infer<typeof PackVisionResultSchema>;
+
+/** Outcome of the vision pass for one pack. */
+export type VisionOutcome =
+  | { status: 'ok'; result: PackVisionResult }
+  /** Nothing to show the model (no usable picture). */
+  | { status: 'no-sample' }
+  /** The model failed or answered garbage on every attempt. */
+  | { status: 'failed' };
+
+const overlaps = (a: readonly string[], b: readonly string[]) => a.some((x) => b.includes(x));
+const playOnly = (views: readonly PackView[]) => views.filter((v) => v !== 'ui');
+
+function addReason(reasons: readonly string[], reason: string): string[] {
+  return reasons.includes(reason) ? [...reasons] : [...reasons, reason];
+}
+
+/**
+ * Merges the vision answer into the names pass (pure). `override` entries (sources.json
+ * `classify`) win over both and are returned unchanged. With a confident answer (>= 0.6) vision
+ * replaces styles, themes (theme packs only), views and contents; it flags the pack uncertain when
+ * it contradicts the names on the style or the view, or when it is not confident. A pack that
+ * could not be looked at (`no-sample`) or analysed (`failed`) keeps its names classification and
+ * only gets a reason. Compatibility and themes must be recomputed afterwards.
+ */
+export function mergeVision(names: PackEntry, outcome: VisionOutcome): PackEntry {
+  const c = names.classification;
+  if (c.source === 'override') return names;
+  if (outcome.status !== 'ok') {
+    const reason = outcome.status === 'failed' ? 'vision-failed' : 'no-sample';
+    return { ...names, classification: { ...c, reasons: addReason(c.reasons, reason) } };
+  }
+  const v = outcome.result;
+  const confident = v.confidence >= VISION_MIN_CONFIDENCE;
+  // The names pass flags (no style / view / theme) are settled again from the vision answer.
+  const stale = new Set(['no-style', 'no-view', 'no-theme']);
+  let reasons = addReason(
+    c.reasons.filter((r) => !r.startsWith('vision') && !stale.has(r)),
+    'vision',
+  );
+  if (!confident) {
+    return {
+      ...names,
+      classification: {
+        source: 'vision',
+        confidence: v.confidence,
+        uncertain: true,
+        reasons: addReason(
+          addReason(
+            c.reasons.filter((r) => !r.startsWith('vision')),
+            'vision',
+          ),
+          'vision-low-confidence',
+        ),
+      },
+    };
+  }
+  let uncertain = false;
+  const dimension = names.dimension;
+  const visionStyles = v.styles.filter(
+    (s) => dimension === null || styleDimension(s) === dimension,
+  );
+  let styles = names.styles;
+  if (visionStyles.length) {
+    if (names.styles.length && !overlaps(names.styles, visionStyles)) {
+      uncertain = true;
+      reasons = addReason(reasons, 'style-mismatch');
+    }
+    // Style variants living in one pack (PNG/Pixel, PNG/Vector) are kept as the names saw them.
+    if (!names.variants?.length) styles = visionStyles;
+  }
+  let views = names.views;
+  if (v.views.length) {
+    const before = playOnly(names.views);
+    const after = playOnly(v.views);
+    if (before.length && after.length && !overlaps(before, after)) {
+      uncertain = true;
+      reasons = addReason(reasons, 'view-mismatch');
+    }
+    views = v.views;
+  }
+  const themes = names.role === 'theme' && v.themes.length ? v.themes.slice(0, 3) : names.themes;
+  if (!styles.length) {
+    uncertain = true;
+    reasons = addReason(reasons, 'no-style');
+  }
+  if (names.role === 'theme' && !themes.length) {
+    uncertain = true;
+    reasons = addReason(reasons, 'no-theme');
+  }
+  if (names.role === 'theme' && names.dimension !== null && !playOnly(views).length) {
+    uncertain = true;
+    reasons = addReason(reasons, 'no-view');
+  }
+  return {
+    ...names,
+    styles,
+    themes,
+    views,
+    contents: v.contents.length ? v.contents : names.contents,
+    resolution: names.resolution ?? v.resolution,
+    classification: { source: 'vision', confidence: v.confidence, uncertain, reasons },
+  };
+}
+
+/**
+ * The names index refined by the vision outcomes (by pack id): `mergeVision` on every pack, then
+ * compatibility and themes again. Packs without an outcome keep their names classification.
+ */
+export function mergePackVision(
+  index: PackIndex,
+  outcomes: ReadonlyMap<string, VisionOutcome>,
+): PackIndex {
+  const merged = index.packs.map((p) => {
+    const outcome = outcomes.get(p.id);
+    return outcome ? mergeVision(p, outcome) : p;
+  });
+  return buildPackIndex(merged, index.generatedAt);
+}
+
 /** Convenience: compatibility, then themes. */
 export function buildPackIndex(packs: readonly PackEntry[], generatedAt: string): PackIndex {
   const filled = computeCompatibility(packs);

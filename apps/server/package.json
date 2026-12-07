@@ -8,6 +8,7 @@
     "dev": "tsx watch --clear-screen=false src/main.ts",
     "start": "node dist/main.js",
     "build": "node scripts/build.mjs",
+    "classify-packs": "tsx src/classify-packs.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },

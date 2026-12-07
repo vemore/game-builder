@@ -157,6 +157,11 @@ export class ChatService {
     return this.turns.has(projectId);
   }
 
+  /** True while any project has an AI turn (waiting for quota or running). */
+  hasAnyTurn(): boolean {
+    return this.turns.size > 0;
+  }
+
   /** True while the agent is actually editing the project files. */
   isRunning(projectId: string): boolean {
     return this.turns.get(projectId)?.state === 'running';

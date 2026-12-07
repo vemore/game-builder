@@ -12,8 +12,11 @@ const external = Object.keys(pkg.dependencies ?? {}).filter((d) => !d.startsWith
 
 rmSync(join(root, 'dist'), { recursive: true, force: true });
 await build({
-  entryPoints: [join(root, 'src', 'main.ts')],
-  outfile: join(root, 'dist', 'main.js'),
+  entryPoints: {
+    main: join(root, 'src', 'main.ts'),
+    'classify-packs': join(root, 'src', 'classify-packs.ts'),
+  },
+  outdir: join(root, 'dist'),
   bundle: true,
   platform: 'node',
   format: 'esm',

@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   PackIndexSchema,
+  PackVisionResultSchema,
   STYLE_IDS,
   THEME_IDS,
   buildPackIndex,
   buildThemes,
   computeCompatibility,
+  mergePackVision,
+  mergeVision,
   packsCompatible,
   styleDimension,
   type PackEntry,
+  type VisionOutcome,
 } from '../src';
 import * as wizard from '../src/wizard';
 
@@ -173,5 +177,202 @@ describe('PackIndexSchema', () => {
         themes: [],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('PackVisionResultSchema', () => {
+  it('drops unknown ids, clamps the confidence and tolerates missing fields', () => {
+    const r = PackVisionResultSchema.parse({
+      styles: ['Pixel-Art', 'watercolor'],
+      themes: ['dungeon', 'steampunk', 'dungeon'],
+      views: ['side', 'iso'],
+      contents: ['tiles', 'sounds'],
+      resolution: 'SMALL',
+      confidence: 3,
+      notes: 'x'.repeat(400),
+    });
+    expect(r.styles).toEqual(['pixel-art']);
+    expect(r.themes).toEqual(['dungeon']);
+    expect(r.views).toEqual(['side']);
+    expect(r.contents).toEqual(['tiles']);
+    expect(r.resolution).toBe('small');
+    expect(r.confidence).toBe(1);
+    expect(r.notes).toHaveLength(300);
+    const empty = PackVisionResultSchema.parse({ confidence: 'high' });
+    expect(empty).toMatchObject({ styles: [], themes: [], confidence: 0, resolution: null });
+  });
+});
+
+describe('mergeVision', () => {
+  const ok = (
+    over: Partial<ReturnType<typeof PackVisionResultSchema.parse>> = {},
+  ): VisionOutcome => ({
+    status: 'ok',
+    result: PackVisionResultSchema.parse({
+      styles: ['pixel-art'],
+      themes: ['dungeon'],
+      views: ['topdown'],
+      contents: ['tiles', 'characters'],
+      confidence: 0.9,
+      ...over,
+    }),
+  });
+
+  it('replaces styles, themes, views and contents when vision is confident', () => {
+    const names = pack({ id: 'a', themes: ['town'], views: ['side'], contents: ['tiles'] });
+    const out = mergeVision(names, ok({ themes: ['castle', 'town'], views: ['topdown'] }));
+    expect(out.themes).toEqual(['castle', 'town']);
+    expect(out.views).toEqual(['topdown']);
+    expect(out.contents).toEqual(['tiles', 'characters']);
+    expect(out.classification).toMatchObject({ source: 'vision', confidence: 0.9 });
+    // Names said side, vision says topdown: flagged.
+    expect(out.classification.uncertain).toBe(true);
+    expect(out.classification.reasons).toContain('view-mismatch');
+  });
+
+  it('settles the flags of the names pass when vision agrees', () => {
+    const names = pack({
+      id: 'a',
+      styles: [],
+      themes: [],
+      views: [],
+      classification: {
+        source: 'names',
+        confidence: 0.4,
+        uncertain: true,
+        reasons: ['no-style', 'no-view', 'no-theme', 'theme-weak'],
+      },
+    });
+    const out = mergeVision(names, ok());
+    expect(out.styles).toEqual(['pixel-art']);
+    expect(out.classification.uncertain).toBe(false);
+    expect(out.classification.reasons).toEqual(['theme-weak', 'vision']);
+  });
+
+  it('flags a style mismatch, but keeps style variants as the names saw them', () => {
+    const out = mergeVision(pack({ id: 'a' }), ok({ styles: ['cartoon'] }));
+    expect(out.styles).toEqual(['cartoon']);
+    expect(out.classification.reasons).toContain('style-mismatch');
+    expect(out.classification.uncertain).toBe(true);
+
+    const variants = pack({
+      id: 'v',
+      styles: ['pixel-art', 'cartoon'],
+      variants: [
+        { style: 'pixel-art', pathPrefix: 'PNG/Pixel' },
+        { style: 'cartoon', pathPrefix: 'PNG/Vector' },
+      ],
+    });
+    const kept = mergeVision(variants, ok({ styles: ['pixel-art'] }));
+    expect(kept.styles).toEqual(['pixel-art', 'cartoon']);
+    expect(kept.classification.uncertain).toBe(false);
+  });
+
+  it('ignores 3D styles for a 2D pack', () => {
+    const out = mergeVision(pack({ id: 'a' }), ok({ styles: ['low-poly'] }));
+    expect(out.styles).toEqual(['pixel-art']);
+    expect(out.classification.uncertain).toBe(false);
+  });
+
+  it('flags a low confidence without trusting the answer', () => {
+    const names = pack({ id: 'a' });
+    const out = mergeVision(names, ok({ confidence: 0.5, themes: ['space'] }));
+    expect(out.themes).toEqual(['dungeon']);
+    expect(out.classification).toMatchObject({ source: 'vision', uncertain: true });
+    expect(out.classification.reasons).toContain('vision-low-confidence');
+  });
+
+  it('flags a theme pack left without any theme', () => {
+    const out = mergeVision(pack({ id: 'a', themes: [] }), ok({ themes: [] }));
+    expect(out.classification.uncertain).toBe(true);
+    expect(out.classification.reasons).toContain('no-theme');
+    // A support pack does not need one.
+    const support = mergeVision(pack({ id: 's', role: 'support', themes: [] }), ok({ themes: [] }));
+    expect(support.classification.uncertain).toBe(false);
+  });
+
+  it('keeps the names classification when there was nothing to look at or the call failed', () => {
+    const names = pack({ id: 'a' });
+    const none = mergeVision(names, { status: 'no-sample' });
+    expect(none.classification).toMatchObject({ source: 'names', uncertain: false });
+    expect(none.classification.reasons).toContain('no-sample');
+    const failed = mergeVision(names, { status: 'failed' });
+    expect(failed.themes).toEqual(['dungeon']);
+    expect(failed.classification.reasons).toContain('vision-failed');
+  });
+
+  it('lets an override win over vision', () => {
+    const names = pack({
+      id: 'a',
+      classification: {
+        source: 'override',
+        confidence: 1,
+        uncertain: false,
+        reasons: ['override'],
+      },
+    });
+    expect(mergeVision(names, ok({ styles: ['cartoon'], themes: ['space'] }))).toBe(names);
+  });
+});
+
+describe('mergePackVision', () => {
+  it('recomputes compatibility and themes from the merged packs', () => {
+    const index = buildPackIndex(
+      [
+        pack({ id: 'a' }),
+        pack({ id: 'b', themes: ['town'] }),
+        pack({
+          id: 'c',
+          themes: [],
+          classification: {
+            source: 'names',
+            confidence: 0.4,
+            uncertain: true,
+            reasons: ['no-theme'],
+          },
+        }),
+      ],
+      '2026-12-07T10:00:00.000Z',
+    );
+    expect(index.themes.map((t) => t.id)).toEqual(['dungeon', 'town']);
+    expect(index.packs.find((p) => p.id === 'c')!.compatible).toEqual([]);
+
+    const outcomes = new Map<string, VisionOutcome>([
+      [
+        'c',
+        {
+          status: 'ok',
+          result: PackVisionResultSchema.parse({
+            styles: ['pixel-art'],
+            themes: ['space'],
+            views: ['topdown'],
+            confidence: 0.8,
+          }),
+        },
+      ],
+      [
+        'a',
+        {
+          status: 'ok',
+          result: PackVisionResultSchema.parse({
+            styles: ['cartoon'],
+            themes: ['dungeon'],
+            views: ['topdown'],
+            confidence: 0.9,
+          }),
+        },
+      ],
+    ]);
+    const merged = mergePackVision(index, outcomes);
+    // c became a certain space pack; a is now uncertain (style mismatch) and drops out.
+    expect(merged.themes.map((t) => `${t.style}/${t.id}`)).toEqual([
+      'pixel-art/town',
+      'pixel-art/space',
+    ]);
+    const c = merged.packs.find((p) => p.id === 'c')!;
+    expect(c.compatible).toEqual(['b']);
+    expect(merged.packs.find((p) => p.id === 'a')!.compatible).toEqual([]);
+    // The input is untouched.
+    expect(index.packs.find((p) => p.id === 'a')!.classification.source).toBe('names');
   });
 });

@@ -5,6 +5,7 @@ import {
   type HookCallback,
   type Options,
   type SDKMessage,
+  type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk';
 import type { AssetIndex } from '../assets/asset-index';
 import type { TemplateRegistry } from '../templates/template-registry';
@@ -136,10 +137,10 @@ export class ClaudeAgentRunner implements AgentRunner {
         maxTurns: 1,
         systemPrompt: input.system,
         env: agentEnv(this.options.env ?? process.env, this.options.stateDir),
-        ...(this.options.model && { model: this.options.model }),
+        ...((input.model ?? this.options.model) && { model: input.model ?? this.options.model }),
       };
       for await (const message of query({
-        prompt: input.prompt,
+        prompt: input.images?.length ? imagePrompt(input.prompt, input.images) : input.prompt,
         options,
       }) as AsyncIterable<SDKMessage>) {
         input.onSdkMessage(message);
@@ -472,6 +473,31 @@ export class ClaudeAgentRunner implements AgentRunner {
       signal.removeEventListener('abort', onAbort);
     }
   }
+}
+
+/** A single user message made of pictures then text, as streaming input of `query()`. */
+export async function* imagePrompt(
+  text: string,
+  images: NonNullable<AgentCompletionInput['images']>,
+): AsyncGenerator<SDKUserMessage> {
+  yield {
+    type: 'user',
+    parent_tool_use_id: null,
+    message: {
+      role: 'user',
+      content: [
+        ...images.map((image) => ({
+          type: 'image' as const,
+          source: {
+            type: 'base64' as const,
+            media_type: image.mediaType,
+            data: image.data,
+          },
+        })),
+        { type: 'text' as const, text },
+      ],
+    },
+  };
 }
 
 function strip(result: AgentTurnResult & { didWork: boolean }): AgentTurnResult {

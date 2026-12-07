@@ -658,11 +658,27 @@ export const PackIndexQuerySchema = z.object({
 });
 export type PackIndexQuery = z.infer<typeof PackIndexQuerySchema>;
 
+/**
+ * Progress of the vision pass (GB-022 step B): Claude looks at a sample sheet of each pack.
+ * `off` when disabled or without AI credentials (`reason` says why), `paused` while the quota
+ * guard, the daily cap or a child's AI turn holds it back (`pausedUntil` when known).
+ */
+export const PackVisionStatusSchema = z.object({
+  state: z.enum(['off', 'running', 'paused', 'done']),
+  /** Packs settled (classified, no sample, or given up) out of `total` candidates. */
+  done: z.number().int().min(0),
+  total: z.number().int().min(0),
+  pausedUntil: z.string().optional(),
+  reason: z.string().optional(),
+});
+export type PackVisionStatus = z.infer<typeof PackVisionStatusSchema>;
+
 export const PackIndexResponseSchema = z.object({
   generatedAt: z.string().nullable(),
   packs: z.array(PackEntrySchema),
   themes: z.array(ThemeEntrySchema),
   download: AssetsStatusSchema.nullable(),
+  vision: PackVisionStatusSchema,
 });
 export type PackIndexResponse = z.infer<typeof PackIndexResponseSchema>;
 
