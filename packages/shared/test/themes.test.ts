@@ -129,6 +129,27 @@ describe('buildThemes', () => {
     expect(themes.find((t) => t.id === 'town')?.packs).toEqual(['other']);
   });
 
+  it('keeps a themeless 3D kit forced to support out of the themes but compatible (GB-028)', () => {
+    const kit = (over: Partial<PackEntry> & { id: string }) =>
+      pack({
+        dimension: '3d',
+        styles: ['cartoon-3d'],
+        views: ['3d'],
+        resolution: null,
+        formats: ['glb'],
+        contents: ['props'],
+        ...over,
+      });
+    const packs = computeCompatibility([
+      kit({ id: 'town-kit', themes: ['town'] }),
+      kit({ id: 'coaster', role: 'support', themes: [] }),
+    ]);
+    const themes = buildThemes(packs);
+    expect(themes.map((t) => t.id)).toEqual(['town']);
+    expect(themes[0]!.packs).toEqual(['town-kit']);
+    expect(themes[0]!.compatiblePacks).toEqual(['coaster']);
+  });
+
   it('excludes uncertain, unusable and non-theme packs, and splits style variants', () => {
     const uncertain = pack({
       id: 'u',

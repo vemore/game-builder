@@ -25,7 +25,7 @@ Prérequis : Node.js 22.12 ou plus récent, git.
 
 ```bash
 npm install
-npm run assets:setup   # télécharge les bibliothèques CC0 (~260 Mo) et construit l'index
+npm run assets:setup   # télécharge les bibliothèques CC0 (~160 Mo) et construit l'index
 npm run dev            # serveur (port 8098) + interface Vite (port 5173)
 ```
 
@@ -70,8 +70,8 @@ En production, le fichier est monté depuis `~/docker/game-builder/config/quota.
 Seules des bibliothèques **CC0** sont utilisées (Kenney, Quaternius, boucles musicales OpenGameArt marquées CC0). Elles sont téléchargées dans `data/assets/` et **jamais commitées** :
 
 ```bash
-npm run assets:download        # profil "starter" (~260 Mo)
-npm run assets:download:full   # profil complet (~1 Go)
+npm run assets:download        # profil "starter" (~160 Mo)
+npm run assets:download:full   # profil complet (~600 Mo)
 npm run assets:index           # manifest.json, CREDITS.md, miniatures
 ```
 
@@ -122,7 +122,7 @@ The screen is split in two, like Bolt or Lovable but for games: a **creation com
 
 ```bash
 npm install
-npm run assets:setup   # download CC0 libraries (~260 MB) and build the index
+npm run assets:setup   # download CC0 libraries (~160 MB) and build the index
 npm run dev            # server on 8098 + Vite on 5173
 ```
 

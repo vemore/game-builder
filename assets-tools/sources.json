@@ -1,5 +1,5 @@
 {
-  "$comment": "Curated CC0-only asset packs. 'page' = OpenGameArt page (official CC0 mirror of the author's pack); the download script re-checks the CC0 badge on the page and resolves the zip URL at run time. kenney.nl itself rejects non-browser clients, so it is not used.",
+  "$comment": "Curated CC0-only asset packs. 'page' = OpenGameArt page (official CC0 mirror of the author's pack); the download script re-checks the CC0 badge on the page and resolves the zip URL at run time. kenney.nl itself rejects non-browser clients, so it is not used. Only glTF/GLB 3D packs are kept: the Quaternius packs published on OpenGameArt are FBX only (GB-024) and were removed; the glTF versions of some of them are only on Google Drive (quota exceeded for anonymous clients) or itch.io, hosts the downloader does not use.",
   "version": 1,
   "packs": [
     {
@@ -468,7 +468,8 @@
       "kind": "sprite",
       "tags": ["2d", "lighting", "effects"],
       "approxSizeMB": 14.3,
-      "profile": "full"
+      "profile": "full",
+      "classify": { "role": "support" }
     },
     {
       "id": "kenney-interface-sounds",
@@ -850,7 +851,8 @@
       "kind": "model",
       "tags": ["3d", "roller-coaster"],
       "approxSizeMB": 6.4,
-      "profile": "full"
+      "profile": "full",
+      "classify": { "role": "support" }
     },
     {
       "id": "kenney-factory-kit",
@@ -905,7 +907,8 @@
       "kind": "model",
       "tags": ["3d", "arena"],
       "approxSizeMB": 0.7,
-      "profile": "full"
+      "profile": "full",
+      "classify": { "role": "support" }
     },
     {
       "id": "kenney-mini-shop",
@@ -938,7 +941,8 @@
       "kind": "model",
       "tags": ["3d", "minigolf", "sports"],
       "approxSizeMB": 3.0,
-      "profile": "full"
+      "profile": "full",
+      "classify": { "role": "support" }
     },
     {
       "id": "kenney-modular-buildings",
@@ -1030,237 +1034,6 @@
       "profile": "full"
     },
     {
-      "id": "quaternius-animal-pack-vol2",
-      "name": "Animated Animal Pack Vol 2",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/animated-animales-low-poly",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "animals", "animated", "low-poly"],
-      "approxSizeMB": 2.0,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-animated-human",
-      "name": "Animated Human",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/animated-human-low-poly",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "character", "human", "animated", "low-poly"],
-      "approxSizeMB": 4.8,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-animated-knight",
-      "name": "Animated Knight",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-animated-knight",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "character", "knight", "animated", "low-poly"],
-      "approxSizeMB": 2.3,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-animated-monsters",
-      "name": "Animated Monsters",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-animated-monsters",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "monsters", "animated", "low-poly"],
-      "approxSizeMB": 1.3,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-cute-monsters",
-      "name": "Cute Animated Monsters",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/textured-cute-monster-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "monsters", "cute", "animated", "low-poly"],
-      "approxSizeMB": 9.7,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-farm-animals",
-      "name": "Farm Animals",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-animated-farm-animal-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "animals", "farm", "animated", "low-poly"],
-      "approxSizeMB": 6.6,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-nature-pack-vol3",
-      "name": "Nature Pack Vol 3",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-nature-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "nature", "trees", "low-poly"],
-      "approxSizeMB": 1.2,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-ultimate-nature-pack",
-      "name": "Ultimate Nature Pack",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/low-poly-nature-pack-1",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "nature", "trees", "low-poly"],
-      "approxSizeMB": 21.9,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-stylized-trees",
-      "name": "Textured Stylized Trees",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-textured-trees",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "trees", "nature", "low-poly"],
-      "approxSizeMB": 11.4,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-medieval-village",
-      "name": "Medieval Village Pack",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-medieval-village-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "medieval", "village", "buildings", "low-poly"],
-      "approxSizeMB": 8.0,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-rpg-characters",
-      "name": "RPG Characters",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-rpg-characters",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "characters", "rpg", "animated", "low-poly"],
-      "approxSizeMB": 12.3,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-car-pack",
-      "name": "Car Pack",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-cars",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "cars", "vehicles", "low-poly"],
-      "approxSizeMB": 0.9,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-ships",
-      "name": "Ships",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-ship-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "ships", "boats", "low-poly"],
-      "approxSizeMB": 3.7,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-pirate-pack",
-      "name": "Pirate Pack",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/low-poly-pirate-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "pirates", "low-poly"],
-      "approxSizeMB": 0.9,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-survival-pack",
-      "name": "Survival Pack",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-survival-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "survival", "props", "low-poly"],
-      "approxSizeMB": 5.7,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-modular-dungeon",
-      "name": "Modular Dungeon",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-modular-dungeon-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "dungeon", "modular", "low-poly"],
-      "approxSizeMB": 8.9,
-      "profile": "starter"
-    },
-    {
-      "id": "quaternius-ultimate-animated-characters",
-      "name": "Ultimate Animated Character Pack",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/animated-characters-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "characters", "animated", "low-poly"],
-      "approxSizeMB": 46.2,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-animated-fish",
-      "name": "Animated Fish",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/animated-fish",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "fish", "animated", "low-poly"],
-      "approxSizeMB": 1.0,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-animated-robot",
-      "name": "Animated Robot",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/animated-lowpoly-robot",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "robot", "animated", "low-poly"],
-      "approxSizeMB": 6.7,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-animated-mech",
-      "name": "Animated Mech",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/animated-mech-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "mech", "robot", "animated", "low-poly"],
-      "approxSizeMB": 25.2,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-nature-model-pack",
-      "name": "Nature Model Pack",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/fantasy-low-poly-trees-and-bushes",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "nature", "trees", "low-poly"],
-      "approxSizeMB": 3.8,
-      "profile": "full"
-    },
-    {
       "id": "quaternius-stylized-nature-megakit",
       "name": "Stylized Nature MegaKit",
       "author": "Quaternius",
@@ -1302,138 +1075,6 @@
       "kind": "model",
       "tags": ["3d", "scifi", "modular", "low-poly"],
       "approxSizeMB": 46.3,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-modular-scifi",
-      "name": "Modular Sci-Fi Environments",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-modular-sci-fi-environments",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "scifi", "modular", "low-poly"],
-      "approxSizeMB": 10.0,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-spaceships",
-      "name": "Spaceships",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-spaceships-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "spaceships", "space", "low-poly"],
-      "approxSizeMB": 98.3,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-rpg-items",
-      "name": "RPG Items",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/low-poly-rpg-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "rpg", "items", "low-poly"],
-      "approxSizeMB": 42.6,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-rpg-pack",
-      "name": "RPG Pack",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-rpg",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "rpg", "props", "low-poly"],
-      "approxSizeMB": 2.5,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-crops",
-      "name": "Crops",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-crops-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "farm", "crops", "low-poly"],
-      "approxSizeMB": 12.7,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-food-pack",
-      "name": "Food Pack",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/low-poly-food-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "food", "low-poly"],
-      "approxSizeMB": 11.6,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-street-pack",
-      "name": "Street Pack",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-modular-street-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "city", "street", "low-poly"],
-      "approxSizeMB": 3.6,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-textured-buildings",
-      "name": "Textured Buildings",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-buildings-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "buildings", "city", "low-poly"],
-      "approxSizeMB": 28.6,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-house-interior",
-      "name": "House Interior",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-house-interior-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "interior", "furniture", "low-poly"],
-      "approxSizeMB": 12.2,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-furniture",
-      "name": "Furniture",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/furniture-low-poly",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "furniture", "low-poly"],
-      "approxSizeMB": 2.7,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-medieval-weapons",
-      "name": "Medieval Weapons",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-medieval-weapons",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "weapons", "medieval", "low-poly"],
-      "approxSizeMB": 3.6,
-      "profile": "full"
-    },
-    {
-      "id": "quaternius-public-transport",
-      "name": "Public Transport",
-      "author": "Quaternius",
-      "page": "https://opengameart.org/content/lowpoly-public-transport",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "vehicles", "city", "low-poly"],
-      "approxSizeMB": 1.3,
       "profile": "full"
     },
     {

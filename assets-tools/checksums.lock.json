@@ -3,53 +3,13 @@
     "sha256": "7ca44530b7e04ec06c63fcd90a14fe60ce5a1f998a41f33e7408e57226570d8e",
     "size": 697235
   },
-  "https://opengameart.org/sites/default/files/Animal%20Pack%20Vol.2%20by%20%40Quaternius.zip": {
-    "sha256": "6d8f6789d65dbdb352ebad98a4209f26b41b384e87d81bc05e9ca76139db1248",
-    "size": 2069972
-  },
-  "https://opengameart.org/sites/default/files/animated_mech_pack_-_march_2021.zip": {
-    "sha256": "14102eade586a04191fc96a4bf52bc511b91d3e90d76a87e8e621095b8d0ea26",
-    "size": 26379703
-  },
-  "https://opengameart.org/sites/default/files/Animated%20Fish%20Pack%20by%20%40Quaternius.zip": {
-    "sha256": "c56a4bf3468e900ed9d881037334152dc203f93b656373347c8a7fc3dedb1855",
-    "size": 1024233
-  },
-  "https://opengameart.org/sites/default/files/Animated%20Human%20by%20%40Quaternius_0.zip": {
-    "sha256": "dcd72162b5e59495efc629fb624d9e1deb12124b68291ad4fa3ce66b4fc24db3",
-    "size": 5010069
-  },
-  "https://opengameart.org/sites/default/files/Animated%20Monster%20Pack%20by%20%40Quaternius.zip": {
-    "sha256": "acab2bddc5939f9b1b92c930507d73e0fd80037a39631cf2049bb6cfcaec1acd",
-    "size": 1408836
-  },
-  "https://opengameart.org/sites/default/files/Animated%20Robot%20-%20Oct%202018.zip": {
-    "sha256": "5128d2cf906835895b931f6c1e764296ba2e01d3a30d809035fc6c1ee8a1c1ee",
-    "size": 7015900
-  },
   "https://opengameart.org/sites/default/files/Background%20Elements%20Redux.zip": {
     "sha256": "b2398079e22f9002f0a5006cbbb0728d4093de7dc77a4226eb3def7b9748166d",
     "size": 1011608
   },
-  "https://opengameart.org/sites/default/files/Car%20Pack.zip": {
-    "sha256": "40b1f046227d1d7d3bc208e6dffb36803af71fa62476e371019d76860f08ce07",
-    "size": 911283
-  },
-  "https://opengameart.org/sites/default/files/cute_animated_monsters_-_aug_2020.zip": {
-    "sha256": "844824c04936a9af954ee82011f98ad8c14ba291a20a0dd0b83c172764ba0eb2",
-    "size": 10181866
-  },
   "https://opengameart.org/sites/default/files/fantasy_props_megakitstandard.zip": {
     "sha256": "0bc1e5843c9f245c44bda82f97f738b09f88fe51bb34d2a69a7847a969f868e3",
     "size": 73727082
-  },
-  "https://opengameart.org/sites/default/files/Farm%20Animals%20by%20%40Quaternius.zip": {
-    "sha256": "9ff42b7e2445eaf259e4734c08172637db92e4b59a6145909ac56d946152c39b",
-    "size": 6965696
-  },
-  "https://opengameart.org/sites/default/files/Furniture%20Pack%20by%20%40Quaternius.zip": {
-    "sha256": "bc7b3f75828844f2606291daa6a9689ae4504e6c9e0b142488b2ec4b59a85b1b",
-    "size": 2852748
   },
   "https://opengameart.org/sites/default/files/JumperPack_Kenney.zip": {
     "sha256": "eca9d66cd3f31eb186e2e73fb531c0d9ff1283376ca5a5195680d4995ac35bf9",
@@ -351,10 +311,6 @@
     "sha256": "149e303de27b7eeb7b6b6ae3471649175b6ff6ad8b8e4afc8fc4b47a6e2940bb",
     "size": 1884801
   },
-  "https://opengameart.org/sites/default/files/Knight%20Character%20by%20%40Quaternius.zip": {
-    "sha256": "36aed14d0e27282bd006982e00206a852b1d8c00fc72f95c2437d9b4b5dccdb9",
-    "size": 2452181
-  },
   "https://opengameart.org/sites/default/files/loops_1.zip": {
     "sha256": "dc629b59d341f5af25d6c778020b25d0fb043532b95658b917492775715e5f7d",
     "size": 33842493
@@ -366,14 +322,6 @@
   "https://opengameart.org/sites/default/files/medieval_village_megakitstandard.zip": {
     "sha256": "58c3e1b9713ee85749ade230c36e1195af5d96951435532b4411e993b46387bd",
     "size": 100025527
-  },
-  "https://opengameart.org/sites/default/files/medieval_village_pack_-_dec_2020.zip": {
-    "sha256": "c38d8632c3c883043809a5db9b2f47b7033e298ab4bd073bb5c29ad323df60fc",
-    "size": 8345512
-  },
-  "https://opengameart.org/sites/default/files/Medieval%20Weapons%20Pack%20-%20Sept%202018.zip": {
-    "sha256": "b8a18124c460387a02b9ed3e940229eaa091b540699fad75627d0c0291d33912",
-    "size": 3741460
   },
   "https://opengameart.org/sites/default/files/mini-arena-1.0.zip": {
     "sha256": "d76d5913a8a41a17fed0b9a509755e0205a2c17efec70b1f435df964d94adb23",
@@ -387,25 +335,9 @@
     "sha256": "4ca9acbc7a13e7baa48e24c4853b779889b7ab21587004c36668826e705c8a10",
     "size": 48563245
   },
-  "https://opengameart.org/sites/default/files/nature_crops_pack_by_quaternius.zip": {
-    "sha256": "48de7f1e092750a3832501e79d1463abeec8218c76090fc4b81fa8dfccacdb52",
-    "size": 13368975
-  },
   "https://opengameart.org/sites/default/files/Nature%20Kit%20%282.1%29.zip": {
     "sha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
     "size": 10537521
-  },
-  "https://opengameart.org/sites/default/files/Nature%20model%20pack_1.zip": {
-    "sha256": "0dc0592e89cb9e94d8d0b154942beb8f1ef9e7cba9e8100dcec27b63216978c2",
-    "size": 3965106
-  },
-  "https://opengameart.org/sites/default/files/Nature%20pack%20vol.3.zip": {
-    "sha256": "7bf32888a521e93c94d82fc2cebda482de52c014cde9d406dc62da1575f9070d",
-    "size": 1220229
-  },
-  "https://opengameart.org/sites/default/files/Pirate%20Pack%20by%20Quaternius%20-.zip": {
-    "sha256": "334481042ca31918bfabc6966c07e7fe31d685cff0454a6aa351ef781cd90fd0",
-    "size": 908124
   },
   "https://opengameart.org/sites/default/files/Platformer%20Art%20Pixel%20Redux.zip": {
     "sha256": "7e62c7c283f37bdaca983b86bad7ce56cb37c71393c3879dd022822e0b77adf1",
@@ -419,21 +351,9 @@
     "sha256": "0b4a16ff5b04c89047dcc9d9c363e538bca475dba85ff706dc9ca2e6ae901cf2",
     "size": 2193188
   },
-  "https://opengameart.org/sites/default/files/Public%20Transport_0.zip": {
-    "sha256": "09155a7491c54e1a3db13bcc4b65d4cfb97839472858604c4a4910c65b294339",
-    "size": 1411819
-  },
   "https://opengameart.org/sites/default/files/Roguelike%20Modern%20City%20pack.zip": {
     "sha256": "ed45d3c0de24e821d71048fd665e3e238ccb49748c5cc520b43c751b39be93a5",
     "size": 521237
-  },
-  "https://opengameart.org/sites/default/files/rpg_characters_-_nov_2020.zip": {
-    "sha256": "5399e0cfaf313ff362455de4086488d093465434b1b93b0ced649f3773a15fd7",
-    "size": 12852133
-  },
-  "https://opengameart.org/sites/default/files/RPG%20Pack.zip": {
-    "sha256": "bebf197b6a49abf65cbe6ad1896f6ef06cc84bd7091349d8a3151ed84be58134",
-    "size": 2625328
   },
   "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip": {
     "sha256": "3ae398ad63e293f9c450bda22d5d81c3af69c74df66fc1400f33c012c0bbc231",
@@ -443,72 +363,20 @@
     "sha256": "119340f351a5098ad814f78719438c0da355a9ce8a4c8a3af6a8d48aa3d49e04",
     "size": 5875104
   },
-  "https://opengameart.org/sites/default/files/Ships%20by%20%40Quaternius.zip": {
-    "sha256": "2ede2d53ac98bccef91671399298b0cd8404ef9bf2277dbbbb5de4636b6af15c",
-    "size": 3903830
-  },
   "https://opengameart.org/sites/default/files/SpaceShooterRedux.zip": {
     "sha256": "d44a371a8fa1eb5d61a4fed3677954590aa015a78d2afb5f97924cfe02e3f700",
     "size": 1108776
-  },
-  "https://opengameart.org/sites/default/files/Street%20Pack%20by%20%40Quaternius.zip": {
-    "sha256": "7eb99b2e16a083e117ad4bc78cbab6c93014d74b3babe3da2239606dab3ea883",
-    "size": 3758046
   },
   "https://opengameart.org/sites/default/files/stylized_nature_megakitstandard.zip": {
     "sha256": "298f6732b872e4cf7b30e6e7abf9641c7f6dc6b326df37ac089533ed7e3d58c9",
     "size": 104088529
   },
-  "https://opengameart.org/sites/default/files/survival_pack_-_sept_2020.zip": {
-    "sha256": "8c49adf65f6307f09b2bb41bb776224f597430a374486d99d810855e8e85dbfe",
-    "size": 6016340
-  },
-  "https://opengameart.org/sites/default/files/textured_stylized_trees_-_may_2020.zip": {
-    "sha256": "795469732f7ce424c0f132ccb8e8f92a73b0b18d070c40f0928afe62c10bd132",
-    "size": 11977008
-  },
   "https://opengameart.org/sites/default/files/topdown-shooter.zip": {
     "sha256": "433a2aa4fd6b617cd143528bf12622811ebe9c56fe1975bb664461b58cd2f2f5",
     "size": 2626248
   },
-  "https://opengameart.org/sites/default/files/ultimate_animated_character_pack_by_quaternius.zip": {
-    "sha256": "0295062cbc72da52ee804f39ac38694901a40458011f9b2638fc7ef13ed509da",
-    "size": 48430012
-  },
-  "https://opengameart.org/sites/default/files/ultimate_food_pack_by_quaternius.zip": {
-    "sha256": "133e8d0610936846ee667447cdca72c9d5ace3e35084bf905a1e1653100c755b",
-    "size": 12199424
-  },
-  "https://opengameart.org/sites/default/files/ultimate_house_interior_pack_-_june_2020.zip": {
-    "sha256": "e59e14f0c2f57c6e5d3a057a77deeb7416c4fe3a6bdc5f27c8431f8a0bd7bbbb",
-    "size": 12780107
-  },
-  "https://opengameart.org/sites/default/files/ultimate_modular_sci-fi_-_feb_2021.zip": {
-    "sha256": "65bc932f0cf00831df6d5094e115fc049f632d7ba8494b4a37eefba59ed40b43",
-    "size": 10534387
-  },
-  "https://opengameart.org/sites/default/files/ultimate_nature_pack_by_quaternius_1.zip": {
-    "sha256": "92daf8b532f60ac0fb53371144d0f8e9ec2f82a2fa408effdf1a64cb8fbaee09",
-    "size": 22990249
-  },
-  "https://opengameart.org/sites/default/files/ultimate_rpg_items_pack_by_quaternius_0.zip": {
-    "sha256": "7079818e9a02bb0291c3f2b595ec0306ce138fabc26718e86889b19e81077834",
-    "size": 44643090
-  },
-  "https://opengameart.org/sites/default/files/ultimate_spaceships_-_may_2021.zip": {
-    "sha256": "ab7a725a2a1066d1f4c01fe27b2135f6138ca0b8a0a709eb9469957d26777670",
-    "size": 103093231
-  },
-  "https://opengameart.org/sites/default/files/ultimate_textured_building_pack_by_quaternius.zip": {
-    "sha256": "ff876502f53f6d4c35104378e8322ec8253fd0ee45c8ec28d9dc81df54b80e85",
-    "size": 29961262
-  },
   "https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip": {
     "sha256": "18ff1a7215f4852b320203e8aaf02a1578b5c8eef9027fbaedfcedc7b85a3ac2",
     "size": 14541205
-  },
-  "https://opengameart.org/sites/default/files/Updated%20Modular%20Dungeon%20-%20May%202019.zip": {
-    "sha256": "bb9959ffd2c80b28bcd4ea574eaf4c9dd62a70fda4d61dbc5d6f5193a3f94630",
-    "size": 9286217
   }
 }

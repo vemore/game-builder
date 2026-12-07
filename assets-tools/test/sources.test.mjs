@@ -23,3 +23,34 @@ test('tag derivation', () => {
   });
   assert.ok(tags.includes('2d') && tags.includes('dungeon') && tags.includes('tiles'));
 });
+
+test('no Quaternius pack is listed except the ones published as glTF/GLB (GB-024)', () => {
+  // The Quaternius packs on OpenGameArt are FBX only and the game templates load glTF only: those
+  // packs were removed. Only these ids ship glTF/GLB files; a new Quaternius pack must be added
+  // here after checking its files.
+  const gltf = new Set([
+    'quaternius-fantasy-props-megakit',
+    'quaternius-medieval-village-megakit',
+    'quaternius-modular-scifi-megakit',
+    'quaternius-stylized-nature-megakit',
+    'quaternius-universal-animation-library',
+  ]);
+  const ids = loadSources()
+    .filter((p) => p.author === 'Quaternius')
+    .map((p) => p.id)
+    .sort();
+  assert.deepEqual(ids, [...gltf].sort());
+});
+
+test('the 3D kits without a natural theme are support packs (GB-028)', () => {
+  const byId = new Map(loadSources().map((p) => [p.id, p]));
+  for (const id of [
+    'kenney-coaster-kit',
+    'kenney-mini-arena',
+    'kenney-minigolf-kit',
+    'kenney-light-masks',
+  ]) {
+    assert.equal(byId.get(id)?.classify?.role, 'support', id);
+    assert.equal(byId.get(id)?.classify?.themes, undefined, id);
+  }
+});

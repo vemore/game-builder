@@ -5,8 +5,8 @@ Scripts Node (sans dépendance obligatoire) qui téléchargent des bibliothèque
 ## Utilisation
 
 ```bash
-node assets-tools/src/download.mjs --profile starter   # ~260 Mo à télécharger, ~330 Mo sur disque
-node assets-tools/src/download.mjs --profile full      # ~1 Go à télécharger
+node assets-tools/src/download.mjs --profile starter   # ~160 Mo à télécharger, ~240 Mo sur disque
+node assets-tools/src/download.mjs --profile full      # ~600 Mo à télécharger, ~700 Mo sur disque
 node assets-tools/src/index.mjs                        # écrit manifest.json, packs.json, CREDITS.md, _thumbs/
 npm run test:assets-tools                              # tests (extracteur zip, sources, tags)
 ```
@@ -41,16 +41,28 @@ Le conteneur télécharge lui-même les packs (`deploy/start.mjs`, variable `GB_
 
 ## Index des héros (GB-002)
 
-`index.mjs` écrit aussi `data/assets/heroes.json` (schéma `HeroIndex` de `packages/shared`) : une entrée par personnage jouable, avec ses animations (2D) ou son modèle glTF (3D), les vues compatibles (`side`, `topdown`, `3d`), des noms lisibles FR/EN et des tags. Les règles de regroupement et les noms sont dans `src/lib/heroes.mjs` (testé par `test/heroes.test.mjs`) ; pour ajouter un pack de personnages : l'ajouter à `sources.json` (profil `starter`), le décrire dans `heroes.mjs`, puis `npm run assets:setup`. Les packs Quaternius de l'OpenGameArt sont en FBX : ils ne sont pas indexés comme héros (le gabarit 3D charge du glTF).
+`index.mjs` écrit aussi `data/assets/heroes.json` (schéma `HeroIndex` de `packages/shared`) : une entrée par personnage jouable, avec ses animations (2D) ou son modèle glTF (3D), les vues compatibles (`side`, `topdown`, `3d`), des noms lisibles FR/EN et des tags. Les règles de regroupement et les noms sont dans `src/lib/heroes.mjs` (testé par `test/heroes.test.mjs`) ; pour ajouter un pack de personnages : l'ajouter à `sources.json` (profil `starter`), le décrire dans `heroes.mjs`, puis `npm run assets:setup`. Les héros 3D viennent donc des packs Kenney (glTF) ; les packs Quaternius en FBX seul ne sont plus dans `sources.json` (voir ci-dessous).
+
+## Packs Quaternius en FBX (GB-024)
+
+Les packs Quaternius de l'OpenGameArt (33 retirés, dont 16 du profil `starter`) sont en FBX seul et les gabarits 3D ne chargent que du glTF : ils étaient téléchargés (414 Mo à télécharger) et classés `usable: false`, sans servir à rien. Ils ont été retirés de `sources.json` (donc des profils `starter` et `full`) et de `checksums.lock.json`. Seuls restent les packs Quaternius livrés en glTF/GLB (4 MegaKits et la Universal Animation Library ; un test le garde).
+
+Remplacement par une version glTF : `quaternius.com` publie en glTF cinq de ces packs (Animated Mech, Cute Monsters, Pirate Kit, RPG Characters, Spaceships), licence CC0 vérifiée sur la page, mais le téléchargement est un dossier Google Drive (hors liste d'hôtes autorisés ; testé le 2026-12-07 : « Quota exceeded » pour un client anonyme, y compris pour les fichiers glTF) ou une page itch.io (session et jeton CSRF, pas de lien stable). Aucun téléchargement vérifiable et reproductible : ces packs sont donc retirés aussi. Pour en rajouter un plus tard : il faut une source glTF directe en HTTPS sur un hôte de la liste (par exemple une page OpenGameArt avec un zip glTF), puis l'ajouter à `sources.json` et à la liste du test `sources.test.mjs`.
+
+Après un retrait, supprimer le dossier `data/assets/<id>/` des packs retirés (l'indexeur lit les dossiers présents sur le disque) puis relancer `node assets-tools/src/index.mjs`.
+
+## Packs de support (GB-028)
+
+Un pack peut être déclaré `"classify": { "role": "support" }` dans `sources.json` : il n'est jamais proposé comme thème, mais reste compatible avec les packs de même style et de même vue (donc trouvable par `search_assets` avec le thème du projet) et n'est plus signalé comme incertain. C'est le cas de `kenney-coaster-kit`, `kenney-mini-arena`, `kenney-minigolf-kit` et `kenney-light-masks` (aucun thème naturel dans la liste fermée).
 
 ## Sources et licences
 
-| Source                                              | Statut                                                                               |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Kenney (2D, interface, sons, kits 3D)               | Inclus, CC0 1.0                                                                      |
-| Quaternius (personnages, nature, villages low-poly) | Inclus, CC0 1.0                                                                      |
-| OpenGameArt (boucles musicales)                     | Inclus, uniquement les pages marquées CC0 (vérifié à chaque téléchargement)          |
-| Poly Pizza                                          | Non inclus : l'API exige une clé et il n'y a pas de téléchargement stable sans clé.  |
-| Freesound                                           | Non inclus : l'API exige une clé. Les sons Kenney et OpenGameArt couvrent le besoin. |
+| Source                                               | Statut                                                                               |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Kenney (2D, interface, sons, kits 3D)                | Inclus, CC0 1.0                                                                      |
+| Quaternius (MegaKits et Universal Animation Library) | Inclus, CC0 1.0, uniquement les packs livrés en glTF/GLB (GB-024)                    |
+| OpenGameArt (boucles musicales)                      | Inclus, uniquement les pages marquées CC0 (vérifié à chaque téléchargement)          |
+| Poly Pizza                                           | Non inclus : l'API exige une clé et il n'y a pas de téléchargement stable sans clé.  |
+| Freesound                                            | Non inclus : l'API exige une clé. Les sons Kenney et OpenGameArt couvrent le besoin. |
 
 CC0 n'impose aucune attribution, mais `data/assets/CREDITS.md` (généré) liste les auteurs. Ne jamais ajouter un pack dont la licence n'est pas CC0 (CC-BY, CC-BY-SA et GPL sont exclus). Les assets téléchargés ne sont jamais commités.
