@@ -1,0 +1,41 @@
+# GB-022 — Exploiter les packs d'assets entiers : animations et thèmes cohérents
+
+- **Type** : Fonctionnel · **Priorité** : moyenne · **Statut** : prêt
+- **Origine** : question de l'utilisateur du 2026-12-07 (« comment se passe l'import d'asset téléchargé ? »)
+
+## Constat (état au 2026-12-07)
+
+Trois chemins d'import coexistent, et seul le héros profite des animations :
+
+1. **Packs CC0 sélectionnés** (`assets-tools/sources.json`, téléchargés par `npm run assets:setup`) : chaque fichier devient une entrée isolée de `data/assets/manifest.json` (id, chemin, `kind`, tags tirés des tags du pack, des dossiers et du nom de fichier). Le pack n'existe plus en tant que tel : seul le champ `library` en garde la trace.
+2. **Index des héros** (`assets-tools/src/lib/heroes.mjs`) : pour les packs connus, des règles écrites pack par pack regroupent les images en animations `idle` / `walk` / `jump` / `hurt`. C'est le seul endroit où des images d'animation sont reconnues comme telles.
+3. **Héros cherché en ligne** (`apps/server/src/assets/online-source.ts`, `sprite-sheet.ts`) : la planche est découpée côté serveur, mais seule la meilleure rangée sert (cycle de marche). Voir GB-013 pour ce qui reste.
+
+Conséquences :
+
+- **Ennemis, objets, décors** : leurs images d'animation (`slimeWalk1.png`, `slimeWalk2.png`…) sortent de `search_assets` comme des images séparées, sans lien entre elles. L'IA peut les animer si elle devine la suite, mais rien ne l'y aide. Les planches de sprites et atlas des packs (fichiers XML ou JSON de Kenney) ne sont pas exploités.
+- **Thème** : les 5 styles (`STYLE_IDS`) ne sont reliés à aucun pack. L'IA cherche des assets « du style » par tags et peut mélanger des packs aux rendus incompatibles (pixel art 16 px à côté de cartoon HD). Aucun pack n'est proposé comme thème complet (« Forêt enchantée », « Espace »…) pour habiller un jeu de façon homogène.
+
+## Décisions (réponses de l'utilisateur, 2026-12-07)
+
+1. **Source** : seulement les packs choisis par les développeurs (`sources.json`). Pas d'import de pack par l'enfant.
+2. **Thème = sous-catégorie du style** : après « Pixel art », l'enfant choisit un thème. Un thème vient d'un pack existant, ou est généré (dessiné en code par le compagnon) quand aucun pack ne convient.
+3. **Classement automatique au téléchargement** : d'abord par les noms (fichiers, dossiers, tags du pack), puis par l'IA qui regarde les images (vision) pour déduire style, thème, vue et contenu.
+4. **Mélange autorisé** : le jeu pioche d'abord dans le pack du thème, puis dans les packs marqués compatibles (même style, même résolution, même vue) ; quand rien n'existe, le compagnon génère l'image dans le style.
+5. **Animations à la demande** : toutes les animations des packs sont exposées (ennemis, objets, effets, décor), et le compagnon sait en ajouter quand l'enfant le demande (« fais tourner la pièce »).
+6. **Héros** : l'étape héros propose en premier les héros compatibles avec le thème, mais le choix reste libre (bibliothèque, en ligne, dessin, photo).
+7. **Sons** : hors du thème.
+8. **Aperçu** : chaque thème est montré par une petite scène animée, comme les aperçus de style (GB-019).
+9. **Taille** : passer au profil de téléchargement complet (`assets:download:full`), sans limite de place.
+
+## Découpage proposé
+
+1. **Profil complet** : le déploiement télécharge `assets:download:full` ; vérifier la durée et que l'indexation tient.
+2. **Index des packs** : `data/assets/packs.json` (schéma zod dans `packages/shared`) avec, par pack : style (`STYLE_IDS`), thèmes, vue (côté, dessus, 3D), résolution, contenu (personnages, ennemis, tuiles, objets, interface), compatibilités calculées entre packs.
+3. **Classement automatique** : une passe par les noms au téléchargement, puis une passe vision par Claude sur une planche d'échantillons du pack (résultat mis en cache par somme de contrôle du pack, garde-fou de quota). Les packs dont le classement est incertain sont signalés.
+4. **Animations pour tout le manifest** : généraliser le regroupement de `heroes.mjs` (suites numérotées, `Walk (1).png`, planches avec le découpage de `sprite-sheet.ts`, atlas XML/JSON) ; nouvelle entrée d'animation avec ses images et une cadence par défaut.
+5. **Outils de l'IA** : `search_assets` filtre par pack, thème et compatibilité et renvoie les animations ; le prompt de génération impose l'ordre pack du thème → packs compatibles → génération, et explique comment animer à la demande.
+6. **Assistant** : étape « Thème » sous le style, avec aperçus en scène animée et une option « Thème inventé » (généré) ; l'étape héros met en premier les héros du thème.
+7. **i18n** : noms des thèmes en FR et EN.
+
+Lié à GB-013 (découpe des planches en ligne), GB-019 (aperçus de style) et GB-012 (style adapté à l'idée).

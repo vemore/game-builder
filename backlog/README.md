@@ -27,3 +27,4 @@ Constats issus du parcours complet de l'application du 2026-12-06 (v0.1.0, conte
 | [GB-019](GB-019-apercus-styles-identiques.md)      | Les aperçus de style sont presque identiques                                 | UX                      | Moyenne  | à affiner |
 | [GB-020](GB-020-etape-heros-finitions.md)          | Étape héros : finitions relevées en test réel                                | UX                      | Basse    | à affiner |
 | [GB-021](GB-021-glossaire-nom-accessible.md)       | Mots du glossaire : le mot disparaît pour les lecteurs d'écran               | Accessibilité           | Basse    | à affiner |
+| [GB-022](GB-022-packs-assets-animations-themes.md) | Exploiter les packs d'assets entiers : animations et thèmes cohérents        | Fonctionnel             | Moyenne  | prêt      |
