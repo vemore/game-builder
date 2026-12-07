@@ -56,6 +56,27 @@ describe('Wizard', () => {
     expect(screen.queryByRole('radio', { name: /Course 3D/ })).toBeNull();
   });
 
+  it('keeps cards keyboard-friendly: glossary words are real buttons, a Pick button is the radio (GB-018, GB-021)', () => {
+    vi.spyOn(api, 'searchAssets').mockResolvedValue({ total: 0, entries: [] });
+    const onProjectChange = vi.fn();
+    const { container } = renderApp(<Harness onProjectChange={onProjectChange} />);
+    const card = container.querySelector('.choice') as HTMLElement;
+    // The card itself is not a button: its radio is the "Choisir" button inside.
+    expect(card.tagName).toBe('DIV');
+    const radio = card.querySelector('button.choice__pick') as HTMLElement;
+    expect(radio).toHaveAttribute('role', 'radio');
+    expect(radio).toHaveTextContent('Choisir');
+    // Glossary words keep the word as accessible name; the hint is the description.
+    const word = card.querySelector('button.gloss') as HTMLElement;
+    expect(word).not.toBeNull();
+    expect(word).toHaveAttribute('aria-description');
+    expect(word.getAttribute('aria-label')).toBeNull();
+    // Opening a word does not pick the card.
+    fireEvent.click(word);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(radio).toHaveAttribute('aria-checked', 'false');
+  });
+
   it('shows a "Le sais-tu ?" fact on each step, with clickable glossary words', () => {
     vi.spyOn(api, 'searchAssets').mockResolvedValue({ total: 0, entries: [] });
     const { container } = renderApp(<Harness onProjectChange={vi.fn()} />);

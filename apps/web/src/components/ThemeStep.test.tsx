@@ -321,7 +321,7 @@ describe('theme proposal for "Autre idée"', () => {
     const cards = await screen.findAllByRole('radio');
     expect(cards[0]).toHaveAccessibleName(/Forêt/);
     expect(cards[0]).toHaveAttribute('aria-checked', 'true');
-    expect(cards[0]).toHaveTextContent('Proposé par le compagnon');
+    expect(cards[0]!.closest('.choice')).toHaveTextContent('Proposé par le compagnon');
     fireEvent.click(screen.getByRole('button', { name: /^Continuer/ }));
     await waitFor(() =>
       expect(answer).toHaveBeenCalledWith('my-game', { stepId: 'theme', value: 'forest' }),

@@ -81,7 +81,9 @@ describe('Wizard cards with previews (GB-001)', () => {
         onPreview={onPreview}
       />,
     );
-    const cards = screen.getAllByRole('radio');
+    const cards = screen
+      .getAllByRole('radio')
+      .map((radio) => radio.closest('.choice') as HTMLElement);
     expect(cards).toHaveLength(2);
     for (const card of cards) {
       expect(card.querySelector('.choice__art img, .choice__art video')).not.toBeNull();
@@ -116,7 +118,7 @@ describe('Wizard cards with previews (GB-001)', () => {
     );
     const sources = screen
       .getAllByRole('radio')
-      .map((card) => card.querySelector('img')?.getAttribute('src'));
+      .map((radio) => radio.closest('.choice')?.querySelector('img')?.getAttribute('src'));
     expect(sources).toEqual([
       '/previews/style-pixel-art-platformer.gif',
       '/previews/style-cartoon-platformer.gif',
@@ -164,7 +166,7 @@ describe('style clips follow the chosen genre (GB-017)', () => {
       );
       const sources = screen
         .getAllByRole('radio')
-        .map((card) => card.querySelector('img')?.getAttribute('src'));
+        .map((radio) => radio.closest('.choice')?.querySelector('img')?.getAttribute('src'));
       expect(sources).toEqual(ids.map((id) => `/previews/${id}.gif`));
       unmount();
     }

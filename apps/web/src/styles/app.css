@@ -1047,13 +1047,22 @@ button {
   animation-delay: calc(var(--i, 0) * 55ms);
 }
 
-.choice:hover:not(:disabled) {
+.choice:hover:not(.is-disabled) {
   transform: translateY(-3px) rotate(-0.6deg);
   background: var(--paper-2);
 }
 
-.choice:disabled {
+.choice.is-disabled {
   opacity: 0.6;
+}
+
+.choice:not(.is-disabled) {
+  cursor: pointer;
+}
+
+.choice__pick {
+  justify-self: start;
+  margin-top: 6px;
 }
 
 .choice.is-selected {

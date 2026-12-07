@@ -39,6 +39,7 @@ export function useGlossaryNodes(): (text: string, key: string, nested?: boolean
             className="gloss gloss--nested"
             data-gloss={part.id}
             title={hint}
+            aria-description={hint}
             onClick={(e) => {
               e.stopPropagation();
               e.preventDefault();
@@ -54,7 +55,12 @@ export function useGlossaryNodes(): (text: string, key: string, nested?: boolean
             className="gloss"
             data-gloss={part.id}
             title={hint}
-            onClick={(e) => open(part.id, e.currentTarget)}
+            aria-description={hint}
+            onClick={(e) => {
+              // A word inside a clickable card must not pick the card.
+              e.stopPropagation();
+              open(part.id, e.currentTarget);
+            }}
           >
             {part.text}
           </button>

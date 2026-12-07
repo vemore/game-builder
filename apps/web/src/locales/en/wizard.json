@@ -232,6 +232,7 @@
     "customLabel": "Tell us your idea",
     "customPlaceholder": "For example: a cat flying between clouds to catch fish",
     "selected": "Picked",
+    "pick": "Pick",
     "rulesHint": "You can tick none of them, or all of them!",
     "hero": {
       "searchLabel": "Search for a character",

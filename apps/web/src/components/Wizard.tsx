@@ -646,7 +646,11 @@ interface ChoiceCardProps {
 }
 
 /**
- * "Illustration first" card (GB-001): a big 16:9 preview on top (animation recorded from the real
+ * "Illustration first" card (GB-001, GB-018): the whole card is clickable (mouse, touch), but only
+ * its "Choisir" button takes the keyboard focus, so the glossary words in the card are reachable.
+ * The button carries the radio/checkbox role; its click bubbles to the card.
+ *
+ * Illustration-first description: a big 16:9 preview on top (animation recorded from the real
  * template, or an illustration), then the title and the one-sentence explanation. Custom rules
  * written by the AI have no recording: they get a coloured tile with their emoji.
  */
@@ -673,14 +677,12 @@ function ChoiceCard({
     preview && onPreview?.({ preview, label, explain, ...(scene ? { scene } : {}) });
   const hide = () => onPreview?.(null);
   return (
-    <button
-      type="button"
-      role={kind === 'multi' ? 'checkbox' : 'radio'}
-      aria-checked={selected}
-      className={`choice${selected ? ' is-selected' : ''}`}
+    <div
+      className={`choice${selected ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}`}
       style={{ ['--i' as string]: index }}
-      disabled={disabled}
-      onClick={onClick}
+      onClick={() => {
+        if (!disabled) onClick();
+      }}
       onMouseEnter={show}
       onMouseLeave={hide}
       onFocus={show}
@@ -697,18 +699,28 @@ function ChoiceCard({
       </span>
       <span className="choice__body">
         <span className="choice__label">
-          <GlossaryText nested text={label} />
+          <GlossaryText text={label} />
         </span>
         <span className="choice__explain">
-          <GlossaryText nested text={explain} />
+          <GlossaryText text={explain} />
         </span>
+        <button
+          type="button"
+          role={kind === 'multi' ? 'checkbox' : 'radio'}
+          aria-checked={selected}
+          aria-label={label}
+          className="btn choice__pick"
+          disabled={disabled}
+        >
+          {selected ? t('wizard:ui.selected') : t('wizard:ui.pick')}
+        </button>
       </span>
       {selected && (
         <span className={`choice__badge${badge ? ' choice__badge--suggested' : ''}`}>
           {badge ?? (kind === 'multi' ? '✓' : t('wizard:ui.selected'))}
         </span>
       )}
-    </button>
+    </div>
   );
 }
 
