@@ -1,0 +1,191 @@
+// Plays the animations of the asset packs (GB-022 step C). Games import it from
+// /vendor/gb-anim.js. An animation is an entry of `data/assets/animations.json` (see
+// docs/CONTRACTS.md I.2), as returned by `GET /api/animations` and by the `get_animation` tool:
+//
+//   { id, fps, loop, width, height, frames: [{ path, x?, y?, w?, h?, ox?, oy? }] }
+//
+// `path` is relative to /assets/. A frame with x / y / w / h is a rectangle of a bigger picture
+// (an atlas or a sheet); the others are pictures of their own. Frames of different sizes are
+// bottom-centred in `width` x `height`, so they do not jitter. `ox` / `oy` place a trimmed
+// rectangle inside the untrimmed frame.
+//
+//   Phaser:  preload() { loadAnimation(this, anim, 'bee'); }
+//            create()  { this.add.sprite(x, y, textureOf(anim), firstFrame(anim)).setOrigin(0.5, 1).play('bee'); }
+//   Canvas:  const loaded = await loadAnimationFrames(anim);
+//            drawAnimationFrame(ctx, loaded, performance.now(), x, y, w, h);
+
+/** URL of a picture of the packs (spaces and other characters of the path are escaped). */
+export function animationUrl(path) {
+  return `/assets/${path.split('/').map(encodeURIComponent).join('/')}`;
+}
+
+/** Index of the frame shown `timeMs` after the start. A non-looping animation stays on its last frame. */
+export function frameIndexAt(anim, timeMs) {
+  const n = anim.frames.length;
+  if (n <= 1) return 0;
+  const step = Math.floor((Math.max(0, timeMs) / 1000) * (anim.fps || 8));
+  return anim.loop === false ? Math.min(step, n - 1) : step % n;
+}
+
+/** Distinct pictures of an animation, in first-use order. */
+export function animationPictures(anim) {
+  return [...new Set(anim.frames.map((f) => f.path))];
+}
+
+/** Texture key of a picture (shared by every animation that uses it). */
+export function pictureKey(path) {
+  return `gbanim_${path.replace(/[^A-Za-z0-9]+/g, '_')}`;
+}
+
+/** Every picture to load, as [{ key, url }] (Phaser keys or any other loader). */
+export function animationTextureKeys(anim) {
+  return animationPictures(anim).map((path) => ({
+    key: pictureKey(path),
+    url: animationUrl(path),
+  }));
+}
+
+/** Name of one frame of a Phaser texture: the rectangle, or `__BASE` for a whole picture. */
+export function frameName(frame) {
+  return frame.w ? `r_${frame.x}_${frame.y}_${frame.w}_${frame.h}` : '__BASE';
+}
+
+/**
+ * Where a frame goes: the frame is bottom-centred in the animation's `width` x `height` (or placed
+ * by `ox` / `oy` when trimmed), which is scaled to fit the box and bottom-centred in it.
+ * `frame` is { w, h } (the size of the rectangle or of the picture).
+ * @returns {{ dx: number, dy: number, dw: number, dh: number, scale: number }}
+ */
+export function frameLayout(anim, frame, box) {
+  const scale = Math.min(box.w / anim.width, box.h / anim.height);
+  const ox = frame.ox ?? Math.floor((anim.width - frame.w) / 2);
+  const oy = frame.oy ?? anim.height - frame.h;
+  const left = box.x + (box.w - anim.width * scale) / 2;
+  const top = box.y + box.h - anim.height * scale;
+  return {
+    dx: left + ox * scale,
+    dy: top + oy * scale,
+    dw: frame.w * scale,
+    dh: frame.h * scale,
+    scale,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Phaser
+// ---------------------------------------------------------------------------------------------
+
+/** Texture key of the first picture of an animation (for `this.add.sprite(x, y, key)`). */
+export function textureOf(anim) {
+  return pictureKey(anim.frames[0].path);
+}
+
+/** Frame name to give with {@link textureOf}: `this.add.sprite(x, y, textureOf(a), firstFrame(a))`. */
+export function firstFrame(anim) {
+  return frameName(anim.frames[0]);
+}
+
+/**
+ * Creates the Phaser animation `key` once its pictures are loaded: adds the rectangles as frames
+ * of their texture and registers `scene.anims` with the animation's `fps` and `loop`. Does nothing
+ * when the animation exists already or a picture failed to load.
+ */
+export function buildAnimation(scene, anim, key) {
+  if (scene.anims.exists(key)) return false;
+  const frames = [];
+  for (const f of anim.frames) {
+    const texKey = pictureKey(f.path);
+    if (!scene.textures.exists(texKey)) return false;
+    const name = frameName(f);
+    const texture = scene.textures.get(texKey);
+    if (f.w && !texture.has(name)) {
+      const added = texture.add(name, 0, f.x, f.y, f.w, f.h);
+      if (added && f.ox !== undefined && f.oy !== undefined) {
+        added.setTrim(anim.width, anim.height, f.ox, f.oy, f.w, f.h);
+      }
+    }
+    frames.push({ key: texKey, frame: name });
+  }
+  scene.anims.create({
+    key,
+    frames,
+    frameRate: anim.fps || 8,
+    repeat: anim.loop === false ? 0 : -1,
+  });
+  return true;
+}
+
+/**
+ * Loads the pictures of an animation (each picture once) and creates the Phaser animation `key`
+ * when they are there. Call it in `preload()`; elsewhere pass `{ start: true }` to start the loader.
+ * The sprite shows `textureOf(anim)` and plays `key`.
+ */
+export function loadAnimation(scene, anim, key, options = {}) {
+  let queued = false;
+  for (const { key: texKey, url } of animationTextureKeys(anim)) {
+    if (scene.textures.exists(texKey)) continue;
+    scene.load.image(texKey, url);
+    queued = true;
+  }
+  if (!queued) {
+    buildAnimation(scene, anim, key);
+    return;
+  }
+  scene.load.once('complete', () => buildAnimation(scene, anim, key));
+  if (options.start) scene.load.start();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Canvas 2D
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Loads the pictures of an animation as HTMLImageElements (each one once).
+ * @returns {Promise<{ anim: object, frames: { img: HTMLImageElement, x: number, y: number,
+ *   w: number, h: number, ox?: number, oy?: number }[] } | null>} null when a picture is missing
+ */
+export async function loadAnimationFrames(anim) {
+  const images = new Map();
+  await Promise.all(
+    animationPictures(anim).map(
+      (path) =>
+        new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            images.set(path, img);
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = animationUrl(path);
+        }),
+    ),
+  );
+  const frames = [];
+  for (const f of anim.frames) {
+    const img = images.get(f.path);
+    if (!img) return null;
+    frames.push({
+      img,
+      x: f.x ?? 0,
+      y: f.y ?? 0,
+      w: f.w ?? img.naturalWidth,
+      h: f.h ?? img.naturalHeight,
+      ...(f.ox !== undefined ? { ox: f.ox, oy: f.oy } : {}),
+    });
+  }
+  return { anim, frames };
+}
+
+/**
+ * Draws the frame of `loaded` (see {@link loadAnimationFrames}) shown `timeMs` after the start in
+ * the box x, y, w, h (bottom-centred). Set `ctx.imageSmoothingEnabled = false` for pixel art.
+ * @returns {number} the index of the frame that was drawn
+ */
+export function drawAnimationFrame(ctx, loaded, timeMs, x, y, w, h) {
+  const index = frameIndexAt(loaded.anim, timeMs);
+  const f = loaded.frames[index];
+  if (!f) return index;
+  const { dx, dy, dw, dh } = frameLayout(loaded.anim, f, { x, y, w, h });
+  ctx.drawImage(f.img, f.x, f.y, f.w, f.h, dx, dy, dw, dh);
+  return index;
+}

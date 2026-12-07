@@ -669,6 +669,104 @@ function cutRaw(data: Buffer): SpriteResult {
   };
 }
 
+export interface SheetRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface SheetRects {
+  /** Every run of similar poses (two or more rectangles, left to right) found in the sheet. */
+  rows: SheetRect[][];
+  /** The longest run (the best candidate for a cycle). */
+  run: SheetRect[];
+}
+
+/** An animation holds at most this many frames. */
+const MAX_RUN_FRAMES = 32;
+/** A sheet is bigger than this on one side: not analysed. */
+const MAX_SHEET_SIDE = 2048;
+/** Share of the shapes of a sheet that must belong to a run (otherwise it is a catalogue). */
+const MIN_RUN_COVERAGE = 0.6;
+
+const rectOf = (b: Box): SheetRect => ({ x: b.x0, y: b.y0, w: boxW(b), h: boxH(b) });
+
+/**
+ * Runs of consecutive poses of one row that all look like the first of their run and like their
+ * neighbour (two or more); the rest of the row starts the next run.
+ */
+function runsOfRow(row: Box[], crop: (b: Box) => Crop): Box[][] {
+  const runs: Box[][] = [];
+  let i = 0;
+  while (i < row.length) {
+    const first = crop(row[i]!);
+    const run = [row[i]!];
+    let k = i + 1;
+    for (; k < row.length && run.length < MAX_RUN_FRAMES; k++) {
+      const next = crop(row[k]!);
+      if (!similarPose(first, next) || !similarPose(crop(run[run.length - 1]!), next)) break;
+      run.push(row[k]!);
+    }
+    if (run.length >= 2) runs.push(run);
+    i = Math.max(k, i + 1);
+  }
+  return runs;
+}
+
+/**
+ * Rectangles of the animations of a sprite sheet, without re-rendering anything (GB-022 step C).
+ * The sheet must already have a transparent background (an opaque one is skipped: null). Each run
+ * of similar poses in a row is one animation; a catalogue of different things, a single sprite
+ * or a sheet too big give null.
+ */
+export function sheetFrameRects(data: Buffer): SheetRects | null {
+  let png: PNG;
+  try {
+    png = PNG.sync.read(data);
+  } catch {
+    return null;
+  }
+  const { width: w, height: h } = png;
+  if (w < MIN_ANALYSED_SIDE || h < MIN_ANALYSED_SIDE || w > MAX_SHEET_SIDE || h > MAX_SHEET_SIDE) {
+    return null;
+  }
+  const px = png.data as unknown as Uint8Array;
+  let transparent = 0;
+  for (let i = 0; i < w * h; i++) if (px[i * 4 + 3]! < ALPHA_VISIBLE) transparent++;
+  if (transparent / (w * h) < 0.02) return null;
+  const fg = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) fg[i] = px[i * 4 + 3]! >= ALPHA_VISIBLE ? 1 : 0;
+
+  let blobs;
+  try {
+    blobs = labelBlobs(fg, w, h, detectGrid(fg, w, h));
+  } catch (err) {
+    if (err instanceof SpriteUnsupportedError) return null;
+    throw err;
+  }
+  const gap = Math.min(8, Math.max(2, Math.round(Math.max(w, h) * 0.008)));
+  const sprites = keepSprites(mergeNear(blobs.boxes, gap));
+  if (sprites.length < 2) return null;
+
+  const crops = new Map<Box, Crop>();
+  const crop = (b: Box): Crop => {
+    let c = crops.get(b);
+    if (!c) {
+      c = cropBlob(px, blobs.labels, w, b);
+      crops.set(b, c);
+    }
+    return c;
+  };
+  const runs = buildRows(sprites).flatMap((row) => runsOfRow(row, crop));
+  const best = runs.reduce<Box[]>((a, r) => (r.length > a.length ? r : a), []);
+  if (best.length < 2) return null;
+  if (sprites.length >= CATALOGUE_SPRITES && best.length < CATALOGUE_MIN_RUN) return null;
+  const covered = runs.reduce((n, r) => n + r.length, 0);
+  if (covered < sprites.length * MIN_RUN_COVERAGE) return null;
+  return { rows: runs.map((r) => r.map(rectOf)), run: best.map(rectOf) };
+}
+
 /** A hero smaller than this in width or height is an icon or a glyph, not a character. */
 const MIN_HERO_SIDE = 12;
 

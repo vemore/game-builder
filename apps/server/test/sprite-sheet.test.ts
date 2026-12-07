@@ -1,6 +1,6 @@
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
-import { cutSprites, SpriteUnsupportedError } from '../src/assets/sprite-sheet';
+import { cutSprites, sheetFrameRects, SpriteUnsupportedError } from '../src/assets/sprite-sheet';
 import { PNG_1X1, makePng, type Rgba } from './helpers';
 
 const PINK: Rgba = [255, 120, 200, 255];
@@ -343,5 +343,62 @@ describe('cutSprites', () => {
       expect(result.frames).toHaveLength(1);
       expect(result.width).toBe(12);
     });
+  });
+});
+
+describe('sheetFrameRects', () => {
+  it('gives the rectangles of each row of a transparent grid sheet', () => {
+    const out = sheetFrameRects(sheet({ cols: 4, rows: 2, cell: 20, gap: 4, bg: CLEAR }))!;
+    expect(out.rows.map((r) => r.length)).toEqual([4, 4]);
+    expect(out.run).toHaveLength(4);
+    expect(out.rows[0]![0]).toEqual({ x: 6, y: 4, w: 12, h: 16 });
+    expect(out.rows[1]![2]).toEqual({ x: 46, y: 24, w: 12, h: 16 });
+    // Left to right in the row.
+    expect(out.rows[0]!.map((r) => r.x)).toEqual([6, 26, 46, 66]);
+  });
+
+  it('gives one run for a strip', () => {
+    const out = sheetFrameRects(sheet({ cols: 6, rows: 1, cell: 20, gap: 4, bg: CLEAR }))!;
+    expect(out.rows).toHaveLength(1);
+    expect(out.run).toHaveLength(6);
+  });
+
+  it('splits a row at the first pose that does not look like the others', () => {
+    const GREEN: Rgba = [40, 200, 60, 255];
+    const png = makePng(120, 40, (x, y) => {
+      const col = Math.floor(x / 30);
+      const lx = (x % 30) - 6;
+      const ly = y - 6;
+      if (col < 2) return sprite(lx + 6, ly + 6) ?? CLEAR;
+      return lx >= -4 && lx < 24 && ly >= 0 && ly < 20 ? GREEN : CLEAR;
+    });
+    const out = sheetFrameRects(png)!;
+    expect(out.rows.map((r) => r.length)).toEqual([2, 2]);
+  });
+
+  it('skips sheets with an opaque background (nothing is re-rendered, no flood fill)', () => {
+    expect(sheetFrameRects(sheet({ cols: 4, rows: 2, cell: 20, gap: 4, bg: PINK }))).toBeNull();
+  });
+
+  it('gives nothing for a single sprite, a catalogue of different shapes, junk or a huge picture', () => {
+    const one = makePng(40, 40, (x, y) => (x > 8 && x < 32 && y > 5 && y < 36 ? BLUE : CLEAR));
+    expect(sheetFrameRects(one)).toBeNull();
+    const shapes = makePng(160, 40, (x, y) => {
+      const col = Math.floor(x / 40);
+      const lx = x % 40;
+      // Each cell is a rectangle of another size and colour.
+      const w = 8 + col * 6;
+      return lx >= 4 && lx < 4 + w && y >= 4 && y < 4 + w
+        ? ([col * 60, 90, 200 - col * 40, 255] as Rgba)
+        : CLEAR;
+    });
+    expect(sheetFrameRects(shapes)).toBeNull();
+    expect(sheetFrameRects(Buffer.from('not a png'))).toBeNull();
+    expect(sheetFrameRects(makePng(4000, 20, () => CLEAR))).toBeNull();
+  });
+
+  it('leaves cutSprites alone: the same grid still cuts to one row of frames', () => {
+    const png = sheet({ cols: 4, rows: 2, cell: 20, gap: 4, bg: CLEAR });
+    expect(cutSprites(png).frames).toHaveLength(4);
   });
 });

@@ -2,11 +2,13 @@ import type { FastifyInstance } from 'fastify';
 import type { z } from 'zod';
 import type { QuotaGuard } from '@game-builder/quota';
 import {
+  AnimationSearchQuerySchema,
   AssetSearchQuerySchema,
   HeroSearchQuerySchema,
   PackIndexQuerySchema,
   OnlineDownloadRequestSchema,
   OnlineSearchQuerySchema,
+  type AnimationSearchResponse,
   type CreditsResponse,
   type HeroSearchResponse,
   type PackIndexResponse,
@@ -50,6 +52,7 @@ import {
   type UploadResponse,
   type WizardAnswerResponse,
 } from '@game-builder/shared';
+import type { AnimationIndex } from '../assets/animation-index';
 import type { AssetIndex } from '../assets/asset-index';
 import type { HeroIndex } from '../assets/hero-index';
 import type { PackIndexStore } from '../assets/pack-index';
@@ -71,6 +74,7 @@ export interface ApiDeps {
   assets: AssetIndex;
   heroes: HeroIndex;
   packs: PackIndexStore;
+  animations: AnimationIndex;
   online: OnlineAssets;
   guard: QuotaGuard;
   chat: ChatService;
@@ -99,6 +103,7 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
     assets,
     heroes,
     packs,
+    animations,
     online,
     guard,
     chat,
@@ -340,6 +345,11 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
   // Playable characters (GB-002), filtered for the project's dimension and genre.
   app.get('/api/heroes', async (req): Promise<HeroSearchResponse> =>
     heroes.search(parse(HeroSearchQuerySchema, req.query ?? {})),
+  );
+
+  // Animations of the asset packs (GB-022 step C).
+  app.get('/api/animations', async (req): Promise<AnimationSearchResponse> =>
+    animations.search(parse(AnimationSearchQuerySchema, req.query ?? {})),
   );
 
   // Asset packs and themes (GB-022): classification, compatibilities, bootstrap status.

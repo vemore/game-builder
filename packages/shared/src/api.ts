@@ -49,6 +49,7 @@ export const API = {
   assets: '/api/assets',
   heroes: '/api/heroes',
   packs: '/api/packs',
+  animations: '/api/animations',
   onlineSearch: '/api/online-assets/search',
   onlineDownload: '/api/online-assets/download',
   quota: '/api/quota',

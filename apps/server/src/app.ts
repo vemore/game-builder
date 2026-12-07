@@ -6,6 +6,7 @@ import { createQuotaGuard, type QuotaGuard } from '@game-builder/quota';
 import { UPLOAD_MAX_BYTES } from '@game-builder/shared';
 import { AssetIndex } from './assets/asset-index';
 import { HeroIndex } from './assets/hero-index';
+import { AnimationIndex } from './assets/animation-index';
 import { PackIndexStore } from './assets/pack-index';
 import { PackVisionJob } from './assets/pack-vision';
 import { OnlineAssets, type OnlineHttp } from './assets/online-source';
@@ -50,6 +51,7 @@ export interface AppContext {
   sessions: SessionStore;
   conversations: ConversationStore;
   packs: PackIndexStore;
+  animations: AnimationIndex;
   visionJob: PackVisionJob;
 }
 
@@ -71,6 +73,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
   const assets = new AssetIndex(config.assetsDir, log);
   const heroes = new HeroIndex(config.assetsDir, log);
   const packs = new PackIndexStore(config.assetsDir, log);
+  const animations = new AnimationIndex(config.assetsDir, log);
   const online = new OnlineAssets({
     assetsDir: config.assetsDir,
     stateDir: config.stateDir,
@@ -162,6 +165,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     assets,
     heroes,
     packs,
+    animations,
     online,
     guard,
     chat,
@@ -189,5 +193,5 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     app.addHook('onClose', async () => visionJob.stop());
   }
 
-  return { app, store, chat, guard, sessions, conversations, packs, visionJob };
+  return { app, store, chat, guard, sessions, conversations, packs, animations, visionJob };
 }

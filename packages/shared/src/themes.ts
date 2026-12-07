@@ -106,6 +106,8 @@ export const PackEntrySchema = z.object({
   kind: z.enum(PACK_KINDS),
   /** Manifest entries of the pack. */
   entries: z.number().int().min(0),
+  /** Animations found in the pack (`animations.json`, GB-022 step C). */
+  animations: z.number().int().min(0).optional(),
   /** SHA-256 of the sorted source archive hashes: cache key of the vision pass. */
   checksum: z.string(),
   role: z.enum(PACK_ROLES),

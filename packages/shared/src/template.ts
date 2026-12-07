@@ -28,6 +28,8 @@ export const VENDOR_URLS = {
   threeCore: '/vendor/three.core.js',
   /** Directory of three/examples/jsm (GLTFLoader, OrbitControls...). */
   threeAddons: '/vendor/three-addons/',
+  /** Animations of the asset packs (Phaser and canvas). <- templates/_shared/gb-anim.js */
+  anim: '/vendor/gb-anim.js',
 } as const;
 
 /** Import map every three.js game must put in its index.html, verbatim. */

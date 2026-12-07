@@ -12,6 +12,7 @@ import { buildHeroes } from './lib/heroes.mjs';
 import { loadSources } from './lib/sources.mjs';
 import { scanPack } from './lib/pack-scan.mjs';
 import { classifyByNames } from './lib/pack-names.mjs';
+import { isAtlasFile, readAtlases } from './lib/atlas.mjs';
 
 const { values: opts } = parseArgs({
   options: {
@@ -68,11 +69,63 @@ const libs = fs
   .filter((n) => fs.existsSync(path.join(root, n, '_pack.json')))
   .sort();
 
+// Animation grouping (GB-022 step C): shared pure module, loaded with plain Node.
+const anim = await import(path.join(REPO_ROOT, 'packages/shared/src/animations.ts'));
+/** Sprite sheet cutter of the server (pngjs only), loaded the first time a sheet is analysed. */
+let sheetCutter;
+const loadSheetCutter = async () => {
+  if (sheetCutter === undefined) {
+    try {
+      sheetCutter = (await import(path.join(REPO_ROOT, 'apps/server/src/assets/sprite-sheet.ts')))
+        .sheetFrameRects;
+    } catch (e) {
+      console.warn(`Sprite sheets are not analysed (${e.message})`);
+      sheetCutter = null;
+    }
+  }
+  return sheetCutter;
+};
+
 const entries = [];
+const animations = [];
+let sheetsRead = 0;
 const packSummaries = [];
 const curated = new Map(loadSources().map((p) => [p.id, p]));
 const usedIds = new Set();
 let thumbs = 0;
+
+async function findAnimations({ lib, pack, cls, atlasCandidates, looseFiles }) {
+  const parsers = anim;
+  const { atlases, images: atlasImages } = readAtlases(root, lib, atlasCandidates, parsers);
+  const ui = cls.role === 'ui' || pack.kind === 'ui';
+  const prefix = cls.preferredPrefix ? `${lib}/${cls.preferredPrefix}/` : null;
+  // Sheets without atlas: only pictures that look like one, with a transparent background.
+  const sheets = [];
+  const candidates = looseFiles.filter(
+    (f) =>
+      f.path.toLowerCase().endsWith('.png') &&
+      (!prefix || f.path.startsWith(prefix)) &&
+      anim.isSheetCandidate(f, { packKind: pack.kind, hasAtlas: atlasImages.has(f.path) }),
+  );
+  if (candidates.length && !ui && (cls.dimension ?? '2d') === '2d') {
+    const cut = await loadSheetCutter();
+    for (const f of cut ? candidates : []) {
+      sheetsRead++;
+      const result = cut(fs.readFileSync(path.join(root, f.path)));
+      if (result?.rows.length) sheets.push({ path: f.path, rows: result.rows });
+    }
+  }
+  return anim.groupAnimations(looseFiles, atlases, {
+    library: lib,
+    kind: ['sprite', 'tileset', 'ui'].includes(pack.kind) ? pack.kind : 'sprite',
+    source: pack.page,
+    ...(pack.author ? { author: pack.author } : {}),
+    packTags: pack.tags ?? [],
+    ...(cls.preferredPrefix ? { preferredPrefix: cls.preferredPrefix } : {}),
+    interfacePack: ui,
+    sheets,
+  });
+}
 
 for (const lib of libs) {
   const pack = JSON.parse(fs.readFileSync(path.join(root, lib, '_pack.json'), 'utf8'));
@@ -92,12 +145,16 @@ for (const lib of libs) {
       : ext === modelExt;
 
   let count = 0;
+  /** Atlas candidates (xml / txt / json) and the pack's pictures, input of the animation pass. */
+  const atlasCandidates = [];
+  const looseFiles = [];
   /** Pictures of the pack with their size (input of the name-based classification). */
   const images = [];
   for (const f of files) {
     const ext = path.extname(f.abs).toLowerCase();
     const name = f.rel[f.rel.length - 1];
     if (SKIP_FILE.test(name)) continue;
+    if (isAtlasFile(name)) atlasCandidates.push(f.rel.join('/'));
     let kind;
     if (IMAGE_EXT.has(ext)) {
       // Textures of 3D packs are referenced by the models, not indexed on their own.
@@ -142,6 +199,7 @@ for (const lib of libs) {
         entry.width = size.width;
         entry.height = size.height;
         images.push({ rel: f.rel.join('/'), w: size.width, h: size.height });
+        looseFiles.push({ path: relPath, width: size.width, height: size.height });
         if (sharp && Math.max(size.width, size.height) > THUMB_MAX && ext !== '.gif') {
           const thumb = path.join(root, '_thumbs', `${relPath}.png`);
           const stale =
@@ -185,6 +243,15 @@ for (const lib of libs) {
     },
     { ...scan, images },
   );
+  // Animations: numbered / letter frames, pairs, atlases and sheets without atlas.
+  const packAnimations = await findAnimations({
+    lib,
+    pack,
+    cls,
+    atlasCandidates,
+    looseFiles,
+  });
+  animations.push(...packAnimations);
   packSummaries.push({
     id: lib,
     name: pack.name,
@@ -192,6 +259,7 @@ for (const lib of libs) {
     page: pack.page,
     kind: pack.kind,
     entries: count,
+    animations: packAnimations.length,
     checksum: crypto
       .createHash('sha256')
       .update(
@@ -245,12 +313,28 @@ if (!opts['no-validate']) {
   }
 }
 
+// Animation index (GB-022 step C): one entry per animation, frames in play order.
+animations.sort((a, b) => a.id.localeCompare(b.id));
+const animationIndex = { version: 1, generatedAt: manifest.generatedAt, animations };
+{
+  const r = anim.AnimationIndexSchema.safeParse(animationIndex);
+  if (!r.success) {
+    console.error(
+      'Animation index does not match AnimationIndexSchema:',
+      r.error.issues.slice(0, 5),
+    );
+    process.exit(1);
+  }
+  console.log('Animation index validated against AnimationIndexSchema.');
+}
+
 const write = (file, text) => {
   fs.writeFileSync(`${file}.tmp`, text);
   fs.renameSync(`${file}.tmp`, file);
 };
 write(path.join(root, 'manifest.json'), `${JSON.stringify(manifest)}\n`);
 write(path.join(root, 'heroes.json'), `${JSON.stringify(heroIndex)}\n`);
+write(path.join(root, 'animations.json'), `${JSON.stringify(animationIndex)}\n`);
 // Gzipped copy served to the games (the full-profile manifest is several MB).
 {
   const gz = path.join(root, 'manifest.json.gz');
@@ -288,6 +372,13 @@ console.log(
 const uncertain = packIndex.packs.filter((p) => p.classification.uncertain).length;
 console.log(
   `Classified ${packIndex.packs.length} packs by names: ${uncertain} uncertain, ${packIndex.themes.length} themes`,
+);
+const animByOrigin = {};
+for (const a of animations) animByOrigin[a.origin] = (animByOrigin[a.origin] ?? 0) + 1;
+console.log(
+  `Found ${animations.length} animations in ${new Set(animations.map((a) => a.library)).size} packs`,
+  animByOrigin,
+  `(${sheetsRead} sheets read)`,
 );
 const heroCount = { '2d': 0, '3d': 0 };
 for (const h of heroes) heroCount[h.dimension]++;

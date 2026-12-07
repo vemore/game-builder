@@ -31,6 +31,7 @@ data/projects/<project-id>/        git repo of one project
 data/assets/<library>/...          shared CC0 libraries (read-only for the AI)
 data/assets/manifest.json          AssetManifest (manifest.json.gz: gzip copy served to the games)
 data/assets/heroes.json            HeroIndex (section G)
+data/assets/animations.json        AnimationIndex: every animation of every pack (section I.5)
 data/assets/packs.json             PackIndex v2: pack classification, compatibilities, themes (section I)
 data/assets/_status.json           bootstrap status of the asset download (AssetsStatus, section I)
 data/assets/_downloads/            archives in progress, checksums.local.json, report.json (never served)
@@ -92,7 +93,7 @@ Non-API routes:
 | `/` and any unknown non-API path | SPA `index.html` (history fallback)                                                                            |
 | `/play/:id`                      | SPA route: player mode, full-screen game, no editor (also works from another device of the LAN)                |
 | `/games/:id/*`                   | working tree of `data/projects/:id/game/`. This is the iframe `src`: `/games/<id>/index.html?v=<cache-buster>` |
-| `/vendor/*`                      | local libraries (section B.2), including `gb-hero.js` (section B.7)                                            |
+| `/vendor/*`                      | local libraries (section B.2), including `gb-hero.js` (section B.7) and `gb-anim.js` (section I.5)             |
 | `/assets/*`                      | `data/assets/` (static, read-only; heroes downloaded from the web live in `online/<slug>/`)                    |
 
 CORS: the game iframe is sandboxed without `allow-same-origin`, so its origin is opaque and every request it makes (module scripts, `fetch(game.config.json)`, images, audio) is cross-origin. `/vendor/*`, `/assets/*` and template thumbnails answer with `Content-Security-Policy: sandbox; frame-ancestors 'self'`, so no library file can run as a document of the app origin. `/games/*`, `/vendor/*` and `/assets/*` MUST answer with `Access-Control-Allow-Origin: *` (and `Cross-Origin-Resource-Policy: cross-origin`). The `/api/*` routes do NOT send CORS headers. Recommended `Content-Security-Policy` on `/games/*`: `sandbox allow-scripts allow-pointer-lock; frame-ancestors 'self'; default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:` (the import map of three.js games is inline). Responses of `/games/*` use `Cache-Control: no-store`.
@@ -219,6 +220,7 @@ The server maps these URLs to `node_modules` (fixed allowlist, nothing else unde
 | `/vendor/three.core.js`                       | `node_modules/three/build/three.core.js` (imported by the previous file) |
 | `/vendor/three-addons/*`                      | `node_modules/three/examples/jsm/*` (GLTFLoader, OrbitControls...)       |
 | `/vendor/gb-bridge.js`, `/vendor/gb-touch.js` | `templates/_shared/`                                                     |
+| `/vendor/gb-hero.js`, `/vendor/gb-anim.js`    | `templates/_shared/` (the hero, section B.7; pack animations, I.5)       |
 
 Three.js games declare, verbatim, in `index.html` before any module script:
 
@@ -445,3 +447,36 @@ A background job **in the server** (the only place with the token, the `AgentRun
 - **Merge** (`mergeVision` / `mergePackVision` in `themes.ts`, pure): a `classify` override wins over everything. With `confidence >= 0.6` vision replaces styles (not for packs with style variants, and only styles of the pack's dimension), themes (theme packs only, at most 3), views and contents; `resolution` stays the measured one. `classification.source` becomes `vision` and the pack is flagged `uncertain` when vision contradicts the names on the style (`style-mismatch`) or the view (`view-mismatch`), or leaves a theme pack without style / theme / view. Under 0.6 the pack keeps its names fields and is flagged (`vision-low-confidence`). `no-sample` and `vision-failed` only add a reason (a 3D pack without preview pictures is not removed from the themes for that). Compatibility and themes are recomputed on the merged list.
 - **Endpoint**: `GET /api/packs` returns the merged index plus `vision: { state: 'off' | 'running' | 'paused' | 'done', done, total, pausedUntil?, reason? }`. `off` reasons: `disabled` (`GB_PACK_VISION=off`), `no-agent` (no credentials), `not-started`. `paused` reasons: `quota`, `child-turn`, `daily-cap`, `errors`. `?uncertain=1` lists the flagged packs for review (then add a `classify` override in `sources.json`).
 - **CLI**: `npm run classify-packs -w @game-builder/server -- [--only id,id] [--force]` (tsx) or `node apps/server/dist/classify-packs.js` (built) runs the same job in the foreground once, with the same cache, guard, interval and daily cap.
+
+### I.5 Animations (step C)
+
+`data/assets/animations.json` (written by `assets-tools/src/index.mjs`, schema `AnimationIndexSchema` in `packages/shared/src/animations.ts`, a leaf module like `themes.ts`) lists the animations of **every** pack (enemies, items, effects, decor, characters alike), whatever their source. It is a separate file so that the games' manifest fetch does not grow; the manifest entries are unchanged. The hero index (`heroes.json`) keeps its own per-pack rules and is untouched. `packs.json` gets `animations: number` per pack.
+
+```ts
+AnimationEntry = {
+  id: string;            // `${library}/anim/${subject}-${action}` (unique, first found wins)
+  library: string; subject: string /* English words, e.g. slime-blue */;
+  action: 'idle'|'walk'|'run'|'move'|'fly'|'swim'|'jump'|'hurt'|'dead'|'fall'|'duck'|'climb'|'attack'|'spin'|'shoot'|'explode'|'open'|'loop';
+  kind: 'sprite'|'tileset'|'ui';
+  origin: 'sequence'|'letters'|'pair'|'atlas'|'sheet';   // grouping rule (`source` is the pack page, as in the manifest)
+  image: string;         // first frame picture; for atlas / sheet entries the atlas picture (preview = frames[0])
+  frames: { path: string; x?; y?; w?; h?; ox?; oy? }[];  // 1..32, play order; a rectangle = part of the picture `path`
+  width: number; height: number;   // biggest frame; frames are bottom-centred in it (ox/oy place a trimmed rectangle)
+  fps: number;           // DEFAULT_FPS: walk 8, run 12, idle 4, fly 10, swim 6, spin 12, explode 15, loop 8, move 8...
+  loop: boolean;         // false for dead, hurt, explode, open, fall and every 1-frame entry
+  tags: string[]; license: 'CC0'; source: string; author?: string;
+}
+```
+
+**Grouping** (`groupAnimations(files, atlases, options)`, pure and reusable: GB-013 can call it for a zip of separate frames found online). Conservative: when in doubt nothing is grouped and the pictures stay usable one by one.
+
+1. **Numbered frames** `walk1`, `walk_01`, `Walk (1)`, `p1_walk01`: numbers consecutive from 0 or 1 (ordered numerically), 2 to 32 pictures in one folder, sizes within 40 % of each other, and **an action word in the name or the folder** (or a folder called `anim` / `frames` / `sequence`, action `loop`). This rejects variants (`cloud1..8`, `bush1..4`, `treeSmall_green1..3`, `emote_dots1..3`, `smoke_01..10`, tile numbering). Exception: an effect word (`fire`, `flame`, `smoke`, `spark`...) numbered from 0 with 8 frames or more (`fire00..fire19`) is a `loop`.
+2. **Letter frames** `bee_a`, `bee_b` (`fish_blue_swim_a`): consecutive letters from `a`, 2 to 8 pictures, same size, at most 256 px, not about terrain / ramps / panels / buttons / keys; `move` unless the name ends with an action. Interface packs (role `ui`) skip this rule and the next one.
+3. **Pairs** `x` + `x_move` (or `_fly`, `_walk`, `_swim`, `_run`): 2-frame animation. **Poses** `x_dead`, `_hit` (action `hurt`), `_hurt`, `_fall`, `_attack`, `_jump`, `_duck`, `_rest` / `_stand` / `_idle` (action `idle`) of a subject that has an animation become 1-frame entries.
+4. **Atlases**: Kenney XML (`TextureAtlas` / `SubTexture`, also `frameX` trim offsets), Kenney TXT (`name = x y w h`; prose files such as `Tilesheet.txt` are ignored), TexturePacker JSON (hash or array, UTF-8 or UTF-16 with BOM; rotated frames refuse the whole atlas). The picture is the one named by the atlas (`imagePath`, `meta.image`) or the picture with the same base name. Sub-texture names go through rules 1 to 3; frames are rectangles. **Loose files win** over the same names in an atlas; `Double` / `Retina` atlases are skipped.
+5. **Sheets without atlas**: a PNG whose name says `sheet` / `strip` / `anim`, or whose width is an exact multiple (2 to 16) of its height (at most 2048 px, not in a tileset or interface pack, no atlas for it), with a transparent background, is cut by `sheetFrameRects` (`apps/server/src/assets/sprite-sheet.ts`, the same detection as `cutSprites`, rectangles only): each run of similar poses of a row is a `loop` animation (`subject` = file name, plus `-1`, `-2` when several rows). Opaque-background sheets are skipped.
+6. **Resolution variants**: pictures in a `Double` / `Retina` / `2x` folder are never frames; when the pack has a `preferredPrefix`, only that folder gives loose frames.
+
+`gb-anim.js` plays an entry in the games (`/vendor/gb-anim.js`, `VENDOR_URLS.anim`): `animationUrl`, `frameIndexAt(anim, ms)` (a non-looping animation stays on its last frame), `frameLayout` (bottom-centre, trim offsets). **Phaser**: `loadAnimation(scene, anim, key)` in `preload()` (each picture loaded once, key from its path), then `this.add.sprite(x, y, textureOf(anim), firstFrame(anim)).setOrigin(0.5, 1).play(key)`; rectangles become frames of their texture and the Phaser animation gets `fps` and `loop`. **Canvas**: `await loadAnimationFrames(anim)` then `drawAnimationFrame(ctx, loaded, performance.now(), x, y, w, h)`.
+
+`GET /api/animations?library=&subject=&action=&q=&limit=` -> `{ total, animations: AnimationEntry[] }` (`subject` matches whole words: `slime` finds `slime-blue`; `q` words must all be in the subject, the action or the tags; `limit` 1..200, default 50). Server side `AnimationIndex` (`apps/server/src/assets/animation-index.ts`: mtime reload, `get`, `forPath(picture) -> animations`, `search`) is what step D's `search_assets` / `get_animation` tools and step E's previews use.
