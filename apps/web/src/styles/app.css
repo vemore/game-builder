@@ -3396,3 +3396,20 @@ button {
   margin: 8px 4px 0;
   font-size: 1.1rem;
 }
+
+/* The picker aligns its children to the start, so groups must claim the full width explicitly
+   (otherwise each shrinks to one column). One scroll area for all groups, not one per group. */
+.hero-groups {
+  width: 100%;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.hero-group {
+  width: 100%;
+}
+
+.hero-groups .hero-grid {
+  max-height: none;
+  overflow: visible;
+}

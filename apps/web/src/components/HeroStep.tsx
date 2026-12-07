@@ -428,24 +428,26 @@ function HeroLibrary(props: HeroStepProps & { onPicked: () => void }) {
       )}
       {heroes !== null && heroes.length > 0 && (
         <>
-          {groups.map((group) => (
-            <section key={group.id} className="hero-group">
-              {showTitles && <h3 className="hero-group-title">{t(group.title)}</h3>}
-              <ul
-                className={`hero-grid${group.id === 'theme' ? ' hero-grid--theme' : ''}`}
-                aria-label={showTitles ? t(group.title) : undefined}
-              >
-                {group.heroes.map((hero) => (
-                  <HeroTile
-                    key={hero.id}
-                    hero={hero}
-                    disabled={saving || props.busy}
-                    onPick={pick}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
+          <div className="hero-groups">
+            {groups.map((group) => (
+              <section key={group.id} className="hero-group">
+                {showTitles && <h3 className="hero-group-title">{t(group.title)}</h3>}
+                <ul
+                  className={`hero-grid${group.id === 'theme' ? ' hero-grid--theme' : ''}`}
+                  aria-label={showTitles ? t(group.title) : undefined}
+                >
+                  {group.heroes.map((hero) => (
+                    <HeroTile
+                      key={hero.id}
+                      hero={hero}
+                      disabled={saving || props.busy}
+                      onPick={pick}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
           <details className="hero-ways hero-ways--small">
             <summary>{t('wizard:ui.hero.notFound')}</summary>
             <OtherWays props={props} query={q.trim()} />

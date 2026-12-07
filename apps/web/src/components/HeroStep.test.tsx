@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import type { HeroEntry, Project } from '@game-builder/shared';
@@ -286,5 +288,26 @@ describe('hero step (GB-002)', () => {
         customText: 'Un chat ninja',
       }),
     );
+  });
+
+  it('puts the headed groups in one full-width scroll area (not one narrow column each)', async () => {
+    vi.spyOn(api, 'heroes').mockResolvedValue({
+      total: 2,
+      heroes: [
+        { ...ALIEN, fit: 'theme' },
+        { ...KNIGHT, fit: 'compatible' },
+      ],
+      suggestions: [],
+    });
+    renderApp(<Harness />);
+    goToHero();
+    await screen.findByRole('button', { name: 'Choisir Alien vert' });
+    const groups = document.querySelectorAll('.hero-groups > .hero-group');
+    expect(groups).toHaveLength(2);
+    // jsdom has no layout: check the rules that keep the groups full width (the picker aligns its
+    // children to the start, so a group would otherwise shrink to one tile).
+    const css = readFileSync(join(__dirname, '..', 'styles', 'app.css'), 'utf8');
+    expect(css).toMatch(/\.hero-group \{[^}]*width: 100%/);
+    expect(css).toMatch(/\.hero-groups \.hero-grid \{[^}]*max-height: none/);
   });
 });
