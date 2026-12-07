@@ -22,6 +22,8 @@ export interface PackRoleItem {
   frames: readonly string[];
   /** Pictures per second when there are several frames. */
   fps?: number;
+  /** Only for a game of the theme of this pack (pedestrians fit a city, not a desert). */
+  ownTheme?: boolean;
 }
 
 export type PackRoleItems = Partial<Record<ThemeRole, readonly PackRoleItem[]>>;
@@ -128,9 +130,9 @@ export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
   'kenney-rpg-urban-pack': {
     // Pedestrians (two-step walks of the people of the pack) as the roaming "enemies".
     enemy: [
-      { frames: [tile('Tiles', 375), tile('Tiles', 402)], fps: 4 },
-      { frames: [tile('Tiles', 294), tile('Tiles', 321)], fps: 4 },
-      { frames: [tile('Tiles', 213), tile('Tiles', 240)], fps: 4 },
+      { frames: [tile('Tiles', 375), tile('Tiles', 402)], fps: 4, ownTheme: true },
+      { frames: [tile('Tiles', 294), tile('Tiles', 321)], fps: 4, ownTheme: true },
+      { frames: [tile('Tiles', 213), tile('Tiles', 240)], fps: 4, ownTheme: true },
     ],
     gem: tiles('Tiles', 277, 304),
     decor: tiles('Tiles', 238, 292, 319, 305, 273),

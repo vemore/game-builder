@@ -190,10 +190,12 @@ function curated(
   animated: boolean,
   pack: PackEntry | undefined,
   index: ReadonlyMap<string, AssetManifestEntry>,
+  ofTheme: boolean,
 ): Candidate[] {
   const out: Candidate[] = [];
   for (const [n, item] of (PACK_ROLE_ITEMS[packId]?.[role] ?? []).entries()) {
     if (item.frames.length >= 2 !== animated) continue;
+    if (item.ownTheme && !ofTheme) continue;
     const found = item.frames.map((f) => index.get(`${packId}/${f}`));
     if (found.some((e) => !e)) continue;
     const entries = found as AssetManifestEntry[];
@@ -300,6 +302,7 @@ export function pickThemeSlots(
 ): AssetSlotsFile['slots'] {
   const order = themePackOrder(source.theme, source.packs, source.views);
   const index = entryIndex(source.entries);
+  const ofTheme = new Set([...order.theme, ...order.otherView]);
   const kinds = ['curatedAnimation', 'animation', 'curatedStill', 'still'] as const;
   const slots: AssetSlotsFile['slots'] = {};
   const used = new Set<string>();
@@ -310,8 +313,10 @@ export function pickThemeSlots(
     if (!found) {
       const pack = source.packs.get(packId);
       if (!pack || pack.dimension !== '2d') found = [];
-      else if (kind === 'curatedAnimation') found = curated(packId, role, true, pack, index);
-      else if (kind === 'curatedStill') found = curated(packId, role, false, pack, index);
+      else if (kind === 'curatedAnimation')
+        found = curated(packId, role, true, pack, index, ofTheme.has(packId));
+      else if (kind === 'curatedStill')
+        found = curated(packId, role, false, pack, index, ofTheme.has(packId));
       else if (kind === 'animation') {
         found = genericAnimations(packId, role, source.animations, pack);
       } else found = genericStills(packId, role, source.entries, pack);

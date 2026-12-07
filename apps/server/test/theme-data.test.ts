@@ -331,6 +331,44 @@ describe('pickThemeSlots with named loops and scribble packs (GB-030, GB-038)', 
   });
 });
 
+describe('pickThemeSlots: roles reserved for their own theme (GB-033)', () => {
+  const lib = 'kenney-rpg-urban-pack';
+  const urbanPacks = new Map([
+    [lib, pack(lib, { styles: ['pixel-art'], views: ['topdown'], themes: ['city'] })],
+    ['desert-pack', pack('desert-pack', { styles: ['pixel-art'], views: ['topdown'] })],
+  ]);
+  const walkers = [375, 402].map((n) => ({
+    ...sprite(lib, `Tiles/tile_${String(n).padStart(4, '0')}`, ['characters'], 16),
+    kind: 'tileset' as const,
+  }));
+  const pick = (mainPack: string, packsOfTheme: string[], compatible: string[]) =>
+    pickThemeSlots(
+      {
+        style: 'pixel-art',
+        theme: theme({
+          style: 'pixel-art',
+          views: ['topdown'],
+          mainPack,
+          packs: packsOfTheme,
+          compatiblePacks: compatible,
+        }),
+        packs: urbanPacks,
+        entries: walkers,
+        animations: [],
+        views: ['topdown'],
+      },
+      ['enemy'],
+    );
+
+  it('plays the pedestrians of the urban pack in a city theme', () => {
+    expect(pick(lib, [lib], []).enemy?.animation?.frames).toHaveLength(2);
+  });
+
+  it('does not lend them to a desert theme that only lists the pack as compatible', () => {
+    expect(pick('desert-pack', ['desert-pack'], [lib]).enemy).toBeUndefined();
+  });
+});
+
 describe('buildThemePreview', () => {
   const base = {
     packs: new Map([['main', pack('main', { resolution: 'tiny', tileSize: 16 })]]),
