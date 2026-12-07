@@ -39,15 +39,15 @@ function spread<T>(list: readonly T[], count: number): T[] {
   return Array.from({ length: count }, (_, i) => list[Math.floor((i * list.length) / count)]!);
 }
 
-/** How many frames of a walk and of an idle animation are kept. */
+/** How many frames of each animation are kept. */
 const MAX_FRAMES = 12;
 
 /**
  * The best character of an archive: the subject with the most of walk / idle / jump / hurt
  * animations (a walk is required, with two frames or more). The frames returned are the ones
- * worth decoding: the walk cycle and idle spread over at most 12 pictures, the middle picture of
- * the jump (its peak) and the first of the hurt (a death animation stands in when there is no
- * hurt animation). Null when no character has a walk.
+ * worth decoding: the walk cycle and idle spread over at most 12 pictures, the whole jump and
+ * hurt animations too (the games pick the frame from the vertical speed and the hit time; a
+ * death animation stands in when there is no hurt animation). Null when no character has a walk.
  */
 export function findHeroFrames(files: readonly FrameFile[]): HeroFrameFiles | null {
   const entries = groupAnimations(
@@ -79,13 +79,12 @@ export function findHeroFrames(files: readonly FrameFile[]): HeroFrameFiles | nu
     const jump = pick(['jump'], 1);
     const hurt = pick(HURT_ACTIONS, 1);
     const paths = (e: AnimationEntry) => e.frames.map((f) => f.path.slice(LIBRARY.length + 1));
-    const jumpPaths = jump ? paths(jump) : [];
     const result: HeroFrameFiles = {
       subject,
       walk: spread(paths(walk), MAX_FRAMES),
       ...(idle && { idle: spread(paths(idle), MAX_FRAMES) }),
-      ...(jump && { jump: [jumpPaths[Math.floor(jumpPaths.length / 2)]!] }),
-      ...(hurt && { hurt: [paths(hurt)[0]!] }),
+      ...(jump && { jump: spread(paths(jump), MAX_FRAMES) }),
+      ...(hurt && { hurt: spread(paths(hurt), MAX_FRAMES) }),
     };
     const score = 1 + (idle ? 1 : 0) + (jump ? 1 : 0) + (hurt ? 1 : 0);
     const frames = walk.frames.length;

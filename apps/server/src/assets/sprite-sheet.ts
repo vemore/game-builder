@@ -1159,8 +1159,8 @@ export interface HeroPictures {
 /**
  * A hero from separate animations: `walk` (two frames or more, required) and optionally `idle`,
  * `jump` and `hurt`. All the frames share one canvas (bottom-centred) so that switching between
- * animations does not make the hero jump. The jump and hurt animations are reduced to the one
- * pose the games show: the middle of the jump (its peak) and the first picture of the hurt.
+ * animations does not make the hero jump. The jump and hurt animations are kept whole (spread
+ * over at most `MAX_HERO_FRAMES`): the games pick the frame from the vertical speed and the hit.
  */
 export function cutHeroPictures(pictures: HeroPictures): SpriteResult {
   return assertHero(buildHero(pictures));
@@ -1174,8 +1174,8 @@ function buildHero(pictures: HeroPictures): SpriteResult {
   const hurt = pictures.hurt ? cropFrames(pictures.hurt) : [];
   const walkKept = spread(walk, MAX_HERO_FRAMES);
   const idleKept = spread(idle, MAX_HERO_FRAMES);
-  const jumpPose = jump.length > 0 ? [jump[Math.floor(jump.length / 2)]!] : [];
-  const hurtPose = hurt.length > 0 ? [hurt[0]!] : [];
+  const jumpPose = spread(jump, MAX_HERO_FRAMES);
+  const hurtPose = spread(hurt, MAX_HERO_FRAMES);
   const all = [...walkKept, ...idleKept, ...jumpPose, ...hurtPose];
   const factor = fitFactor(all);
   const shrink = (list: PoseCrop[]) => list.map((c) => shrinkCrop(c, factor));

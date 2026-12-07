@@ -66,6 +66,7 @@ export class GameScene extends Phaser.Scene {
     this.status = 'playing'; // 'playing' | 'won' | 'lost'
     this.invulnerable = 0;
     this.hurtTime = 0;
+    this.airTime = 0;
     this.coyote = 0;
     this.jumpBuffer = 0;
     this.jumpsUsed = 0;
@@ -507,11 +508,17 @@ export class GameScene extends Phaser.Scene {
 
     // The chosen hero: walk / jump frames when it has them, a little bounce otherwise.
     if (this.heroArt) {
+      this.airTime = onGround ? 0 : this.airTime + dt;
       const moving = onGround && Math.abs(body.velocity.x) > 30;
       if (moving) this.walkClock += dt * (Math.abs(body.velocity.x) / 25);
       const { anim, index } = pickHeroFrame(ctx.hero, {
         moving,
         airborne: !onGround,
+        vy: body.velocity.y,
+        jumpSpeed: Math.sqrt(2 * s.gravity * s.jumpHeight),
+        airTime: this.airTime,
+        hurt: this.hurtTime > 0,
+        hurtProgress: 1 - this.hurtTime / 0.3,
         clock: this.walkClock,
       });
       const frame = heroFrameKey(anim, index);

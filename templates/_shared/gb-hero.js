@@ -60,17 +60,38 @@ export function heroTextures(hero, prefix = 'art_hero') {
   return out;
 }
 
+/** Frame index of `n` frames spread over a progress of 0..1 (clamped). */
+function spanIndex(progress, n) {
+  const p = Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0));
+  return Math.min(n - 1, Math.floor(p * n));
+}
+
 /**
  * Which animation and frame to show.
  * @param {{ frames: Record<string, string[]> }} hero
- * @param {{ moving?: boolean, airborne?: boolean, hurt?: boolean, clock?: number }} state
- *   `clock` grows while the hero walks (one unit = one walk frame)
+ * @param {{ moving?: boolean, airborne?: boolean, hurt?: boolean, clock?: number,
+ *   vy?: number, jumpSpeed?: number, airTime?: number, hurtProgress?: number }} state
+ *   `clock` grows while the hero walks (one unit = one walk frame). Jump: with `vy` (vertical
+ *   speed, negative = up) and `jumpSpeed` (launch speed) the frame follows the speed (first frame
+ *   going up at full speed, last one falling at the same speed); otherwise it follows `airTime`
+ *   (seconds in the air, 0.1 s per frame). Hurt: `hurtProgress` (0..1 over the hit) picks the frame.
  * @returns {{ anim: string, index: number }}
  */
 export function pickHeroFrame(hero, state = {}) {
   const has = (anim) => (hero.frames[anim]?.length ?? 0) > 0;
-  if (state.hurt && has('hurt')) return { anim: 'hurt', index: 0 };
-  if (state.airborne && has('jump')) return { anim: 'jump', index: 0 };
+  if (state.hurt && has('hurt')) {
+    return { anim: 'hurt', index: spanIndex(state.hurtProgress ?? 0, hero.frames.hurt.length) };
+  }
+  if (state.airborne && has('jump')) {
+    const n = hero.frames.jump.length;
+    if (Number.isFinite(state.vy) && state.jumpSpeed > 0) {
+      return { anim: 'jump', index: spanIndex((state.vy / state.jumpSpeed + 1) / 2, n) };
+    }
+    return {
+      anim: 'jump',
+      index: Math.min(n - 1, Math.max(0, Math.floor((state.airTime ?? 0) * 10))),
+    };
+  }
   if (state.moving && has('walk')) {
     return { anim: 'walk', index: Math.floor(state.clock ?? 0) % hero.frames.walk.length };
   }

@@ -7,7 +7,7 @@ const numbered = (pattern: (n: number) => string, from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => pattern(from + i));
 
 describe('findHeroFrames', () => {
-  it('reads a "Run__000.png" archive (GameArt2D style) and picks the jump peak and the first death frame', () => {
+  it('reads a "Run__000.png" archive (GameArt2D style) and keeps the whole jump and death animations', () => {
     const result = findHeroFrames(
       files([
         ...numbered((n) => `png/Idle__${String(n).padStart(3, '0')}.png`, 0, 9),
@@ -24,8 +24,12 @@ describe('findHeroFrames', () => {
       numbered((n) => `png/Run__${String(n).padStart(3, '0')}.png`, 0, 9),
     );
     expect(result!.idle).toHaveLength(10);
-    expect(result!.jump).toEqual(['png/Jump__005.png']);
-    expect(result!.hurt).toEqual(['png/Dead__000.png']);
+    expect(result!.jump).toEqual(
+      numbered((n) => `png/Jump__${String(n).padStart(3, '0')}.png`, 0, 9),
+    );
+    expect(result!.hurt).toEqual(
+      numbered((n) => `png/Dead__${String(n).padStart(3, '0')}.png`, 0, 9),
+    );
   });
 
   it('reads "Walk (1).png" names and spreads long walks to 12 frames in play order', () => {
@@ -41,7 +45,8 @@ describe('findHeroFrames', () => {
     const order = result!.walk.map((p) => Number(/\((\d+)\)/.exec(p)![1]));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(result!.idle).toHaveLength(12);
-    expect(result!.jump).toEqual(['png/Jump (16).png']);
+    expect(result!.jump).toHaveLength(12);
+    expect(result!.jump![0]).toBe('png/Jump (1).png');
     expect(result!.hurt).toBeUndefined();
   });
 
@@ -55,7 +60,7 @@ describe('findHeroFrames', () => {
       ]),
     );
     expect(result!.walk[0]).toBe('Walk (1).png');
-    expect(result!.hurt).toEqual(['Hurt (1).png']);
+    expect(result!.hurt![0]).toBe('Hurt (1).png');
   });
 
   it('reads animations given by folders (`run/frame-1.png`)', () => {

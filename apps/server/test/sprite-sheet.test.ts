@@ -581,9 +581,9 @@ describe('other formats and separate frames (GB-013)', () => {
       const hero = cutHeroPictures({ walk, idle, jump, hurt });
       expect(hero.frames).toHaveLength(3);
       expect(hero.idle).toHaveLength(2);
-      // The middle picture of the jump and the first of the hurt.
-      expect(hero.jump).toHaveLength(1);
-      expect(hero.hurt).toHaveLength(1);
+      // The whole jump and hurt animations are kept.
+      expect(hero.jump).toHaveLength(3);
+      expect(hero.hurt).toHaveLength(2);
       const heightOf = (f: Buffer) => {
         const png = PNG.sync.read(f);
         let top = png.height;
@@ -593,8 +593,8 @@ describe('other formats and separate frames (GB-013)', () => {
         }
         return png.height - top;
       };
-      expect(heightOf(hero.jump![0]!)).toBe(22);
-      expect(heightOf(hero.hurt![0]!)).toBe(10);
+      expect(hero.jump!.map(heightOf)).toEqual([12, 22, 14]);
+      expect(hero.hurt!.map(heightOf)).toEqual([10, 16]);
       for (const f of [...hero.frames, ...hero.idle!, ...hero.jump!, ...hero.hurt!]) {
         expect(PNG.sync.read(f)).toMatchObject({ width: hero.width, height: hero.height });
       }

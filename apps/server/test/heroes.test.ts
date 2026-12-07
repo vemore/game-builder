@@ -840,8 +840,8 @@ describe('online heroes from other formats and separate frames (GB-013)', () => 
     const { hero } = res.json();
     expect(hero.frames.walk).toHaveLength(6);
     expect(hero.frames.idle).toHaveLength(4);
-    expect(hero.frames.jump).toHaveLength(1);
-    expect(hero.frames.hurt).toHaveLength(1);
+    expect(hero.frames.jump).toHaveLength(5);
+    expect(hero.frames.hurt).toHaveLength(4);
     for (const file of [
       ...hero.frames.walk,
       ...hero.frames.idle,
