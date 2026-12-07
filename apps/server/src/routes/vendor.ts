@@ -35,7 +35,11 @@ export interface VendorMap {
  * Fixed allowlist of local libraries served under /vendor (docs/CONTRACTS.md B.2). Nothing else
  * from node_modules is reachable.
  */
-export function buildVendorMap(rootDir: string, templatesDir: string): VendorMap {
+export function buildVendorMap(
+  rootDir: string,
+  templatesDir: string,
+  options: { testHook?: boolean } = {},
+): VendorMap {
   const files = new Map<string, string>();
   const phaser = packageDir('phaser', rootDir);
   if (phaser) files.set('phaser.js', join(phaser, 'dist', 'phaser.js'));
@@ -49,5 +53,7 @@ export function buildVendorMap(rootDir: string, templatesDir: string): VendorMap
   files.set('gb-hero.js', join(templatesDir, '_shared', 'gb-hero.js'));
   files.set('gb-anim.js', join(templatesDir, '_shared', 'gb-anim.js'));
   files.set('gb-style.js', join(templatesDir, '_shared', 'gb-style.js'));
+  // GB-042: the test hook exists only where GB_TEST_HOOK is set (never in the deployed container).
+  if (options.testHook) files.set('gb-test.js', join(templatesDir, '_shared', 'gb-test.js'));
   return { files, threeAddonsDir: three ? join(three, 'examples', 'jsm') : null };
 }

@@ -17,6 +17,42 @@ function post(message) {
   }
 }
 
+// Test hook (GB-042). With ?gbtest=1 in the game URL the bridge loads /vendor/gb-test.js, which
+// the server only serves when it runs with GB_TEST_HOOK=1 (never in production: 404, ignored).
+// The bridge records the gameplay events and errors for it; without the parameter nothing is kept.
+const testMode = new URLSearchParams(location.search).get('gbtest') === '1';
+const testEvents = [];
+const testErrors = [];
+let testState = null;
+let testPhaserGame = null;
+
+/**
+ * The template tells the test hook what its game state is: `fn()` returns a plain JSON object.
+ * A Phaser game passes its `Phaser.Game` too, so the hook can list its animations and the sprites
+ * that play them.
+ */
+export function setTestState(fn, phaserGame = null) {
+  testState = typeof fn === 'function' ? fn : null;
+  testPhaserGame = phaserGame;
+}
+
+if (testMode) {
+  import('/vendor/gb-test.js')
+    .then((m) =>
+      m.installTestHook({
+        post,
+        parent: parentWindow,
+        events: testEvents,
+        errors: testErrors,
+        getState: () => testState?.() ?? null,
+        getPhaser: () => testPhaserGame,
+      }),
+    )
+    .catch(() => {
+      // Hook not enabled on this server: the game runs normally.
+    });
+}
+
 async function fetchJson(url) {
   const res = await fetch(url, { cache: 'no-store' });
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
@@ -57,6 +93,12 @@ export function ready() {
 
 /** Gameplay event: score ({value}), lives ({value}), win, lose... */
 export function emit(name, data) {
+  if (testMode)
+    testEvents.push({
+      name,
+      ...(data === undefined ? {} : { data }),
+      t: Math.round(performance.now()),
+    });
   post(data === undefined ? { type: 'event', name } : { type: 'event', name, data });
 }
 
@@ -79,6 +121,7 @@ export function reportError(message, stack) {
   // Avoid flooding the studio with the same error every frame.
   if (text === lastError) return;
   lastError = text;
+  if (testMode) testErrors.push(text);
   const msg = { type: 'error', message: text };
   if (stack) msg.stack = String(stack).slice(0, 8000);
   post(msg);

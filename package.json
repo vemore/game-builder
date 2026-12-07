@@ -30,7 +30,8 @@
     "assets:setup": "node assets-tools/src/download.mjs && node assets-tools/src/index.mjs",
     "test:assets-tools": "node --test 'assets-tools/test/*.test.mjs'",
     "previews:record": "node --import tsx tools/previews/record.mjs",
-    "previews:check": "node --import tsx tools/previews/record.mjs --check"
+    "previews:check": "node --import tsx tools/previews/record.mjs --check",
+    "smoke": "node --import tsx tools/smoke/smoke.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

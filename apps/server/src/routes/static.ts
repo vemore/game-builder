@@ -73,7 +73,7 @@ export async function registerStaticRoutes(
   app: FastifyInstance,
   config: ServerConfig,
 ): Promise<void> {
-  const vendor = buildVendorMap(config.rootDir, config.templatesDir);
+  const vendor = buildVendorMap(config.rootDir, config.templatesDir, { testHook: config.testHook });
 
   // ----- /games/:id/* : working tree of the project, for the sandboxed iframe -----
   const serveGame = async (id: string, raw: string | undefined, reply: FastifyReply) => {

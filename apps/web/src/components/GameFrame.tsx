@@ -15,6 +15,7 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { installStudioTestHook, testHookRequested } from '../utils/test-hook';
 import { Spinner } from './Spinner';
 
 export interface GameFrameHandle {
@@ -89,10 +90,16 @@ export const GameFrame = forwardRef<GameFrameHandle, GameFrameProps>(function Ga
   onReadyRef.current = onReady;
   const shotWaiters = useRef<Array<(dataUrl: string | null) => void>>([]);
 
+  // GB-042: `?gbtest=1` on the studio URL is passed on to the game (the game side of the test hook
+  // only exists on a server started with GB_TEST_HOOK=1).
+  const testHook = useMemo(() => testHookRequested(), []);
   const src = useMemo(
-    () => `${API.gameFiles(projectId)}index.html?v=${reloadKey}-${nonce}&lang=${locale}`,
-    [projectId, reloadKey, nonce, locale],
+    () =>
+      `${API.gameFiles(projectId)}index.html?v=${reloadKey}-${nonce}&lang=${locale}${testHook ? '&gbtest=1' : ''}`,
+    [projectId, reloadKey, nonce, locale, testHook],
   );
+
+  useEffect(() => (testHook ? installStudioTestHook(() => frame.current) : undefined), [testHook]);
 
   const post = useCallback((message: StudioToGameMessage) => {
     frame.current?.contentWindow?.postMessage(message, '*');

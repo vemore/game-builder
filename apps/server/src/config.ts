@@ -36,6 +36,12 @@ export interface ServerConfig {
     /** GB_PACK_VISION_DAILY_MAX: model calls per day. */
     dailyMax: number;
   };
+  /**
+   * GB-042: serve /vendor/gb-test.js, the test hook of the games (?gbtest=1: simulated held keys and
+   * game state, for QA and the Playwright smoke test). Off unless GB_TEST_HOOK=1; never set it in
+   * the deployed container.
+   */
+  testHook: boolean;
   logLevel: string;
 }
 
@@ -87,6 +93,7 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
       intervalSeconds: nonNegativeIntFromEnv(env.GB_PACK_VISION_INTERVAL_S, 20),
       dailyMax: intFromEnv(env.GB_PACK_VISION_DAILY_MAX, 150),
     },
+    testHook: /^(1|on|true|yes)$/i.test(env.GB_TEST_HOOK?.trim() ?? ''),
     logLevel: env.LOG_LEVEL ?? 'info',
   };
 }
