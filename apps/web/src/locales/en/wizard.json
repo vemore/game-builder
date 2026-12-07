@@ -172,6 +172,7 @@
   "hero": {
     "title": "Who is your hero?",
     "explain": "Choose how you want your hero: from the library, found online, drawn by the companion or your own drawing.",
+    "explain3d": "Choose how you want your hero: from the library, drawn by the companion or your own drawing.",
     "choices": {
       "library": {
         "label": "From the library",
@@ -248,7 +249,8 @@
       "searchPlaceholderNone": "Search for a character",
       "chosen": "Your hero: {{name}}",
       "chosenDrawing": "Your hero: your drawing",
-      "from": "Picture from: {{source}}",
+      "from": "Picture from <site>{{site}}</site>",
+      "fromBy": "Picture from <site>{{site}}</site>, by {{author}}",
       "change": "Change hero",
       "walkPreview": "This is how it will walk in your game!",
       "onlineOnly2d": "For now, searching online only works for 2D games: here, pick from the library, let the companion draw your hero or send your own drawing.",

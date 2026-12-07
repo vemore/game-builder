@@ -1,6 +1,6 @@
 # GB-020 — Étape héros : finitions relevées en test réel
 
-- **Type** : UX · **Priorité** : basse · **Statut** : prêt
+- **Type** : UX · **Priorité** : basse · **Statut** : fait
 - **Origine** : tests réels du 2026-12-06 (Chrome, conteneur déployé)
 
 ## Constat
@@ -18,3 +18,7 @@ Adapter l'introduction à la dimension, rendre les noms uniques (couleur, access
 ## Décisions (réponses de l'utilisateur, 2026-12-07)
 
 - Pas de question ouverte : appliquer la piste de correction telle quelle.
+
+## Avancement
+
+Fait : introduction adaptée en 3D (`wizard:hero.explain3d`), noms uniques par dimension (renommages « Petit … » pour la bibliothèque Mini + filet de sécurité `uniqueNames` dans `assets-tools/src/lib/heroes.mjs`), crédit « Image venue de <site>, par <auteur> » avec lien (`HeroCredit`). Groupes « thème » de l'étape héros revérifiés (inchangés, tests verts). Index à régénérer (`npm run assets:index`) pour les noms.

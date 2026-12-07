@@ -112,7 +112,7 @@ describe('hero step (GB-002)', () => {
       heroId: ALIEN.id,
       name: ALIEN.name,
       preview: '/assets/kenney-test/alien-green_stand.png',
-      credit: { source: ALIEN.source },
+      credit: { source: ALIEN.source, author: 'Kenney' },
     };
     const set = vi.spyOn(api, 'setSlot').mockResolvedValue({ step: {} as never });
     vi.spyOn(api, 'getProject').mockResolvedValue({
@@ -125,7 +125,10 @@ describe('hero step (GB-002)', () => {
     await waitFor(() => expect(set).toHaveBeenCalledWith('my-game', 'hero', { heroId: ALIEN.id }));
     expect(await screen.findByText('Ton héros : Alien vert')).toBeInTheDocument();
     expect(container.querySelector('.hero-chosen__img')?.getAttribute('src')).toBe(slot.preview);
-    expect(screen.getByText(/Image venue de : https:\/\/opengameart.org/)).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'OpenGameArt' });
+    expect(link.getAttribute('href')).toBe(ALIEN.source);
+    expect(link.parentElement?.textContent).toBe('Image venue de OpenGameArt, par Kenney');
+    expect(container.textContent).not.toMatch(/https:\/\//);
     // The change button brings the picker back.
     fireEvent.click(screen.getByRole('button', { name: 'Changer de héros' }));
     expect(await screen.findByRole('button', { name: 'Choisir Alien vert' })).toBeInTheDocument();
@@ -196,6 +199,8 @@ describe('hero step (GB-002)', () => {
     goToHero();
     await waitFor(() => expect(container.textContent).toMatch(/ne marche que pour les jeux en 2D/));
     expect(container.textContent).not.toMatch(/Chercher en ligne/);
+    expect(container.textContent).not.toMatch(/trouvé en ligne/);
+    expect(container.textContent).toMatch(/dans la bibliothèque, dessiné par le compagnon/);
     expect(
       await screen.findByRole('button', { name: /Le compagnon le dessine/ }),
     ).toBeInTheDocument();

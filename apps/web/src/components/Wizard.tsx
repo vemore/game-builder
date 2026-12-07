@@ -364,7 +364,11 @@ export function Wizard({
           <GlossaryText text={t(step.titleKey)} />
         </h2>
         <p className="wizard__explain">
-          <GlossaryText text={t(step.explainKey)} />
+          <GlossaryText
+            text={t(
+              step.id === 'hero' && dimension === '3d' ? 'wizard:hero.explain3d' : step.explainKey,
+            )}
+          />
         </p>
       </header>
 

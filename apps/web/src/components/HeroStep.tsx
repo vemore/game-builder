@@ -9,7 +9,7 @@ import {
   type Project,
 } from '@game-builder/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { errorKeyOf } from '../api/errors';
 import { GlossaryText } from '../learning';
@@ -26,6 +26,8 @@ export interface ChosenHero {
   image: string;
   /** Where it comes from, for the credits. */
   source: string | null;
+  /** Author of the picture, when known. */
+  author: string | null;
   /** Walk frames (URLs usable by the studio), empty when the hero has no animation. */
   walk: string[];
   /** Small pictures look better scaled without smoothing. */
@@ -48,12 +50,42 @@ export function chosenHero(project: Project, locale: 'fr' | 'en'): ChosenHero | 
       name: slot.name?.[locale] ?? null,
       image: shown,
       source: slot.credit?.source ?? null,
+      author: slot.credit?.author ?? null,
       walk: walk.length >= 2 ? walk : [],
       pixelArt: slot.pixelArt === true,
     };
   } catch {
     return null;
   }
+}
+
+const SITE_NAMES: Record<string, string> = {
+  'opengameart.org': 'OpenGameArt',
+  'kenney.nl': 'Kenney',
+};
+
+/** "Picture from OpenGameArt, by <author>" with a link to the page, never the raw URL. */
+function HeroCredit({ source, author }: { source: string; author: string | null }) {
+  const { t } = useTranslation();
+  let host: string;
+  try {
+    host = new URL(source).hostname.replace(/^www\./, '');
+  } catch {
+    return null;
+  }
+  const site = SITE_NAMES[host] ?? host;
+  return (
+    <span className="muted">
+      <Trans
+        t={t}
+        i18nKey={author ? 'wizard:ui.hero.fromBy' : 'wizard:ui.hero.from'}
+        values={{ site, author }}
+        components={{
+          site: <a href={source} target="_blank" rel="noopener noreferrer" />,
+        }}
+      />
+    </span>
+  );
 }
 
 const thumbUrl = (path: string) => `/assets/${path}`;
@@ -216,9 +248,7 @@ export function HeroStep(props: HeroStepProps) {
                 ? t('wizard:ui.hero.chosen', { name: chosen.name })
                 : t('wizard:ui.hero.chosenDrawing')}
             </strong>
-            {chosen.source && (
-              <span className="muted">{t('wizard:ui.hero.from', { source: chosen.source })}</span>
-            )}
+            {chosen.source && <HeroCredit source={chosen.source} author={chosen.author} />}
           </div>
           <div className="hero-chosen__actions">
             <button type="button" className="btn" onClick={() => setChanging(true)}>

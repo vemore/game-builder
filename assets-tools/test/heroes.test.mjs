@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildHeroes } from '../src/lib/heroes.mjs';
+import { buildHeroes, uniqueNames } from '../src/lib/heroes.mjs';
 
 const entry = (library, path, extra = {}) => ({
   library,
@@ -59,4 +59,27 @@ test('3D heroes need their glTF model and a preview picture', () => {
   assert.equal(cat.model, model.path);
   assert.ok(cat.tags.includes('cat'));
   assert.equal(cat.image, 'kenney-cube-pets/Previews/animal-cat.png');
+});
+
+test('hero names are unique within a dimension, in both languages (GB-020)', () => {
+  const m = (lib, key) => entry(lib, `Models/GLB format/character-${key}.glb`, { kind: 'model' });
+  const blocky = 'abcdefghijklmnopqr'.split('').map((k) => m('kenney-blocky-characters', k));
+  const mini = ['male-c', 'male-d', 'male-f', 'robot', 'alien', 'knight', 'zombie'].map((k) =>
+    m('kenney-mini-characters', k),
+  );
+  const heroes = buildHeroes([...blocky, ...mini], () => true);
+  assert.ok(heroes.length > 20);
+  for (const lng of ['fr', 'en']) {
+    const names = heroes.map((h) => h.name[lng]);
+    assert.equal(new Set(names).size, names.length);
+  }
+});
+
+test('uniqueNames numbers the later duplicates of the same dimension only', () => {
+  const h = (id, dimension, name) => ({ id, dimension, name: { fr: name, en: name } });
+  const out = uniqueNames([h('a', '2d', 'Zombie'), h('b', '3d', 'Zombie'), h('c', '2d', 'Zombie')]);
+  assert.deepEqual(
+    out.map((x) => x.name.en),
+    ['Zombie', 'Zombie', 'Zombie 2'],
+  );
 });

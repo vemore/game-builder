@@ -107,15 +107,15 @@ const MINI = {
   'female-f': ['Fille aux cheveux longs', 'Girl with long hair', ['human', 'girl']],
   'male-a': ['Garçon à lunettes', 'Boy with glasses', ['human', 'boy']],
   'male-b': ['Homme chauve', 'Bald man', ['human', 'man']],
-  'male-c': ['Policier', 'Police officer', ['human', 'police']],
-  'male-d': ['Homme en costume', 'Man in a suit', ['human', 'man']],
+  'male-c': ['Petit policier', 'Little police officer', ['human', 'police']],
+  'male-d': ['Petit homme en costume', 'Little man in a suit', ['human', 'man']],
   'male-e': ['Scientifique', 'Scientist', ['human', 'scientist']],
-  'male-f': ['Garçon en vert', 'Boy in green', ['human', 'boy']],
+  'male-f': ['Petit garçon en vert', 'Little boy in green', ['human', 'boy']],
   'male-g': ['Pirate', 'Pirate', ['pirate', 'human']],
   alien: ['Alien violet', 'Purple alien', ['alien', 'monster']],
   knight: ['Chevalier', 'Knight', ['knight', 'human']],
   raider: ['Pillard', 'Raider', ['human', 'adventurer']],
-  robot: ['Robot violet', 'Purple robot', ['robot']],
+  robot: ['Petit robot violet', 'Little purple robot', ['robot']],
   soldier: ['Soldat', 'Soldier', ['soldier', 'human']],
   worker: ['Ouvrier', 'Worker', ['human', 'worker']],
   zombie: ['Zombie', 'Zombie', ['zombie', 'monster']],
@@ -388,7 +388,25 @@ export function buildHeroes(entries, fileExists = () => false) {
   }
 
   heroes.sort((a, b) => a.id.localeCompare(b.id));
-  return heroes;
+  return uniqueNames(heroes);
+}
+
+/**
+ * Safety net (GB-020): two heroes of the same dimension never share a name. The second one and
+ * the following get a number, in id order, so the choice stays unambiguous for the child.
+ */
+export function uniqueNames(heroes) {
+  const seen = { fr: new Map(), en: new Map() };
+  return heroes.map((h) => {
+    const name = { ...h.name };
+    for (const lng of ['fr', 'en']) {
+      const key = `${h.dimension}:${name[lng]}`;
+      const n = (seen[lng].get(key) ?? 0) + 1;
+      seen[lng].set(key, n);
+      if (n > 1) name[lng] = `${name[lng]} ${n}`;
+    }
+    return { ...h, name };
+  });
 }
 
 export { SOURCES as HERO_SOURCES, MODEL_SOURCES as HERO_MODEL_SOURCES };
