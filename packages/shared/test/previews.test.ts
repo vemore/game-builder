@@ -11,13 +11,19 @@ import {
 
 describe('wizard previews (GB-001)', () => {
   it('gives every card of the catalogue a preview, for both dimensions', () => {
-    for (const dimension of ['2d', '3d'] as Dimension[]) {
-      const genre = dimension === '2d' ? 'platformer' : 'explore-3d';
+    const cases: [Dimension, string][] = [
+      ['2d', 'platformer'],
+      ['2d', 'topdown-adventure'],
+      ['2d', 'arcade'],
+      ['3d', 'explore-3d'],
+      ['3d', 'race-3d'],
+    ];
+    for (const [dimension, genre] of cases) {
       for (const step of WIZARD_STEPS) {
         if (step.kind === 'questions') continue;
         for (const choice of visibleChoices(step, { dimension, genre })) {
           const ref = previewFor(step.id, choice.id, dimension, genre);
-          expect(ref, `${step.id}/${choice.id}/${dimension}`).not.toBeNull();
+          expect(ref, `${step.id}/${choice.id}/${genre}`).not.toBeNull();
         }
       }
     }
@@ -30,18 +36,37 @@ describe('wizard previews (GB-001)', () => {
     expect(previewFor('genre', 'custom')).toEqual({ id: 'genre-custom', kind: 'art' });
   });
 
-  it('renders the style on the chosen scene, and the rules in the scene of the dimension', () => {
+  it('renders the style and the rules on the chosen scene', () => {
     expect(previewFor('style', 'pixel-art', '2d', 'platformer')?.id).toBe(
       'style-pixel-art-platformer',
     );
     expect(previewFor('style', 'cartoon-3d', '3d', 'explore-3d')?.id).toBe(
       'style-cartoon-3d-explore-3d',
     );
-    expect(previewFor('rules', 'enemies', '2d')?.id).toBe('rule-enemies-2d');
+    expect(previewFor('rules', 'enemies', '2d')?.id).toBe('rule-enemies-platformer');
     expect(previewFor('rules', 'timer', '3d')?.id).toBe('rule-timer-3d');
+    expect(previewFor('rules', 'timer', '3d', 'race-3d')?.id).toBe('rule-timer-3d');
     // No 3D clip for a rule the island does not have, and none for AI-written rules.
     expect(previewFor('rules', 'enemies', '3d')).toBeNull();
     expect(previewFor('rules', 'r1', '2d')).toBeNull();
+  });
+
+  it('shows each rule on the scene of the chosen genre (GB-036)', () => {
+    const rules = ['collect-coins', 'reach-the-end', 'enemies', 'score', 'lives', 'timer'];
+    for (const [genre, scene] of [
+      ['platformer', 'platformer'],
+      ['topdown-adventure', 'topdown'],
+      ['arcade', 'arcade'],
+    ] as const) {
+      for (const rule of rules) {
+        const ref = previewFor('rules', rule, '2d', genre);
+        // The arcade game has no coins and no finish line: its catalogue hides those two rules.
+        if (genre === 'arcade' && (rule === 'collect-coins' || rule === 'reach-the-end'))
+          expect(ref).toBeNull();
+        else expect(ref).toEqual({ id: `rule-${rule}-${scene}`, kind: 'clip' });
+      }
+    }
+    expect(previewFor('rules', 'score', '2d', 'custom')?.id).toBe('rule-score-platformer');
   });
 
   it('shows each style on the scene of the chosen genre (GB-017)', () => {

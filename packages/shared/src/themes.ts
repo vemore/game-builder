@@ -185,8 +185,37 @@ export type ThemeSprite = z.infer<typeof ThemeSpriteSchema>;
  * way, items bobbing in the air and scenery standing on the ground (GB-048).
  * 3D: pictures of the packs (their preview renders) shown one after the other.
  */
+export const THEME_LAYOUTS = ['side', 'topdown', 'arcade'] as const;
+export type ThemeLayout = (typeof THEME_LAYOUTS)[number];
+
+/**
+ * Scene of a 2D theme card for a genre (GB-054): a platformer shows a side view, a top-down
+ * adventure a floor seen from above, an arcade game a brick wall with a paddle. Without a genre
+ * ("Autre idée", or a project that has not chosen yet) the first view the theme has is used.
+ * A theme that lacks the view the genre needs falls back on its own first 2D view.
+ */
+export function themeLayoutFor(
+  genre: string | undefined,
+  views: readonly (typeof PACK_VIEWS)[number][],
+): ThemeLayout {
+  if (genre === 'arcade') return 'arcade';
+  const own: ThemeLayout[] = views.filter(
+    (v): v is 'side' | 'topdown' => v === 'side' || v === 'topdown',
+  );
+  const wanted: ThemeLayout | undefined =
+    genre === 'platformer' ? 'side' : genre === 'topdown-adventure' ? 'topdown' : undefined;
+  if (wanted && own.includes(wanted)) return wanted;
+  if (own.includes('side')) return 'side';
+  return own[0] ?? 'side';
+}
+
 export const ThemePreviewSchema = z.object({
   kind: z.enum(['2d', '3d']),
+  /**
+   * What the scene shows (2D): `side` (a strip of ground, a backdrop), `topdown` (the floor seen
+   * from above) or `arcade` (bricks, ball and paddle). Absent: drawn from the theme `views`.
+   */
+  layout: z.enum(THEME_LAYOUTS).optional(),
   /** Draw without smoothing (tiny and small resolutions). */
   pixelated: z.boolean(),
   tileSize: z.number().int().positive().optional(),

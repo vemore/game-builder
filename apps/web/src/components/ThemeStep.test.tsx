@@ -1,13 +1,13 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
-import type { HeroResult, Project, ThemeChoice } from '@game-builder/shared';
+import type { HeroResult, Project, ThemeChoice, ThemeLayout } from '@game-builder/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import { ApiClientError } from '../api/errors';
 import { sampleProject } from '../test/fixtures';
 import { renderApp } from '../test/render';
 import { GamePlaceholder } from './GamePlaceholder';
-import { ThemeScene, drawThemeScene, scenePictures, spriteFrame } from './ThemeScene';
+import { ThemeScene, drawThemeScene, sceneLayout, scenePictures, spriteFrame } from './ThemeScene';
 import { Wizard } from './Wizard';
 
 const scene = (id: ThemeChoice['id'], over: Partial<ThemeChoice['preview']> = {}): ThemeChoice => ({
@@ -84,6 +84,9 @@ function fakeContext() {
     save: () => {},
     restore: () => {},
     translate: () => {},
+    beginPath: () => {},
+    arc: () => {},
+    fill: () => {},
     scale: () => {},
   };
   return { g, calls };
@@ -128,6 +131,28 @@ describe('ThemeScene', () => {
     expect(g.imageSmoothingEnabled).toBe(false);
     // Ground strip (320 / 36 tiles) plus actor and enemy.
     expect(calls.filter((c) => c === 'drawImage').length).toBeGreaterThan(9);
+  });
+
+  it('draws the layout of the preview, not the views of the theme (GB-054)', () => {
+    const img = { naturalWidth: 16, naturalHeight: 16 } as HTMLImageElement;
+    const images = new Map([['pack/Tiles/grass.png', img]]);
+    const draws = (choice: ThemeChoice) => {
+      const { g, calls } = fakeContext();
+      drawThemeScene(g as unknown as CanvasRenderingContext2D, images, choice, 0, true);
+      return calls.filter((c) => c === 'drawImage').length;
+    };
+    const farm = (layout?: ThemeLayout): ThemeChoice => ({
+      ...scene('farm', { actor: undefined, enemy: undefined, items: [], decor: [], layout }),
+      views: ['side', 'topdown'],
+    });
+    // A side strip is one row of tiles; the top-down floor and the arcade wall are several rows.
+    const sideCount = draws(farm('side'));
+    expect(sideCount).toBe(Math.ceil(320 / 36));
+    expect(draws(farm('topdown'))).toBeGreaterThan(sideCount * 3);
+    expect(draws(farm('arcade'))).toBe(Math.ceil(320 / 24) * 3);
+    // Old data without a layout keeps the view of the theme.
+    expect(sceneLayout(farm())).toBe('side');
+    expect(sceneLayout(DUNGEON)).toBe('topdown');
   });
 
   it('draws a canvas and animates it while on screen', () => {

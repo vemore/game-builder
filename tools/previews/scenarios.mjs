@@ -162,6 +162,41 @@ const arcade = (id, style, extra = {}) => ({
   play: ARCADE_PLAY,
   ...extra,
 });
+
+const OFF_TOPDOWN = {
+  collectCoins: false,
+  enemies: false,
+  reachTheEnd: false,
+  showScore: false,
+  useLives: false,
+  useTimer: false,
+};
+const OFF_ARCADE = { enemies: false, showScore: false, useLives: false, useTimer: false };
+
+/** Rule clip of the top-down game: only `rule` is on, on the default cartoon scene. */
+const topdownRule = (rule, values, extra = {}) =>
+  topdown(`rule-${rule}-topdown`, 'cartoon', {
+    values: { cameraZoom: 2, ...OFF_TOPDOWN, ...values },
+    ...extra,
+  });
+
+/**
+ * Crossing a small empty map from the spawn (top left) towards the portal (bottom right), the
+ * farthest reachable tile, for the clips whose rule lives far from the start (enemies, portal).
+ */
+const CROSS_MAP = route([
+  [['ArrowRight'], 1900],
+  [['ArrowDown'], 1500],
+  [['ArrowRight'], 1200],
+]);
+const SMALL_MAP = { worldSize: 24, obstacleCount: 24, pondCount: 1, playerSpeed: 300 };
+
+/** Rule clip of the arcade game: only `rule` is on. */
+const arcadeRule = (rule, values) =>
+  arcade(`rule-${rule}-arcade`, 'cartoon', {
+    values: { ballSpeed: 260, paddleWidth: 240, ...OFF_ARCADE, ...values },
+  });
+
 const WALK_3D = route(
   [
     [['KeyW'], 1500],
@@ -195,32 +230,59 @@ export const SCENARIOS = [
   explore('style-cartoon-3d-explore-3d', { visualStyle: 'cartoon-3d' }, WALK_3D),
   explore('style-cartoon-3d-race-3d', { visualStyle: 'cartoon-3d', heroMode: 'vehicle' }, RACE_3D),
 
-  // ---- Rules, platformer scene
-  platformer('rule-collect-coins-2d', { ...OFF_2D, collectCoins: true, coinCount: 60 }, HERO_RUN),
+  // ---- Rules (GB-036): each rule on the scene of the genre, with only that rule on.
+  // Platformer
   platformer(
-    'rule-reach-the-end-2d',
+    'rule-collect-coins-platformer',
+    { ...OFF_2D, collectCoins: true, coinCount: 60 },
+    HERO_RUN,
+  ),
+  platformer(
+    'rule-reach-the-end-platformer',
     { ...OFF_2D, reachTheEnd: true, levelLength: 40, playerSpeed: 420, pitCount: 0 },
     HERO_RUN,
     { durationMs: 5000 },
   ),
   platformer(
-    'rule-enemies-2d',
+    'rule-enemies-platformer',
     { ...OFF_2D, enemies: true, enemyCount: 14, enemySpeed: 90 },
     HERO_RUN,
   ),
   platformer(
-    'rule-score-2d',
+    'rule-score-platformer',
     { ...OFF_2D, showScore: true, collectCoins: true, coinCount: 60 },
     HERO_RUN,
   ),
   platformer(
-    'rule-lives-2d',
+    'rule-lives-platformer',
     { ...OFF_2D, useLives: true, enemies: true, enemyCount: 14 },
     HERO_RUN,
   ),
-  platformer('rule-timer-2d', { ...OFF_2D, useTimer: true, timeLimit: 60 }, HERO_RUN),
+  platformer('rule-timer-platformer', { ...OFF_2D, useTimer: true, timeLimit: 60 }, HERO_RUN),
 
-  // ---- Rules, 3D island scene
+  // Top-down adventure
+  topdownRule('collect-coins', { collectCoins: true, gemCount: 30 }),
+  topdownRule(
+    'reach-the-end',
+    { reachTheEnd: true, ...SMALL_MAP },
+    { play: CROSS_MAP, durationMs: 5000, posterMs: 4000 },
+  ),
+  topdownRule(
+    'enemies',
+    { enemies: true, enemyCount: 14, enemySpeed: 80, ...SMALL_MAP },
+    { play: CROSS_MAP, durationMs: 5000, posterMs: 3200 },
+  ),
+  topdownRule('score', { showScore: true, collectCoins: true, gemCount: 30 }),
+  topdownRule('lives', { useLives: true, enemies: true, enemyCount: 12 }),
+  topdownRule('timer', { useTimer: true, timeLimit: 60 }),
+
+  // Arcade (no coins and no finish line in this game)
+  arcadeRule('enemies', { enemies: true, enemyRate: 1.2 }),
+  arcadeRule('score', { showScore: true }),
+  arcadeRule('lives', { useLives: true, livesCount: 3 }),
+  arcadeRule('timer', { useTimer: true, timeLimit: 60 }),
+
+  // 3D island
   explore('rule-collect-coins-3d', { ...OFF_3D, collectCoins: true, coinCount: 40 }, WALK_3D),
   explore('rule-reach-the-end-3d', { ...OFF_3D, reachTheEnd: true }, WALK_3D),
   explore(

@@ -2,12 +2,14 @@ import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
   assetPathFromUrl,
+  themeLayoutFor,
   type AnimationEntry,
   type AssetManifestEntry,
   type AssetSlotsFile,
   type HeroEntry,
   type PackEntry,
   type ThemeEntry,
+  type ThemeLayout,
   type ThemePreview,
   type ThemeSprite,
 } from '@game-builder/shared';
@@ -24,6 +26,11 @@ export interface ThemePreviewInput {
   entriesByLibrary: ReadonlyMap<string, readonly AssetManifestEntry[]>;
   animationsByLibrary: ReadonlyMap<string, readonly AnimationEntry[]>;
   heroes: readonly HeroEntry[];
+  /**
+   * Scene to build for a 2D theme (GB-054), from the genre of the project (`themeLayoutFor`):
+   * the heroes and the cast are those of this view. Default: the first view of the theme.
+   */
+  layout?: ThemeLayout;
   /** Pictures shipped with a 3D pack (paths relative to the assets folder). */
   previewPictures: (packId: string) => string[];
 }
@@ -31,6 +38,12 @@ export interface ThemePreviewInput {
 const SPRITE_FPS = 8;
 const MAX_SPRITE_SIDE = 160;
 const MOVING_ACTIONS = ['walk', 'move', 'run', 'fly', 'swim', 'loop', 'spin', 'idle'];
+
+/** Views a scene takes its characters and cast from (the theme's play views for an arcade scene). */
+function sceneViews(layout: ThemeLayout, themeViews: ThemeEntry['views']): ThemeEntry['views'] {
+  if (layout === 'arcade') return themeViews.filter((v) => v === 'side' || v === 'topdown');
+  return themeViews.includes(layout) ? [layout] : themeViews;
+}
 
 /** A wide backdrop of the theme packs (side views only), preferring the theme's own words. */
 function pickBackground(
@@ -143,6 +156,7 @@ function pickCast(
   packIds: readonly string[],
   input: ThemePreviewInput,
   actor: ThemeSprite | undefined,
+  views: ThemeEntry['views'],
 ): Pick<ThemePreview, 'enemy' | 'items' | 'decor'> {
   const { theme } = input;
   const slots = pickThemeSlots(
@@ -152,7 +166,7 @@ function pickCast(
       packs: input.packs,
       entries: [...input.entriesByLibrary.values()].flat(),
       animations: [...input.animationsByLibrary.values()].flat(),
-      views: theme.views.length ? [theme.views[0]!] : [],
+      views: views.length ? [views[0]!] : [],
     },
     ['enemy', 'coin', 'gem', 'decor', 'decor2', 'decor3'],
   );
@@ -257,12 +271,18 @@ export function buildThemePreview(input: ThemePreviewInput): ThemePreview {
   }
   // Main pack first, then the other packs of the theme.
   const packIds = [theme.mainPack, ...theme.packs.filter((p) => p !== theme.mainPack)];
-  const actor = pickActor(packIds, theme.views, input);
+  const layout = input.layout ?? themeLayoutFor(undefined, theme.views);
+  // The views the scene may take its characters from: the one it shows (an arcade scene accepts
+  // any 2D view of the theme).
+  const views = sceneViews(layout, theme.views);
+  const actor = pickActor(packIds, views, input);
   return {
     kind: '2d',
+    layout,
     pixelated,
     ...(main?.tileSize ? { tileSize: main.tileSize } : {}),
-    ...(theme.views.includes('side')
+    // A top-down floor has no backdrop; the side and arcade scenes use one when the packs have it.
+    ...(layout !== 'topdown'
       ? (() => {
           const background = pickBackground(
             [...packIds, ...theme.compatiblePacks],
@@ -274,7 +294,7 @@ export function buildThemePreview(input: ThemePreviewInput): ThemePreview {
       : {}),
     ground: pickGroundTiles(packIds, input.packs, input.entriesByLibrary),
     ...(actor ? { actor } : {}),
-    ...pickCast(packIds, input, actor),
+    ...pickCast(packIds, input, actor, views),
     pictures: [],
   };
 }

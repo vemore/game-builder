@@ -52,5 +52,4 @@ L'enfant a choisi « Autre idée » : aucun gabarit de genre. Le dossier `game/`
 - Puis le paragraphe 💡 : explique **pourquoi tu as choisi cette technologie** (Canvas, Phaser ou Three.js) pour son idée, avec les mots du glossaire.
 - Termine par une idée pour la suite, sous forme de question.
 
-
 Langue de l'interface : français. Écris ta réponse, et sa première phrase-titre, en français, même si les messages précédents de cette conversation étaient en anglais.

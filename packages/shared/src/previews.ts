@@ -37,12 +37,24 @@ export const PREVIEW_CLIP_IDS = [
   'style-low-poly-race-3d',
   'style-cartoon-3d-explore-3d',
   'style-cartoon-3d-race-3d',
-  'rule-collect-coins-2d',
-  'rule-reach-the-end-2d',
-  'rule-enemies-2d',
-  'rule-score-2d',
-  'rule-lives-2d',
-  'rule-timer-2d',
+  // Rules: each rule is shown on the scene of the genre (GB-036). Top-down has all six; arcade has
+  // no coins and no finish line; 3D has no enemies.
+  'rule-collect-coins-platformer',
+  'rule-reach-the-end-platformer',
+  'rule-enemies-platformer',
+  'rule-score-platformer',
+  'rule-lives-platformer',
+  'rule-timer-platformer',
+  'rule-collect-coins-topdown',
+  'rule-reach-the-end-topdown',
+  'rule-enemies-topdown',
+  'rule-score-topdown',
+  'rule-lives-topdown',
+  'rule-timer-topdown',
+  'rule-enemies-arcade',
+  'rule-score-arcade',
+  'rule-lives-arcade',
+  'rule-timer-arcade',
   'rule-collect-coins-3d',
   'rule-reach-the-end-3d',
   'rule-score-3d',
@@ -66,7 +78,10 @@ const CLIPS: ReadonlySet<string> = new Set(PREVIEW_CLIP_IDS);
 const ART: ReadonlySet<string> = new Set(PREVIEW_ART_IDS);
 const THEME_ID_SET: ReadonlySet<string> = new Set(THEME_IDS);
 
-/** Scene of each genre in the style clips; any other genre (custom) uses the default of its dimension. */
+/**
+ * Scene of each genre in the style and rule clips; any other genre (custom) uses the default of
+ * its dimension.
+ */
 const STYLE_SCENES: Record<string, string> = {
   platformer: 'platformer',
   'topdown-adventure': 'topdown',
@@ -74,6 +89,20 @@ const STYLE_SCENES: Record<string, string> = {
   'race-3d': 'race-3d',
   'explore-3d': 'explore-3d',
 };
+
+/** Scene a genre is shown on; `scene3d` is the name of the 3D scene (race and island differ per use). */
+function sceneOf(
+  genre: string | null | undefined,
+  dimension: Dimension | null | undefined,
+  scene3d: string,
+): string {
+  const scene = genre ? STYLE_SCENES[genre] : undefined;
+  if (scene) {
+    // The rule clips share one island scene between the two 3D genres.
+    return scene3d === '3d' && (scene === 'race-3d' || scene === 'explore-3d') ? '3d' : scene;
+  }
+  return dimension === '3d' ? scene3d : 'platformer';
+}
 
 const GENRE_CLIPS: Record<string, string> = {
   platformer: 'genre-platformer',
@@ -86,8 +115,9 @@ const GENRE_CLIPS: Record<string, string> = {
 
 /**
  * Preview of a wizard choice, or null when it has none (custom rules written by the AI).
- * `dimension` picks the scene of the rules (2D platformer or 3D island); the dimension step shows
- * the first genre of each dimension. The styles are shown on the scene of the chosen `genre`.
+ * The dimension step shows the first genre of each dimension. The styles and the rules are shown
+ * on the scene of the chosen `genre` (platformer, top-down, arcade, 3D island or race); "Autre
+ * idée" and an unknown genre use the default scene of the `dimension`.
  */
 export function previewFor(
   stepId: WizardStepId | string,
@@ -105,7 +135,7 @@ export function previewFor(
       id = GENRE_CLIPS[choiceId];
       break;
     case 'style':
-      id = `style-${choiceId}-${(genre && STYLE_SCENES[genre]) || (dimension === '3d' ? 'explore-3d' : 'platformer')}`;
+      id = `style-${choiceId}-${sceneOf(genre, dimension, 'explore-3d')}`;
       break;
     case 'hero':
       id = `hero-${choiceId}`;
@@ -116,7 +146,7 @@ export function previewFor(
       else return THEME_ID_SET.has(choiceId) ? { id: `theme-${choiceId}`, kind: 'scene' } : null;
       break;
     case 'rules':
-      id = `rule-${choiceId as RuleId}-${dimension === '3d' ? '3d' : '2d'}`;
+      id = `rule-${choiceId as RuleId}-${sceneOf(genre, dimension, '3d')}`;
       break;
     default:
       id = undefined;

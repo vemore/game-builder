@@ -100,17 +100,25 @@ function templateHash(template) {
   return hash.digest('hex').slice(0, 12);
 }
 
-function readManifest() {
+/** The manifest without the entries of clips that no longer exist (renamed or removed ids). */
+async function readManifest() {
+  const { PREVIEW_CLIP_IDS } = await import('@game-builder/shared');
+  let manifest;
   try {
-    return JSON.parse(readFileSync(MANIFEST, 'utf8'));
+    manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'));
   } catch {
     return { schemaVersion: 1, fps: FPS, clips: {} };
   }
+  const known = new Set(PREVIEW_CLIP_IDS);
+  manifest.clips = Object.fromEntries(
+    Object.entries(manifest.clips).filter(([id]) => known.has(id)),
+  );
+  return manifest;
 }
 
 async function check() {
   const { PREVIEW_CLIP_IDS } = await import('@game-builder/shared');
-  const manifest = readManifest();
+  const manifest = await readManifest();
   const problems = [];
   for (const id of PREVIEW_CLIP_IDS) {
     const scenario = SCENARIOS.find((s) => s.id === id);
@@ -312,7 +320,7 @@ async function record() {
     ],
   });
   await mkdir(OUT_DIR, { recursive: true });
-  const manifest = readManifest();
+  const manifest = await readManifest();
   manifest.fps = FPS;
   try {
     for (const scenario of todo) {
@@ -343,8 +351,9 @@ async function record() {
       }
       await encodeWebm(frames, { fps: FPS, ...VIEW, crf: CRF, out: `${base}.webm` });
       if (!flag('no-gif')) await encodeGif(`${base}.webm`, { ...GIF, out: `${base}.gif` });
-      // Poster: a frame once the action has started.
-      await writeFile(`${base}.jpg`, frames[Math.min(frames.length - 1, Math.round(FPS * 1.2))]);
+      // Poster: a frame once the action has started (`posterMs` when the rule only shows later).
+      const poster = Math.round((FPS * (scenario.posterMs ?? 1200)) / 1000);
+      await writeFile(`${base}.jpg`, frames[Math.min(frames.length - 1, poster)]);
       manifest.clips[scenario.id] = {
         template: scenario.template,
         templateHash: templateHash(scenario.template),
@@ -376,7 +385,7 @@ async function record() {
 
 /** Rebuild the GIFs from the committed WebM files (no browser): after tuning the GIF settings. */
 async function regif() {
-  const manifest = readManifest();
+  const manifest = await readManifest();
   for (const id of Object.keys(manifest.clips)) {
     if (only && !only.has(id)) continue;
     await encodeGif(join(OUT_DIR, `${id}.webm`), { ...GIF, out: join(OUT_DIR, `${id}.gif`) });
@@ -388,7 +397,7 @@ async function regif() {
 
 /** Refresh the template hashes without recording: for a template change that does not alter the render. */
 async function rehash() {
-  const manifest = readManifest();
+  const manifest = await readManifest();
   for (const [id, entry] of Object.entries(manifest.clips)) {
     entry.templateHash = templateHash(entry.template);
     console.log(`${id.padEnd(24)} ${entry.templateHash}`);

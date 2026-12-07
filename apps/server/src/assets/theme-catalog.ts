@@ -1,11 +1,13 @@
 import {
   heroViewsFor,
+  themeLayoutFor,
   type AnimationEntry,
   type AssetManifestEntry,
   type PackEntry,
   type PackIndex,
   type ThemeChoice,
   type ThemeEntry,
+  type ThemeLayout,
   type ThemeListQuery,
 } from '@game-builder/shared';
 import type { AnimationIndex } from './animation-index';
@@ -36,8 +38,10 @@ function groupBy<T>(items: readonly T[], key: (t: T) => string): Map<string, T[]
 
 /**
  * The themes the wizard offers (GB-022 step E): the (dimension, style, theme id) triples of the
- * effective pack index, with the data of their live scene. Scenes are built once per version of
- * the index and kept.
+ * effective pack index, with the data of their live scene. A scene depends on the view of the
+ * genre (GB-054: side for a platformer, from above for a top-down adventure, bricks for an arcade
+ * game), so scenes are built once per (style, theme, layout) and per version of the index, and
+ * kept.
  */
 export class ThemeCatalog {
   private scenes = new Map<string, ThemeChoice>();
@@ -79,17 +83,25 @@ export class ThemeCatalog {
           a.id.localeCompare(b.id),
       );
     const choices: ThemeChoice[] = [];
-    for (const theme of themes) choices.push(await this.choice(index, theme));
+    for (const theme of themes) {
+      const layout =
+        theme.dimension === '2d' ? themeLayoutFor(query.genre, theme.views) : undefined;
+      choices.push(await this.choice(index, theme, layout));
+    }
     return choices;
   }
 
-  private async choice(index: PackIndex, theme: ThemeEntry): Promise<ThemeChoice> {
+  private async choice(
+    index: PackIndex,
+    theme: ThemeEntry,
+    layout: ThemeLayout | undefined,
+  ): Promise<ThemeChoice> {
     const key = `${index.generatedAt}:${index.packs.length}:${index.themes.length}`;
     if (this.sceneKey !== key) {
       this.scenes.clear();
       this.sceneKey = key;
     }
-    const id = `${theme.style}/${theme.id}`;
+    const id = `${theme.style}/${theme.id}/${layout ?? theme.dimension}`;
     const cached = this.scenes.get(id);
     if (cached && cached.mainPack === theme.mainPack) return cached;
     const entries = await this.deps.assets.entries();
@@ -106,6 +118,7 @@ export class ThemeCatalog {
     const packsById = new Map(index.packs.map((p) => [p.id, p]));
     const preview = buildThemePreview({
       theme,
+      ...(layout ? { layout } : {}),
       packs: packsById,
       entriesByLibrary,
       animationsByLibrary,

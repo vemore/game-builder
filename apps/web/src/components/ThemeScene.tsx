@@ -1,4 +1,4 @@
-import type { ThemeChoice, ThemePreview, ThemeSprite } from '@game-builder/shared';
+import type { ThemeChoice, ThemeLayout, ThemePreview, ThemeSprite } from '@game-builder/shared';
 import { useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from './PreviewMedia';
 
@@ -57,9 +57,83 @@ function drawSprite(
   g.restore();
 }
 
+/** What the scene shows: the `layout` of the preview, else the views of old (cached) data. */
+export function sceneLayout(choice: Pick<ThemeChoice, 'views' | 'preview'>): ThemeLayout {
+  return (
+    choice.preview.layout ??
+    (choice.views.includes('side') || !choice.views.length ? 'side' : 'topdown')
+  );
+}
+
+const BRICK = 24;
+const BRICK_ROWS = 3;
+const BRICK_COLORS = ['#e4572e', '#f3a712', '#a8c686', '#669bbc'];
+const PADDLE_W = 76;
+const PADDLE_H = 9;
+
+/** Triangle wave between 0 and 1: `t` in cycles. */
+const wave = (t: number) => Math.abs((((t % 1) + 1) % 1) * 2 - 1);
+
+/**
+ * Arcade scene (GB-054): a wall of bricks made of the theme's ground tiles, a ball bouncing about
+ * and a paddle under it, with the actor standing on the paddle as in the game itself.
+ */
+function drawArcadeScene(
+  g: CanvasRenderingContext2D,
+  images: Images,
+  preview: ThemePreview,
+  ground: readonly HTMLImageElement[],
+  timeMs: number,
+  still: boolean,
+): void {
+  const cols = Math.ceil(SCENE_WIDTH / BRICK);
+  const left = (SCENE_WIDTH - cols * BRICK) / 2;
+  for (let row = 0; row < BRICK_ROWS; row++) {
+    for (let col = 0; col < cols; col++) {
+      const x = left + col * BRICK;
+      const y = 10 + row * BRICK;
+      if (ground.length) {
+        g.drawImage(ground[(row + col) % ground.length]!, x, y, BRICK, BRICK);
+      } else {
+        g.fillStyle = BRICK_COLORS[row % BRICK_COLORS.length]!;
+        g.fillRect(x + 1, y + 1, BRICK - 2, BRICK - 2);
+      }
+    }
+  }
+  const phase = still ? 0.35 : (timeMs % SCENE_LOOP_MS) / SCENE_LOOP_MS;
+  const ballR = 7;
+  const paddleY = SCENE_HEIGHT - 12;
+  const top = 10 + BRICK_ROWS * BRICK + ballR + 4;
+  const bx = ballR + wave(phase * 2) * (SCENE_WIDTH - ballR * 2);
+  const by = top + wave(phase * 3 + 0.2) * (paddleY - top - ballR - 2);
+  const px = Math.min(Math.max(bx, PADDLE_W / 2), SCENE_WIDTH - PADDLE_W / 2);
+  g.fillStyle = '#3bc9ff';
+  g.fillRect(px - PADDLE_W / 2, paddleY, PADDLE_W, PADDLE_H);
+  if (preview.actor) {
+    drawSprite(
+      g,
+      images,
+      spriteFrame(preview.actor, timeMs, still),
+      px,
+      paddleY,
+      ACTOR_H * 0.75,
+      false,
+    );
+  }
+  const ball = preview.items[0];
+  if (ball) {
+    drawSprite(g, images, spriteFrame(ball, timeMs, still), bx, by + ballR, ballR * 2.6, false);
+  } else {
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.arc(bx, by, ballR, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
 /**
  * Paints the scene of a 2D theme at `timeMs` (pure drawing, no timers): background, ground (a
- * strip for side views, the whole floor for top-down views), scenery standing on the ground, the
+ * strip for side views, the whole floor for top-down views, a wall of bricks for arcade), scenery standing on the ground, the
  * actor walking across, an enemy coming the other way and items bobbing in the air. With `still`
  * everything stands at the same place on its first frame (reduced motion).
  */
@@ -71,7 +145,8 @@ export function drawThemeScene(
   still: boolean,
 ): void {
   const { preview } = choice;
-  const side = choice.views.includes('side') || !choice.views.length;
+  const layout = sceneLayout(choice);
+  const side = layout === 'side';
   g.imageSmoothingEnabled = !preview.pixelated;
   const sky = g.createLinearGradient(0, 0, 0, SCENE_HEIGHT);
   sky.addColorStop(0, '#bfe3ff');
@@ -86,6 +161,10 @@ export function drawThemeScene(
     g.drawImage(bg, (SCENE_WIDTH - w) / 2, SCENE_HEIGHT - h, w, h);
   }
   const ground = preview.ground.map((p) => images.get(p)).filter((i): i is HTMLImageElement => !!i);
+  if (layout === 'arcade') {
+    drawArcadeScene(g, images, preview, ground, timeMs, still);
+    return;
+  }
   let baseline = SCENE_HEIGHT - TILE;
   if (side) {
     if (ground.length) {

@@ -1,6 +1,6 @@
 # GB-036 — Aperçus de style, de thème et de règles : scènes de plateforme quel que soit le genre
 
-- **Type** : Bug · **Priorité** : basse · **Statut** : prêt
+- **Type** : Bug · **Priorité** : basse · **Statut** : fait
 - **Origine** : workflow GB-022 (2026-12-07)
 
 ## Constat
@@ -18,3 +18,11 @@ Dans l'étape Règles (6), les cartes Ramasser des pièces, Atteindre l'arrivée
 ## Décisions (réponses de l'utilisateur, 2026-12-07)
 
 - Enregistrer des clips par genre : variantes vue du dessus et arcade pour les styles et les règles, et des scènes de thème qui suivent le genre. L'enregistreur choisit le clip selon le genre.
+
+## Avancement
+
+Fait (workflow du 2026-12-07). Le constat n'était plus exact pour les styles (clips `style-<style>-<scène>` par genre depuis GB-017) mais l'était pour les règles et les thèmes.
+
+- Règles : un clip par genre, `rule-<règle>-<scène>` avec scène = `platformer | topdown | arcade | 3d` (6 + 6 + 4 + 5 clips ; le jeu d'arcade n'a ni pièces ni arrivée, l'île 3D n'a pas d'ennemis). `previewFor('rules', ...)` choisit le clip d'après le genre (`sceneOf`, « Autre idée » garde la plateforme en 2D et l'île en 3D). Les anciens `rule-*-2d` sont renommés `rule-*-platformer` et ré-enregistrés ; l'enregistreur retire du manifeste les clips qui n'existent plus et accepte `posterMs` (image d'affiche plus tardive quand la règle n'apparaît qu'en cours de partie : portail et ennemis du jeu vu du dessus).
+- Thèmes : les cartes suivent le genre (voir GB-054), y compris une scène d'arcade (mur de briques, balle, raquette portant le héros).
+- Tous les clips sont ré-enregistrés avec la bibliothèque déployée, sans aucun texte (`?preview=1`), images relues à la main.
