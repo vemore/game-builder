@@ -8,6 +8,8 @@ import {
 import { t } from '../i18n';
 import { readJson } from '../util/fs';
 import { describeIdeaAnswers, describeRules } from './system-prompt';
+import { describeTheme, resolveThemeContext } from './theme-context';
+import type { PackIndexStore } from '../assets/pack-index';
 
 /** The hero chosen in the wizard, as the generation prompt describes it. */
 async function describeHero(project: Project, gameDir: string, locale: Locale): Promise<string> {
@@ -47,9 +49,15 @@ export async function buildGenerationBrief(
   project: Project,
   gameDir: string,
   locale: Locale,
+  packs?: PackIndexStore,
 ): Promise<Record<string, string>> {
   const rules = describeRules(project, locale, true);
   const answers = describeIdeaAnswers(project);
+  const theme = describeTheme(
+    await resolveThemeContext(project, packs, locale),
+    packs ? await packs.index() : null,
+    locale,
+  );
   return {
     idea: project.wizard['genre.customText'] ?? '-',
     dimension: project.dimension === '3d' ? '3D' : '2D',
@@ -58,6 +66,8 @@ export async function buildGenerationBrief(
     style: project.style
       ? t(locale, `wizard:style.choices.${project.style}.label`, {}, project.style)
       : t(locale, 'server:brief.noStyle'),
+    theme: theme.theme,
+    themePacks: theme.themePacks,
     hero: await describeHero(project, gameDir, locale),
   };
 }

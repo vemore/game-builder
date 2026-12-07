@@ -34,6 +34,7 @@ export const sampleProject: Project = {
   dimension: null,
   genre: null,
   style: null,
+  theme: null,
   templateId: null,
   wizard: {},
   locale: 'fr',

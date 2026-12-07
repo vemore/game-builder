@@ -11,6 +11,7 @@ import {
 } from '@game-builder/shared';
 import { z } from 'zod';
 import { buildGenerationBrief } from '../agent/generation-brief';
+import type { PackIndexStore } from '../assets/pack-index';
 import type { SessionStore } from '../agent/session-store';
 import type { AgentRunner, AgentTurnResult, AgentUsage } from '../agent/types';
 import { validateGame, type ValidationResult } from '../agent/validate-game';
@@ -31,6 +32,8 @@ export interface ChatServiceOptions {
   sessions: SessionStore;
   /** Records the conversation of each project (GB-005). Without it nothing is recorded. */
   conversations?: ConversationStore;
+  /** Packs and themes (GB-022): the generation brief names the theme packs. */
+  packs?: PackIndexStore;
   validate?: (gameDir: string) => Promise<ValidationResult>;
   /** How many times a turn is retried after a usage-limit error (after waiting for the reset). */
   maxRateLimitRetries?: number;
@@ -132,6 +135,7 @@ export class ChatService {
   private readonly guard: QuotaGuard;
   private readonly sessions: SessionStore;
   private readonly conversations: ConversationStore | undefined;
+  private readonly packs: PackIndexStore | undefined;
   private readonly validate: (gameDir: string) => Promise<ValidationResult>;
   private readonly maxRetries: number;
   private readonly logger: ChatServiceLogger;
@@ -142,6 +146,7 @@ export class ChatService {
     this.guard = options.guard;
     this.sessions = options.sessions;
     this.conversations = options.conversations;
+    this.packs = options.packs;
     this.validate = options.validate ?? validateGame;
     this.maxRetries = options.maxRateLimitRetries ?? 3;
     this.logger = options.logger ?? silent;
@@ -536,7 +541,7 @@ export class ChatService {
     let result: AgentTurnResult;
     try {
       const generate = mode.generate
-        ? { brief: await buildGenerationBrief(project, gameDir, request.locale) }
+        ? { brief: await buildGenerationBrief(project, gameDir, request.locale, this.packs) }
         : undefined;
       result = await this.runner.run({
         project,

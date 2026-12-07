@@ -44,6 +44,11 @@ export const ProjectSchema = z.object({
   /** Visual style id from the wizard catalogue (see STYLE_IDS). */
   style: z.string().nullable(),
   /**
+   * Theme of the game (GB-022): a THEME_IDS id, or `invented` (the companion draws everything in
+   * code); null = no theme. Set by the wizard theme step; older projects load with null.
+   */
+  theme: z.string().nullable().default(null),
+  /**
    * Template folder name under templates/ (`_base` for "Autre idée"), set once the genre is
    * known; the template is copied into game/ by POST /generate.
    */

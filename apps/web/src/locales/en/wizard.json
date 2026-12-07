@@ -79,6 +79,94 @@
       }
     }
   },
+  "theme": {
+    "choices": {
+      "grassland": {
+        "label": "Grassland",
+        "explain": "Green hills, flowers and a blue sky."
+      },
+      "forest": {
+        "label": "Forest",
+        "explain": "Tall trees, mushrooms and little critters."
+      },
+      "dungeon": {
+        "label": "Dungeon",
+        "explain": "Stone corridors, skeletons and hidden treasure."
+      },
+      "castle": {
+        "label": "Castle",
+        "explain": "Towers, walls and knights."
+      },
+      "town": {
+        "label": "Village",
+        "explain": "Small houses, merchants and villagers."
+      },
+      "city": {
+        "label": "Big city",
+        "explain": "Buildings, streets and cars."
+      },
+      "farm": {
+        "label": "Farm",
+        "explain": "Fields, animals and a big tractor."
+      },
+      "space": {
+        "label": "Space",
+        "explain": "Ships, planets and stars."
+      },
+      "ocean": {
+        "label": "Ocean",
+        "explain": "Fish, waves and treasure under the water."
+      },
+      "pirates": {
+        "label": "Pirates",
+        "explain": "Ships, islands and treasure chests."
+      },
+      "desert": {
+        "label": "Desert",
+        "explain": "Sand, cactuses and pyramids."
+      },
+      "winter": {
+        "label": "Winter",
+        "explain": "Snow, ice and snowmen."
+      },
+      "candy": {
+        "label": "Candy world",
+        "explain": "Cakes, sweets and bright colours."
+      },
+      "industrial": {
+        "label": "Factory",
+        "explain": "Machines, pipes and gears."
+      },
+      "scifi": {
+        "label": "Science fiction",
+        "explain": "Robots, lasers and bases of the future."
+      },
+      "spooky": {
+        "label": "Haunted house",
+        "explain": "Ghosts, pumpkins and cobwebs."
+      },
+      "food": {
+        "label": "Kitchen",
+        "explain": "Dishes, fruit and ingredients."
+      },
+      "racing": {
+        "label": "Racing",
+        "explain": "Cars, tracks and finish lines."
+      },
+      "animals": {
+        "label": "Animals",
+        "explain": "Animals of all kinds."
+      },
+      "abstract": {
+        "label": "Shapes and colours",
+        "explain": "Simple shapes and colours, no particular scenery."
+      },
+      "invented": {
+        "label": "Invented theme",
+        "explain": "You describe your idea and the companion draws the scenery with code."
+      }
+    }
+  },
   "hero": {
     "title": "Who is your hero?",
     "explain": "Choose how you want your hero: from the library, found online, drawn by the companion or your own drawing.",

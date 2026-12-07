@@ -79,6 +79,94 @@
       }
     }
   },
+  "theme": {
+    "choices": {
+      "grassland": {
+        "label": "Prairie",
+        "explain": "Des collines vertes, des fleurs et du ciel bleu."
+      },
+      "forest": {
+        "label": "Forêt",
+        "explain": "De grands arbres, des champignons et des petites bêtes."
+      },
+      "dungeon": {
+        "label": "Donjon",
+        "explain": "Des couloirs de pierre, des squelettes et des trésors cachés."
+      },
+      "castle": {
+        "label": "Château",
+        "explain": "Des tours, des remparts et des chevaliers."
+      },
+      "town": {
+        "label": "Village",
+        "explain": "De petites maisons, des marchands et des habitants."
+      },
+      "city": {
+        "label": "Grande ville",
+        "explain": "Des immeubles, des rues et des voitures."
+      },
+      "farm": {
+        "label": "Ferme",
+        "explain": "Des champs, des animaux et un grand tracteur."
+      },
+      "space": {
+        "label": "Espace",
+        "explain": "Des vaisseaux, des planètes et des étoiles."
+      },
+      "ocean": {
+        "label": "Océan",
+        "explain": "Des poissons, des vagues et des trésors sous l'eau."
+      },
+      "pirates": {
+        "label": "Pirates",
+        "explain": "Des bateaux, des îles et des coffres au trésor."
+      },
+      "desert": {
+        "label": "Désert",
+        "explain": "Du sable, des cactus et des pyramides."
+      },
+      "winter": {
+        "label": "Hiver",
+        "explain": "De la neige, de la glace et des bonhommes de neige."
+      },
+      "candy": {
+        "label": "Monde des bonbons",
+        "explain": "Des gâteaux, des sucreries et des couleurs vives."
+      },
+      "industrial": {
+        "label": "Usine",
+        "explain": "Des machines, des tuyaux et des engrenages."
+      },
+      "scifi": {
+        "label": "Science-fiction",
+        "explain": "Des robots, des lasers et des bases du futur."
+      },
+      "spooky": {
+        "label": "Maison hantée",
+        "explain": "Des fantômes, des citrouilles et des toiles d'araignée."
+      },
+      "food": {
+        "label": "Cuisine",
+        "explain": "Des plats, des fruits et des ingrédients."
+      },
+      "racing": {
+        "label": "Course",
+        "explain": "Des voitures, des pistes et des lignes d'arrivée."
+      },
+      "animals": {
+        "label": "Animaux",
+        "explain": "Des animaux de toutes sortes."
+      },
+      "abstract": {
+        "label": "Formes et couleurs",
+        "explain": "Des formes simples et des couleurs, sans décor précis."
+      },
+      "invented": {
+        "label": "Thème inventé",
+        "explain": "Tu décris ton idée et le compagnon dessine le décor avec du code."
+      }
+    }
+  },
   "hero": {
     "title": "Qui est ton héros ?",
     "explain": "Choisis comment tu veux ton héros : dans la bibliothèque, trouvé en ligne, dessiné par le compagnon ou ton propre dessin.",

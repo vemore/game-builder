@@ -9,6 +9,7 @@ import {
 import { t } from '../i18n';
 import { glossaryWords } from '../learning/glossary';
 import { renderPrompt } from './prompts';
+import { describeTheme } from './theme-context';
 
 /**
  * System prompt of an AI turn: prompts/<locale>/system.md filled with the project facts and the
@@ -20,6 +21,7 @@ export function buildSystemPrompt(
   meta: Pick<TemplateMeta, 'engine'> | null,
   locale: Locale,
   advanced = false,
+  theme?: { theme: string; themePacks: string },
 ): string {
   const wizard = project.wizard;
   const custom = isCustomBuild(project);
@@ -37,6 +39,7 @@ export function buildSystemPrompt(
     style: project.style
       ? t(locale, `wizard:style.choices.${project.style}.label`, {}, project.style)
       : '-',
+    ...(theme ?? describeTheme(null, null, locale)),
     rules: rules || '-',
     customIdea: wizard['genre.customText'] ?? '-',
     ideaAnswers: describeIdeaAnswers(project),

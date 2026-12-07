@@ -9,7 +9,10 @@ import {
 } from '@anthropic-ai/claude-agent-sdk';
 import type { AssetIndex } from '../assets/asset-index';
 import type { TemplateRegistry } from '../templates/template-registry';
+import type { AnimationIndex } from '../assets/animation-index';
+import type { PackIndexStore } from '../assets/pack-index';
 import { createAssetMcpServer, ASSET_MCP_SERVER } from './asset-tools';
+import { describeTheme, resolveThemeContext, type ThemeContext } from './theme-context';
 import { createDialogMcpServer, DIALOG_MCP_SERVER, DIALOG_TOOLS } from './dialog-tools';
 import {
   BASE_ALLOWED_TOOLS,
@@ -33,6 +36,9 @@ import {
 
 export interface ClaudeAgentRunnerOptions {
   assets: AssetIndex;
+  /** Animations and packs of the library (GB-022): without them the asset tools stay basic. */
+  animations?: AnimationIndex;
+  packs?: PackIndexStore;
   templates: TemplateRegistry;
   /** data/state: the Claude Code config dir (sessions) lives in data/state/claude. */
   stateDir: string;
@@ -200,10 +206,18 @@ export class ClaudeAgentRunner implements AgentRunner {
     return strip(first);
   }
 
-  private async systemPrompt(input: AgentTurnInput): Promise<string> {
+  private async systemPrompt(
+    input: AgentTurnInput,
+    themeContext: ThemeContext | null,
+  ): Promise<string> {
     const { project, locale } = input;
     const meta = project.templateId ? await this.options.templates.get(project.templateId) : null;
-    return buildSystemPrompt(project, meta, locale, Boolean(input.advanced));
+    const theme = describeTheme(
+      themeContext,
+      this.options.packs ? await this.options.packs.index() : null,
+      locale,
+    );
+    return buildSystemPrompt(project, meta, locale, Boolean(input.advanced), theme);
   }
 
   private async runOnce(
@@ -211,6 +225,7 @@ export class ClaudeAgentRunner implements AgentRunner {
     resume: string | null,
   ): Promise<AgentTurnResult & { didWork: boolean }> {
     const { gameDir, signal } = input;
+    const themeContext = await resolveThemeContext(input.project, this.options.packs, input.locale);
     const abortController = new AbortController();
     const onAbort = () => abortController.abort(signal.reason);
     if (signal.aborted) onAbort();
@@ -247,7 +262,13 @@ export class ClaudeAgentRunner implements AgentRunner {
       permissionMode: 'dontAsk',
       settingSources: [],
       mcpServers: {
-        [ASSET_MCP_SERVER]: createAssetMcpServer({ assets: this.options.assets, gameDir }),
+        [ASSET_MCP_SERVER]: createAssetMcpServer({
+          assets: this.options.assets,
+          animations: this.options.animations,
+          packs: this.options.packs,
+          gameDir,
+          themeContext,
+        }),
         ...(advanced && {
           [DIALOG_MCP_SERVER]: createDialogMcpServer({
             onPlan: (plan) => {
@@ -262,7 +283,7 @@ export class ClaudeAgentRunner implements AgentRunner {
         }),
       },
       hooks: { PreToolUse: [{ hooks: [guardHook] }] },
-      systemPrompt: await this.systemPrompt(input),
+      systemPrompt: await this.systemPrompt(input, themeContext),
       includePartialMessages: true,
       maxTurns: this.options.maxTurns,
       env: agentEnv(this.options.env ?? process.env, this.options.stateDir),

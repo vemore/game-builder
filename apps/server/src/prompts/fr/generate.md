@@ -11,6 +11,8 @@ L'enfant a choisi « Autre idée » : aucun gabarit de genre. Le dossier `game/`
 - Règles qu'il a cochées (à mettre toutes dans le jeu, et aucune autre règle imposée) :
 {{rules}}
 - Style visuel **imposé** : {{style}}
+- Thème **imposé** : {{theme}}
+{{themePacks}}
 - Héros **imposé** : {{hero}}
 
 ### Étapes
@@ -35,7 +37,7 @@ L'enfant a choisi « Autre idée » : aucun gabarit de genre. Le dossier `game/`
   - Dessin à la main : traits légèrement irréguliers, couleurs crayonnées, fond papier.
   - Low-poly : formes 3D à grandes facettes plates (`flatShading`), couleurs unies.
   - Cartoon 3D : formes arrondies, couleurs douces et vives, lumière chaleureuse.
-- Pour les autres images (décor, objets, sons), cherche dans la bibliothèque avec `search_assets` (tags du style) et utilise les URL `/assets/…` ; sinon dessine des formes simples dans le bon style.
+- Le thème s'applique à tout le décor et aux objets. Pour chaque image (décor, ennemis, objets, effets), suis l'ordre : 1. `search_assets` dans le **pack du thème** (`scope: "theme"`) ; 2. dans les **packs compatibles** (`scope: "compatible"`) ; 3. sinon **dessine-la en code** dans le style. Ne prends jamais une image d'un pack incompatible (autre style ou autre taille). Utilise les URL `/assets/…` des résultats ; quand une image a des `animations`, `get_animation` donne les images et le code pour `/vendor/gb-anim.js`. Si le thème est inventé (ou sans pack), dessine **toutes** les images en code dans le style. Les sons et la musique se cherchent librement. `theme_info` résume les packs du thème.
 
 ### Un vrai jeu, qui marche du premier coup
 

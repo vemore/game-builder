@@ -13,6 +13,14 @@ export interface AssetIndexLogger {
   warn(obj: unknown, msg?: string): void;
 }
 
+/** Extra constraints of the AI tools (GB-022 step D), on top of the REST search query. */
+export interface AssetSearchScope {
+  /** Rank of a library, lower comes first; beats the text score (theme pack, compatible, other). */
+  tier?: (library: string) => number;
+  /** Extra predicate on an entry (e.g. only pictures that belong to an animation). */
+  accept?: (entry: AssetManifestEntry) => boolean;
+}
+
 /**
  * Searchable view of data/assets/manifest.json (shared CC0 libraries). Reloaded when the file
  * changes; a missing or invalid manifest behaves as an empty library.
@@ -41,7 +49,10 @@ export class AssetIndex {
     return (await this.load()).byId.get(id) ?? null;
   }
 
-  async search(query: AssetSearchQuery): Promise<AssetSearchResponse> {
+  async search(
+    query: AssetSearchQuery,
+    scope: AssetSearchScope = {},
+  ): Promise<AssetSearchResponse> {
     const entries = await this.entries();
     const tags = query.tag === undefined ? [] : Array.isArray(query.tag) ? query.tag : [query.tag];
     const wantedTags = tags.map((t) => t.toLowerCase());
@@ -52,10 +63,11 @@ export class AssetIndex {
       .map(expandSearchTerm)
       .filter((alts) => alts.length > 0);
 
-    const scored: { entry: AssetManifestEntry; score: number }[] = [];
+    const scored: { entry: AssetManifestEntry; score: number; tier: number }[] = [];
     for (const entry of entries) {
       if (query.kind && entry.kind !== query.kind) continue;
       if (query.library && entry.library !== query.library) continue;
+      if (scope.accept && !scope.accept(entry)) continue;
       if (wantedTags.length && !wantedTags.every((t) => entry.tags.includes(t))) continue;
       let score = 0;
       if (terms.length) {
@@ -76,9 +88,11 @@ export class AssetIndex {
         }
         if (score < 0) continue;
       }
-      scored.push({ entry, score });
+      scored.push({ entry, score, tier: scope.tier?.(entry.library) ?? 0 });
     }
-    scored.sort((a, b) => b.score - a.score || a.entry.id.localeCompare(b.entry.id));
+    scored.sort(
+      (a, b) => a.tier - b.tier || b.score - a.score || a.entry.id.localeCompare(b.entry.id),
+    );
     return {
       total: scored.length,
       entries: scored.slice(query.offset, query.offset + query.limit).map((s) => s.entry),

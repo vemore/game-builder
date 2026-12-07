@@ -22,6 +22,11 @@
     "noRules": "(no rule ticked: choose a simple goal that fits the idea)",
     "noStyle": "no style chosen: pick the one that suits the idea best",
     "heroFrames": "The hero's poses are in `slots.hero.frames` (images per animation: {{anims}}); `slots.hero.facing` tells how it is drawn (side = profile facing right, rotate = seen from above facing right, front = facing the viewer) and `pixelArt` asks for crisp scaling without smoothing.",
-    "heroGenerate": "a hero you draw yourself in code (shapes, colours and a simple animation, in the chosen style): {{text}}"
+    "heroGenerate": "a hero you draw yourself in code (shapes, colours and a simple animation, in the chosen style): {{text}}",
+    "noTheme": "no theme chosen",
+    "themeInvented": "no image pack: draw every image in code (shapes, colours), in the chosen style",
+    "themeNoPack": "no image pack matches this theme: draw the images in code, in the chosen style",
+    "themePacks": "theme packs (use them first): {{packs}}",
+    "themeCompatible": "compatible packs (same style, same size, same view): {{packs}}"
   }
 }

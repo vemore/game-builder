@@ -97,13 +97,23 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     options.runner ??
     new ClaudeAgentRunner({
       assets,
+      animations,
+      packs,
       templates,
       stateDir: config.stateDir,
       model: config.agentModel,
       maxTurns: config.agentMaxTurns,
       logger: log,
     });
-  const chat = new ChatService({ store, runner, guard, sessions, conversations, logger: log });
+  const chat = new ChatService({
+    store,
+    runner,
+    guard,
+    sessions,
+    conversations,
+    packs,
+    logger: log,
+  });
   const ideas = new IdeaService({ store, runner, guard, logger: log });
 
   const visionJob = new PackVisionJob({

@@ -11,6 +11,8 @@ The child picked "Other idea": there is no genre template. The `game/` folder on
 - Rules they ticked (put all of them in the game, and no other imposed rule):
 {{rules}}
 - **Imposed** visual style: {{style}}
+- **Imposed** theme: {{theme}}
+{{themePacks}}
 - **Imposed** hero: {{hero}}
 
 ### Steps
@@ -35,7 +37,7 @@ The child picked "Other idea": there is no genre template. The `game/` folder on
   - Hand-drawn: slightly uneven lines, pencil-like colours, paper background.
   - Low-poly: 3D shapes with big flat facets (`flatShading`), plain colours.
   - Cartoon 3D: rounded shapes, soft bright colours, warm light.
-- For other pictures (scenery, objects, sounds), search the library with `search_assets` (style tags) and use the `/assets/…` URLs; otherwise draw simple shapes in the right style.
+- The theme applies to all the scenery and objects. For every picture (scenery, enemies, objects, effects), follow the order: 1. `search_assets` in the **theme pack** (`scope: "theme"`); 2. in the **compatible packs** (`scope: "compatible"`); 3. otherwise **draw it in code** in the style. Never take a picture from an incompatible pack (another style or size). Use the `/assets/…` URLs of the results; when a picture has `animations`, `get_animation` gives the frames and the code for `/vendor/gb-anim.js`. If the theme is invented (or has no pack), draw **every** picture in code in the style. Sounds and music can be searched freely. `theme_info` summarizes the theme packs.
 
 ### A real game that works the first time
 
