@@ -1,6 +1,6 @@
 # GB-022 — Exploiter les packs d'assets entiers : animations et thèmes cohérents
 
-- **Type** : Fonctionnel · **Priorité** : moyenne · **Statut** : prêt
+- **Type** : Fonctionnel · **Priorité** : moyenne · **Statut** : en cours
 - **Origine** : question de l'utilisateur du 2026-12-07 (« comment se passe l'import d'asset téléchargé ? »)
 
 ## Constat (état au 2026-12-07)
@@ -44,3 +44,7 @@ Conséquences :
 - Repris de GB-019 : chaque style est lié à ses propres packs, ce qui sert aussi à différencier les aperçus de style.
 
 Lié à GB-013 (découpe des planches en ligne), GB-019 (aperçus de style) et GB-012 (style adapté à l'idée).
+
+## Avancement
+
+- 2026-12-07 : plan d'implémentation en 5 étapes (A : profil complet et index des packs ; B : classement par vision ; C : animations ; D : outils de l'IA ; E : étape « Thème » de l'assistant), voir [docs/plans/GB-022.md](../docs/plans/GB-022.md).
