@@ -135,6 +135,39 @@ export function loadAnimation(scene, anim, key, options = {}) {
   if (options.start) scene.load.start();
 }
 
+const decoded = (url) => {
+  try {
+    return decodeURIComponent(url);
+  } catch {
+    return url;
+  }
+};
+
+/**
+ * True when `url` (the still picture of an art slot) is the first picture of `anim`: the slot
+ * does not need its own download, see {@link aliasStillPicture}.
+ */
+export function stillIsFirstPicture(anim, url) {
+  return (
+    !!anim && !!anim.frames?.length && decoded(animationUrl(anim.frames[0].path)) === decoded(url)
+  );
+}
+
+/**
+ * Makes texture `key` (the still picture of a slot) share the decoded first picture of `anim`
+ * instead of loading it a second time. Call it in `create()` after {@link loadAnimation}.
+ * @returns {boolean} true when the texture exists afterwards
+ */
+export function aliasStillPicture(scene, anim, key) {
+  if (scene.textures.exists(key)) return true;
+  const source = scene.textures.exists(pictureKey(anim.frames[0].path))
+    ? scene.textures.get(pictureKey(anim.frames[0].path))
+    : null;
+  if (!source) return false;
+  scene.textures.addImage(key, source.getSourceImage());
+  return true;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Canvas 2D
 // ---------------------------------------------------------------------------------------------

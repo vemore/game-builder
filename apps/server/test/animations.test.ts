@@ -154,6 +154,21 @@ describe('GET /api/animations and /vendor/gb-anim.js', () => {
     expect(lib.animations).toHaveLength(1);
   });
 
+  it('reports truncation and pages with offset', async () => {
+    const get = async (qs: string) =>
+      AnimationSearchResponseSchema.parse((await ctx.app.inject(`/api/animations?${qs}`)).json());
+    const first = await get('limit=3');
+    expect(first.animations).toHaveLength(3);
+    expect(first.truncated).toBe(true);
+    expect(first.nextOffset).toBe(3);
+    const next = await get('limit=3&offset=3');
+    expect(next.animations).toHaveLength(1);
+    expect(next.truncated).toBeUndefined();
+    const ids = [...first.animations, ...next.animations].map((a) => a.id);
+    expect(new Set(ids).size).toBe(4);
+    expect((await get('')).truncated).toBeUndefined();
+  });
+
   it('refuses an unknown action and a bad limit', async () => {
     expect((await ctx.app.inject('/api/animations?action=dance')).statusCode).toBe(400);
     expect((await ctx.app.inject('/api/animations?limit=0')).statusCode).toBe(400);

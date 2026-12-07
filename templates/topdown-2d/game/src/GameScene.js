@@ -6,7 +6,7 @@ import { ctx, TILE } from './context.js';
 import { buildLevel } from './level.js';
 import { buildTextures } from './textures.js';
 import { emit } from '/vendor/gb-bridge.js';
-import { loadAnimation } from '/vendor/gb-anim.js';
+import { aliasStillPicture, loadAnimation, stillIsFirstPicture } from '/vendor/gb-anim.js';
 import { heroFrameKey, heroTextures, pickHeroFrame } from '/vendor/gb-hero.js';
 import { play, setSoundEnabled } from './sfx.js';
 import { t } from './strings.js';
@@ -25,7 +25,10 @@ export class GameScene extends Phaser.Scene {
 
   preload() {
     // Optional library art. A failed load is simply ignored (procedural graphics are used).
-    for (const [key, url] of Object.entries(ctx.artUrls)) this.load.image(`art_${key}`, url);
+    // A slot whose still picture is the first frame of its animation shares that download.
+    for (const [key, url] of Object.entries(ctx.artUrls)) {
+      if (!stillIsFirstPicture(ctx.artAnims[key], url)) this.load.image(`art_${key}`, url);
+    }
     // Animated art of a theme (enemy walking, coin spinning): played by gb-anim as `anim_<slot>`.
     for (const [key, anim] of Object.entries(ctx.artAnims))
       loadAnimation(this, anim, `anim_${key}`);
@@ -39,6 +42,9 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.fadeIn(250);
     applyPhaserStyle(this, s.visualStyle);
     buildTextures(this, s);
+    for (const [key, anim] of Object.entries(ctx.artAnims)) {
+      if (stillIsFirstPicture(anim, ctx.artUrls[key])) aliasStillPicture(this, anim, `art_${key}`);
+    }
     setSoundEnabled(s.sound);
     this.level = buildLevel(s);
     const L = this.level;

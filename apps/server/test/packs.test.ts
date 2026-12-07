@@ -204,6 +204,16 @@ describe('GET /api/packs and the gzipped manifest', () => {
     expect(zipped.headers['content-encoding']).toBe('gzip');
     expect(zipped.headers.vary).toContain('Accept-Encoding');
     expect(zipped.headers['content-type']).toContain('application/json');
+    // GB-026: index files revalidate; the gzip copy has its own ETag and answers 304.
+    expect(zipped.headers['cache-control']).toBe('no-cache');
+    expect(plain.headers['cache-control']).toBe('no-cache');
+    const etag = String(zipped.headers.etag);
+    expect(etag).toBeTruthy();
+    const again = await ctx.app.inject({
+      url: '/assets/manifest.json',
+      headers: { 'accept-encoding': 'gzip', 'if-none-match': etag },
+    });
+    expect(again.statusCode).toBe(304);
     expect(gunzipSync(zipped.rawPayload).toString()).toContain('from-gz');
 
     // gzip refused with q=0, or a stale .gz: the JSON is served.

@@ -138,7 +138,17 @@ export class AnimationIndex {
       }
       return true;
     });
-    return { total: found.length, animations: found.slice(0, query.limit ?? 50) };
+    const offset = query.offset ?? 0;
+    const end = offset + (query.limit ?? 50);
+    const res: AnimationSearchResponse = {
+      total: found.length,
+      animations: found.slice(offset, end),
+    };
+    if (end < found.length) {
+      res.truncated = true;
+      res.nextOffset = end;
+    }
+    return res;
   }
 
   private async load() {

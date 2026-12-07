@@ -132,3 +132,32 @@ test('buildAnimation does nothing while a picture is missing or when the animati
   assert.equal(anim.buildAnimation(scene, strip, 'x'), false);
   assert.equal('x' in scene.created, false);
 });
+
+test('stillIsFirstPicture compares the slot picture with the first frame (escaped or not)', () => {
+  assert.equal(anim.stillIsFirstPicture(strip, '/assets/p/Sheet%20one.png'), true);
+  assert.equal(anim.stillIsFirstPicture(strip, '/assets/p/Sheet one.png'), true);
+  assert.equal(anim.stillIsFirstPicture(strip, '/assets/p/other.png'), false);
+  assert.equal(anim.stillIsFirstPicture(undefined, '/assets/p/Sheet%20one.png'), false);
+  assert.equal(anim.stillIsFirstPicture(strip, undefined), false);
+});
+
+test('aliasStillPicture shares the decoded picture instead of loading it again', () => {
+  const source = { name: 'decoded' };
+  const textures = new Map([
+    [anim.pictureKey('p/Sheet one.png'), { getSourceImage: () => source }],
+  ]);
+  const added = [];
+  const scene = {
+    textures: {
+      exists: (k) => textures.has(k) || added.some(([a]) => a === k),
+      get: (k) => textures.get(k),
+      addImage: (k, img) => added.push([k, img]),
+    },
+  };
+  assert.equal(anim.aliasStillPicture(scene, strip, 'art_enemy'), true);
+  assert.deepEqual(added, [['art_enemy', source]]);
+  assert.equal(anim.aliasStillPicture(scene, strip, 'art_enemy'), true); // already there
+  assert.equal(added.length, 1);
+  textures.clear();
+  assert.equal(anim.aliasStillPicture({ textures: { exists: () => false } }, strip, 'x'), false);
+});

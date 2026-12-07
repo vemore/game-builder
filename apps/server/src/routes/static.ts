@@ -130,13 +130,29 @@ export async function registerStaticRoutes(
     if (existsSync(join(config.assetsDir, rel))) {
       // The full-profile manifest is several MB of JSON: serve the gzip copy written by the
       // indexer when the client accepts it and it is not older than the JSON.
+      // GB-026: the index files at the root of the library (manifest, packs, heroes, animations)
+      // change when the indexer runs: the browser revalidates (ETag, a cheap 304) instead of
+      // keeping a stale copy for 24 h. Pack files keep the long cache.
+      const indexFile = !rel.includes('/') && rel.endsWith('.json');
+      const cache = indexFile ? 'no-cache' : 'public, max-age=86400';
       if (rel === 'manifest.json' && acceptsGzip(req.headers['accept-encoding'])) {
         const json = join(config.assetsDir, 'manifest.json');
         const gz = `${json}.gz`;
         if (existsSync(gz) && statSync(gz).mtimeMs >= statSync(json).mtimeMs) {
+          // sendFile adds an ETag itself, the streamed gzip copy needs one by hand.
+          const st = statSync(gz);
+          const etag = `W/"${st.size.toString(16)}-${Math.round(st.mtimeMs).toString(16)}-gz"`;
+          if (req.headers['if-none-match'] === etag)
+            return crossOrigin(reply)
+              .header('Cache-Control', cache)
+              .header('ETag', etag)
+              .header('Vary', 'Accept-Encoding')
+              .code(304)
+              .send();
           crossOrigin(reply)
             .header('Content-Security-Policy', LIBRARY_CSP)
-            .header('Cache-Control', 'public, max-age=86400')
+            .header('Cache-Control', cache)
+            .header('ETag', etag)
             .header('Content-Encoding', 'gzip')
             .header('Vary', 'Accept-Encoding')
             .type('application/json; charset=utf-8');
@@ -147,7 +163,7 @@ export async function registerStaticRoutes(
       if (rel === 'manifest.json') reply.header('Vary', 'Accept-Encoding');
       crossOrigin(reply)
         .header('Content-Security-Policy', LIBRARY_CSP)
-        .header('Cache-Control', 'public, max-age=86400');
+        .header('Cache-Control', cache);
       return reply.sendFile(rel, config.assetsDir, { cacheControl: false });
     }
     // Fallback for SPA bundles if the web build still emits into dist/assets/.

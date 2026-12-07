@@ -124,7 +124,7 @@ export const AnimationIndexSchema = z.object({
 });
 export type AnimationIndex = z.infer<typeof AnimationIndexSchema>;
 
-/** GET /api/animations?library=&subject=&action=&q=&limit= */
+/** GET /api/animations?library=&subject=&action=&q=&limit=&offset= */
 export const AnimationSearchQuerySchema = z.object({
   library: z.string().min(1).optional(),
   subject: z.string().min(1).optional(),
@@ -132,12 +132,18 @@ export const AnimationSearchQuerySchema = z.object({
   /** Free words matched against subject, action and tags. */
   q: z.string().max(100).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
+  /** Entries to skip, to page through a result larger than `limit`. */
+  offset: z.coerce.number().int().min(0).default(0),
 });
 export type AnimationSearchQuery = z.infer<typeof AnimationSearchQuerySchema>;
 
 export const AnimationSearchResponseSchema = z.object({
   total: z.number().int().min(0),
   animations: z.array(AnimationEntrySchema),
+  /** True when `total` is larger than the entries returned from `offset` (ask the next page). */
+  truncated: z.boolean().optional(),
+  /** Offset of the next page, present when `truncated`. */
+  nextOffset: z.number().int().min(0).optional(),
 });
 export type AnimationSearchResponse = z.infer<typeof AnimationSearchResponseSchema>;
 
