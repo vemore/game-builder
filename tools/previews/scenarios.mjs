@@ -282,14 +282,18 @@ export const SCENARIOS = [
   arcadeRule('lives', { useLives: true, livesCount: 3 }),
   arcadeRule('timer', { useTimer: true, timeLimit: 60 }),
 
-  // 3D island
-  explore('rule-collect-coins-3d', { ...OFF_3D, collectCoins: true, coinCount: 40 }, WALK_3D),
-  explore('rule-reach-the-end-3d', { ...OFF_3D, reachTheEnd: true }, WALK_3D),
-  explore(
-    'rule-score-3d',
-    { ...OFF_3D, showScore: true, collectCoins: true, coinCount: 40 },
-    WALK_3D,
-  ),
-  explore('rule-lives-3d', { ...OFF_3D, useLives: true }, WALK_3D),
-  explore('rule-timer-3d', { ...OFF_3D, useTimer: true, timeLimit: 60 }, WALK_3D),
+  // 3D island, then the same rules with the cartoon-3d outline (GB-077)
+  ...[undefined, 'cartoon-3d'].flatMap((style) => {
+    const suffix = style ? `-${style}` : '';
+    const look = style ? { visualStyle: style } : {};
+    const rule3d = (rule, values) =>
+      explore(`rule-${rule}-3d${suffix}`, { ...OFF_3D, ...look, ...values }, WALK_3D);
+    return [
+      rule3d('collect-coins', { collectCoins: true, coinCount: 40 }),
+      rule3d('reach-the-end', { reachTheEnd: true }),
+      rule3d('score', { showScore: true, collectCoins: true, coinCount: 40 }),
+      rule3d('lives', { useLives: true }),
+      rule3d('timer', { useTimer: true, timeLimit: 60 }),
+    ];
+  }),
 ];

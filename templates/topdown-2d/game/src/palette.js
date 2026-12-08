@@ -27,3 +27,25 @@ export function leafColor(grass) {
   if (g >= r && g >= b) return darken(mix(grass, '#2e8b4a', 0.65), 0.05);
   return darken(grass, 0.3);
 }
+
+/**
+ * Average colour of the opaque pixels of an image, for the ground tile of a theme: the bars around
+ * the map and the border bushes take it so they match the ground.
+ * @param {ArrayLike<number>} rgba flat RGBA bytes (ImageData.data)
+ * @returns {string | null} #rrggbb, or null when no pixel is visible
+ */
+export function averageColor(rgba) {
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let n = 0;
+  for (let i = 0; i + 3 < rgba.length; i += 4) {
+    const a = rgba[i + 3] / 255;
+    if (a < 0.5) continue;
+    r += rgba[i];
+    g += rgba[i + 1];
+    b += rgba[i + 2];
+    n += 1;
+  }
+  return n ? toHex([r / n, g / n, b / n]) : null;
+}

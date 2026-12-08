@@ -68,10 +68,10 @@ function drawSand(ctx, s) {
   ctx.fillRect(0, 0, TILE, TILE);
 }
 
-function drawTree(ctx, s) {
+function drawTree(ctx, s, ground) {
   const st = s.visualStyle;
   shape(ctx, st, 'rect', 20, 34, 10, 28, '#8a5a34', { radius: 3 });
-  const leaf = leafColor(s.grassColor);
+  const leaf = leafColor(ground);
   shape(ctx, st, 'ellipse', 3, 18, 28, 26, shade(leaf, -0.1), { shine: false });
   shape(ctx, st, 'ellipse', 19, 18, 28, 26, shade(leaf, -0.1), { shine: false });
   shape(ctx, st, 'ellipse', 8, 2, 34, 32, leaf);
@@ -189,7 +189,7 @@ function drawExit(ctx, s, open) {
 }
 
 /** Create (first call) or redraw (later calls) every placeholder texture from the settings. */
-export function buildTextures(scene, s) {
+export function buildTextures(scene, s, ground = s.grassColor) {
   const T = TILE;
   const keys = [];
   const add = (key, w, h, draw) => {
@@ -199,7 +199,7 @@ export function buildTextures(scene, s) {
   add('grass', T, T, (c) => drawGrass(c, s));
   add('water', T, T, (c) => drawWater(c, s));
   add('sand', T, T, (c) => drawSand(c, s));
-  add('tree', 50, 64, (c) => drawTree(c, s));
+  add('tree', 50, 64, (c) => drawTree(c, s, ground));
   add('rock', 32, 30, (c) => drawRock(c, s));
   for (let k = 0; k < 3; k++) add(`deco_${k}`, 12, 12, (c) => drawDeco(c, s, k));
   add('shadow', 28, 10, (c, w, h) => drawShadow(c, w, h));

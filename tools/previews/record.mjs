@@ -1,6 +1,6 @@
 // Records the wizard previews (GB-001) from the real templates:
 //
-//   node --import tsx tools/previews/record.mjs [--only id,id] [--assets dir] [--vision file] [--dump dir] [--no-gif] [--gif-only] [--check] [--rehash]
+//   node --import tsx tools/previews/record.mjs [--only id,id] [--assets dir] [--vision file] [--dump dir] [--out dir] [--no-gif] [--gif-only] [--check] [--rehash]
 //   npm run previews:record            (same thing)
 //   npm run previews:check             (is every clip there and recorded from the current templates?)
 //
@@ -25,7 +25,14 @@ import { encodeGif, encodeWebm } from './encode.mjs';
 import { SCENARIOS } from './scenarios.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const OUT_DIR = join(ROOT, 'apps', 'web', 'public', 'previews');
+const args = process.argv.slice(2);
+// `--out <dir>` records somewhere else than the committed folder (to try a scenario).
+const OUT_DIR = (() => {
+  const i = args.indexOf('--out');
+  return resolve(
+    i >= 0 && args[i + 1] ? args[i + 1] : join(ROOT, 'apps', 'web', 'public', 'previews'),
+  );
+})();
 const MANIFEST = join(OUT_DIR, 'manifest.json');
 
 /** Picture format of every clip (16:9, as the cards). */
@@ -34,7 +41,6 @@ const FPS = 24;
 const GIF = { fps: 8, width: 288, height: 162, colors: 64 };
 const CRF = 40;
 
-const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
 const assetsDir = (() => {
   const i = args.indexOf('--assets');

@@ -26,8 +26,8 @@ export function createInput({ touchMode = 'dpad', touchButtons } = {}) {
   });
   window.addEventListener('keyup', (e) => down.delete(e.code));
   window.addEventListener('blur', () => down.clear());
-  // No window.focus() here: a click inside the iframe already focuses it natively, and calling it
-  // triggers a focus-without-user-activation policy violation in the studio iframe.
+  // No window.focus() here: main.js calls it on the click or tap itself, the only moment the browser
+  // allows it in the studio iframe (focus-without-user-activation policy).
 
   const touch = createTouchControls({ mode: touchMode, buttons: touchButtons });
   const held = (names) => names.some((k) => down.has(k));

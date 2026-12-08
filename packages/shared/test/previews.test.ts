@@ -69,6 +69,22 @@ describe('wizard previews (GB-001)', () => {
     expect(previewFor('rules', 'score', '2d', 'custom')?.id).toBe('rule-score-platformer');
   });
 
+  it('shows the 3D rules with the outline when cartoon-3d is chosen (GB-077)', () => {
+    for (const genre of ['explore-3d', 'race-3d', 'custom']) {
+      expect(previewFor('rules', 'timer', '3d', genre, 'cartoon-3d')).toEqual({
+        id: 'rule-timer-3d-cartoon-3d',
+        kind: 'clip',
+      });
+      expect(previewFor('rules', 'timer', '3d', genre, 'low-poly')?.id).toBe('rule-timer-3d');
+    }
+    expect(previewFor('rules', 'timer', '3d', 'explore-3d')?.id).toBe('rule-timer-3d');
+    // No variant for 2D, and none for a rule the island does not have.
+    expect(previewFor('rules', 'timer', '2d', 'platformer', 'cartoon-3d')?.id).toBe(
+      'rule-timer-platformer',
+    );
+    expect(previewFor('rules', 'enemies', '3d', 'explore-3d', 'cartoon-3d')).toBeNull();
+  });
+
   it('shows each style on the scene of the chosen genre (GB-017)', () => {
     const scenes: [string, string, string][] = [
       ['platformer', 'platformer', 'style-cartoon-platformer'],

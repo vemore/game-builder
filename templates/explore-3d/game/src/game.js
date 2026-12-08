@@ -48,7 +48,7 @@ export class Game {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
@@ -62,8 +62,11 @@ export class Game {
 
     this.buildLevel();
     this.restart();
-    this.clock = new THREE.Clock();
-    this.renderer.setAnimationLoop(() => this.frame());
+    // Timer (Clock is deprecated): update() once per frame, then getDelta(). Connected to the page
+    // visibility so a hidden tab gives a zero delta and resumes without a jump.
+    this.timer = new THREE.Timer();
+    this.timer.connect(document);
+    this.renderer.setAnimationLoop((time) => this.frame(time));
   }
 
   resize() {
@@ -163,8 +166,10 @@ export class Game {
       : t('end.summary', { score: this.score });
   }
 
-  frame() {
-    const dt = Math.min(this.clock.getDelta(), 0.05);
+  frame(time) {
+    this.timer.update(time);
+    // The first frame timestamp can be older than the timer: never go back in time.
+    const dt = Math.min(Math.max(this.timer.getDelta(), 0), 0.05);
     if (this.input.consumeRestart()) this.restart();
     const input = this.input.poll();
     const v = this.values;

@@ -5,6 +5,7 @@
 import { ctx, TILE } from './context.js';
 import { buildLevel } from './level.js';
 import { buildTextures } from './textures.js';
+import { averageColor } from './palette.js';
 import { emit } from '/vendor/gb-bridge.js';
 import {
   aliasStillPicture,
@@ -47,7 +48,7 @@ export class GameScene extends Phaser.Scene {
     const s = ctx.settings;
     this.cameras.main.fadeIn(250);
     applyPhaserStyle(this, s.visualStyle);
-    buildTextures(this, s);
+    buildTextures(this, s, this.groundColor());
     for (const [key, anim] of Object.entries(ctx.artAnims)) {
       if (stillIsFirstPicture(anim, ctx.artUrls[key])) aliasStillPicture(this, anim, `art_${key}`);
     }
@@ -103,11 +104,38 @@ export class GameScene extends Phaser.Scene {
     return ts;
   }
 
+  /**
+   * Colour of the ground: the average of the theme's ground tile when the game walks on one, else
+   * the grass colour parameter. The bars around the map, the camera background and the foliage of
+   * the border bushes take it, so nothing clashes with the ground.
+   */
+  groundColor() {
+    const s = ctx.settings;
+    if (!(s.useLibraryArt && this.textures.exists('art_ground'))) return s.grassColor;
+    try {
+      const img = this.textures.get('art_ground').getSourceImage();
+      const probe = document.createElement('canvas');
+      probe.width = probe.height = 8;
+      const c = probe.getContext('2d', { willReadFrequently: true });
+      c.drawImage(img, 0, 0, 8, 8);
+      return averageColor(c.getImageData(0, 0, 8, 8).data) ?? s.grassColor;
+    } catch {
+      return s.grassColor; // tainted or unreadable picture: keep the parameter colour
+    }
+  }
+
+  /** Camera background and the page bars (letterbox) in the colour of the ground. */
+  paintBackdrop() {
+    const ground = this.groundColor();
+    this.cameras.main.setBackgroundColor(ground);
+    this.game.canvas.parentElement.style.background = ground;
+  }
+
   buildGround() {
     const L = this.level;
     const s = ctx.settings;
     this.tiled = []; // every TileSprite with its texture key (they keep a private copy, refreshed in applyLive)
-    this.cameras.main.setBackgroundColor(s.grassColor);
+    this.paintBackdrop();
     // The ground tile of the theme (sand for a desert), else the drawn grass in the colour of the theme.
     const tile = s.useLibraryArt && this.textures.exists('art_ground');
     const ground = this.addTiled(0, 0, L.width, L.height, tile ? 'art_ground' : 'grass');
@@ -441,14 +469,14 @@ export class GameScene extends Phaser.Scene {
   /** Called by main.js after non-structural settings changed (colours, style, sound...). */
   applyLive() {
     const s = ctx.settings;
-    buildTextures(this, s); // redraws the same texture keys: sprites update in place
+    buildTextures(this, s, this.groundColor()); // redraws the same texture keys: sprites update in place
     setSoundEnabled(s.sound);
     applyPhaserStyle(this, s.visualStyle);
     for (const { ts, key } of this.tiled) {
       ts.setTexture(key);
       ts.updateTileTexture?.(); // Canvas renderer keeps a private copy of the tile
     }
-    this.cameras.main.setBackgroundColor(s.grassColor);
+    this.paintBackdrop();
   }
 
   // --- main loop ------------------------------------------------------------------------------

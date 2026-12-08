@@ -113,17 +113,10 @@ async function createThemedGame(base) {
   return project.id;
 }
 
-/**
- * Console messages that are known and tracked in the backlog, so they do not hide new problems.
- * Phaser's autoFocus calls window.focus() in the studio iframe.
- */
-const KNOWN_NOISE = [/focus-without-user-activation/];
-
 /** Collects every sign of a problem of a page: console errors, page errors, failed requests. */
 function watch(page, label, problems) {
   page.on('console', (m) => {
-    if (m.type() === 'error' && !KNOWN_NOISE.some((re) => re.test(m.text())))
-      problems.push(`${label} console: ${m.text()}`);
+    if (m.type() === 'error') problems.push(`${label} console: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`${label} page error: ${e.message}`));
   page.on('requestfailed', (r) => problems.push(`${label} request failed: ${r.url()}`));

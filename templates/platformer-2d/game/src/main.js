@@ -61,10 +61,16 @@ async function boot() {
     height: GAME_HEIGHT,
     backgroundColor: ctx.settings.skyColor,
     pixelArt: ctx.settings.visualStyle === 'pixel-art',
+    autoFocus: false, // Phaser's own window.focus() runs without a user gesture and is refused in an iframe
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     physics: { default: 'arcade', arcade: { gravity: { y: 0 }, debug: false } },
     scene: [GameScene, HudScene], // the HUD scene is started by GameScene
   });
+
+  // Phaser cancels mousedown, so a click would not focus the studio iframe and the keys would never
+  // arrive. Focus on the gesture itself. Not on pointerdown: for a finger it is no user activation.
+  for (const type of ['mousedown', 'touchend'])
+    window.addEventListener(type, () => window.focus(), { capture: true, passive: true });
 
   // The bars around the canvas (letterbox) take the colour of the sky, from the start.
   game.canvas.parentElement.style.background = ctx.settings.skyColor;

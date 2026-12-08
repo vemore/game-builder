@@ -60,6 +60,12 @@ export const PREVIEW_CLIP_IDS = [
   'rule-score-3d',
   'rule-lives-3d',
   'rule-timer-3d',
+  // The same five rules with the cartoon-3d look (outline), shown when that style is chosen (GB-077).
+  'rule-collect-coins-3d-cartoon-3d',
+  'rule-reach-the-end-3d-cartoon-3d',
+  'rule-score-3d-cartoon-3d',
+  'rule-lives-3d-cartoon-3d',
+  'rule-timer-3d-cartoon-3d',
 ] as const;
 export type PreviewClipId = (typeof PREVIEW_CLIP_IDS)[number];
 
@@ -124,6 +130,7 @@ export function previewFor(
   choiceId: string,
   dimension?: Dimension | null,
   genre?: string | null,
+  style?: string | null,
 ): PreviewRef | null {
   let id: string | undefined;
   switch (stepId) {
@@ -147,6 +154,9 @@ export function previewFor(
       break;
     case 'rules':
       id = `rule-${choiceId as RuleId}-${sceneOf(genre, dimension, '3d')}`;
+      // The island rule clips also exist with the outline of cartoon-3d (GB-077); low-poly keeps
+      // the plain ones, and the 2D styles have no variant.
+      if (id.endsWith('-3d') && style === 'cartoon-3d') id += '-cartoon-3d';
       break;
     default:
       id = undefined;

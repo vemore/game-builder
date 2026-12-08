@@ -409,6 +409,7 @@ export function Wizard({
               disabled={busy}
               dimension={answers.dimension as Dimension | undefined}
               genre={answers.genre}
+              visualStyle={answers.style}
               onPreview={onPreview}
               onClick={() => (step.kind === 'multi' ? toggleRule(choice.id) : pickSingle(choice))}
             />
@@ -641,6 +642,8 @@ interface ChoiceCardProps {
   dimension: Dimension | undefined;
   /** Genre chosen earlier: the style clips are shown on its scene. */
   genre?: string | undefined;
+  /** Style chosen earlier: the 3D rule clips follow it (cartoon-3d outline). */
+  visualStyle?: string | undefined;
   onPreview: ((preview: WizardPreview | null) => void) | undefined;
   onClick: () => void;
   /** Theme card: live scene shown in the art area. */
@@ -668,13 +671,14 @@ function ChoiceCard({
   disabled,
   dimension,
   genre,
+  visualStyle,
   onPreview,
   onClick,
   scene,
   badge,
 }: ChoiceCardProps) {
   const { t } = useTranslation();
-  const preview = text ? null : previewFor(stepId, choice.id, dimension, genre);
+  const preview = text ? null : previewFor(stepId, choice.id, dimension, genre, visualStyle);
   const label = text ? text.label : t(choice.labelKey);
   const explain = text ? text.explain : t(choice.explainKey);
   const show = () =>

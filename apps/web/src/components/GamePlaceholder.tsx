@@ -53,7 +53,7 @@ export function GamePlaceholder({
     .map(({ step, choice }) => ({
       step,
       choice,
-      preview: previewFor(step.id, choice.id, project.dimension, project.genre),
+      preview: previewFor(step.id, choice.id, project.dimension, project.genre, project.style),
     }))
     // A theme scene needs the data of its card: only a hovered card can show it.
     .find((p) => p.preview !== null && p.preview.kind !== 'scene');
