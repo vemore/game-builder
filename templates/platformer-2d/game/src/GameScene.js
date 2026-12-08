@@ -14,7 +14,7 @@ import {
   stillIsFirstPicture,
   wobbleAngle,
 } from '/vendor/gb-anim.js';
-import { heroFrameKey, heroTextures, pickHeroFrame } from '/vendor/gb-hero.js';
+import { heroFrameKey, heroTextures, loadHeroTextures, pickHeroFrame } from '/vendor/gb-hero.js';
 import { play, setSoundEnabled } from './sfx.js';
 import { t } from './strings.js';
 import { applyPhaserStyle, isPreview } from '/vendor/gb-style.js';
@@ -42,7 +42,7 @@ export class GameScene extends Phaser.Scene {
     for (const [key, anim] of Object.entries(ctx.artAnims))
       loadAnimation(this, anim, `anim_${key}`);
     // The hero chosen by the child (every animation frame).
-    for (const { key, url } of heroTextures(ctx.hero)) this.load.image(key, url);
+    loadHeroTextures(this, ctx.hero);
   }
 
   create() {

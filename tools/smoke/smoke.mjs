@@ -14,11 +14,14 @@
 //      (anim_enemy, anim_coin) and has sprites playing them;
 //   2. holding Right (+ Jump) moves the hero 150 px (waits up to 10 s for it, GB-080);
 //   3. there is no console error, page error, failed request or game error message;
+//   3b. games whose art is only rectangles of a sheet (GB-064: hero, enemy, items and scenery
+//      cut out of the 1-Bit Pack and Platformer Art Pixel Redux) get textures the size of the
+//      rectangle, not of the sheet, and play (set GB_SMOKE_SHOTS=<dir> to save screenshots);
 //   4. the same works from the studio page: /play/<id>?gbtest=1 holds keys in the cross-origin
 //      iframe through the studio side of the hook (skipped with a notice when apps/web/dist is
 //      older than the hook: run `npm run build`).
 // Exit code 1 and the list of failures on any problem. Never touches the deployed data.
-import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -126,6 +129,51 @@ const GAMES = {
     sky: true,
   },
 };
+/**
+ * Games whose art is only rectangles of a sheet (GB-064): the hero is a character of the pack and
+ * the slots are filled from the hand-picked items of that pack alone (a theme that has it as its
+ * main pack). `art` lists the textures the game must hold and their size in pixels.
+ */
+GAMES.sheetsPlatformer = {
+  genre: 'platformer',
+  style: 'pixel-art',
+  theme: 'grassland',
+  values: {
+    enemies: true,
+    enemyCount: 6,
+    collectCoins: true,
+    coinCount: 20,
+    useLives: false,
+    useTimer: false,
+    pitCount: 0,
+  },
+  keys: ['right', 'jump'],
+  held: ['ArrowRight', 'Space'],
+  animations: [],
+  sheets: {
+    pack: 'kenney-platformer-art-pixel-redux',
+    hero: 'kenney-platformer-art-pixel-redux/green',
+    views: ['side'],
+    art: { art_hero_idle_0: [17, 21], art_hero_walk_1: [16, 21], art_coin: [11, 11] },
+    animated: ['enemy'],
+  },
+};
+GAMES.sheetsTopdown = {
+  genre: 'topdown-adventure',
+  style: 'pixel-art',
+  theme: 'dungeon',
+  values: { enemies: true, enemyCount: 4, useLives: false, useTimer: false },
+  keys: ['right'],
+  held: ['ArrowRight'],
+  animations: [],
+  sheets: {
+    pack: 'kenney-1-bit-pack',
+    hero: 'kenney-1-bit-pack/knight',
+    views: ['topdown'],
+    art: { art_hero_idle_0: [16, 16], art_gem: [16, 16] },
+    animated: ['enemy'],
+  },
+};
 const MIN_MOVE = 150; // px the hero must travel (2D games)
 const MOVE_TIMEOUT_MS = 10000; // software rendering in the iframe is slow: wait for the distance
 
@@ -144,8 +192,45 @@ async function holdUntilMoved(page, read, x0, game) {
   return state;
 }
 
+/** The slots of a game made of rectangles of one sheet pack (GB-064), written into assets.json. */
+async function applySheetSlots(dataDir, id, sheets, game) {
+  const { heroSlotValue, HeroIndexSchema } = await import('@game-builder/shared');
+  const { pickThemeSlots } = await import('../../apps/server/src/assets/theme-slots.ts');
+  const read = (name) => JSON.parse(readFileSync(join(assetsDir, name), 'utf8'));
+  const heroes = HeroIndexSchema.parse(read('heroes.json')).heroes;
+  const hero = heroes.find((h) => h.id === sheets.hero);
+  if (!hero)
+    throw new Error(`hero ${sheets.hero} is not in heroes.json (run npm run assets:index)`);
+  const manifest = read('manifest.json');
+  const entries = (manifest.entries ?? manifest).filter((e) => e.library === sheets.pack);
+  const packs = new Map(read('packs.json').packs.map((p) => [p.id, p]));
+  const theme = {
+    id: game.theme,
+    dimension: '2d',
+    style: game.style,
+    views: sheets.views,
+    mainPack: sheets.pack,
+    packs: [sheets.pack],
+    compatiblePacks: [],
+  };
+  const picked = pickThemeSlots(
+    { style: game.style, theme, packs, entries, animations: [], views: sheets.views },
+    ['enemy', 'coin', 'gem', 'decor', 'decor2'],
+  );
+  const file = join(dataDir, 'projects', id, 'game', 'assets.json');
+  const current = JSON.parse(readFileSync(file, 'utf8'));
+  writeFileSync(
+    file,
+    JSON.stringify({
+      ...current,
+      slots: { ...current.slots, ...picked, hero: heroSlotValue(hero) },
+    }),
+  );
+  return picked;
+}
+
 /** A themed game made as the wizard does it. */
-async function createThemedGame(base, game) {
+async function createThemedGame(base, game, dataDir) {
   const { project } = await api(base, 'POST', '/api/projects', { name: 'Test smoke', emoji: '🧪' });
   for (const [stepId, value] of [
     ['dimension', game.dimension ?? '2d'],
@@ -160,6 +245,7 @@ async function createThemedGame(base, game) {
     values: game.values,
     commit: false,
   });
+  if (game.sheets) await applySheetSlots(dataDir, project.id, game.sheets, game);
   return project.id;
 }
 
@@ -186,7 +272,29 @@ async function waitForLevel(page, getState) {
   }
 }
 
+/** Games made of rectangles of a sheet: textures as big as the rectangle, enemy animated or alive. */
+function checkSheets(state, slots, game) {
+  if (!game.sheets) return;
+  for (const [key, size] of Object.entries(game.sheets.art)) {
+    const found = state.phaser?.art?.[key];
+    check(
+      !!found && found[0] === size[0] && found[1] === size[1],
+      `${key} is the rectangle of the sheet (${found?.join('x')}, expected ${size.join('x')})`,
+    );
+  }
+  for (const key of game.sheets.animated) {
+    const slot = slots[key];
+    check(
+      !!slot?.animation?.frames?.every((f) => f.w > 0),
+      `slot ${key} is made of rectangles of ${game.sheets.pack}`,
+    );
+  }
+  const playing = new Set(state.phaser?.scenes.flatMap((s) => s.animated.map((a) => a.anim)));
+  check(playing.has('anim_enemy'), `the enemy cut from the sheet plays anim_enemy`);
+}
+
 function checkAnimations(state, slots, game) {
+  checkSheets(state, slots, game);
   if (!game.animations.length) return;
   const animated = Object.entries(slots)
     .filter(([, slot]) => slot.animation?.frames?.length > 1)
@@ -225,6 +333,10 @@ async function playDirect(browser, base, id, slots, game) {
   const first = await waitForLevel(page, read);
   check(true, 'the hook answers and the level exists');
   checkAnimations(first, slots, game);
+  if (process.env.GB_SMOKE_SHOTS && game.sheets) {
+    await sleep(800);
+    await page.screenshot({ path: join(process.env.GB_SMOKE_SHOTS, `${id}.png`) });
+  }
 
   checkSky(first, slots, game);
   const x0 = positionOf(game, first);
@@ -309,7 +421,7 @@ try {
   const problems = [];
   for (const [name, game] of Object.entries(GAMES)) {
     console.log(`== ${name} ==`);
-    const id = await createThemedGame(studio.base, game);
+    const id = await createThemedGame(studio.base, game, dataDir);
     const slots = JSON.parse(
       readFileSync(join(dataDir, 'projects', id, 'game', 'assets.json'), 'utf8'),
     ).slots;

@@ -24,7 +24,8 @@
 //   t, held, events, errors,           time (performance.now), held codes, gameplay events, error messages
 //   canvases: [{ width, height }],
 //   game,                              what the template registered with setTestState() in gb-bridge.js
-//   phaser: { scenes: [{ key, children, animated: [{ texture, anim }] }], animations: [keys] } | null
+//   phaser: { scenes: [{ key, children, animated: [{ texture, anim }] }], animations: [keys],
+//             art: { textureKey: [width, height] } } | null   (the `art_*` textures: GB-064)
 // }
 
 /** Friendly names -> KeyboardEvent.code, key and legacy keyCode. */
@@ -88,7 +89,15 @@ function phaserSnapshot(game) {
     }
     scenes.push({ key: scene.sys?.settings?.key ?? null, children: list.length, animated });
   }
-  return { scenes, animations };
+  // Size of the pictures of the library art (art_enemy, art_hero_idle_0...): a rectangle cut out of
+  // a sheet must be as big as the rectangle, not as the sheet (GB-064).
+  const art = {};
+  for (const key of game.textures?.getTextureKeys?.() ?? []) {
+    if (!key.startsWith('art_')) continue;
+    const image = game.textures.get(key)?.getSourceImage?.();
+    if (image) art[key] = [image.width, image.height];
+  }
+  return { scenes, animations, art };
 }
 
 /**

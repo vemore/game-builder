@@ -112,7 +112,7 @@ async function boot() {
       lives: scene.lives,
       coinsTaken: scene.coinsTaken,
       totalCoins: scene.totalCoins,
-      animatedSlots: Object.keys(ctx.artAnims),
+      animatedSlots: Object.keys(ctx.artAnims).filter((k) => ctx.artAnims[k].frames.length >= 2),
     };
   }, game);
 

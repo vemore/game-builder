@@ -56,5 +56,20 @@ for (const id of templates) {
       });
       assert.deepEqual(readSlotAnimations(['enemy'], undefined), {});
     });
+
+    it('reads a still picture cut from a sheet as a one-frame animation (GB-064)', async () => {
+      const { readSlotAnimations } = await load(id);
+      const cut = {
+        id: 'p/roles/coin-0',
+        fps: 6,
+        loop: true,
+        width: 11,
+        height: 11,
+        keyColor: '#5e81a2',
+        frames: [{ path: 'p/sheet.png', x: 421, y: 53, w: 11, h: 11 }],
+      };
+      const slots = { coin: { url: '/assets/p/sheet.png', animation: cut } };
+      assert.deepEqual(readSlotAnimations(['coin'], slots), { coin: cut });
+    });
   });
 }

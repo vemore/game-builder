@@ -26,6 +26,7 @@
     "noRules": "(aucune règle cochée : choisis un but simple qui colle à l'idée)",
     "noStyle": "aucun style choisi : choisis celui qui va le mieux avec l'idée",
     "heroFrames": "Les poses du héros sont dans `slots.hero.frames` (images par animation : {{anims}}) ; `slots.hero.facing` dit comment il est dessiné (side = de profil vers la droite, rotate = vu de dessus vers la droite, front = de face) et `pixelArt` demande un affichage net sans lissage.",
+    "heroSheet": "Le héros n'est qu'un rectangle d'une planche (`slots.hero.rects` donne le rectangle de chaque pose, `keyColor` la couleur de fond à rendre transparente) : ne charge pas `slots.hero.url` tel quel, passe par `/vendor/gb-hero.js` (`readHero`, puis `loadHeroTextures` pour Phaser ou `loadHeroImages` pour le canvas), qui découpe chaque pose.",
     "heroGenerate": "un héros que tu dessines toi-même en code (formes, couleurs et animation simple, dans le style choisi) : {{text}}",
     "noTheme": "aucun thème choisi",
     "themeInvented": "aucun pack d'images : dessine toutes les images en code (formes, couleurs), dans le style choisi",

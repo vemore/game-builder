@@ -8,7 +8,7 @@ import { STYLE_DIMENSION } from '../src/lib/pack-names.mjs';
 
 // assets-tools loads these shared modules with plain Node (type stripping): they must stay
 // leaf modules (only zod and type imports).
-const LEAVES = ['themes.ts', 'animations.ts', 'assets.ts', 'heroes.ts'];
+const LEAVES = ['themes.ts', 'animations.ts', 'assets.ts', 'heroes.ts', 'pack-roles.ts'];
 
 for (const file of LEAVES) {
   test(`packages/shared/src/${file} loads with plain Node`, async () => {

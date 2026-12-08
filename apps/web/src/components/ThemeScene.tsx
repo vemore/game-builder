@@ -1,5 +1,6 @@
 import type { ThemeChoice, ThemeLayout, ThemePreview, ThemeSprite } from '@game-builder/shared';
 import { useEffect, useRef, useState } from 'react';
+import { cutSheet, type SheetRect } from '../utils/sheet-cut';
 import { usePrefersReducedMotion } from './PreviewMedia';
 
 /** Canvas size (16:9, drawn at this size and scaled by CSS). */
@@ -35,25 +36,53 @@ export function spriteFrame(sprite: ThemeSprite, timeMs: number, still: boolean)
   return sprite.frames[index]!;
 }
 
+/** What to draw for one frame of a sprite: a picture, or a rectangle of a sheet (GB-064). */
+export interface FrameSource {
+  path: string;
+  rect?: SheetRect | undefined;
+  keyColor?: string | undefined;
+}
+
+/** The frame of a sprite shown `timeMs` after the start, with its rectangle when it has one. */
+export function spriteSource(sprite: ThemeSprite, timeMs: number, still: boolean): FrameSource {
+  const index =
+    still || sprite.frames.length === 1
+      ? 0
+      : Math.floor((timeMs / 1000) * sprite.fps) % sprite.frames.length;
+  const rect = sprite.rects?.[index];
+  return {
+    path: sprite.frames[index]!,
+    ...(rect ? { rect, keyColor: sprite.keyColor } : {}),
+  };
+}
+
 type Images = ReadonlyMap<string, HTMLImageElement>;
 
 function drawSprite(
   g: CanvasRenderingContext2D,
   images: Images,
-  path: string,
+  frame: FrameSource | string,
   cx: number,
   baseline: number,
   height: number,
   flip: boolean,
 ): void {
-  const img = images.get(path);
+  const source = typeof frame === 'string' ? { path: frame } : frame;
+  const img = images.get(source.path);
   if (!img || !img.naturalWidth) return;
-  const scale = height / img.naturalHeight;
-  const w = img.naturalWidth * scale;
+  // A rectangle of a sheet is cut into a canvas of its own (nothing of the neighbouring tiles).
+  const picture: CanvasImageSource | null = source.rect
+    ? cutSheet(img, source.rect, source.keyColor)
+    : img;
+  if (!picture) return;
+  const naturalWidth = source.rect ? source.rect.w : img.naturalWidth;
+  const naturalHeight = source.rect ? source.rect.h : img.naturalHeight;
+  const scale = height / naturalHeight;
+  const w = naturalWidth * scale;
   g.save();
   g.translate(cx, baseline);
   if (flip) g.scale(-1, 1);
-  g.drawImage(img, -w / 2, -height, w, height);
+  g.drawImage(picture, -w / 2, -height, w, height);
   g.restore();
 }
 
@@ -113,7 +142,7 @@ function drawArcadeScene(
     drawSprite(
       g,
       images,
-      spriteFrame(preview.actor, timeMs, still),
+      spriteSource(preview.actor, timeMs, still),
       px,
       paddleY,
       ACTOR_H * 0.75,
@@ -122,7 +151,7 @@ function drawArcadeScene(
   }
   const ball = preview.items[0];
   if (ball) {
-    drawSprite(g, images, spriteFrame(ball, timeMs, still), bx, by + ballR, ballR * 2.6, false);
+    drawSprite(g, images, spriteSource(ball, timeMs, still), bx, by + ballR, ballR * 2.6, false);
   } else {
     g.fillStyle = '#ffffff';
     g.beginPath();
@@ -192,7 +221,7 @@ export function drawThemeScene(
     drawSprite(
       g,
       images,
-      spriteFrame(sprite, timeMs, still),
+      spriteSource(sprite, timeMs, still),
       x,
       baseline + (side ? 2 : 6),
       DECOR_H,
@@ -204,7 +233,7 @@ export function drawThemeScene(
     drawSprite(
       g,
       images,
-      spriteFrame(sprite, timeMs, still),
+      spriteSource(sprite, timeMs, still),
       SCENE_WIDTH * (0.5 + i * 0.2),
       baseline - ACTOR_H - 6 + bob,
       EXTRA_H * 0.7,
@@ -213,11 +242,11 @@ export function drawThemeScene(
   });
   if (preview.enemy) {
     const x = SCENE_WIDTH + EXTRA_H - ((phase * 0.8 + 0.1) % 1) * (SCENE_WIDTH + EXTRA_H * 2);
-    drawSprite(g, images, spriteFrame(preview.enemy, timeMs, still), x, baseline, EXTRA_H, true);
+    drawSprite(g, images, spriteSource(preview.enemy, timeMs, still), x, baseline, EXTRA_H, true);
   }
   if (preview.actor) {
     const x = -ACTOR_H / 2 + phase * (SCENE_WIDTH + ACTOR_H);
-    drawSprite(g, images, spriteFrame(preview.actor, timeMs, still), x, baseline, ACTOR_H, false);
+    drawSprite(g, images, spriteSource(preview.actor, timeMs, still), x, baseline, ACTOR_H, false);
   }
 }
 

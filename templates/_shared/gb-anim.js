@@ -2,12 +2,15 @@
 // /vendor/gb-anim.js. An animation is an entry of `data/assets/animations.json` (see
 // docs/CONTRACTS.md I.2), as returned by `GET /api/animations` and by the `get_animation` tool:
 //
-//   { id, fps, loop, width, height, frames: [{ path, x?, y?, w?, h?, ox?, oy? }] }
+//   { id, fps, loop, width, height, keyColor?, frames: [{ path, x?, y?, w?, h?, ox?, oy? }] }
 //
 // `path` is relative to /assets/. A frame with x / y / w / h is a rectangle of a bigger picture
 // (an atlas or a sheet); the others are pictures of their own. Frames of different sizes are
 // bottom-centred in `width` x `height`, so they do not jitter. `ox` / `oy` place a trimmed
-// rectangle inside the untrimmed frame.
+// rectangle inside the untrimmed frame. In a browser every rectangle is cut into a canvas of its
+// own (GB-064: no pixel of the neighbouring tiles can bleed in, whatever the scale), and
+// `keyColor` (`#rrggbb`), the opaque background of a sheet, is made transparent while cutting. A
+// one-frame animation is a still picture cut out of a sheet.
 //
 //   Phaser:  preload() { loadAnimation(this, anim, 'bee'); }
 //            create()  { this.add.sprite(x, y, textureOf(anim), firstFrame(anim)).setOrigin(0.5, 1).play('bee'); }
@@ -45,6 +48,66 @@ export function animationTextureKeys(anim) {
   }));
 }
 
+// ---------------------------------------------------------------------------------------------
+// Rectangles of sheets (GB-064)
+// ---------------------------------------------------------------------------------------------
+
+/** `#rrggbb` as [r, g, b], or null. */
+export function parseKeyColor(hex) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? '');
+  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null;
+}
+
+/** Makes every pixel of exactly the `key` colour ([r, g, b]) transparent (RGBA data, in place). */
+export function keyOutPixels(data, key) {
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i] === key[0] && data[i + 1] === key[1] && data[i + 2] === key[2]) data[i + 3] = 0;
+  }
+}
+
+/** True when this environment can cut rectangles into canvases (a browser). */
+export function canCutSheets() {
+  return typeof document !== 'undefined' && typeof document.createElement === 'function';
+}
+
+/**
+ * Cuts the rectangle `rect` ({ x, y, w, h }) of a loaded picture into a canvas of its own and makes
+ * `keyColor` transparent. `into` ({ width, height, ox, oy }) puts the rectangle at (ox, oy) of a
+ * bigger canvas (a trimmed atlas frame). Returns null when no 2D context is available.
+ */
+export function cutSheetCell(source, rect, keyColor, into) {
+  const canvas = document.createElement('canvas');
+  canvas.width = into?.width ?? rect.w;
+  canvas.height = into?.height ?? rect.h;
+  const g = canvas.getContext('2d', { willReadFrequently: true });
+  if (!g) return null;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(source, rect.x, rect.y, rect.w, rect.h, into?.ox ?? 0, into?.oy ?? 0, rect.w, rect.h);
+  const key = parseKeyColor(keyColor);
+  if (key) {
+    const pixels = g.getImageData(0, 0, canvas.width, canvas.height);
+    keyOutPixels(pixels.data, key);
+    g.putImageData(pixels, 0, 0);
+  }
+  return canvas;
+}
+
+/** The size of the canvas of a frame: its rectangle, or the whole animation box when it is trimmed. */
+function cellBox(anim, frame) {
+  return frame.ox !== undefined && frame.oy !== undefined
+    ? { width: anim.width, height: anim.height, ox: frame.ox, oy: frame.oy }
+    : undefined;
+}
+
+/** Texture key of the canvas holding one rectangle of a picture (Phaser). */
+export function cellKey(frame, anim) {
+  const trim = frame.ox !== undefined && frame.oy !== undefined ? `_t${frame.ox}_${frame.oy}` : '';
+  return `${pictureKey(frame.path)}__${frameName(frame)}${trim}${anim?.keyColor ? `_k${anim.keyColor.slice(1)}` : ''}`;
+}
+
+/** True when the frame of this animation is played from a canvas of its own. */
+const isCell = (frame) => !!frame.w && canCutSheets();
+
 /** Name of one frame of a Phaser texture: the rectangle, or `__BASE` for a whole picture. */
 export function frameName(frame) {
   return frame.w ? `r_${frame.x}_${frame.y}_${frame.w}_${frame.h}` : '__BASE';
@@ -77,12 +140,13 @@ export function frameLayout(anim, frame, box) {
 
 /** Texture key of the first picture of an animation (for `this.add.sprite(x, y, key)`). */
 export function textureOf(anim) {
-  return pictureKey(anim.frames[0].path);
+  const first = anim.frames[0];
+  return isCell(first) ? cellKey(first, anim) : pictureKey(first.path);
 }
 
 /** Frame name to give with {@link textureOf}: `this.add.sprite(x, y, textureOf(a), firstFrame(a))`. */
 export function firstFrame(anim) {
-  return frameName(anim.frames[0]);
+  return isCell(anim.frames[0]) ? '__BASE' : frameName(anim.frames[0]);
 }
 
 /**
@@ -96,8 +160,19 @@ export function buildAnimation(scene, anim, key) {
   for (const f of anim.frames) {
     const texKey = pictureKey(f.path);
     if (!scene.textures.exists(texKey)) return false;
-    const name = frameName(f);
     const texture = scene.textures.get(texKey);
+    if (isCell(f)) {
+      // A rectangle of a sheet gets a texture of its own: nothing of its neighbours can bleed in.
+      const cell = cellKey(f, anim);
+      if (!scene.textures.exists(cell)) {
+        const canvas = cutSheetCell(texture.getSourceImage(), f, anim.keyColor, cellBox(anim, f));
+        if (!canvas) return false;
+        scene.textures.addCanvas(cell, canvas);
+      }
+      frames.push({ key: cell, frame: '__BASE' });
+      continue;
+    }
+    const name = frameName(f);
     if (f.w && !texture.has(name)) {
       const added = texture.add(name, 0, f.x, f.y, f.w, f.h);
       if (added && f.ox !== undefined && f.oy !== undefined) {
@@ -106,6 +181,8 @@ export function buildAnimation(scene, anim, key) {
     }
     frames.push({ key: texKey, frame: name });
   }
+  // One picture cut from a sheet: the texture is all there is to build, nothing to play.
+  if (frames.length < 2 && isCell(anim.frames[0])) return true;
   scene.anims.create({
     key,
     frames,
@@ -160,6 +237,13 @@ export function stillIsFirstPicture(anim, url) {
  */
 export function aliasStillPicture(scene, anim, key) {
   if (scene.textures.exists(key)) return true;
+  if (isCell(anim.frames[0])) {
+    // The still picture of a sheet slot is its first rectangle, cut out (see buildAnimation).
+    const cell = cellKey(anim.frames[0], anim);
+    if (!scene.textures.exists(cell)) return false;
+    scene.textures.addCanvas(key, scene.textures.get(cell).getSourceImage());
+    return true;
+  }
   const source = scene.textures.exists(pictureKey(anim.frames[0].path))
     ? scene.textures.get(pictureKey(anim.frames[0].path))
     : null;
@@ -220,6 +304,20 @@ export async function loadAnimationFrames(anim) {
   for (const f of anim.frames) {
     const img = images.get(f.path);
     if (!img) return null;
+    if (isCell(f)) {
+      // Cut into a canvas of its own (GB-064): no neighbour, background made transparent.
+      const cell = cutSheetCell(img, f, anim.keyColor);
+      if (!cell) return null;
+      frames.push({
+        img: cell,
+        x: 0,
+        y: 0,
+        w: f.w,
+        h: f.h,
+        ...(f.ox !== undefined ? { ox: f.ox, oy: f.oy } : {}),
+      });
+      continue;
+    }
     frames.push({
       img,
       x: f.x ?? 0,

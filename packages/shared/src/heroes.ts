@@ -30,6 +30,29 @@ const SafePathSchema = z
   .min(1)
   .refine((p) => !p.startsWith('/') && !p.split('/').includes('..'), 'unsafe path');
 
+/**
+ * A rectangle of a sheet in pixels (GB-064), like the x / y / w / h of an animation frame. Heroes of
+ * packs that only ship sheets name their pictures by `sheet path + rectangle`.
+ */
+export const SheetRectSchema = z.object({
+  x: z.number().int().min(0),
+  y: z.number().int().min(0),
+  w: z.number().int().positive(),
+  h: z.number().int().positive(),
+});
+
+/** Rectangles of the frames of each animation (same lengths as `HeroFrames`). */
+export const HeroFrameRectsSchema = z.object({
+  idle: z.array(SheetRectSchema).optional(),
+  walk: z.array(SheetRectSchema).optional(),
+  jump: z.array(SheetRectSchema).optional(),
+  hurt: z.array(SheetRectSchema).optional(),
+});
+export type HeroFrameRects = z.infer<typeof HeroFrameRectsSchema>;
+
+/** `#rrggbb`: opaque background colour of a sheet, made transparent when the picture is used. */
+export const KeyColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+
 /** Frames of each animation, as paths relative to data/assets/. A missing animation = none. */
 export const HeroFramesSchema = z.object({
   idle: z.array(SafePathSchema).optional(),
@@ -39,34 +62,52 @@ export const HeroFramesSchema = z.object({
 });
 export type HeroFrames = z.infer<typeof HeroFramesSchema>;
 
-export const HeroEntrySchema = z.object({
-  /** Stable unique id, "<library>/<character-slug>". */
-  id: z.string().min(1),
-  /** Library folder under data/assets/ ("online" for downloaded heroes). */
-  library: z.string().min(1),
-  origin: z.enum(['library', 'online']).default('library'),
-  dimension: z.enum(['2d', '3d']),
-  views: z.array(HeroViewSchema).min(1),
-  /** Readable names, never file names. */
-  name: z.object({ fr: z.string().min(1), en: z.string().min(1) }),
-  /** Lowercase English search tags, translated for display (see heroTagLabel). */
-  tags: z.array(z.string().min(1)),
-  /** Picture used as the thumbnail and the "still" hero. */
-  image: SafePathSchema,
-  /** 2D: animation frames (every frame is also a manifest-style path). */
-  frames: HeroFramesSchema.optional(),
-  /** 3D: the glTF model (.glb / .gltf). */
-  model: SafePathSchema.optional(),
-  facing: HeroFacingSchema.default('side'),
-  /** True for pixel art (scaled without smoothing). */
-  pixelArt: z.boolean().optional(),
-  width: z.number().int().positive().optional(),
-  height: z.number().int().positive().optional(),
-  license: z.literal('CC0'),
-  /** Page the hero comes from (credits). */
-  source: z.url(),
-  author: z.string().optional(),
-});
+export const HeroEntrySchema = z
+  .object({
+    /** Stable unique id, "<library>/<character-slug>". */
+    id: z.string().min(1),
+    /** Library folder under data/assets/ ("online" for downloaded heroes). */
+    library: z.string().min(1),
+    origin: z.enum(['library', 'online']).default('library'),
+    dimension: z.enum(['2d', '3d']),
+    views: z.array(HeroViewSchema).min(1),
+    /** Readable names, never file names. */
+    name: z.object({ fr: z.string().min(1), en: z.string().min(1) }),
+    /** Lowercase English search tags, translated for display (see heroTagLabel). */
+    tags: z.array(z.string().min(1)),
+    /** Picture used as the thumbnail and the "still" hero. */
+    image: SafePathSchema,
+    /** Rectangle of `image` when it is a sheet (GB-064); absent = the whole picture. */
+    imageRect: SheetRectSchema.optional(),
+    /** 2D: animation frames (every frame is also a manifest-style path). */
+    frames: HeroFramesSchema.optional(),
+    /**
+     * Rectangle of each frame when the frames are parts of a sheet (GB-064): `frames` then repeats
+     * the path of the sheet and `frameRects[anim][i]` says which part is frame i.
+     */
+    frameRects: HeroFrameRectsSchema.optional(),
+    /** Opaque background colour of the sheet (made transparent when the hero is shown or played). */
+    keyColor: KeyColorSchema.optional(),
+    /** 3D: the glTF model (.glb / .gltf). */
+    model: SafePathSchema.optional(),
+    facing: HeroFacingSchema.default('side'),
+    /** True for pixel art (scaled without smoothing). */
+    pixelArt: z.boolean().optional(),
+    width: z.number().int().positive().optional(),
+    height: z.number().int().positive().optional(),
+    license: z.literal('CC0'),
+    /** Page the hero comes from (credits). */
+    source: z.url(),
+    author: z.string().optional(),
+  })
+  .superRefine((hero, ctx) => {
+    for (const anim of ['idle', 'walk', 'jump', 'hurt'] as const) {
+      const rects = hero.frameRects?.[anim];
+      if (rects && rects.length !== (hero.frames?.[anim]?.length ?? 0)) {
+        ctx.addIssue({ code: 'custom', message: `frameRects.${anim} must match frames.${anim}` });
+      }
+    }
+  });
 export type HeroEntry = z.infer<typeof HeroEntrySchema>;
 
 export const HeroIndexSchema = z.object({
@@ -86,13 +127,33 @@ export interface HeroSlotValue {
   pixelArt?: boolean;
   /** Still picture for the studio (also the only picture of a 3D hero). */
   preview: string;
+  /** Rectangle of `preview` when it is a sheet (GB-064). */
+  previewRect?: z.infer<typeof SheetRectSchema>;
   /** Frames as absolute URLs (2D only). */
   frames?: Partial<Record<HeroAnimation, string[]>>;
+  /** Rectangle of each frame when the frames are parts of a sheet (GB-064). */
+  rects?: Partial<Record<HeroAnimation, z.infer<typeof SheetRectSchema>[]>>;
+  /** Opaque background colour of the sheet, to make transparent (`#rrggbb`). */
+  keyColor?: string;
   credit?: { source: string; author?: string };
 }
 
 /** Same escaping as `assetUrl` (this file only imports zod, so it cannot import assets.ts). */
 const url = (path: string) => `/assets/${path.split('/').map(encodeURIComponent).join('/')}`;
+
+/** Rectangles of the frames kept in `frames` (the idle fallback picture has the image rectangle). */
+function heroRects(
+  hero: HeroEntry,
+  frames: Partial<Record<HeroAnimation, string[]>>,
+): NonNullable<HeroSlotValue['rects']> {
+  const rects: NonNullable<HeroSlotValue['rects']> = {};
+  for (const anim of ['idle', 'walk', 'jump', 'hurt'] as const) {
+    const list = hero.frameRects?.[anim];
+    if (list?.length) rects[anim] = list;
+    else if (anim === 'idle' && frames.idle && hero.imageRect) rects.idle = [hero.imageRect];
+  }
+  return rects;
+}
 
 /** What a game needs to know about the chosen hero: URLs of the frames or of the model. */
 export function heroSlotValue(hero: HeroEntry): HeroSlotValue {
@@ -110,6 +171,9 @@ export function heroSlotValue(hero: HeroEntry): HeroSlotValue {
     preview: url(hero.image),
     ...(hero.pixelArt ? { pixelArt: true } : {}),
     ...(hero.model ? {} : { frames }),
+    ...(hero.imageRect ? { previewRect: hero.imageRect } : {}),
+    ...(hero.model || !hero.frameRects ? {} : { rects: heroRects(hero, frames) }),
+    ...(hero.keyColor ? { keyColor: hero.keyColor } : {}),
     credit: { source: hero.source, ...(hero.author ? { author: hero.author } : {}) },
   };
 }

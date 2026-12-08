@@ -22,7 +22,8 @@ export function resolveArtUrls(slotKeys, assetSlots = {}) {
 
 /**
  * Animations of the slots (assets.json `animation`), for /vendor/gb-anim.js: slot key -> animation.
- * Only real animations (two frames or more, pictures of their own) are returned.
+ * Real animations (two frames or more) are returned, and also a still picture that is a rectangle
+ * of a sheet (GB-064: one frame with x / y / w / h): gb-anim cuts it out as the slot picture.
  * @param {string[]} keys art slot keys of the game
  * @param {Record<string, {animation?: object}>} assetSlots content of assets.json (`slots`)
  */
@@ -30,7 +31,8 @@ export function readSlotAnimations(keys, assetSlots = {}) {
   const anims = {};
   for (const key of keys) {
     const anim = assetSlots?.[key]?.animation;
-    if (anim && Array.isArray(anim.frames) && anim.frames.length >= 2) anims[key] = anim;
+    if (!anim || !Array.isArray(anim.frames)) continue;
+    if (anim.frames.length >= 2 || anim.frames[0]?.w) anims[key] = anim;
   }
   return anims;
 }

@@ -126,6 +126,10 @@ export interface ThemeSlotSource {
 interface AnimationLike {
   id: string;
   frames: readonly { path: string; x?: number; y?: number; w?: number; h?: number }[];
+  /** Opaque background colour of the sheet the rectangles come from (GB-064). */
+  keyColor?: string | undefined;
+  /** Pixel art whatever the size of the pack (a sheet is big, its tiles are not). */
+  pixelArt?: boolean | undefined;
   fps: number;
   loop: boolean;
   width: number;
@@ -141,13 +145,14 @@ function animationSlot(a: AnimationLike, pack: PackEntry | undefined): Slot {
   const first = a.frames[0]!;
   return {
     url: assetUrl({ path: first.path }),
-    ...(isPixelPack(pack) ? { pixelArt: true } : {}),
+    ...(isPixelPack(pack) || a.pixelArt ? { pixelArt: true } : {}),
     animation: {
       id: a.id,
       fps: a.fps,
       loop: a.loop,
       width: a.width,
       height: a.height,
+      ...(a.keyColor ? { keyColor: a.keyColor } : {}),
       frames: a.frames.map((f) => ({
         path: f.path,
         ...(f.w !== undefined ? { x: f.x, y: f.y, w: f.w, h: f.h } : {}),
@@ -200,6 +205,32 @@ function curated(
     if (found.some((e) => !e)) continue;
     const entries = found as AssetManifestEntry[];
     const first = entries[0]!;
+    const rects = item.rects;
+    if (rects) {
+      // Rectangles of a sheet (GB-064): played as an animation of rectangles, even a still one
+      // (one frame), so the game cuts the picture out of the sheet.
+      if (rects.length !== entries.length) continue;
+      out.push({
+        key: `${first.path}#${rects[0]!.x},${rects[0]!.y}`,
+        make: () =>
+          animationSlot(
+            {
+              id: `${packId}/roles/${role}-${n}`,
+              frames: entries.map((e, i) => ({ path: e.path, ...rects[i]! })),
+              fps: item.fps ?? 6,
+              loop: true,
+              width: Math.max(...rects.map((r) => r.w)),
+              height: Math.max(...rects.map((r) => r.h)),
+              keyColor: item.keyColor,
+              pixelArt: pack?.styles.includes('pixel-art') ?? false,
+              author: first.author,
+              source: first.source,
+            },
+            pack,
+          ),
+      });
+      continue;
+    }
     if (!animated) {
       out.push({ key: first.path, make: () => stillSlot(first, pack) });
       continue;

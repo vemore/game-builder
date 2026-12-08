@@ -30,9 +30,14 @@ async function describeHero(project: Project, gameDir: string, locale: Locale): 
       const anims = Object.entries(hero.frames ?? {})
         .filter(([, urls]) => urls.length > 0)
         .map(([name]) => name);
-      return anims.length > 1
-        ? `${base} ${t(locale, 'server:brief.heroFrames', { anims: anims.join(', ') })}`
-        : base;
+      const withFrames =
+        anims.length > 1
+          ? `${base} ${t(locale, 'server:brief.heroFrames', { anims: anims.join(', ') })}`
+          : base;
+      // Parts of a sheet (GB-064): the url alone would show the whole sheet.
+      return hero.rects || hero.previewRect
+        ? `${withFrames} ${t(locale, 'server:brief.heroSheet')}`
+        : withFrames;
     }
     return t(locale, 'server:brief.upload', { url: hero.url });
   } catch {

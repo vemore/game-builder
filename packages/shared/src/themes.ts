@@ -171,10 +171,28 @@ const PreviewPathSchema = z
   .min(1)
   .refine((p) => !p.startsWith('/') && !p.split('/').includes('..'), 'unsafe path');
 
+/** A rectangle of a sheet, in pixels (GB-064). */
+const SpriteRectSchema = z.object({
+  x: z.number().int().min(0),
+  y: z.number().int().min(0),
+  w: z.number().int().positive(),
+  h: z.number().int().positive(),
+});
+
 /** A small animated (or still) sprite of a theme scene: pictures of the library, in play order. */
 export const ThemeSpriteSchema = z.object({
   /** Paths relative to /assets/. One path = a still picture. */
   frames: z.array(PreviewPathSchema).min(1).max(32),
+  /**
+   * Rectangle of each frame when the frames are parts of a sheet (GB-064; same length as
+   * `frames`, which then repeat the path of the sheet).
+   */
+  rects: z.array(SpriteRectSchema).max(32).optional(),
+  /** Opaque background colour (`#rrggbb`) of the sheet, drawn transparent. */
+  keyColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
   fps: z.number().positive().max(60),
 });
 export type ThemeSprite = z.infer<typeof ThemeSpriteSchema>;

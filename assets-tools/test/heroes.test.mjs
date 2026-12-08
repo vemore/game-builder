@@ -221,3 +221,54 @@ test('the base Pixel Platformer pack gives five little astronauts with a two-pic
     `${lib}/Tiles/Characters/tile_0010.png`,
   ]);
 });
+
+test('heroes of sheet-only packs are rectangles of the sheet (GB-064)', async () => {
+  const shared = await import('../../packages/shared/src/heroes.ts');
+  const roles = await import('../../packages/shared/src/pack-roles.ts');
+  const sheet = (id) => `${roles.SHEETS[id].pack}/${roles.SHEETS[id].path}`;
+  const entries = ['redux', 'oneBit'].map((id) =>
+    entry(roles.SHEETS[id].pack, roles.SHEETS[id].path, {
+      kind: 'tileset',
+      width: 692,
+      height: 692,
+    }),
+  );
+  const heroes = buildHeroes(entries);
+  assert.equal(heroes.length, 13);
+  const redux = heroes.filter((h) => h.library === 'kenney-platformer-art-pixel-redux');
+  assert.equal(redux.length, 5);
+  for (const h of redux) {
+    assert.equal(h.image, sheet('redux'));
+    assert.equal(h.keyColor, '#5e81a2');
+    assert.deepEqual(h.views, ['side']);
+    assert.equal(h.frames.walk.length, 2);
+    assert.equal(h.frameRects.walk.length, 2);
+    assert.deepEqual(h.imageRect, h.frameRects.idle[0]);
+    assert.deepEqual([h.width, h.height], [h.imageRect.w, h.imageRect.h]);
+  }
+  const bit = heroes.filter((h) => h.library === 'kenney-1-bit-pack');
+  assert.equal(bit.length, 8);
+  for (const h of bit) {
+    assert.equal(h.keyColor, undefined); // transparent sheet
+    assert.equal(h.imageRect.w, 16);
+    assert.equal(h.imageRect.x % 16, 0);
+    assert.equal(h.imageRect.y % 16, 0);
+  }
+  // The index is valid and a hero never shares a name with another one.
+  const index = { version: 1, generatedAt: new Date().toISOString(), heroes };
+  assert.ok(shared.HeroIndexSchema.safeParse(index).success);
+  assert.equal(new Set(heroes.map((h) => h.name.fr)).size, heroes.length);
+  // Without the sheet in the manifest there is no hero.
+  assert.equal(buildHeroes([entry('kenney-1-bit-pack', 'Sample.png')]).length, 0);
+});
+
+test('a hero whose frame rectangles do not match its frames is refused (GB-064)', async () => {
+  const shared = await import('../../packages/shared/src/heroes.ts');
+  const entries = [
+    entry('kenney-platformer-art-pixel-redux', 'spritesheet.png', { kind: 'sprite' }),
+  ];
+  const [hero] = buildHeroes(entries);
+  assert.ok(shared.HeroEntrySchema.safeParse(hero).success);
+  const broken = { ...hero, frameRects: { ...hero.frameRects, walk: [hero.frameRects.walk[0]] } };
+  assert.equal(shared.HeroEntrySchema.safeParse(broken).success, false);
+});

@@ -13,6 +13,8 @@ import { Trans, useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { errorKeyOf } from '../api/errors';
 import { GlossaryText } from '../learning';
+import type { SheetRect } from '../utils/sheet-cut';
+import { SheetPicture } from './SheetPicture';
 import { Spinner } from './Spinner';
 import { UploadButton } from './UploadButton';
 
@@ -28,8 +30,14 @@ export interface ChosenHero {
   source: string | null;
   /** Author of the picture, when known. */
   author: string | null;
+  /** Rectangle of `image` when it is a sheet (GB-064). */
+  rect?: SheetRect | undefined;
   /** Walk frames (URLs usable by the studio), empty when the hero has no animation. */
   walk: string[];
+  /** Rectangle of each walk frame when they are parts of a sheet (GB-064). */
+  walkRects?: SheetRect[] | undefined;
+  /** Opaque background colour of the sheet, shown transparent. */
+  keyColor?: string | undefined;
   /** Small pictures look better scaled without smoothing. */
   pixelArt: boolean;
 }
@@ -51,7 +59,10 @@ export function chosenHero(project: Project, locale: 'fr' | 'en'): ChosenHero | 
       image: shown,
       source: slot.credit?.source ?? null,
       author: slot.credit?.author ?? null,
+      ...(slot.previewRect ? { rect: slot.previewRect } : {}),
       walk: walk.length >= 2 ? walk : [],
+      ...(walk.length >= 2 && slot.rects?.walk ? { walkRects: slot.rects.walk } : {}),
+      ...(slot.keyColor ? { keyColor: slot.keyColor } : {}),
       pixelArt: slot.pixelArt === true,
     };
   } catch {
@@ -111,13 +122,16 @@ function ChosenPreview({ chosen }: { chosen: ChosenHero }) {
     const timer = window.setInterval(() => setIndex((i) => (i + 1) % walk.length), 140);
     return () => window.clearInterval(timer);
   }, [animated, walk]);
-  const src = animated ? walk[index % walk.length]! : chosen.image;
+  const at = index % Math.max(walk.length, 1);
+  const src = animated ? walk[at]! : chosen.image;
+  const rect = animated ? chosen.walkRects?.[at] : chosen.rect;
   return (
     <div className="hero-chosen__preview">
-      <img
+      <SheetPicture
         className={`hero-chosen__img${chosen.pixelArt ? ' hero-chosen__img--pixel' : ''}`}
         src={studioUrl(src)}
-        alt=""
+        rect={rect}
+        keyColor={chosen.keyColor}
         data-animated={animated ? 'true' : undefined}
       />
       {animated && <span className="muted">{t('wizard:ui.hero.walkPreview')}</span>}
@@ -159,7 +173,9 @@ function HeroTile({
     [],
   );
 
-  const picture = index >= 0 && walk[index] ? walk[index] : hero.image;
+  const walking = index >= 0 && walk[index];
+  const picture = walking ? walk[index]! : hero.image;
+  const rect = walking ? hero.frameRects?.walk?.[index] : hero.imageRect;
   return (
     <li>
       <button
@@ -173,10 +189,11 @@ function HeroTile({
         onBlur={stop}
         onClick={() => onPick(hero)}
       >
-        <img
+        <SheetPicture
           className={hero.pixelArt ? 'hero-tile__img hero-tile__img--pixel' : 'hero-tile__img'}
           src={thumbUrl(picture)}
-          alt=""
+          rect={rect}
+          keyColor={hero.keyColor}
           loading="lazy"
         />
         <span className="hero-tile__name">{name}</span>

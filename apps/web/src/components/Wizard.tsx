@@ -29,6 +29,7 @@ import { CustomRules, IdeaQuestions } from './IdeaSteps';
 import { HeroStep, chosenHero } from './HeroStep';
 import { PreviewMedia } from './PreviewMedia';
 import { ThemeScene } from './ThemeScene';
+import { SheetPicture } from './SheetPicture';
 import { Spinner } from './Spinner';
 
 /** What the right panel shows while the child looks at a card (hover, focus) or after a pick. */
@@ -551,10 +552,11 @@ export function Wizard({
                   return (
                     <li key={s.id} className="wizard__summary-hero">
                       {hero && (
-                        <img
+                        <SheetPicture
                           className="wizard__summary-img"
                           src={hero.image.startsWith('/') ? hero.image : `/assets/${hero.image}`}
-                          alt=""
+                          rect={hero.rect}
+                          keyColor={hero.keyColor}
                         />
                       )}
                       <GlossaryText text={text} />
