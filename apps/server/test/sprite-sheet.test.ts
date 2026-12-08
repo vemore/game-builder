@@ -547,14 +547,14 @@ describe('other formats and separate frames (GB-013)', () => {
       expect(first.data[3]).toBe(0);
     });
 
-    it('drops empty pictures and fits big ones in 256 px', () => {
+    it('drops empty pictures and fits big ones in 128 px (GB-079)', () => {
       const empty = img(10, 10, () => [0, 0, 0, 0]);
       const huge = img(600, 400, (x, y) =>
         x >= 100 && x < 500 && y >= 0 && y < 400 ? [0, 0, 200, 255] : [0, 0, 0, 0],
       );
       const result = cutFrameImages([empty, huge, huge]);
       expect(result.frames).toHaveLength(2);
-      expect(Math.max(result.width, result.height)).toBe(256);
+      expect(Math.max(result.width, result.height)).toBe(128);
     });
 
     it('refuses pictures with neither transparency nor a plain background', () => {

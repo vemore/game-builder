@@ -808,7 +808,13 @@ export function cutPixels(
           (b) => !inWalk.has(b) && colourMatch(walkFirst, cropOf(b)) >= EXTRA_MIN_COLOUR_MATCH,
         )
       : [];
-  const runs = buildRows(others)
+  // The walk may be the wrong row (the idle row can win, GB-078): when nothing else shares the
+  // walk's colours, every other pose of the same shapes is offered as a candidate.
+  const candidates =
+    others.length > 0 || sprites.length > MAX_EXTRA_SPRITES
+      ? others
+      : similar.filter((b) => !inWalk.has(b));
+  const runs = buildRows(candidates)
     .flatMap((row) =>
       Array.from({ length: Math.ceil(row.length / MAX_FRAMES) }, (_, i) =>
         row.slice(i * MAX_FRAMES, (i + 1) * MAX_FRAMES),
@@ -989,8 +995,11 @@ export function assertHero(result: SpriteResult): SpriteResult {
 // of a sheet (GB-013)
 // ---------------------------------------------------------------------------------------------
 
-/** Hero pictures are reduced to fit this many pixels: they are drawn at a few dozen on screen. */
-const MAX_HERO_SIDE = 256;
+/**
+ * Hero pictures are reduced to fit this many pixels (GB-079): they are drawn at a few dozen on
+ * screen. Pixel art (64 px at most) is never touched.
+ */
+const MAX_HERO_SIDE = 128;
 /** At most this many frames per animation are kept (evenly spread). */
 const MAX_HERO_FRAMES = 12;
 

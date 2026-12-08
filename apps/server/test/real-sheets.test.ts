@@ -4,7 +4,7 @@ import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { cutSprites } from '../src/assets/sprite-cut';
-import { SpriteUnsupportedError } from '../src/assets/sprite-sheet';
+import { SpriteUnsupportedError, applyPoses } from '../src/assets/sprite-sheet';
 
 /**
  * Real CC0 sheets from OpenGameArt (see fixtures/sheets/README.md): what the cutting has to make
@@ -82,6 +82,17 @@ describe('real sprite sheets', () => {
     expect(count.red + count.blue).toBe(0);
     // The poses of the other characters stay out of the extra poses of the hero.
     expect(result.extraRuns!.runs.length).toBeGreaterThan(3);
+  });
+
+  it('offers the labelled MOVEMENT row as a candidate walk, and the AI answer can pick it (GB-078)', () => {
+    const result = cutSprites(load('classic-hero-and-baddies.png'));
+    // Line 0 is the idle row (4 poses); line 7 of the contact sheet (run 6) is MOVEMENT (3 poses).
+    expect(result.extraRuns!.walk).toHaveLength(4);
+    expect(result.extraRuns!.runs[6]).toHaveLength(3);
+    expect(result.extraRuns!.sheet).toBeDefined();
+    const fixed = applyPoses(result, { walk: { run: 6 } });
+    expect(fixed.frames).toHaveLength(3);
+    expect(fixed.frames.length).toBeLessThan(result.frames.length);
   });
 
   it('cuts the same sheets saved as high quality JPEG (flat background, no alpha)', () => {

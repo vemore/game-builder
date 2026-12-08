@@ -11,5 +11,7 @@ Dis quelles lignes montrent :
 
 Les poses sont rognées et alignées par le bas : la hauteur du saut ne se voit pas, juge la posture (genoux pliés, bras levés, corps étiré ou qui tombe). Choisis une ligne seulement si tu es presque sûr. Sinon mets `null`. Une même ligne ne peut pas servir deux fois. {{sheetNote}} Quand elle est jointe, ses titres (« JUMP », « HURT », « KNOCK-BACK »...) t'aident à reconnaître les lignes.
 
+Les titres de la planche (« IDLE » attente, « MOVEMENT » / « WALK » marche, « JUMP », « HURT ») sont la meilleure indication : si la ligne 0 est une attente (IDLE) et qu'une ligne est sous le titre de la marche, donne-la dans `walk`.
+
 Réponds uniquement avec ce JSON, sans bloc de code :
 {"walk": null, "jump": 1, "hurt": null}
