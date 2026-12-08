@@ -47,6 +47,18 @@ export function outlineWidth(style, w, h) {
 
 // --- Phaser 4 camera filters ------------------------------------------------------------------
 
+/**
+ * Levels per colour channel kept by the pixel-art look (GB-074, GB-073). 6 levels (the first
+ * choice) squashed every soft gradient or tint of the CC0 assets: a sky turned into a teal / blue
+ * checkerboard band, dark themes went grey, desert trees olive. 24 levels (about 14 000 colours)
+ * keep the "limited palette" feel but stay faithful to the colours of the art; 16 left visible
+ * bands on dark skies, 18 speckled them. No dithering in the filter: its noise (Phaser's
+ * interleaved gradient noise, one grain per screen pixel) ignores the 3 px grid of the big pixels
+ * and dirties the flat tiles. The platformer sky is dithered by the template on the same levels
+ * (`PIXEL_ART_LEVELS` in platformer-2d/game/src/palette.js: keep the two equal, a test checks it).
+ */
+export const PIXEL_ART_LEVELS = 24;
+
 const WOBBLE_FRAMES = 3;
 const WOBBLE_W = 160;
 const WOBBLE_H = 90;
@@ -129,7 +141,8 @@ export function applyPhaserStyle(scene, style) {
   if (style === 'pixel-art') {
     // Big square pixels and a small palette: the look of an old console.
     list.addPixelate(3);
-    list.addQuantize({ steps: [6, 6, 6, 1], dither: false });
+    const n = PIXEL_ART_LEVELS;
+    list.addQuantize({ steps: [n, n, n, 1], dither: false });
     return true;
   }
   if (style === 'cartoon') {
