@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  HeroEntrySchema,
   ThemePreviewSchema,
   type AnimationEntry,
   type AssetManifestEntry,
@@ -445,6 +446,79 @@ describe('pickThemeSlots: base pack enemies and Desert Shooter monsters (GB-052,
     expect(slots.decor?.url).toBe(`/assets/${id}/PNG/Tiles/Tiles/tile_0063.png`);
     expect(slots.decor2?.url).toContain('tile_0058');
   });
+
+  it('gives the Desert Shooter monsters their squashed picture and a key as coin (GB-067, GB-068)', () => {
+    const id = 'kenney-desert-shooter-pack';
+    const packs = new Map([
+      [id, pack(id, { styles: ['pixel-art'], views: ['topdown'], resolution: 'small' })],
+    ]);
+    const desert = theme({
+      id: 'desert',
+      style: 'pixel-art',
+      views: ['topdown'],
+      mainPack: id,
+      packs: [id],
+      compatiblePacks: [],
+    });
+    const entries = [
+      ...[12, 13, 14, 15].map((n) => tile(id, 'PNG/Enemies/Tiles', n)),
+      ...[201, 198].map((n) => tile(id, 'PNG/Tiles/Tiles', n)),
+    ];
+    const slots = pickThemeSlots(
+      { style: 'pixel-art', theme: desert, packs, entries, animations: [], views: ['topdown'] },
+      ['enemy', 'coin', 'coin2'],
+    );
+    expect(slots.enemy?.hurtUrl).toBe(`/assets/${id}/PNG/Enemies/Tiles/tile_0015.png`);
+    expect(slots.coin?.url).toBe(`/assets/${id}/PNG/Tiles/Tiles/tile_0201.png`);
+    expect(slots.coin2?.url).toContain('tile_0198');
+  });
+
+  it('keeps a still enemy without squashed picture as it is (GB-068)', () => {
+    const id = 'kenney-pixel-platformer';
+    const packs = new Map([
+      [id, pack(id, { styles: ['pixel-art'], views: ['side'], resolution: 'small' })],
+    ]);
+    const th = theme({
+      id: 'grassland',
+      style: 'pixel-art',
+      views: ['side'],
+      mainPack: id,
+      packs: [id],
+      compatiblePacks: [],
+    });
+    const entries = [15, 16, 17, 21, 22].map((n) => tile(id, 'Tiles/Characters', n));
+    const slots = pickThemeSlots(
+      { style: 'pixel-art', theme: th, packs, entries, animations: [], views: ['side'] },
+      ['enemy', 'enemy2'],
+    );
+    expect(slots.enemy?.hurtUrl).toContain('tile_0017');
+    // The big robot's squashed tile (23) is not in the index: no hurt picture, no error.
+    expect(slots.enemy2?.hurtUrl).toBeUndefined();
+    expect(slots.enemy2?.animation?.frames).toHaveLength(2);
+  });
+
+  it('borrows the purse of the platformer expansion as coin of Scribble Dungeons (GB-066)', () => {
+    const dun = 'kenney-scribble-dungeons';
+    const lib = 'kenney-scribble-platformer-expansion';
+    const packs = new Map([
+      [dun, pack(dun, { styles: ['hand-drawn'], views: ['topdown'], resolution: 'large' })],
+      [lib, pack(lib, { styles: ['hand-drawn'], views: ['side'], resolution: 'large' })],
+    ]);
+    const th = theme({
+      id: 'dungeon',
+      style: 'hand-drawn',
+      views: ['topdown'],
+      mainPack: dun,
+      packs: [dun],
+      compatiblePacks: [],
+    });
+    const entries = [sprite(lib, `PNG/Default/bag`, ['items'], 64)];
+    const slots = pickThemeSlots(
+      { style: 'hand-drawn', theme: th, packs, entries, animations: [], views: ['topdown'] },
+      ['coin'],
+    );
+    expect(slots.coin?.assetId).toBe(`${lib}/PNG/Default/bag`);
+  });
 });
 
 describe('buildThemePreview', () => {
@@ -507,6 +581,13 @@ describe('buildThemePreview', () => {
       entriesByLibrary,
     });
     expect(curated.ground).toEqual(['main/PNG/Tiles/Tiles/tile_0065.png']);
+    const none = buildThemePreview({
+      ...base,
+      packs: new Map([['main', pack('main', { groundTiles: [] })]]),
+      theme: theme(),
+      entriesByLibrary,
+    });
+    expect(none.ground).toEqual([]);
   });
 
   it('shows the hero, enemy, items and scenery of the theme, and a hero of the style when needed (GB-048)', () => {
@@ -649,5 +730,127 @@ describe('pickGroundSlot (GB-057)', () => {
       pickGroundSlot(source({ views: ['side'], entries: [tile('sand-top', 'Tiles/sandMid')] })),
     ).toBeUndefined();
     expect(pickGroundSlot(source({ entries: [] }))).toBeUndefined();
+  });
+});
+
+describe('theme slots and scenes made of rectangles of a sheet (GB-064)', () => {
+  const redux = 'kenney-platformer-art-pixel-redux';
+  const oneBit = 'kenney-1-bit-pack';
+  const sheet = (library: string, path: string): AssetManifestEntry => ({
+    ...sprite(library, path.replace(/\.png$/, ''), ['spritesheet'], 692),
+    path: `${library}/${path}`,
+    id: `${library}/${path}`,
+  });
+  const sheetPacks = new Map([
+    // `large` like the real index says: a sheet is big, its pictures are pixel art all the same.
+    [redux, pack(redux, { styles: ['pixel-art'], views: ['side'], resolution: 'large' })],
+    [oneBit, pack(oneBit, { styles: ['pixel-art'], views: ['topdown'], resolution: 'large' })],
+  ]);
+  const grass = theme({
+    style: 'pixel-art',
+    mainPack: redux,
+    packs: [redux],
+    compatiblePacks: [],
+  });
+  const entries = [
+    sheet(redux, 'spritesheet.png'),
+    sheet(oneBit, 'Tilesheet/colored_transparent_packed.png'),
+  ];
+  const pick = (keys: string[]) =>
+    pickThemeSlots(
+      {
+        style: 'pixel-art',
+        theme: grass,
+        packs: sheetPacks,
+        entries,
+        animations: [],
+        views: ['side'],
+      },
+      keys,
+    );
+
+  it('plays an enemy of a sheet as an animation of rectangles, background keyed out', () => {
+    const { enemy } = pick(['enemy']);
+    expect(enemy?.url).toBe(`/assets/${redux}/spritesheet.png`);
+    expect(enemy?.pixelArt).toBe(true);
+    expect(enemy?.animation?.keyColor).toBe('#5e81a2');
+    expect(enemy?.animation?.frames).toHaveLength(2);
+    for (const f of enemy?.animation?.frames ?? []) {
+      expect(f.path).toBe(`${redux}/spritesheet.png`);
+      expect(f.w).toBeGreaterThan(0);
+    }
+    expect(enemy?.animation?.width).toBeGreaterThanOrEqual(13);
+  });
+
+  it('gives a still picture of a sheet as a one-frame animation, a different one per slot', () => {
+    const slots = pick(['coin', 'gem', 'decor', 'decor2', 'decor3']);
+    expect(slots.coin?.animation?.frames).toHaveLength(1);
+    expect(slots.coin?.animation?.frames[0]).toMatchObject({ x: 421, y: 53, w: 11, h: 11 });
+    const rects = [slots.decor, slots.decor2, slots.decor3].map((s) => {
+      const f = s?.animation?.frames[0];
+      return `${f?.x},${f?.y}`;
+    });
+    expect(new Set(rects).size).toBe(3);
+    // The sheet itself is never taken for a lone picture.
+    expect(Object.values(slots).every((s) => !!s?.animation)).toBe(true);
+  });
+
+  it('leaves a pack without its sheet in the manifest alone', () => {
+    const slots = pickThemeSlots(
+      {
+        style: 'pixel-art',
+        theme: grass,
+        packs: sheetPacks,
+        entries: [],
+        animations: [],
+        views: ['side'],
+      },
+      ['enemy', 'coin'],
+    );
+    expect(slots).toEqual({});
+  });
+
+  it('shows the rectangles in the scene of a theme card, and the hero of the sheet', () => {
+    const hero = HeroEntrySchema.parse({
+      id: `${redux}/green`,
+      library: redux,
+      dimension: '2d',
+      views: ['side'],
+      name: { fr: 'Petit martien vert', en: 'Little green martian' },
+      tags: ['2d'],
+      image: `${redux}/spritesheet.png`,
+      imageRect: { x: 441, y: 2, w: 17, h: 21 },
+      frames: {
+        idle: [`${redux}/spritesheet.png`],
+        walk: [`${redux}/spritesheet.png`, `${redux}/spritesheet.png`],
+      },
+      frameRects: {
+        idle: [{ x: 441, y: 2, w: 17, h: 21 }],
+        walk: [
+          { x: 441, y: 2, w: 17, h: 21 },
+          { x: 464, y: 2, w: 16, h: 21 },
+        ],
+      },
+      keyColor: '#5e81a2',
+      facing: 'front',
+      pixelArt: true,
+      license: 'CC0',
+      source: 'https://kenney.nl/',
+    });
+    const preview = buildThemePreview({
+      theme: grass,
+      packs: sheetPacks,
+      entriesByLibrary: new Map([[redux, [entries[0]!]]]),
+      animationsByLibrary: new Map(),
+      heroes: [hero],
+      previewPictures: () => [],
+    });
+    expect(ThemePreviewSchema.safeParse(preview).success).toBe(true);
+    expect(preview.actor?.rects).toHaveLength(2);
+    expect(preview.actor?.keyColor).toBe('#5e81a2');
+    expect(preview.enemy?.rects?.length).toBeGreaterThan(0);
+    expect(preview.enemy?.frames.every((f) => f === `${redux}/spritesheet.png`)).toBe(true);
+    expect(preview.items[0]?.rects).toHaveLength(1);
+    expect(preview.decor.length).toBeGreaterThan(0);
   });
 });

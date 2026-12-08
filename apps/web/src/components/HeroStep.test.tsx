@@ -108,6 +108,50 @@ describe('hero step (GB-002)', () => {
     vi.useRealTimers();
   });
 
+  it('shows a hero cut from a sheet as its rectangle, never as the whole sheet (GB-064)', async () => {
+    const sheet = 'kenney-test/spritesheet.png';
+    const rect = (x: number) => ({ x, y: 2, w: 17, h: 21 });
+    const MARTIAN = hero('martian', 'Petit martien vert', 'Little green martian', {
+      image: sheet,
+      imageRect: rect(441),
+      frames: { idle: [sheet], walk: [sheet, sheet] },
+      frameRects: { idle: [rect(441)], walk: [rect(441), rect(464)] },
+      keyColor: '#5e81a2',
+      pixelArt: true,
+    });
+    vi.spyOn(api, 'heroes').mockResolvedValue({ total: 1, heroes: [MARTIAN], suggestions: [] });
+    const drawn: unknown[][] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: (...a: unknown[]) => drawn.push(a),
+      clearRect: vi.fn(),
+      getImageData: () => ({ data: new Uint8ClampedArray(4) }),
+      putImageData: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    const real = globalThis.Image;
+    vi.stubGlobal(
+      'Image',
+      class {
+        onload: (() => void) | null = null;
+        set src(_: string) {
+          queueMicrotask(() => this.onload?.());
+        }
+      },
+    );
+    try {
+      const { container } = renderApp(<Harness />);
+      goToHero();
+      await screen.findByRole('button', { name: 'Choisir Petit martien vert' });
+      const canvas = container.querySelector('canvas.hero-tile__img') as HTMLCanvasElement;
+      expect(canvas).not.toBeNull();
+      expect([canvas.width, canvas.height]).toEqual([17, 21]);
+      expect(canvas.className).toContain('hero-tile__img--pixel');
+      expect(container.querySelector('img.hero-tile__img')).toBeNull();
+      await waitFor(() => expect(drawn.length).toBeGreaterThan(0));
+    } finally {
+      vi.stubGlobal('Image', real);
+    }
+  });
+
   it('confirms the chosen hero with its picture and a change button, and shows it in the recap', async () => {
     vi.spyOn(api, 'heroes').mockResolvedValue({ total: 1, heroes: [ALIEN], suggestions: [] });
     const slot = {
@@ -308,5 +352,37 @@ describe('hero step (GB-002)', () => {
     const css = readFileSync(join(__dirname, '..', 'styles', 'app.css'), 'utf8');
     expect(css).toMatch(/\.hero-group \{[^}]*width: 100%/);
     expect(css).toMatch(/\.hero-groups \.hero-grid \{[^}]*max-height: none/);
+  });
+});
+
+describe('chosenHero of a hero cut from a sheet (GB-064)', () => {
+  it('keeps the rectangles and the key colour of the slot', async () => {
+    const { chosenHero } = await import('./HeroStep');
+    const sheet = '/assets/kenney-test/spritesheet.png';
+    const rect = (x: number) => ({ x, y: 2, w: 17, h: 21 });
+    const slot = {
+      url: sheet,
+      heroId: 'kenney-test/martian',
+      name: { fr: 'Petit martien vert', en: 'Little green martian' },
+      preview: sheet,
+      previewRect: rect(441),
+      frames: { idle: [sheet], walk: [sheet, sheet] },
+      rects: { idle: [rect(441)], walk: [rect(441), rect(464)] },
+      keyColor: '#5e81a2',
+      pixelArt: true,
+    };
+    const project = { ...sampleProject, wizard: { 'slot.hero': JSON.stringify(slot) } };
+    const chosen = chosenHero(project, 'fr');
+    expect(chosen?.rect).toEqual(rect(441));
+    expect(chosen?.walk).toEqual([sheet, sheet]);
+    expect(chosen?.walkRects).toEqual([rect(441), rect(464)]);
+    expect(chosen?.keyColor).toBe('#5e81a2');
+    // A hero without rectangles has none.
+    const plain = chosenHero(
+      { ...sampleProject, wizard: { 'slot.hero': JSON.stringify({ url: sheet, preview: sheet }) } },
+      'fr',
+    );
+    expect(plain?.rect).toBeUndefined();
+    expect(plain?.keyColor).toBeUndefined();
   });
 });

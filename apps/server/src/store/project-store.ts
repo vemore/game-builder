@@ -22,6 +22,8 @@ import {
   CUSTOM_BASE_TEMPLATE,
   IDEA_KEYS,
   INVENTED_THEME_ID,
+  skyChoices,
+  skyUrl,
   DEFAULT_LOCALE,
   type ProjectBuild,
   type AssetSlotsFile,
@@ -57,6 +59,7 @@ import type { PackIndexStore } from '../assets/pack-index';
 import type { ThemeCatalog } from '../assets/theme-catalog';
 import { pickTagSlots } from '../assets/tag-slots';
 import { pickGroundSlot } from '../assets/ground-tiles';
+import { pickSkySlot } from '../assets/sky-slots';
 import { pickThemeSlots } from '../assets/theme-slots';
 import { HeroIndex } from '../assets/hero-index';
 import { buildCodeView, buildStepDiff, listGameFiles, readGameFile } from '../code/code-view';
@@ -68,6 +71,7 @@ import { isInside, readJson, writeJson } from '../util/fs';
 import { cleanSize, sniffImage } from '../util/image';
 import { KeyedMutex } from '../util/keyed-mutex';
 import { newProjectId, sanitizeFileBase } from '../util/names';
+import { refreshGameFiles } from './game-refresh';
 import { GitRepo } from './git-repo';
 
 export interface ProjectStoreOptions {
@@ -435,6 +439,30 @@ export class ProjectStore {
   // History
   // -------------------------------------------------------------------------------------------
 
+  /**
+   * Bring the template files of every generated project up to date (see `refreshGameFiles`), one
+   * step per project that changed. Run when the server starts; returns the ids that were fixed.
+   */
+  async refreshGames(): Promise<string[]> {
+    const fixed: string[] = [];
+    for (const project of await this.list()) {
+      if (!this.isGenerated(project.id)) continue;
+      await this.withLock(project.id, async () => {
+        const repo = this.repo(project.id);
+        // Leftover settings of the child are not mine to mix into the fix.
+        if (await repo.hasChanges()) return;
+        const files = await refreshGameFiles(this.gameDir(project.id));
+        if (!files.length) return;
+        await repo.commit({
+          kind: 'code',
+          title: this.title(project.locale, 'server:step.refreshed'),
+        });
+        fixed.push(project.id);
+      });
+    }
+    return fixed;
+  }
+
   async history(id: string): Promise<Step[]> {
     await this.get(id);
     return this.repo(id).steps();
@@ -467,6 +495,8 @@ export class ProjectStore {
         updatedAt: this.stamp(),
       });
       await this.writeProject(next);
+      // An old step brings back the old copy of the template files: fix them again (GB-073).
+      if (this.isGenerated(id)) await refreshGameFiles(this.gameDir(id));
       const step = await repo.commit(
         {
           kind: 'restore',
@@ -875,7 +905,7 @@ export class ProjectStore {
 
   /**
    * What a wizard writes into game/assets.json for its non-hero slots (`wanted`): the pictures of
-   * the theme (and the ground tile of a top-down game), nothing for the invented theme, and the
+   * the theme (with the ground tile of a top-down game, the sky of a 3D one), nothing for the invented theme, and the
    * tagged library pictures when there is no theme (GB-025). Pure with respect to the project.
    */
   private async slotPicks(
@@ -885,10 +915,16 @@ export class ProjectStore {
     if (wanted.length === 0) return {};
     const themeId = wizard.theme;
     if (!themeId) return pickTagSlots(await this.assets.entries(), wanted);
-    if (themeId === INVENTED_THEME_ID || !this.packs || !this.animations) return {};
+    const picks: AssetSlotsFile['slots'] = {};
+    // 3D games get the sky picture of the theme (GB-062); it needs the files only, not the index.
+    if (wanted.includes('sky')) {
+      const sky = pickSkySlot(themeId, this.assets.assetsDir);
+      if (sky) picks.sky = sky;
+    }
+    if (themeId === INVENTED_THEME_ID || !this.packs || !this.animations) return picks;
     const index = await this.packs.index();
     const theme = index.themes.find((t) => t.id === themeId && t.style === wizard.style);
-    if (!theme) return {};
+    if (!theme) return picks;
     const source = {
       style: wizard.style ?? null,
       theme,
@@ -897,13 +933,13 @@ export class ProjectStore {
       animations: await this.animations.animations(),
       views: heroViewsFor(wizard.genre, '2d'),
     };
-    const picked = pickThemeSlots(source, wanted);
+    Object.assign(picks, pickThemeSlots(source, wanted));
     // Top-down games walk on the ground tile of the theme (GB-057), when the template has one.
     if (wanted.includes('ground')) {
       const ground = pickGroundSlot({ ...source, animations: [] });
-      if (ground) picked.ground = ground;
+      if (ground) picks.ground = ground;
     }
-    return picked;
+    return picks;
   }
 
   /** Write the theme and the slots it fills (keeping what the child chose) into game/assets.json. */
@@ -973,13 +1009,16 @@ export class ProjectStore {
       await this.writeConfig(id, applyLenient(config, colours));
     }
 
-    // Slots: enemy, items, scenery and ground.
+    // Slots: enemy, items, scenery, ground and sky.
     const slotKeys = meta.assetSlots.map((s) => s.key);
     const file = await this.readSlots(id);
     const was = await this.slotPicks(before, slotKeys);
     const replaceable = slotKeys.filter((k) => {
       const current = file.slots[k];
-      return !current || (was[k] !== undefined && sameSlot(current, was[k]));
+      if (!current || (was[k] !== undefined && sameSlot(current, was[k]))) return true;
+      // The best sky of a theme depends on the packs installed when the game was made (GB-062):
+      // any sky of the old theme was put there by the wizard.
+      return k === 'sky' && skyChoices(before.theme).some((c) => skyUrl(c) === current.url);
     });
     const now = await this.slotPicks(after, replaceable);
     const next: AssetSlotsFile = { ...file, slots: { ...file.slots } };

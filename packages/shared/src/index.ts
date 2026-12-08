@@ -15,3 +15,4 @@ export * from './themes';
 export * from './theme-palettes';
 export * from './animations';
 export * from './pack-roles';
+export * from './skies';

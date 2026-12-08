@@ -179,3 +179,184 @@ test('wobbleAngle rocks a lone picture within its limit and out of step per phas
 test('prefersReducedMotion is false without matchMedia', () => {
   assert.equal(anim.prefersReducedMotion(), false);
 });
+
+// ---------------------------------------------------------------------------------------------
+// Rectangles of sheets (GB-064)
+// ---------------------------------------------------------------------------------------------
+
+test('keyOutPixels makes exactly the key colour transparent', () => {
+  assert.deepEqual(anim.parseKeyColor('#ff00ff'), [255, 0, 255]);
+  assert.equal(anim.parseKeyColor('ff00ff'), null);
+  assert.equal(anim.parseKeyColor(undefined), null);
+  const data = new Uint8ClampedArray([255, 0, 255, 255, 255, 0, 254, 255, 10, 20, 30, 255]);
+  anim.keyOutPixels(data, [255, 0, 255]);
+  assert.deepEqual([...data], [255, 0, 255, 0, 255, 0, 254, 255, 10, 20, 30, 255]);
+});
+
+/** A browser with canvases that remember what was drawn into them. */
+function withFakeBrowser(fn) {
+  const canvases = [];
+  const keyed = new Uint8ClampedArray([255, 0, 255, 255, 1, 2, 3, 255]);
+  globalThis.document = {
+    createElement: () => {
+      const calls = [];
+      const canvas = {
+        width: 0,
+        height: 0,
+        calls,
+        getContext: () => ({
+          drawImage: (...a) => calls.push(a),
+          getImageData: () => ({ data: keyed }),
+          putImageData: () => calls.push(['put']),
+          set imageSmoothingEnabled(v) {
+            calls.push(['smooth', v]);
+          },
+        }),
+      };
+      canvases.push(canvas);
+      return canvas;
+    },
+  };
+  const done = () => delete globalThis.document;
+  try {
+    const result = fn({ canvases, keyed });
+    if (result && typeof result.then === 'function') return result.finally(done);
+    done();
+    return result;
+  } catch (error) {
+    done();
+    throw error;
+  }
+}
+
+const sheetAnim = {
+  id: 'p/roles/enemy-0',
+  fps: 5,
+  loop: true,
+  width: 17,
+  height: 8,
+  keyColor: '#ff00ff',
+  frames: [
+    { path: 'p/sheet.png', x: 466, y: 196, w: 13, h: 10 },
+    { path: 'p/sheet.png', x: 487, y: 198, w: 17, h: 8 },
+  ],
+};
+
+test('cutSheetCell copies the rectangle into a canvas of its own and keys the background out', () => {
+  withFakeBrowser(({ canvases, keyed }) => {
+    const sheet = { name: 'sheet' };
+    const canvas = anim.cutSheetCell(sheet, sheetAnim.frames[0], '#ff00ff');
+    assert.equal(canvas, canvases[0]);
+    assert.deepEqual([canvas.width, canvas.height], [13, 10]);
+    assert.deepEqual(
+      canvas.calls.find((c) => c[0] === sheet),
+      [sheet, 466, 196, 13, 10, 0, 0, 13, 10],
+    );
+    assert.equal(keyed[3], 0); // the key pixel is transparent
+    assert.equal(keyed[7], 255); // the others stay
+    // A trimmed frame is placed in the box of the whole animation.
+    const boxed = anim.cutSheetCell(sheet, { x: 1, y: 2, w: 3, h: 4 }, undefined, {
+      width: 10,
+      height: 10,
+      ox: 2,
+      oy: 5,
+    });
+    assert.deepEqual([boxed.width, boxed.height], [10, 10]);
+    assert.deepEqual(
+      boxed.calls.find((c) => c[0] === sheet),
+      [sheet, 1, 2, 3, 4, 2, 5, 3, 4],
+    );
+  });
+});
+
+/** A fake Phaser scene that holds sheet textures and the canvases added from them. */
+function sheetScene() {
+  const textures = new Map([
+    [anim.pictureKey('p/sheet.png'), { getSourceImage: () => ({ name: 'sheet' }) }],
+  ]);
+  const created = {};
+  return {
+    created,
+    textures: {
+      exists: (k) => textures.has(k),
+      get: (k) => textures.get(k),
+      addCanvas: (k, canvas) => textures.set(k, { getSourceImage: () => canvas, canvas }),
+    },
+    anims: { exists: (k) => k in created, create: (cfg) => (created[cfg.key] = cfg) },
+  };
+}
+
+test('in a browser every rectangle of a sheet is a texture of its own (no bleeding)', () => {
+  withFakeBrowser(() => {
+    const scene = sheetScene();
+    assert.equal(anim.buildAnimation(scene, sheetAnim, 'anim_enemy'), true);
+    const frames = scene.created.anim_enemy.frames;
+    assert.equal(frames.length, 2);
+    assert.ok(
+      frames.every((f) => f.frame === '__BASE' && f.key !== anim.pictureKey('p/sheet.png')),
+    );
+    assert.notEqual(frames[0].key, frames[1].key);
+    assert.equal(anim.textureOf(sheetAnim), frames[0].key);
+    assert.equal(anim.firstFrame(sheetAnim), '__BASE');
+    // The still picture of the slot is the first rectangle, not the whole sheet.
+    assert.equal(anim.aliasStillPicture(scene, sheetAnim, 'art_enemy'), true);
+    assert.equal(scene.textures.get('art_enemy').getSourceImage().width, 13);
+  });
+});
+
+test('a still picture cut from a sheet (one frame) has a texture but no Phaser animation', () => {
+  withFakeBrowser(() => {
+    const scene = sheetScene();
+    const still = { ...sheetAnim, frames: [sheetAnim.frames[0]] };
+    assert.equal(anim.buildAnimation(scene, still, 'anim_coin'), true);
+    assert.deepEqual(Object.keys(scene.created), []);
+    assert.equal(scene.textures.exists(anim.textureOf(still)), true);
+    assert.equal(anim.aliasStillPicture(scene, still, 'art_coin'), true);
+  });
+});
+
+test('loadAnimationFrames cuts the rectangles for canvas games', async () => {
+  const real = globalThis.Image;
+  const modes = [];
+  globalThis.Image = class {
+    set src(v) {
+      modes.push(this.crossOrigin);
+      this.naturalWidth = 100;
+      this.naturalHeight = 100;
+      queueMicrotask(() => this.onload());
+    }
+  };
+  try {
+    await withFakeBrowser(async () => {
+      const loaded = await anim.loadAnimationFrames(sheetAnim);
+      assert.equal(loaded.frames.length, 2);
+      const first = loaded.frames[0];
+      assert.deepEqual([first.x, first.y, first.w, first.h], [0, 0, 13, 10]);
+      assert.equal(first.img.width, 13);
+      assert.deepEqual(modes, ['anonymous']); // pixels readable in a sandboxed game
+    });
+  } finally {
+    globalThis.Image = real;
+  }
+});
+
+test('cutSheetCell does not throw on a tainted canvas: the cell keeps its background', () => {
+  globalThis.document = {
+    createElement: () => ({
+      width: 0,
+      height: 0,
+      getContext: () => ({
+        drawImage: () => {},
+        getImageData: () => {
+          throw new Error('The canvas has been tainted by cross-origin data.');
+        },
+      }),
+    }),
+  };
+  try {
+    const canvas = anim.cutSheetCell({}, { x: 0, y: 0, w: 5, h: 6 }, '#ff00ff');
+    assert.deepEqual([canvas.width, canvas.height], [5, 6]);
+  } finally {
+    delete globalThis.document;
+  }
+});

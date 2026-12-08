@@ -171,7 +171,7 @@ async function startStudio(dataDir) {
 
 /**
  * Fail early with a clear message when the library cannot supply what the scenarios ask for (a
- * theme, a hero): the usual cause is a data/assets folder that is not the full deployed library.
+ * theme, a hero): the usual cause is a data/assets folder that is a library missing packs the scenarios use.
  */
 async function preflight(base, scenarios) {
   const { themes } = await api(base, 'GET', '/api/themes');
@@ -196,7 +196,7 @@ async function preflight(base, scenarios) {
   if (problems.length)
     throw new Error(
       `The asset library at ${assetsDir}${visionFile ? ` (vision: ${visionFile})` : ' (no vision cache found; pass --vision <pack-vision.json>)'} cannot supply these scenarios.\n` +
-        `Use a full library, for instance: --assets ~/docker/game-builder/data/assets (its state/pack-vision.json is picked up).\n- ${problems.join('\n- ')}`,
+        `Use a library that holds the packs the scenarios use (the starter profile is enough, GB-075), for instance: --assets ~/docker/game-builder/data/assets (its state/pack-vision.json is picked up).\n- ${problems.join('\n- ')}`,
     );
 }
 

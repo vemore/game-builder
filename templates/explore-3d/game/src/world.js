@@ -19,8 +19,9 @@ for (const g of Object.values(GEO)) g.userData.shared = true;
  * @param {THREE.Scene} scene
  * @param {object} values   current flat config values
  * @param {{tree: THREE.Object3D|null}} models optional glTF models
+ * @param {{texture: THREE.Texture, fogColor: THREE.Color, light: number}|null} [sky] optional sky picture
  */
-export function createWorld(scene, values, models) {
+export function createWorld(scene, values, models, sky = null) {
   const root = new THREE.Group();
   scene.add(root);
 
@@ -69,8 +70,10 @@ export function createWorld(scene, values, models) {
 
   // --- Lights --------------------------------------------------------------------------
   // Toon bands come from the sun: less flat ambient light lets the bands read on the ground.
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x557755, cartoon ? 0.85 : 1.1);
-  const sun = new THREE.DirectionalLight(0xffffff, cartoon ? 2.6 : 2.2);
+  const HEMI_INTENSITY = cartoon ? 0.85 : 1.1;
+  const SUN_INTENSITY = cartoon ? 2.6 : 2.2;
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x557755, HEMI_INTENSITY);
+  const sun = new THREE.DirectionalLight(0xffffff, SUN_INTENSITY);
   // A lower sun for the toon look: the ground then sits in the middle of a light band, and
   // the slopes of the hills step to the next band instead of staying in the top one.
   const sunHeight = cartoon ? 28 : 50;
@@ -184,18 +187,29 @@ export function createWorld(scene, values, models) {
     coinSpots,
     goalSpot,
     spawn: { x: HERO_SPAWN.x, z: HERO_SPAWN.z },
+    /** True while the sky picture is the background (test hook). */
+    skyPicture: false,
     /** Apply look parameters without rebuilding anything. */
     applyLook(v) {
       terrain.recolor(v.groundColor);
       waterMaterial.color.set(v.waterColor);
       sun.castShadow = v.shadows;
-      scene.background = new THREE.Color(v.skyColor);
+      // The sky picture (GB-062) replaces the plain colour unless the child turned it off.
+      const picture = sky && v.useSkyImage !== false ? sky : null;
+      this.skyPicture = Boolean(picture);
+      scene.background = picture ? picture.texture : new THREE.Color(v.skyColor);
+      // The lights follow the brightness of the picture: a night or space sky is dimmer.
+      const light = picture ? picture.light : 1;
+      hemi.intensity = HEMI_INTENSITY * light;
+      sun.intensity = SUN_INTENSITY * light;
       this.applyFog(v);
     },
     applyFog(v) {
-      // fogAmount 0 = no fog, 1 = thick fog.
-      scene.fog =
-        v.fogAmount > 0 ? new THREE.FogExp2(v.skyColor, 0.004 + v.fogAmount * 0.03) : null;
+      // fogAmount 0 = no fog, 1 = thick fog. The fog is the colour of the horizon, so the sea
+      // melts into the sky.
+      const picture = sky && v.useSkyImage !== false ? sky : null;
+      const fogColor = picture ? picture.fogColor : new THREE.Color(v.skyColor);
+      scene.fog = v.fogAmount > 0 ? new THREE.FogExp2(fogColor, 0.004 + v.fogAmount * 0.03) : null;
     },
     /** Keep the shadow camera centred on the hero. */
     followLight(x, z) {

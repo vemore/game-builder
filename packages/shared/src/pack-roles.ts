@@ -11,8 +11,74 @@
  * the pack folder (the manifest path without its first segment). An item whose picture is not in
  * the manifest (pack not downloaded, renamed file) is ignored.
  *
+ * Packs that only ship sheets (GB-064: 1-Bit Pack, Roguelike Modern City, Platformer Art Pixel
+ * Redux) have no picture per character: an item then gives the sheet as every `frames` entry and
+ * the rectangle of each picture in `rects` (same length), like the rectangles of
+ * `AnimationFrame`. `keyColor` is the opaque background colour of such a sheet, made transparent
+ * when the picture is used (see `SHEETS`).
+ *
  * LEAF MODULE: no import.
  */
+
+/** A rectangle of a sheet, in pixels (x, y of the top-left corner). */
+export interface SheetRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * A sheet that has to be read by rectangles (GB-064). `keyColor`: its background is an opaque
+ * colour (`#rrggbb`) instead of transparency, games and the studio make it transparent. `cell` and
+ * `pitch`: size of a tile and distance between two tiles, for the grid sheets (`sheetCell`).
+ */
+export interface SheetInfo {
+  pack: string;
+  /** Path relative to the pack folder. */
+  path: string;
+  keyColor?: string;
+  cell?: number;
+  pitch?: number;
+}
+
+export const SHEETS = {
+  /** 16 px tiles, no margin, transparent. */
+  oneBit: {
+    pack: 'kenney-1-bit-pack',
+    path: 'Tilesheet/colored_transparent_packed.png',
+    cell: 16,
+    pitch: 16,
+  },
+  /** 16 px tiles with a 1 px margin, the background is opaque magenta (despite the file name). */
+  city: {
+    pack: 'kenney-roguelike-modern-city-pack',
+    path: 'Spritesheet/roguelikeCity_transparent.png',
+    keyColor: '#ff00ff',
+    cell: 16,
+    pitch: 17,
+  },
+  /** Free-placed sprites on an opaque blue background (rectangles found by looking at it). */
+  redux: {
+    pack: 'kenney-platformer-art-pixel-redux',
+    path: 'spritesheet.png',
+    keyColor: '#5e81a2',
+  },
+} as const satisfies Record<string, SheetInfo>;
+export type SheetId = keyof typeof SHEETS;
+
+/** Rectangle of the tile at column `col`, row `row` of a grid sheet (`n` x `m` tiles: `across`, `down`). */
+export function sheetCell(id: SheetId, col: number, row: number, across = 1, down = 1): SheetRect {
+  const sheet: SheetInfo = SHEETS[id];
+  const cell = sheet.cell ?? 16;
+  const pitch = sheet.pitch ?? cell;
+  return {
+    x: col * pitch,
+    y: row * pitch,
+    w: cell + (across - 1) * pitch,
+    h: cell + (down - 1) * pitch,
+  };
+}
 
 export const THEME_ROLES = ['enemy', 'coin', 'gem', 'decor'] as const;
 export type ThemeRole = (typeof THEME_ROLES)[number];
@@ -20,10 +86,18 @@ export type ThemeRole = (typeof THEME_ROLES)[number];
 export interface PackRoleItem {
   /** Pictures, in play order (one = a still picture). */
   frames: readonly string[];
+  /** Rectangle of each picture when `frames` are sheets (same length as `frames`). */
+  rects?: readonly SheetRect[];
+  /** Opaque background colour of the sheet, made transparent (`#rrggbb`). */
+  keyColor?: string;
   /** Pictures per second when there are several frames. */
   fps?: number;
   /** Only for a game of the theme of this pack (pedestrians fit a city, not a desert). */
   ownTheme?: boolean;
+  /** Picture of the same pack shown when the enemy is squashed (GB-068), instead of shrinking it. */
+  hurt?: string;
+  /** Pack the pictures come from when it is not the pack that lists the item (GB-066). */
+  fromPack?: string;
 }
 
 export type PackRoleItems = Partial<Record<ThemeRole, readonly PackRoleItem[]>>;
@@ -41,10 +115,59 @@ const tiles = (dir: string, ...numbers: number[]): PackRoleItem[] =>
 const tile = (dir: string, n: number) => `${dir}/tile_${String(n).padStart(4, '0')}.png`;
 
 /** An animation of numbered tiles: `first`, `first + 1`... (`count` pictures). */
-const run = (dir: string, first: number, count: number, fps: number): PackRoleItem => ({
+const run = (
+  dir: string,
+  first: number,
+  count: number,
+  fps: number,
+  hurt?: number,
+): PackRoleItem => ({
   frames: Array.from({ length: count }, (_, i) => tile(dir, first + i)),
   fps,
+  ...(hurt !== undefined ? { hurt: tile(dir, hurt) } : {}),
 });
+
+/**
+ * Item made of rectangles of a sheet (GB-064): one rectangle = a still picture, several = an
+ * animation. The rectangles are tiles of a grid (`sheetCell`) or explicit rectangles.
+ */
+function fromSheet(
+  id: SheetId,
+  rects: readonly SheetRect[],
+  extra: { fps?: number; ownTheme?: boolean } = {},
+): PackRoleItem {
+  const sheet: SheetInfo = SHEETS[id];
+  return {
+    frames: rects.map(() => sheet.path),
+    rects,
+    ...(sheet.keyColor ? { keyColor: sheet.keyColor } : {}),
+    ...extra,
+  };
+}
+/** Stills (one tile each) of a grid sheet: `cells(id, [col, row], ...)`. */
+const cells = (id: SheetId, ...at: [number, number][]): PackRoleItem[] =>
+  at.map(([col, row]) => fromSheet(id, [sheetCell(id, col, row)]));
+/** An animation of grid tiles: `walk(id, fps, [col, row], ...)`. */
+const strip = (id: SheetId, fps: number, ...at: [number, number][]): PackRoleItem =>
+  fromSheet(
+    id,
+    at.map(([col, row]) => sheetCell(id, col, row)),
+    { fps },
+  );
+/** Stills of a sheet given by explicit rectangles `[x, y, w, h]`. */
+const rectStills = (id: SheetId, ...rects: [number, number, number, number][]): PackRoleItem[] =>
+  rects.map(([x, y, w, h]) => fromSheet(id, [{ x, y, w, h }]));
+/** An animation of explicit rectangles `[x, y, w, h]`. */
+const rectStrip = (
+  id: SheetId,
+  fps: number,
+  ...rects: [number, number, number, number][]
+): PackRoleItem =>
+  fromSheet(
+    id,
+    rects.map(([x, y, w, h]) => ({ x, y, w, h })),
+    { fps },
+  );
 
 export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
   // --- pixel art, side view (18 px) ---------------------------------------------------------
@@ -69,10 +192,10 @@ export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
   // Food / Farm / Industrial expansions that have none.
   'kenney-pixel-platformer': {
     enemy: [
-      run('Tiles/Characters', 15, 2, 4),
-      run('Tiles/Characters', 21, 2, 4),
-      run('Tiles/Characters', 24, 2, 6),
-      run('Tiles/Characters', 18, 2, 4),
+      run('Tiles/Characters', 15, 2, 4, 17),
+      run('Tiles/Characters', 21, 2, 4, 23),
+      run('Tiles/Characters', 24, 2, 6, 26),
+      run('Tiles/Characters', 18, 2, 4, 20),
       run('Tiles/Characters', 11, 2, 3),
       ...tiles('Tiles/Characters', 8),
     ],
@@ -114,13 +237,15 @@ export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
   },
   'kenney-desert-shooter-pack': {
     // The four monsters of the Enemies sheet (three poses of a walk each; the fourth picture of a
-    // row is a squashed one) and the scenery of the Tiles sheet (GB-056).
+    // row is the squashed one, GB-068) and the scenery of the Tiles sheet (GB-056). The red then
+    // grey key are the pick-ups (GB-067: the pack has no coin).
     enemy: [
-      run('PNG/Enemies/Tiles', 12, 3, 5),
-      run('PNG/Enemies/Tiles', 8, 3, 5),
-      run('PNG/Enemies/Tiles', 0, 3, 5),
-      run('PNG/Enemies/Tiles', 4, 3, 5),
+      run('PNG/Enemies/Tiles', 12, 3, 5, 15),
+      run('PNG/Enemies/Tiles', 8, 3, 5, 11),
+      run('PNG/Enemies/Tiles', 0, 3, 5, 3),
+      run('PNG/Enemies/Tiles', 4, 3, 5, 7),
     ],
+    coin: tiles('PNG/Tiles/Tiles', 201, 198),
     gem: tiles('PNG/Tiles/Tiles', 57, 218),
     decor: tiles('PNG/Tiles/Tiles', 63, 58, 81, 76, 82, 202, 220, 50),
   },
@@ -176,6 +301,8 @@ export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
   // --- hand drawn ------------------------------------------------------------------------------
   'kenney-scribble-dungeons': {
     enemy: stills('PNG/Default (64px)/dragon.png'),
+    // No coin in this pack: the purse of the platformer expansion (GB-066).
+    coin: [{ ...still('PNG/Default/bag.png'), fromPack: 'kenney-scribble-platformer-expansion' }],
     gem: stills('PNG/Default (64px)/chest.png'),
     decor: stills(
       'PNG/Default (64px)/barrel.png',
@@ -193,6 +320,56 @@ export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
       'PNG/Default/fence.png',
       'PNG/Default/pole_lantern.png',
       'PNG/Default/obelisk.png',
+    ),
+  },
+  // --- pixel art, sheets only (GB-064): tiles and sprites read by rectangles --------------------
+  // 1-Bit Pack, 16 px tiles of one sheet (column, row). The coloured invaders (five poses each,
+  // rows 7 to 9 from column 18) and the beige monsters are the enemies; the campfire, a tree, a
+  // chest, a sign and rocks are the scenery.
+  'kenney-1-bit-pack': {
+    enemy: [
+      strip('oneBit', 5, [18, 7], [19, 7], [20, 7], [21, 7]),
+      strip('oneBit', 5, [18, 8], [19, 8], [20, 8], [21, 8]),
+      strip('oneBit', 5, [18, 9], [19, 9], [20, 9], [21, 9]),
+      ...cells('oneBit', [26, 8], [29, 6], [27, 8], [26, 5]),
+    ],
+    coin: cells('oneBit', [41, 3], [41, 4]),
+    gem: cells('oneBit', [32, 10], [33, 10], [34, 10]),
+    decor: [...cells('oneBit', [14, 10], [0, 1], [8, 6], [0, 7], [5, 2])],
+  },
+  // Roguelike Modern City, 16 px tiles with a 1 px margin on an opaque magenta background. The
+  // cars are drawn over several tiles (the margin would cut them), so only one-tile props.
+  'kenney-roguelike-modern-city-pack': {
+    decor: cells(
+      'city',
+      [31, 11],
+      [32, 11],
+      [33, 11],
+      [31, 10],
+      [15, 14],
+      [12, 15],
+      [14, 18],
+      [15, 13],
+    ),
+  },
+  // Platformer Art Pixel Redux: free-placed sprites on an opaque blue background.
+  'kenney-platformer-art-pixel-redux': {
+    enemy: [
+      rectStrip('redux', 5, [466, 196, 13, 10], [487, 198, 17, 8]), // green slime
+      rectStrip('redux', 6, [464, 235, 17, 13], [485, 237, 20, 11]), // fly
+      rectStrip('redux', 8, [556, 258, 18, 15], [577, 260, 21, 13]), // bee
+      rectStrip('redux', 5, [555, 288, 19, 11], [579, 288, 17, 11]), // mouse
+      rectStrip('redux', 3, [556, 310, 18, 12], [578, 310, 19, 12]), // snail
+    ],
+    coin: rectStills('redux', [421, 53, 11, 11], [398, 53, 11, 11]),
+    gem: rectStills('redux', [421, 215, 11, 9], [375, 215, 11, 9]),
+    decor: rectStills(
+      'redux',
+      [419, 2, 14, 21], // cactus
+      [370, 37, 21, 9], // bush
+      [419, 81, 15, 11], // red mushroom
+      [347, 186, 21, 21], // arrow sign
+      [416, 33, 21, 13], // rock
     ),
   },
 };

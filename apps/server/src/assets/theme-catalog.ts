@@ -1,4 +1,5 @@
 import {
+  PACK_ROLE_ITEMS,
   heroViewsFor,
   themeLayoutFor,
   type AnimationEntry,
@@ -107,6 +108,10 @@ export class ThemeCatalog {
     const entries = await this.deps.assets.entries();
     const animations = await this.deps.animations.animations();
     const wantedLibraries = new Set([...theme.packs, ...theme.compatiblePacks]);
+    // Pictures a pack borrows from another one (GB-066) must be loaded too.
+    for (const id of theme.packs)
+      for (const items of Object.values(PACK_ROLE_ITEMS[id] ?? {}))
+        for (const item of items ?? []) if (item.fromPack) wantedLibraries.add(item.fromPack);
     const entriesByLibrary = groupBy(
       entries.filter((e: AssetManifestEntry) => wantedLibraries.has(e.library)),
       (e) => e.library,

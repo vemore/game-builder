@@ -110,7 +110,8 @@
       "kind": "tileset",
       "tags": ["2d", "topdown", "farm", "pixel-art"],
       "approxSizeMB": 0.2,
-      "profile": "starter"
+      "profile": "starter",
+      "classify": { "groundTiles": [] }
     },
     {
       "id": "kenney-1-bit-pack",
@@ -457,7 +458,7 @@
       "kind": "sprite",
       "tags": ["2d", "platformer", "hand-drawn", "sketch"],
       "approxSizeMB": 0.6,
-      "profile": "full"
+      "profile": "starter"
     },
     {
       "id": "kenney-sketch-desert",
@@ -803,28 +804,6 @@
       "profile": "starter"
     },
     {
-      "id": "kenney-animated-characters-3",
-      "name": "Animated Characters 3",
-      "author": "Kenney",
-      "page": "https://opengameart.org/content/animated-characters-3",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "characters", "animated"],
-      "approxSizeMB": 0.7,
-      "profile": "full"
-    },
-    {
-      "id": "kenney-block-pack",
-      "name": "Block Pack",
-      "author": "Kenney",
-      "page": "https://opengameart.org/content/block-pack",
-      "license": "CC0",
-      "kind": "model",
-      "tags": ["3d", "blocks", "voxel"],
-      "approxSizeMB": 1.0,
-      "profile": "full"
-    },
-    {
       "id": "kenney-brick-kit",
       "name": "Brick Kit",
       "author": "Kenney",
@@ -1051,7 +1030,8 @@
       "kind": "model",
       "tags": ["3d", "skybox", "space"],
       "approxSizeMB": 7.6,
-      "profile": "full"
+      "profile": "full",
+      "classify": { "role": "support" }
     },
     {
       "id": "kenney-train-kit",

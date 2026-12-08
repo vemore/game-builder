@@ -3,6 +3,8 @@
 // Pure: works on a list of manifest-like entries ({ path, width, height, library, source,
 // author }) so it can be tested without any downloaded pack. Output matches HeroEntrySchema.
 
+import { SHEETS, sheetCell } from '../../../packages/shared/src/pack-roles.ts';
+
 const COLORS = {
   beige: ['beige', 'beige'],
   blue: ['bleu', 'blue'],
@@ -60,6 +62,18 @@ const SHOOTER = {
   'Survivor 1': ['Survivant', 'Survivor', ['survivor', 'human']],
   'Zombie 1': ['Zombie', 'Zombie', ['zombie', 'monster']],
 };
+
+/** Pixel Shmup ships by number -> [fr, en, color tag]. */
+const SHIPS = [
+  ['Grand vaisseau bleu', 'Big blue spaceship', 'blue'],
+  ['Grand vaisseau rouge', 'Big red spaceship', 'red'],
+  ['Grand vaisseau vert', 'Big green spaceship', 'green'],
+  ['Grand vaisseau jaune', 'Big yellow spaceship', 'yellow'],
+  ['Petit vaisseau bleu', 'Small blue spaceship', 'blue'],
+  ['Petit vaisseau rouge', 'Small red spaceship', 'red'],
+  ['Petit vaisseau vert', 'Small green spaceship', 'green'],
+  ['Petit vaisseau jaune', 'Small yellow spaceship', 'yellow'],
+];
 
 /** Tiny Dungeon tiles that are characters -> [fr, en, tags]. */
 const DUNGEON = {
@@ -211,6 +225,66 @@ const SCRIBBLE_COLORS = {
   yellow: ['jaune', 'yellow'],
 };
 
+/**
+ * Heroes read from sheets by rectangles (GB-064). `sheet` is a key of SHEETS (packages/shared,
+ * where the grid and the background colour of each sheet live). Each hero gives the rectangle of
+ * its idle picture and, optionally, of the frames of walk / jump / hurt, found by looking at the
+ * sheet.
+ */
+
+/** Platformer Art Pixel Redux: five little helmeted aliens on rows 2, 25, 48, 71 and 94. */
+const REDUX_ROWS = { green: 2, blue: 25, pink: 48, yellow: 71, beige: 94 };
+/** Rectangle of a pose of the column `col` (x, width, height offset) on the row starting at y. */
+const reduxPose = (y, x, w, dy = 0, h = 21 - dy) => ({ x, y: y + dy, w, h });
+const reduxHero = (color) => {
+  const y = REDUX_ROWS[color];
+  const [fr, en] = COLORS[color];
+  return {
+    key: color,
+    name: { fr: `Petit martien ${fr}`, en: `Little ${en} martian` },
+    tags: ['alien', 'martian', 'platformer', 'animated', color],
+    idle: reduxPose(y, 441, 17),
+    // The stand pose and the first step; the curled pose in the air; the frowning one when hurt.
+    walk: [reduxPose(y, 441, 17), reduxPose(y, 464, 16)],
+    jump: [reduxPose(y, 509, 18, 5)],
+    hurt: [reduxPose(y, 533, 17)],
+  };
+};
+
+/** 1-Bit Pack: front-facing characters of the 16 px sheet, [fr, en, tags, column, row]. */
+const ONE_BIT_HEROES = [
+  ['fighter', 'Petit guerrier', 'Little fighter', ['human', 'warrior'], 25, 0],
+  ['knight', 'Chevalier casqué', 'Helmeted knight', ['knight', 'human'], 28, 0],
+  ['hooded', 'Voyageur encapuchonné', 'Hooded traveller', ['human', 'hood'], 24, 0],
+  ['ranger', 'Rôdeur au chapeau', 'Hatted ranger', ['human', 'adventurer'], 25, 1],
+  ['hood-girl', 'Fille à capuche', 'Girl in a hood', ['human', 'girl'], 24, 4],
+  ['king', 'Roi barbu', 'Bearded king', ['human', 'king'], 28, 3],
+  ['queen', 'Reine', 'Queen', ['human', 'queen', 'girl'], 29, 3],
+  ['witch', 'Sorcière', 'Witch', ['witch', 'wizard', 'magic'], 26, 9],
+].map(([key, fr, en, tags, col, row]) => ({
+  key,
+  name: { fr, en },
+  tags: ['human', 'rpg', 'fantasy', 'dungeon', 'topdown', ...tags],
+  idle: sheetCell('oneBit', col, row),
+}));
+
+const SHEET_HEROES = [
+  {
+    sheet: 'redux',
+    views: ['side'],
+    facing: 'front',
+    heroTags: ['character', 'pixel-art'],
+    heroes: Object.keys(REDUX_ROWS).map(reduxHero),
+  },
+  {
+    sheet: 'oneBit',
+    views: ['side', 'topdown'],
+    facing: 'front',
+    heroTags: ['character', 'pixel-art', 'monochrome'],
+    heroes: ONE_BIT_HEROES,
+  },
+];
+
 const slug = (s) =>
   s
     .toLowerCase()
@@ -330,6 +404,26 @@ const SOURCES = [
       name: { fr: SHOOTER[key][0], en: SHOOTER[key][1] },
       tags: ['character', 'topdown', ...SHOOTER[key][2]],
     }),
+  },
+  {
+    // Pixel Shmup ships: 32 px, nose pointing up, so facing is `rotate-up` (GB-065).
+    pack: 'kenney-pixel-shmup',
+    dimension: '2d',
+    views: ['topdown'],
+    facing: 'rotate-up',
+    pixelArt: true,
+    match: (p) => {
+      const m = /^[^/]+\/Ships\/ship_(\d{4})\.png$/.exec(p);
+      return m && SHIPS[Number(m[1])] ? { key: m[1], pose: 'stand' } : null;
+    },
+    poses: { stand: 'idle' },
+    describe: (key) => {
+      const [fr, en, color] = SHIPS[Number(key)];
+      return {
+        name: { fr, en },
+        tags: ['spaceship', 'ship', 'vehicle', 'space', 'pixel-art', 'shooter', 'topdown', color],
+      };
+    },
   },
   {
     // Numbered 24 px tiles: 4 critters (Players/Tiles), 4 poses each (stand, step, cheer, down).
@@ -596,6 +690,43 @@ export function buildHeroes(entries, fileExists = () => false) {
         license: 'CC0',
         source: idle.source,
         ...(idle.author ? { author: idle.author } : {}),
+      });
+    }
+  }
+
+  for (const src of SHEET_HEROES) {
+    const sheet = SHEETS[src.sheet];
+    const path = `${sheet.pack}/${sheet.path}`;
+    const picture = entries.find((e) => e.library === sheet.pack && e.path === path);
+    if (!picture) continue;
+    for (const h of src.heroes) {
+      const frames = { idle: [path] };
+      const frameRects = { idle: [h.idle] };
+      for (const anim of ['walk', 'jump', 'hurt']) {
+        if (!h[anim]) continue;
+        frames[anim] = h[anim].map(() => path);
+        frameRects[anim] = h[anim];
+      }
+      heroes.push({
+        id: `${sheet.pack}/${slug(h.key)}`,
+        library: sheet.pack,
+        origin: 'library',
+        dimension: '2d',
+        views: src.views,
+        name: h.name,
+        tags: [...new Set(['2d', ...src.heroTags, ...h.tags])],
+        image: path,
+        imageRect: h.idle,
+        frames,
+        frameRects,
+        ...(sheet.keyColor ? { keyColor: sheet.keyColor } : {}),
+        facing: src.facing,
+        pixelArt: true,
+        width: h.idle.w,
+        height: h.idle.h,
+        license: 'CC0',
+        source: picture.source,
+        ...(picture.author ? { author: picture.author } : {}),
       });
     }
   }

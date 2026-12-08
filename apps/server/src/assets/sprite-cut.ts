@@ -4,6 +4,7 @@ import {
   assertHero,
   cutFrameImages,
   cutPixels,
+  fitHero,
   SpriteUnsupportedError,
   type SpriteResult,
 } from './sprite-sheet';
@@ -31,6 +32,6 @@ export function cutSprites(data: Buffer): SpriteResult {
   const image = images[0]!;
   const kind = sniffImage(data)?.ext;
   return assertHero(
-    cutPixels(image, () => (kind === 'png' ? data : encodePng(image)), kind === 'jpg'),
+    fitHero(cutPixels(image, () => (kind === 'png' ? data : encodePng(image)), kind === 'jpg')),
   );
 }

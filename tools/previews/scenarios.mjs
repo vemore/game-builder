@@ -122,12 +122,12 @@ const SCRIBBLE_HERO = {
 const STYLE_ART = {
   'pixel-art': {
     platformer: { theme: 'grassland', ...heroOf('kenney-tiny-dungeon/0085') },
-    topdown: { theme: 'dungeon', ...heroOf('kenney-tiny-dungeon/0085') },
+    topdown: { theme: 'farm', ...heroOf('kenney-tiny-farm/0109') },
     arcade: { theme: 'space', ...heroOf('kenney-tiny-dungeon/0085') },
   },
   cartoon: {
     platformer: { theme: 'grassland', ...heroOf('kenney-new-platformer-pack/beige') },
-    topdown: { theme: 'scifi', ...heroOf('kenney-topdown-shooter/hitman-1') },
+    topdown: { theme: 'animals', ...heroOf('kenney-topdown-shooter/hitman-1') },
     arcade: { theme: 'animals', ...heroOf('kenney-jumper-pack/bunny1') },
   },
   'hand-drawn': {

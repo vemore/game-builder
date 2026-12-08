@@ -547,14 +547,14 @@ describe('other formats and separate frames (GB-013)', () => {
       expect(first.data[3]).toBe(0);
     });
 
-    it('drops empty pictures and fits big ones in 256 px', () => {
+    it('drops empty pictures and fits big ones in 128 px (GB-079)', () => {
       const empty = img(10, 10, () => [0, 0, 0, 0]);
       const huge = img(600, 400, (x, y) =>
         x >= 100 && x < 500 && y >= 0 && y < 400 ? [0, 0, 200, 255] : [0, 0, 0, 0],
       );
       const result = cutFrameImages([empty, huge, huge]);
       expect(result.frames).toHaveLength(2);
-      expect(Math.max(result.width, result.height)).toBe(256);
+      expect(Math.max(result.width, result.height)).toBe(128);
     });
 
     it('refuses pictures with neither transparency nor a plain background', () => {
@@ -650,6 +650,47 @@ describe('other formats and separate frames (GB-013)', () => {
       });
       expect(reds).toHaveLength(0);
       expect(extra.sheet).toBeInstanceOf(Buffer);
+    });
+
+    it('offers rows of other colours when nothing shares the walk colours (GB-078)', () => {
+      const GREEN: Rgba = [30, 200, 60, 255];
+      // Row 0: a blue walk (4 poses); row 1: 3 taller poses of the same shapes, but green.
+      const data = makePng(4 * 30, 2 * 40, (x, y) => {
+        const row = Math.floor(y / 40);
+        const col = Math.floor(x / 30);
+        const lx = (x % 30) - 6;
+        const ly = (y % 40) - 6;
+        if (row === 0) return pose(lx, ly, col, BLUE) ?? CLEAR;
+        return col < 3 ? (pose(lx, ly, col, GREEN, 6 + 2 * col) ?? CLEAR) : CLEAR;
+      });
+      const extra = cutSprites(data).extraRuns!;
+      expect(extra.walk).toHaveLength(4);
+      expect(extra.runs).toHaveLength(1);
+      expect(extra.runs[0]).toHaveLength(3);
+    });
+
+    it('shrinks a big non-pixel-art sheet and a big single picture to 128 px (GB-079)', () => {
+      const body = (lx: number, ly: number, s: number, c: Rgba): Rgba | null =>
+        lx >= 20 && lx < 20 + s && ly >= 10 && ly < 10 + s ? c : null;
+      const single = makePng(400, 400, (x, y) => {
+        const c: Rgba = [x % 50, 90 + (y % 60), 200 - (x % 70), 255];
+        return body(x, y, 300, c) ?? CLEAR;
+      });
+      const one = cutSprites(single);
+      expect(Math.max(one.width, one.height)).toBeLessThanOrEqual(128);
+      expect(one.pixelArt).toBe(false);
+      expect(PNG.sync.read(one.frames[0]!).width).toBe(one.width);
+      const many = makePng(4 * 220, 220, (x, y) => {
+        const col = Math.floor(x / 220);
+        const s = 150 + col * 6;
+        return body(x % 220, y, s, [40 + col * 5, 90, 220, 255]) ?? CLEAR;
+      });
+      const result = cutSprites(many);
+      expect(result.kind).toBe('sheet');
+      expect(Math.max(result.width, result.height)).toBeLessThanOrEqual(128);
+      for (const f of result.frames) {
+        expect(PNG.sync.read(f)).toMatchObject({ width: result.width, height: result.height });
+      }
     });
 
     it('names the jump and the hurt poses, re-rendering the canvas when a pose is taller', () => {

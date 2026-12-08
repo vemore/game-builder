@@ -94,3 +94,23 @@ test('curated animations of a pack are validated (GB-056)', () => {
   assert.throws(() => load([{ ...ok, fps: 0 }]), /animations/);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('the unusable Kenney 3D packs are gone and the skyboxes stay (GB-062)', () => {
+  const byId = new Map(loadSources().map((p) => [p.id, p]));
+  // FBX only / pictures only: no template can load them, they were downloaded for nothing.
+  assert.ok(!byId.has('kenney-animated-characters-3'));
+  assert.ok(!byId.has('kenney-block-pack'));
+  const lock = fs.readFileSync(new URL('../checksums.lock.json', import.meta.url), 'utf8');
+  assert.ok(!lock.includes('kenney_animated-characters-3.zip'));
+  assert.ok(!lock.includes('kenney_blockpack.zip'));
+  // The skies of the 3D games (packages/shared/src/skies.ts) come from these two packs.
+  for (const id of ['kenney-skyboxes-1', 'kenney-skyboxes-space']) {
+    assert.ok(byId.has(id), id);
+    assert.ok(
+      lock.includes(
+        id === 'kenney-skyboxes-1' ? 'kenney_skyboxes.zip' : 'kenney_skyboxes-space.zip',
+      ),
+    );
+  }
+  assert.equal(byId.get('kenney-skyboxes-1').profile, 'starter');
+});

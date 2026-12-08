@@ -13,7 +13,8 @@
     "description": "Explore a 3D island on foot or by vehicle, collect coins and reach the flag before time runs out.",
     "slots": {
       "hero": "Hero (3D model)",
-      "tree": "Tree (3D model)"
+      "tree": "Tree (3D model)",
+      "sky": "Sky (picture)"
     }
   },
   "platformer-2d": {

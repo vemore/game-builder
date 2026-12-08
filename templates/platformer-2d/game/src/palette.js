@@ -61,9 +61,9 @@ export function backdropColors(sky, ground, visualStyle) {
   };
 }
 
-/** Levels per colour channel of the pixel-art look (`addQuantize` in templates/_shared/gb-style.js). */
-export const PIXEL_ART_LEVELS = 6;
-/** Distance between two of those levels, in 8-bit values. */
+/** Levels per colour channel of the pixel-art look (`PIXEL_ART_LEVELS` of templates/_shared/gb-style.js, which a test keeps equal). */
+export const PIXEL_ART_LEVELS = 24;
+/** Distance between two of those levels, in 8-bit values (not a whole number: the levels are rounded). */
 export const PIXEL_ART_STEP = 255 / (PIXEL_ART_LEVELS - 1);
 
 /** Size, in game pixels, of a "big pixel" of the pixel-art look (`addPixelate` in gb-style.js). */
@@ -77,8 +77,10 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
  * the sky looks smooth in every theme (GB-055).
  * With `step` > 1 the colours are dithered between the levels of a coarse palette (multiples of
  * `step`): the pixel-art look (gb-style.js) squeezes the picture to PIXEL_ART_LEVELS levels per
- * channel, which would turn a smooth sky into a few wide bands with a ragged edge; a sky that is
- * already on those levels goes through unchanged.
+ * channel, which would turn a smooth sky into wide bands with a ragged edge; a sky that is
+ * already on those levels goes through unchanged. (With only 6 levels the dither itself was the
+ * visible "band" of GB-073: the channels cross their levels at different heights, so for a stretch
+ * the dots alternate between two clearly different hues, teal and blue; 24 levels keep them close.)
  * @param {number} w
  * @param {number} h
  * @param {{skyTop: string, skyMid: string, skyBottom: string}} c
@@ -97,7 +99,8 @@ export function skyPixels(w, h, c, step = 1) {
     for (let x = 0; x < w; x++) {
       const threshold = (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16;
       const o = (y * w + x) * 4;
-      for (let i = 0; i < 3; i++) out[o + i] = Math.floor(rgb[i] / step + threshold) * step;
+      for (let i = 0; i < 3; i++)
+        out[o + i] = Math.round(Math.floor(rgb[i] / step + threshold) * step);
       out[o + 3] = 255;
     }
   }

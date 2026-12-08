@@ -4,6 +4,7 @@ import { GameConfigSchema, GameConfigValuesSchema, type GameConfigValues } from 
 import { AssetKindSchema } from './assets';
 import { answerIds, type WizardAnswers } from './wizard';
 import { themePalette } from './theme-palettes';
+import { KeyColorSchema, SheetRectSchema } from './heroes';
 
 /** Engine used by a template. Libraries are served locally by the server (no CDN). */
 export const EngineSchema = z.enum(['phaser', 'three', 'canvas']);
@@ -139,13 +140,21 @@ export const AssetSlotsFileSchema = z.object({
       /** `hero` slot filled from the hero index (GB-002): everything a game needs about it. */
       heroId: z.string().optional(),
       name: z.object({ fr: z.string(), en: z.string() }).optional(),
-      /** How the picture is drawn: `side` (profile, faces right), `rotate` (top view), `front`. */
-      facing: z.enum(['side', 'rotate', 'front']).optional(),
+      /** How the picture is drawn: `side` (profile, faces right), `rotate` (top view, faces right), `rotate-up` (top view, faces up), `front`. */
+      facing: z.enum(['side', 'rotate', 'rotate-up', 'front']).optional(),
       pixelArt: z.boolean().optional(),
+      /** Squashed picture of an enemy slot, shown when it is stomped or hit (GB-068). */
+      hurtUrl: z.string().optional(),
       /** Still picture of the hero, for the studio (the model of a 3D hero has none). */
       preview: z.string().optional(),
+      /** Rectangle of `preview` when it is a sheet (GB-064). */
+      previewRect: SheetRectSchema.optional(),
       /** 2D animation frames as URLs: `idle`, `walk`, `jump`, `hurt`. */
       frames: z.record(z.string(), z.array(z.string())).optional(),
+      /** Rectangle of each frame when the frames are parts of a sheet (GB-064). */
+      rects: z.record(z.string(), z.array(SheetRectSchema)).optional(),
+      /** Opaque background colour of the sheet of the hero, made transparent (`#rrggbb`). */
+      keyColor: KeyColorSchema.optional(),
       /**
        * Animation of the slot (GB-022 step E, theme slots): an entry of animations.json as played
        * by /vendor/gb-anim.js. `url` stays the still picture, so games that ignore it still work.
@@ -157,6 +166,8 @@ export const AssetSlotsFileSchema = z.object({
           loop: z.boolean(),
           width: z.number().int().positive(),
           height: z.number().int().positive(),
+          /** Opaque background colour of the sheet the frames come from, made transparent. */
+          keyColor: KeyColorSchema.optional(),
           frames: z
             .array(
               z.object({

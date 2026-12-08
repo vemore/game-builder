@@ -115,9 +115,19 @@ function pickActor(
   const hero = heroes[0];
   if (hero) {
     const walk = hero.frames?.walk ?? [];
-    return walk.length >= 2
-      ? { frames: walk, fps: SPRITE_FPS }
-      : { frames: [hero.frames?.idle?.[0] ?? hero.image], fps: SPRITE_FPS };
+    const keyed = hero.keyColor ? { keyColor: hero.keyColor } : {};
+    if (walk.length >= 2) {
+      const rects = hero.frameRects?.walk;
+      return { frames: walk, ...(rects ? { rects } : {}), ...keyed, fps: SPRITE_FPS };
+    }
+    // Heroes made of rectangles of a sheet (GB-064) show the rectangle of their idle picture.
+    const rect = hero.frameRects?.idle?.[0] ?? hero.imageRect;
+    return {
+      frames: [hero.frames?.idle?.[0] ?? hero.image],
+      ...(rect ? { rects: [rect] } : {}),
+      ...keyed,
+      fps: SPRITE_FPS,
+    };
   }
   for (const id of packIds) {
     const still = (input.entriesByLibrary.get(id) ?? [])
@@ -140,6 +150,16 @@ function pickActor(
 function spriteOfSlot(slot: AssetSlotsFile['slots'][string] | undefined): ThemeSprite | undefined {
   if (!slot) return undefined;
   const anim = slot.animation;
+  const rects = anim?.frames.every((f) => f.w !== undefined && f.h !== undefined);
+  if (anim && rects) {
+    // Rectangles of a sheet (GB-064, hand-picked items of a pack that only has sheets).
+    return {
+      frames: anim.frames.map((f) => f.path),
+      rects: anim.frames.map((f) => ({ x: f.x!, y: f.y!, w: f.w!, h: f.h! })),
+      ...(anim.keyColor ? { keyColor: anim.keyColor } : {}),
+      fps: Math.min(anim.fps, 12),
+    };
+  }
   if (anim && anim.frames.length >= 2) {
     if (anim.frames.some((f) => f.w !== undefined)) return undefined;
     return { frames: anim.frames.map((f) => f.path), fps: Math.min(anim.fps, 12) };

@@ -37,12 +37,14 @@ export class Game {
    * @param {HTMLElement} opts.hudRoot element holding the HUD
    * @param {object} opts.values   flat config values; this object is mutated by applyConfig()
    * @param {{hero: THREE.Object3D|null, tree: THREE.Object3D|null}} opts.models optional glTF models
+   * @param {object|null} opts.sky   sky picture of the `sky` slot (sky.js), null for the plain colour
    * @param {object} opts.input    result of createInput()
    */
-  constructor({ container, hudRoot, values, models, input }) {
+  constructor({ container, hudRoot, values, models, sky = null, input }) {
     this.container = container;
     this.values = values;
     this.models = models;
+    this.sky = sky;
     this.input = input;
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -82,7 +84,7 @@ export class Game {
   buildLevel() {
     this.collectibles?.dispose();
     this.world?.dispose();
-    this.world = createWorld(this.scene, this.values, this.models);
+    this.world = createWorld(this.scene, this.values, this.models, this.sky);
     this.world.applyLook(this.values);
     this.collectibles = new Collectibles(this.scene, this.world, this.values);
     this.hero.buildVisual();

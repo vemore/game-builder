@@ -8,17 +8,20 @@
 //
 // It starts its own studio server in this process, on a temporary data folder and a random port,
 // with the test hook ON (GB_TEST_HOOK, GB-042: the deployed container keeps it off), builds a
-// themed platformer and a themed top-down game through the wizard API (no AI call), opens the game in headless Chromium and
+// themed platformer, a themed top-down game and a themed 3D island (GB-062: it must get a sky picture) through the wizard API (no AI call), opens the game in headless Chromium and
 // plays it with held keys through window.__gbtest. It checks that:
 //   1. the theme gave animated slots (assets.json) and the game created their animations
 //      (anim_enemy, anim_coin) and has sprites playing them;
 //   2. holding Right (+ Jump) moves the hero 150 px (waits up to 10 s for it, GB-080);
 //   3. there is no console error, page error, failed request or game error message;
+//   3b. games whose art is only rectangles of a sheet (GB-064: hero, enemy, items and scenery
+//      cut out of the 1-Bit Pack and Platformer Art Pixel Redux) get textures the size of the
+//      rectangle, not of the sheet, and play (set GB_SMOKE_SHOTS=<dir> to save screenshots);
 //   4. the same works from the studio page: /play/<id>?gbtest=1 holds keys in the cross-origin
 //      iframe through the studio side of the hook (skipped with a notice when apps/web/dist is
 //      older than the hook: run `npm run build`).
 // Exit code 1 and the list of failures on any problem. Never touches the deployed data.
-import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -110,30 +113,141 @@ const GAMES = {
     held: ['ArrowRight'],
     animations: [],
   },
+  // GB-062: a 3D game of the space theme must get the sky picture of its theme.
+  explore3d: {
+    dimension: '3d',
+    genre: 'explore-3d',
+    style: 'cartoon-3d',
+    theme: 'space',
+    values: { useLives: false, useTimer: false, collectCoins: false, reachTheEnd: false },
+    keys: ['up'],
+    held: ['ArrowUp'],
+    animations: [],
+    minMove: 3, // world units
+    /** Distance of the hero from the spawn point (0, 0), whichever way the camera looks. */
+    pos: (state) => Math.hypot(state.game.player.x, state.game.player.z),
+    sky: true,
+  },
 };
-const MIN_MOVE = 150; // px the hero must travel
+/**
+ * Games whose art is only rectangles of a sheet (GB-064): the hero is a character of the pack and
+ * the slots are filled from the hand-picked items of that pack alone (a theme that has it as its
+ * main pack). `art` lists the textures the game must hold and their size in pixels.
+ */
+GAMES.sheetsPlatformer = {
+  genre: 'platformer',
+  style: 'pixel-art',
+  theme: 'grassland',
+  values: {
+    enemies: true,
+    enemyCount: 6,
+    collectCoins: true,
+    coinCount: 20,
+    useLives: false,
+    useTimer: false,
+    pitCount: 0,
+  },
+  keys: ['right', 'jump'],
+  held: ['ArrowRight', 'Space'],
+  animations: [],
+  sheets: {
+    pack: 'kenney-platformer-art-pixel-redux',
+    hero: 'kenney-platformer-art-pixel-redux/green',
+    views: ['side'],
+    art: { art_hero_idle_0: [17, 21], art_hero_walk_1: [16, 21], art_coin: [11, 11] },
+    animated: ['enemy'],
+  },
+};
+GAMES.sheetsTopdown = {
+  genre: 'topdown-adventure',
+  style: 'pixel-art',
+  theme: 'dungeon',
+  values: { enemies: true, enemyCount: 4, useLives: false, useTimer: false },
+  keys: ['right'],
+  held: ['ArrowRight'],
+  animations: [],
+  sheets: {
+    pack: 'kenney-1-bit-pack',
+    hero: 'kenney-1-bit-pack/knight',
+    views: ['topdown'],
+    art: { art_hero_idle_0: [16, 16], art_gem: [16, 16] },
+    animated: ['enemy'],
+  },
+};
+// GB-065: a Pixel Shmup ship (nose up, facing `rotate-up`) as the hero of a top-down game.
+GAMES.topdownShip = {
+  genre: 'topdown-adventure',
+  style: 'pixel-art',
+  theme: 'space',
+  values: { enemies: false, useLives: false, useTimer: false },
+  keys: ['right'],
+  held: ['ArrowRight'],
+  animations: [],
+  shipHero: 'kenney-pixel-shmup/0000',
+};
+const MIN_MOVE = 150; // px the hero must travel (2D games)
 const MOVE_TIMEOUT_MS = 10000; // software rendering in the iframe is slow: wait for the distance
 
-/** Holds the keys until the hero has moved MIN_MOVE px (at most MOVE_TIMEOUT_MS); returns the state. */
-async function holdUntilMoved(page, read, x0, keys) {
-  await page.evaluate((k) => window.__gbtest.hold(...k), keys);
+/** Where the hero is: x for the 2D games, distance from the spawn point for the 3D one. */
+const positionOf = (game, state) => (game.pos ?? ((s) => s.game.player.x))(state);
+
+/** Holds the keys until the hero has moved `minMove` (at most MOVE_TIMEOUT_MS); returns the state. */
+async function holdUntilMoved(page, read, x0, game) {
+  await page.evaluate((k) => window.__gbtest.hold(...k), game.keys);
   const deadline = Date.now() + MOVE_TIMEOUT_MS;
   let state = await read();
-  while (state.game.player.x <= x0 + MIN_MOVE && Date.now() < deadline) {
+  while (positionOf(game, state) <= x0 + (game.minMove ?? MIN_MOVE) && Date.now() < deadline) {
     await sleep(250);
     state = await read();
   }
   return state;
 }
 
+/** The slots of a game made of rectangles of one sheet pack (GB-064), written into assets.json. */
+async function applySheetSlots(dataDir, id, sheets, game) {
+  const { heroSlotValue, HeroIndexSchema } = await import('@game-builder/shared');
+  const { pickThemeSlots } = await import('../../apps/server/src/assets/theme-slots.ts');
+  const read = (name) => JSON.parse(readFileSync(join(assetsDir, name), 'utf8'));
+  const heroes = HeroIndexSchema.parse(read('heroes.json')).heroes;
+  const hero = heroes.find((h) => h.id === sheets.hero);
+  if (!hero)
+    throw new Error(`hero ${sheets.hero} is not in heroes.json (run npm run assets:index)`);
+  const manifest = read('manifest.json');
+  const entries = (manifest.entries ?? manifest).filter((e) => e.library === sheets.pack);
+  const packs = new Map(read('packs.json').packs.map((p) => [p.id, p]));
+  const theme = {
+    id: game.theme,
+    dimension: '2d',
+    style: game.style,
+    views: sheets.views,
+    mainPack: sheets.pack,
+    packs: [sheets.pack],
+    compatiblePacks: [],
+  };
+  const picked = pickThemeSlots(
+    { style: game.style, theme, packs, entries, animations: [], views: sheets.views },
+    ['enemy', 'coin', 'gem', 'decor', 'decor2'],
+  );
+  const file = join(dataDir, 'projects', id, 'game', 'assets.json');
+  const current = JSON.parse(readFileSync(file, 'utf8'));
+  writeFileSync(
+    file,
+    JSON.stringify({
+      ...current,
+      slots: { ...current.slots, ...picked, hero: heroSlotValue(hero) },
+    }),
+  );
+  return picked;
+}
+
 /** A themed game made as the wizard does it. */
-async function createThemedGame(base, game) {
+async function createThemedGame(base, game, dataDir) {
   const { project } = await api(base, 'POST', '/api/projects', { name: 'Test smoke', emoji: '🧪' });
   for (const [stepId, value] of [
-    ['dimension', '2d'],
+    ['dimension', game.dimension ?? '2d'],
     ['genre', game.genre],
-    ['style', 'cartoon'],
-    ['theme', THEME],
+    ['style', game.style ?? 'cartoon'],
+    ['theme', game.theme ?? THEME],
   ])
     await api(base, 'POST', `/api/projects/${project.id}/wizard`, { stepId, value });
   await api(base, 'POST', `/api/projects/${project.id}/generate`);
@@ -142,6 +256,9 @@ async function createThemedGame(base, game) {
     values: game.values,
     commit: false,
   });
+  if (game.shipHero)
+    await api(base, 'PUT', `/api/projects/${project.id}/slots/hero`, { heroId: game.shipHero });
+  if (game.sheets) await applySheetSlots(dataDir, project.id, game.sheets, game);
   return project.id;
 }
 
@@ -168,7 +285,29 @@ async function waitForLevel(page, getState) {
   }
 }
 
+/** Games made of rectangles of a sheet: textures as big as the rectangle, enemy animated or alive. */
+function checkSheets(state, slots, game) {
+  if (!game.sheets) return;
+  for (const [key, size] of Object.entries(game.sheets.art)) {
+    const found = state.phaser?.art?.[key];
+    check(
+      !!found && found[0] === size[0] && found[1] === size[1],
+      `${key} is the rectangle of the sheet (${found?.join('x')}, expected ${size.join('x')})`,
+    );
+  }
+  for (const key of game.sheets.animated) {
+    const slot = slots[key];
+    check(
+      !!slot?.animation?.frames?.every((f) => f.w > 0),
+      `slot ${key} is made of rectangles of ${game.sheets.pack}`,
+    );
+  }
+  const playing = new Set(state.phaser?.scenes.flatMap((s) => s.animated.map((a) => a.anim)));
+  check(playing.has('anim_enemy'), `the enemy cut from the sheet plays anim_enemy`);
+}
+
 function checkAnimations(state, slots, game) {
+  checkSheets(state, slots, game);
   if (!game.animations.length) return;
   const animated = Object.entries(slots)
     .filter(([, slot]) => slot.animation?.frames?.length > 1)
@@ -187,6 +326,33 @@ function checkAnimations(state, slots, game) {
   );
 }
 
+/** GB-065: a ship hero is read as `rotate-up`, its picture is loaded and the sprite turns toward the walk. */
+function checkShip(state, slots, game) {
+  if (!game.shipHero) return;
+  check(
+    slots.hero?.facing === 'rotate-up',
+    `the ship is indexed as rotate-up (${slots.hero?.facing})`,
+  );
+  const hero = state.game?.hero;
+  check(hero?.facing === 'rotate-up', `the game keeps the facing rotate-up (${hero?.facing})`);
+  check(/^art_hero_/.test(hero?.texture ?? ''), `the ship picture is loaded (${hero?.texture})`);
+  // Walking right (angle 0) plus the quarter turn of a nose-up picture.
+  check(
+    Math.abs((hero?.rotation ?? 0) - Math.PI / 2) < 0.2,
+    `the ship is turned toward the walk (rotation ${hero?.rotation})`,
+  );
+}
+
+/** A themed 3D game gets the sky picture of its theme and uses it as the background (GB-062). */
+function checkSky(state, slots, game) {
+  if (!game.sky) return;
+  check(
+    /^\/assets\/kenney-skyboxes-[a-z0-9-]+\/Skyboxes\/[^/]+\.png$/.test(slots.sky?.url ?? ''),
+    `theme ${game.theme}: sky slot in assets.json (${slots.sky?.url})`,
+  );
+  check(state.game.skyPicture === true, 'the game shows the sky picture as its background');
+}
+
 async function playDirect(browser, base, id, slots, game) {
   console.log('Game page (/games/<id>/index.html?gbtest=1)');
   const problems = [];
@@ -197,16 +363,22 @@ async function playDirect(browser, base, id, slots, game) {
   const first = await waitForLevel(page, read);
   check(true, 'the hook answers and the level exists');
   checkAnimations(first, slots, game);
+  if (process.env.GB_SMOKE_SHOTS && game.sheets) {
+    await sleep(800);
+    await page.screenshot({ path: join(process.env.GB_SMOKE_SHOTS, `${id}.png`) });
+  }
 
-  const x0 = first.game.player.x;
-  const held = await holdUntilMoved(page, read, x0, game.keys);
+  checkSky(first, slots, game);
+  const x0 = positionOf(game, first);
+  const held = await holdUntilMoved(page, read, x0, game);
   check(
     game.held.every((k) => held.held.includes(k)),
     `held keys reported (${held.held.join(', ')})`,
   );
+  checkShip(held, slots, game);
   check(
-    held.game.player.x > x0 + MIN_MOVE,
-    `holding Right moved the hero (x ${x0} -> ${held.game.player.x})`,
+    positionOf(game, held) > x0 + (game.minMove ?? MIN_MOVE),
+    `the held keys moved the hero (${x0} -> ${positionOf(game, held)})`,
   );
   await page.evaluate(() => window.__gbtest.release());
   const released = await read();
@@ -239,13 +411,98 @@ async function playFromStudio(browser, base, id, slots, game) {
   const first = await waitForLevel(page, read);
   check(true, 'the studio page reaches the game in the iframe');
   checkAnimations(first, slots, game);
-  const x0 = first.game.player.x;
-  const held = await holdUntilMoved(page, read, x0, game.keys);
+  checkSky(first, slots, game);
+  const x0 = positionOf(game, first);
+  const held = await holdUntilMoved(page, read, x0, game);
   check(
-    held.game.player.x > x0 + MIN_MOVE,
-    `held keys move the hero inside the iframe (x ${x0} -> ${held.game.player.x})`,
+    positionOf(game, held) > x0 + (game.minMove ?? MIN_MOVE),
+    `held keys move the hero inside the iframe (${x0} -> ${positionOf(game, held)})`,
   );
   await page.evaluate(() => window.__gbtest.release());
+  await page.close();
+  return problems;
+}
+
+/**
+ * A canvas game (arcade) with a hero of a sheet that needs a keyColor (Pixel Redux): the images
+ * must be loaded with CORS or the cutting canvas is tainted and the game never starts (GB-064).
+ */
+async function playArcadeKeyedHero(
+  browser,
+  base,
+  heroId = 'kenney-platformer-art-pixel-redux/blue',
+) {
+  const ship = heroId.startsWith('kenney-pixel-shmup/');
+  console.log(
+    `== arcade canvas game, ${ship ? 'ship hero (rotate-up)' : 'hero with a keyColor'} ==`,
+  );
+  const problems = [];
+  const { project } = await api(base, 'POST', '/api/projects', {
+    name: 'Test arcade',
+    emoji: '🧪',
+  });
+  for (const [stepId, value] of [
+    ['dimension', '2d'],
+    ['genre', 'arcade'],
+    ['style', 'pixel-art'],
+    ['theme', THEME],
+  ])
+    await api(base, 'POST', `/api/projects/${project.id}/wizard`, { stepId, value });
+  await api(base, 'POST', `/api/projects/${project.id}/generate`);
+  await api(base, 'PUT', `/api/projects/${project.id}/slots/hero`, {
+    heroId,
+  });
+  const page = await browser.newPage({ viewport: { width: 960, height: 560 } });
+  watch(page, 'arcade', problems);
+  // The game swallows a tainted-canvas error (it shows the cell with its background), so record
+  // what getImageData does: a lost CORS loading shows up as a SecurityError here.
+  await page.addInitScript(() => {
+    const read = CanvasRenderingContext2D.prototype.getImageData;
+    window.__gbReads = { ok: 0, failed: [] };
+    // GB-065: a `rotate-up` ship is drawn nose up as it is, a `rotate` figure gets a quarter turn.
+    window.__gbQuarterTurns = 0;
+    const rotate = CanvasRenderingContext2D.prototype.rotate;
+    CanvasRenderingContext2D.prototype.rotate = function (angle) {
+      if (angle === -Math.PI / 2) window.__gbQuarterTurns += 1;
+      return rotate.call(this, angle);
+    };
+    CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+      try {
+        const pixels = read.apply(this, args);
+        window.__gbReads.ok += 1;
+        return pixels;
+      } catch (e) {
+        window.__gbReads.failed.push(String(e?.name ?? e));
+        throw e;
+      }
+    };
+  });
+  await page.goto(`${base}/games/${project.id}/index.html?lang=fr&gbtest=1`);
+  await page.waitForFunction(() => Boolean(window.__gbtest), null, { timeout: 15000 });
+  await sleep(2500);
+  const state = await page.evaluate(() => window.__gbtest.state());
+  check(
+    state.errors.length === 0,
+    `the canvas game cut the keyed hero without error (${state.errors.join('; ')})`,
+  );
+  const reads = await page.evaluate(() => window.__gbReads);
+  check(
+    reads.failed.length === 0 && (ship || reads.ok > 0),
+    `the hero cells are keyed from untainted canvases (${reads.ok} read, failed: ${reads.failed.join(', ') || 'none'})`,
+  );
+  if (ship) {
+    const turns = await page.evaluate(() => window.__gbQuarterTurns);
+    check(
+      turns === 0,
+      `the rotate-up ship is drawn on the paddle without a quarter turn (${turns})`,
+    );
+  }
+  const shot = await page.screenshot({
+    ...(process.env.GB_SMOKE_SHOTS
+      ? { path: join(process.env.GB_SMOKE_SHOTS, `${project.id}-arcade${ship ? '-ship' : ''}.png`) }
+      : {}),
+  });
+  check(shot.length > 4500, `the canvas game draws something (${shot.length} bytes)`);
   await page.close();
   return problems;
 }
@@ -279,13 +536,15 @@ try {
   const problems = [];
   for (const [name, game] of Object.entries(GAMES)) {
     console.log(`== ${name} ==`);
-    const id = await createThemedGame(studio.base, game);
+    const id = await createThemedGame(studio.base, game, dataDir);
     const slots = JSON.parse(
       readFileSync(join(dataDir, 'projects', id, 'game', 'assets.json'), 'utf8'),
     ).slots;
     problems.push(...(await playDirect(browser, studio.base, id, slots, game)));
     problems.push(...(await playFromStudio(browser, studio.base, id, slots, game)));
   }
+  problems.push(...(await playArcadeKeyedHero(browser, studio.base)));
+  problems.push(...(await playArcadeKeyedHero(browser, studio.base, 'kenney-pixel-shmup/0004')));
   check(
     problems.length === 0,
     `no console error, page error or failed request${problems.length ? `:\n      ${problems.join('\n      ')}` : ''}`,

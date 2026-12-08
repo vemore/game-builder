@@ -68,7 +68,10 @@ test('the pixel-art sky is already on the palette of the pixel-art filter (no wi
   const { skyPixels, PIXEL_ART_STEP, PIXEL_ART_LEVELS } = await import(
     path.join(REPO_ROOT, 'templates/platformer-2d/game/src/palette.js')
   );
-  assert.equal(PIXEL_ART_LEVELS, 6); // addQuantize({ steps: [6, 6, 6, 1] }) in templates/_shared/gb-style.js
+  // The levels the filter squeezes the picture to (templates/_shared/gb-style.js).
+  const shared = await import(path.join(REPO_ROOT, 'templates/_shared/gb-style.js'));
+  assert.equal(PIXEL_ART_LEVELS, shared.PIXEL_ART_LEVELS);
+  assert.equal(PIXEL_ART_STEP, 255 / (PIXEL_ART_LEVELS - 1));
   const w = 16;
   const h = 187;
   for (const id of ['space', 'desert', 'grassland']) {
@@ -78,7 +81,8 @@ test('the pixel-art sky is already on the palette of the pixel-art filter (no wi
     // Every value is a level of the filter, so the filter leaves the sky as it is.
     for (let i = 0; i < px.length; i += 4) {
       for (let k = 0; k < 3; k++) {
-        assert.ok(px[i + k] % PIXEL_ART_STEP === 0, `${id}: ${px[i + k]} is not a level`);
+        const level = Math.round(px[i + k] / PIXEL_ART_STEP);
+        assert.equal(px[i + k], Math.round(level * PIXEL_ART_STEP), `${id}: not a level`);
       }
     }
     // The dither keeps the average colour of a band of rows close to the gradient, instead of
@@ -93,9 +97,29 @@ test('the pixel-art sky is already on the palette of the pixel-art filter (no wi
     const y = Math.round(h * 0.7);
     for (let k = 0; k < 3; k++) {
       assert.ok(
-        Math.abs(mean(y - 4, y + 4, k) - mid[k]) <= 12,
+        Math.abs(mean(y - 4, y + 4, k) - mid[k]) <= 6,
         `${id}: channel ${k} mean ${mean(y - 4, y + 4, k)} vs ${mid[k]}`,
       );
+    }
+  }
+});
+
+test('the pixel-art palette is fine enough: two dither dots of the sky never differ much (GB-073, GB-074)', async () => {
+  const { skyPixels, PIXEL_ART_STEP } = await import(
+    path.join(REPO_ROOT, 'templates/platformer-2d/game/src/palette.js')
+  );
+  // With 6 levels (step 51) the dots of the dithered sky alternated between teal and blue, a wide
+  // band with a ragged edge. Every dot of a row of the sky stays within one step of the gradient.
+  assert.ok(PIXEL_ART_STEP <= 12, `step ${PIXEL_ART_STEP}`);
+  for (const [id, p] of Object.entries(THEME_PALETTES)) {
+    const c = backdropColors(p.sky, p.ground, 'pixel-art');
+    const px = skyPixels(8, 187, c, PIXEL_ART_STEP);
+    for (let y = 0; y < 187; y++) {
+      for (let k = 0; k < 3; k++) {
+        const row = Array.from({ length: 8 }, (_, x) => px[(y * 8 + x) * 4 + k]);
+        const spread = Math.max(...row) - Math.min(...row);
+        assert.ok(spread <= Math.ceil(PIXEL_ART_STEP) + 1, `${id}: row ${y} spread ${spread}`);
+      }
     }
   }
 });

@@ -76,6 +76,7 @@ Quand l'enfant demande d'**animer** quelque chose (« fais voler l'abeille », �
   - `group` : `hero`, `world`, `rules` ou `look`. Choisis le groupe qui correspond vraiment au réglage (un temps de cuisson n'est pas un réglage du héros). Si aucun des quatre ne convient, invente un nouveau groupe : mets un identifiant court en minuscules dans `group` (par exemple `"cuisine"`) et donne son titre dans `groupLabel`, dans les deux langues (`{ "fr": "La cuisine", "en": "The kitchen" }`), sur chaque réglage de ce groupe.
   - Chaque clé doit vraiment être utilisée par le jeu (pas de curseur qui ne fait rien), et appliquée dans `onConfigUpdate()`.
 - **`labelKey` et `explainKey` sont obligatoires** sur chaque réglage (et `labelKey` sur chaque option d'un `select`) : sans eux le jeu est refusé et tout ton travail est annulé. Écris `params:custom.<clé>.label`, `params:custom.<clé>.explain` et `params:custom.<clé>.options.<valeur>`, comme dans l'exemple ci-dessus, en plus des textes `label` et `explain`.
+- Jeu 3D `explore-3d` : si `useSkyImage` vaut `true` dans `game.config.json`, le ciel est une image et `skyColor` n'a aucun effet. Quand l'enfant veut une couleur de ciel précise (« un ciel orange »), change `skyColor` **et** mets `useSkyImage` à `false`, puis dis-le lui simplement.
 - Ne change pas la valeur (`value`) d'un réglage existant sauf si l'enfant le demande : ce sont ses choix.
 
 ## Garder le jeu en état de marche

@@ -208,6 +208,16 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
   });
   await registerStaticRoutes(app, config);
 
+  // Template files copied into old projects get their fixes (GB-073); never block the start.
+  app.addHook('onReady', async () => {
+    try {
+      const fixed = await store.refreshGames();
+      if (fixed.length) log.info({ projects: fixed.length }, 'game files refreshed');
+    } catch (err) {
+      log.warn({ err }, 'game files refresh failed');
+    }
+  });
+
   if (options.monitorQuota) {
     const monitor = new QuotaMonitor(
       guard,

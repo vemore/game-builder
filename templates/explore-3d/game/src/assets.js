@@ -3,6 +3,7 @@
 // the model replaces the primitive shape.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadSky } from './sky.js';
 
 const loader = new GLTFLoader();
 
@@ -44,4 +45,9 @@ export async function loadSlotModels(slots) {
     loadModel(slots?.tree?.url, 3.5),
   ]);
   return { hero, tree };
+}
+
+/** Load the sky picture of the `sky` slot (GB-062). Resolves to null when there is none. */
+export function loadSlotSky(slots) {
+  return loadSky(slots?.sky?.url);
 }

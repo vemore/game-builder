@@ -14,7 +14,7 @@ import {
   stillIsFirstPicture,
   wobbleAngle,
 } from '/vendor/gb-anim.js';
-import { heroFrameKey, heroTextures, pickHeroFrame } from '/vendor/gb-hero.js';
+import { heroFrameKey, heroTextures, loadHeroTextures, pickHeroFrame } from '/vendor/gb-hero.js';
 import { play, setSoundEnabled } from './sfx.js';
 import { t } from './strings.js';
 import { applyPhaserStyle, isPreview } from '/vendor/gb-style.js';
@@ -39,8 +39,10 @@ export class GameScene extends Phaser.Scene {
     // Animated art of a theme (enemy walking, coin spinning): played by gb-anim as `anim_<slot>`.
     for (const [key, anim] of Object.entries(ctx.artAnims))
       loadAnimation(this, anim, `anim_${key}`);
+    // Squashed picture of an enemy (stomped / hit), when the theme has one.
+    for (const [key, url] of Object.entries(ctx.artHurt)) this.load.image(`art_${key}_hurt`, url);
     // The hero chosen by the child (every animation frame).
-    for (const { key, url } of heroTextures(ctx.hero)) this.load.image(key, url);
+    loadHeroTextures(this, ctx.hero);
   }
 
   create() {
@@ -250,7 +252,10 @@ export class GameScene extends Phaser.Scene {
     const first = heroFrameKey('idle', 0);
     this.heroArt = !!ctx.hero && this.textures.exists(first);
     // A figure seen from above turns around its centre; the others stand on their feet.
-    this.heroRotates = this.heroArt && ctx.hero.facing === 'rotate';
+    this.heroRotates =
+      this.heroArt && (ctx.hero.facing === 'rotate' || ctx.hero.facing === 'rotate-up');
+    // A `rotate-up` picture points up: its nose is a quarter turn behind the walking angle.
+    this.heroAngleOffset = ctx.hero?.facing === 'rotate-up' ? Math.PI / 2 : 0;
     this.player = this.physics.add
       .sprite(
         L.spawn.x,
@@ -383,13 +388,25 @@ export class GameScene extends Phaser.Scene {
     this.burst(sprite.x, sprite.y - 12, 0xc05cff, 10);
     this.floatText(sprite.x, sprite.y - 24, '+25', '#e9a6ff');
     sprite.shadow.destroy();
+    // The squashed picture of the theme when there is one (GB-068), else the enemy shrinks.
+    const squashed = this.showSquashed(sprite);
     this.tweens.add({
       targets: sprite,
-      scale: 0.1,
+      ...(squashed ? {} : { scale: 0.1 }),
       alpha: 0,
+      delay: squashed ? 150 : 0,
       duration: 180,
       onComplete: () => sprite.destroy(),
     });
+  }
+
+  /** Swap an enemy to its squashed picture (`art_enemy_hurt`); false when the theme has none. */
+  showSquashed(sprite) {
+    if (!sprite.enemy?.art || !this.textures.exists('art_enemy_hurt')) return false;
+    sprite.anims.stop();
+    sprite.setTexture('art_enemy_hurt');
+    sprite.setAngle(0);
+    return true;
   }
 
   checkWin(atExit) {
@@ -542,7 +559,7 @@ export class GameScene extends Phaser.Scene {
       if (p.texture.key !== frame && this.textures.exists(frame)) p.setTexture(frame);
       if (this.heroRotates) {
         p.setFlipX(false);
-        p.setRotation(Math.atan2(this.facing.y, this.facing.x));
+        p.setRotation(Math.atan2(this.facing.y, this.facing.x) + this.heroAngleOffset);
       } else {
         p.setFlipX(this.facing.x < -0.3);
         const bounce = moving && anim !== 'walk' ? 1 + Math.sin(this.walkClock * 1.3) * 0.06 : 1;

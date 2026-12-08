@@ -193,10 +193,10 @@ function drawHero(ctx, game) {
   ctx.save();
   ctx.imageSmoothingEnabled = !hero.pixelArt;
   ctx.translate(game.paddle.x, PADDLE_Y + 2 - Math.abs(bounce));
-  if (hero.facing === 'rotate') {
-    // A figure seen from above faces the bricks.
+  if (hero.facing === 'rotate' || hero.facing === 'rotate-up') {
+    // A figure seen from above faces the bricks (a `rotate-up` ship already points up).
     ctx.translate(0, -height / 2);
-    ctx.rotate(-Math.PI / 2);
+    if (hero.facing === 'rotate') ctx.rotate(-Math.PI / 2);
     ctx.drawImage(img, -width / 2, -height / 2, width, height);
   } else {
     if (view.dir < 0) ctx.scale(-1, 1);

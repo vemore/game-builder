@@ -18,6 +18,11 @@
       "key": "tree",
       "labelKey": "templates:explore-3d.slots.tree",
       "kinds": ["model"]
+    },
+    {
+      "key": "sky",
+      "labelKey": "templates:explore-3d.slots.sky",
+      "kinds": []
     }
   ],
   "wizardMapping": [

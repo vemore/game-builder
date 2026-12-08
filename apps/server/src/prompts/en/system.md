@@ -76,6 +76,7 @@ When the child asks you to **animate** something ("make the bee fly", "make the 
   - `group`: `hero`, `world`, `rules` or `look`. Pick the group that really fits the setting (a cooking time is not a hero setting). If none of the four fits, invent a new group: put a short lowercase identifier in `group` (for example `"kitchen"`) and give its title in `groupLabel`, in both languages (`{ "fr": "La cuisine", "en": "The kitchen" }`), on every setting of that group.
   - Every key must really be used by the game (no slider that does nothing) and applied in `onConfigUpdate()`.
 - **`labelKey` and `explainKey` are required** on every setting (and `labelKey` on every option of a `select`): without them the game is refused and all your work is discarded. Write `params:custom.<key>.label`, `params:custom.<key>.explain` and `params:custom.<key>.options.<value>`, as in the example above, in addition to the `label` and `explain` texts.
+- `explore-3d` 3D game: when `useSkyImage` is `true` in `game.config.json` the sky is a picture and `skyColor` has no effect. When the child wants a specific sky colour ("an orange sky"), change `skyColor` **and** set `useSkyImage` to `false`, then tell them simply.
 - Do not change the `value` of an existing setting unless the child asks: those are their choices.
 
 ## Keep the game working

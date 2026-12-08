@@ -12,7 +12,7 @@ import {
 } from '/vendor/gb-bridge.js';
 import { ctx, GAME_WIDTH, GAME_HEIGHT } from './context.js';
 import { createInput } from './input.js';
-import { readSlotAnimations, resolveArtUrls } from './assets.js';
+import { readSlotAnimations, resolveArtUrls, resolveHurtUrls } from './assets.js';
 import { readHero } from '/vendor/gb-hero.js';
 import { GameScene } from './GameScene.js';
 import { HudScene } from './hud.js';
@@ -52,6 +52,7 @@ async function boot() {
   ctx.settings = { ...values };
   ctx.artUrls = resolveArtUrls(ART_SLOTS, slots);
   ctx.artAnims = readSlotAnimations(ART_SLOTS, slots);
+  ctx.artHurt = resolveHurtUrls(ART_SLOTS, slots);
   ctx.hero = readHero(slots);
   ctx.input = createInput({ touchMode: 'stick', touchButtons: [{ id: 'a', label: '⚔' }] });
 
@@ -108,11 +109,16 @@ async function boot() {
         vx: Math.round(scene.player.body?.velocity.x ?? 0),
         vy: Math.round(scene.player.body?.velocity.y ?? 0),
       },
+      hero: {
+        facing: ctx.hero?.facing ?? null,
+        texture: scene.player.texture?.key ?? null,
+        rotation: Math.round(scene.player.rotation * 1000) / 1000,
+      },
       score: scene.score,
       lives: scene.lives,
       gemsTaken: scene.gemsTaken,
       totalGems: scene.totalGems,
-      animatedSlots: Object.keys(ctx.artAnims),
+      animatedSlots: Object.keys(ctx.artAnims).filter((k) => ctx.artAnims[k].frames.length >= 2),
     };
   }, game);
 

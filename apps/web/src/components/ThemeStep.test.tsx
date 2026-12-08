@@ -7,7 +7,14 @@ import { ApiClientError } from '../api/errors';
 import { sampleProject } from '../test/fixtures';
 import { renderApp } from '../test/render';
 import { GamePlaceholder } from './GamePlaceholder';
-import { ThemeScene, drawThemeScene, sceneLayout, scenePictures, spriteFrame } from './ThemeScene';
+import {
+  ThemeScene,
+  drawThemeScene,
+  sceneLayout,
+  scenePictures,
+  spriteFrame,
+  spriteSource,
+} from './ThemeScene';
 import { Wizard } from './Wizard';
 
 const scene = (id: ThemeChoice['id'], over: Partial<ThemeChoice['preview']> = {}): ThemeChoice => ({
@@ -131,6 +138,59 @@ describe('ThemeScene', () => {
     expect(g.imageSmoothingEnabled).toBe(false);
     // Ground strip (320 / 36 tiles) plus actor and enemy.
     expect(calls.filter((c) => c === 'drawImage').length).toBeGreaterThan(9);
+  });
+
+  it('cuts the rectangles of a sheet out of it instead of drawing the whole sheet (GB-064)', () => {
+    const sheet = { naturalWidth: 692, naturalHeight: 692 } as HTMLImageElement;
+    const rect = { x: 441, y: 2, w: 17, h: 21 };
+    const actor = {
+      frames: ['pack/sheet.png', 'pack/sheet.png'],
+      rects: [rect, { ...rect, x: 464 }],
+      keyColor: '#5e81a2',
+      fps: 10,
+    };
+    expect(spriteSource(actor, 0, false)).toEqual({
+      path: 'pack/sheet.png',
+      rect,
+      keyColor: '#5e81a2',
+    });
+    expect(spriteSource(actor, 150, false).rect?.x).toBe(464);
+    expect(spriteSource({ frames: ['a.png'], fps: 4 }, 0, false)).toEqual({ path: 'a.png' });
+    const cut = document.createElement('canvas');
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+      getImageData: () => ({ data: new Uint8ClampedArray(4) }),
+      putImageData: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    const { g, calls } = fakeContext();
+    const drawn: unknown[][] = [];
+    (g as unknown as { drawImage: (...a: unknown[]) => void }).drawImage = (...a) => {
+      calls.push('drawImage');
+      drawn.push(a);
+    };
+    const choice: ThemeChoice = scene('forest', {
+      actor,
+      enemy: undefined,
+      items: [],
+      decor: [],
+      ground: [],
+    });
+    drawThemeScene(
+      g as unknown as CanvasRenderingContext2D,
+      new Map([['pack/sheet.png', sheet]]),
+      choice,
+      0,
+      true,
+    );
+    getContext.mockRestore();
+    expect(drawn).toHaveLength(1);
+    // A canvas holding the rectangle (17 x 21), not the sheet (692 x 692), scaled to the actor.
+    expect(drawn[0]![0]).toBeInstanceOf(HTMLCanvasElement);
+    expect(drawn[0]![0]).not.toBe(sheet);
+    expect(cut).toBeInstanceOf(HTMLCanvasElement);
+    const [, , , w, h] = drawn[0]!;
+    expect(h).toBe(58);
+    expect(w).toBeCloseTo((17 / 21) * 58);
   });
 
   it('draws the layout of the preview, not the views of the theme (GB-054)', () => {
