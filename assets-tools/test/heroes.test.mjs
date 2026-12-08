@@ -272,3 +272,18 @@ test('a hero whose frame rectangles do not match its frames is refused (GB-064)'
   const broken = { ...hero, frameRects: { ...hero.frameRects, walk: [hero.frameRects.walk[0]] } };
   assert.equal(shared.HeroEntrySchema.safeParse(broken).success, false);
 });
+
+test('Pixel Shmup ships become top-view heroes whose nose points up (GB-065)', () => {
+  const entries = ['0000', '0003', '0007'].map((n) =>
+    entry('kenney-pixel-shmup', `Ships/ship_${n}.png`, { width: 32, height: 32 }),
+  );
+  entries.push(entry('kenney-pixel-shmup', 'Tiles/tile_0000.png'));
+  const heroes = buildHeroes(entries);
+  assert.equal(heroes.length, 3);
+  for (const h of heroes) {
+    assert.equal(h.facing, 'rotate-up');
+    assert.deepEqual(h.views, ['topdown']);
+    assert.equal(h.pixelArt, true);
+    assert.ok(!/[_.]|\d/.test(h.name.fr + h.name.en));
+  }
+});

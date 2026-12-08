@@ -250,7 +250,10 @@ export class GameScene extends Phaser.Scene {
     const first = heroFrameKey('idle', 0);
     this.heroArt = !!ctx.hero && this.textures.exists(first);
     // A figure seen from above turns around its centre; the others stand on their feet.
-    this.heroRotates = this.heroArt && ctx.hero.facing === 'rotate';
+    this.heroRotates =
+      this.heroArt && (ctx.hero.facing === 'rotate' || ctx.hero.facing === 'rotate-up');
+    // A `rotate-up` picture points up: its nose is a quarter turn behind the walking angle.
+    this.heroAngleOffset = ctx.hero?.facing === 'rotate-up' ? Math.PI / 2 : 0;
     this.player = this.physics.add
       .sprite(
         L.spawn.x,
@@ -542,7 +545,7 @@ export class GameScene extends Phaser.Scene {
       if (p.texture.key !== frame && this.textures.exists(frame)) p.setTexture(frame);
       if (this.heroRotates) {
         p.setFlipX(false);
-        p.setRotation(Math.atan2(this.facing.y, this.facing.x));
+        p.setRotation(Math.atan2(this.facing.y, this.facing.x) + this.heroAngleOffset);
       } else {
         p.setFlipX(this.facing.x < -0.3);
         const bounce = moving && anim !== 'walk' ? 1 + Math.sin(this.walkClock * 1.3) * 0.06 : 1;

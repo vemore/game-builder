@@ -25,7 +25,7 @@
     "noAnswers": "(no answer)",
     "noRules": "(no rule ticked: choose a simple goal that fits the idea)",
     "noStyle": "no style chosen: pick the one that suits the idea best",
-    "heroFrames": "The hero's poses are in `slots.hero.frames` (images per animation: {{anims}}); `slots.hero.facing` tells how it is drawn (side = profile facing right, rotate = seen from above facing right, front = facing the viewer) and `pixelArt` asks for crisp scaling without smoothing.",
+    "heroFrames": "The hero's poses are in `slots.hero.frames` (images per animation: {{anims}}); `slots.hero.facing` tells how it is drawn (side = profile facing right, rotate = seen from above facing right, rotate-up = seen from above facing up, front = facing the viewer) and `pixelArt` asks for crisp scaling without smoothing.",
     "heroSheet": "The hero is only a rectangle of a sheet (`slots.hero.rects` gives the rectangle of each pose, `keyColor` the background colour to make transparent): do not load `slots.hero.url` as it is, go through `/vendor/gb-hero.js` (`readHero`, then `loadHeroTextures` for Phaser or `loadHeroImages` for canvas), which cuts each pose out.",
     "heroGenerate": "a hero you draw yourself in code (shapes, colours and a simple animation, in the chosen style): {{text}}",
     "noTheme": "no theme chosen",

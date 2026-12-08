@@ -4,7 +4,7 @@
 //
 // 2D slot value: { url, frames: { idle: [url], walk: [url...], jump: [url], hurt: [url] },
 //   rects?: { idle: [{x, y, w, h}], walk: [...] }, keyColor?: '#rrggbb',
-//   facing: 'side' | 'rotate' | 'front', pixelArt?: boolean }. A drawing sent by the child has
+//   facing: 'side' | 'rotate' | 'rotate-up' | 'front', pixelArt?: boolean }. A drawing sent by the child has
 //   only `url` (a single picture). 3D: `url` is a .glb / .gltf model.
 //   Characters of packs that only ship sheets (GB-064) have `rects`: each frame url is then the
 //   sheet and `rects[anim][i]` the part of it to show. `loadHeroTextures` (Phaser) and
@@ -13,6 +13,7 @@
 //   transparent: games never draw `url` as it is.
 //   facing: side   = drawn in profile, facing right (mirror it to go left);
 //           rotate = seen from above, facing right (turn it toward the walking direction);
+//           rotate-up = seen from above, nose pointing up (ships; a quarter turn further);
 //           front  = facing the viewer (mirror it, let it bob).
 
 import { canCutSheets, cutSheetCell } from './gb-anim.js';
@@ -36,7 +37,7 @@ export function readHero(slots) {
   if (typeof url !== 'string') return null;
   const base = {
     url,
-    facing: ['side', 'rotate', 'front'].includes(slot.facing) ? slot.facing : 'front',
+    facing: ['side', 'rotate', 'rotate-up', 'front'].includes(slot.facing) ? slot.facing : 'front',
     pixelArt: slot.pixelArt === true,
     name: slot.name ?? null,
   };

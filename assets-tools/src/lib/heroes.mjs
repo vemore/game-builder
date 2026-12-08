@@ -63,6 +63,18 @@ const SHOOTER = {
   'Zombie 1': ['Zombie', 'Zombie', ['zombie', 'monster']],
 };
 
+/** Pixel Shmup ships by number -> [fr, en, color tag]. */
+const SHIPS = [
+  ['Grand vaisseau bleu', 'Big blue spaceship', 'blue'],
+  ['Grand vaisseau rouge', 'Big red spaceship', 'red'],
+  ['Grand vaisseau vert', 'Big green spaceship', 'green'],
+  ['Grand vaisseau jaune', 'Big yellow spaceship', 'yellow'],
+  ['Petit vaisseau bleu', 'Small blue spaceship', 'blue'],
+  ['Petit vaisseau rouge', 'Small red spaceship', 'red'],
+  ['Petit vaisseau vert', 'Small green spaceship', 'green'],
+  ['Petit vaisseau jaune', 'Small yellow spaceship', 'yellow'],
+];
+
 /** Tiny Dungeon tiles that are characters -> [fr, en, tags]. */
 const DUNGEON = {
   '0084': ['Sorcier', 'Wizard', ['wizard', 'magic']],
@@ -392,6 +404,26 @@ const SOURCES = [
       name: { fr: SHOOTER[key][0], en: SHOOTER[key][1] },
       tags: ['character', 'topdown', ...SHOOTER[key][2]],
     }),
+  },
+  {
+    // Pixel Shmup ships: 32 px, nose pointing up, so facing is `rotate-up` (GB-065).
+    pack: 'kenney-pixel-shmup',
+    dimension: '2d',
+    views: ['topdown'],
+    facing: 'rotate-up',
+    pixelArt: true,
+    match: (p) => {
+      const m = /^[^/]+\/Ships\/ship_(\d{4})\.png$/.exec(p);
+      return m && SHIPS[Number(m[1])] ? { key: m[1], pose: 'stand' } : null;
+    },
+    poses: { stand: 'idle' },
+    describe: (key) => {
+      const [fr, en, color] = SHIPS[Number(key)];
+      return {
+        name: { fr, en },
+        tags: ['spaceship', 'ship', 'vehicle', 'space', 'pixel-art', 'shooter', 'topdown', color],
+      };
+    },
   },
   {
     // Numbered 24 px tiles: 4 critters (Players/Tiles), 4 poses each (stand, step, cheer, down).

@@ -174,6 +174,17 @@ GAMES.sheetsTopdown = {
     animated: ['enemy'],
   },
 };
+// GB-065: a Pixel Shmup ship (nose up, facing `rotate-up`) as the hero of a top-down game.
+GAMES.topdownShip = {
+  genre: 'topdown-adventure',
+  style: 'pixel-art',
+  theme: 'space',
+  values: { enemies: false, useLives: false, useTimer: false },
+  keys: ['right'],
+  held: ['ArrowRight'],
+  animations: [],
+  shipHero: 'kenney-pixel-shmup/0000',
+};
 const MIN_MOVE = 150; // px the hero must travel (2D games)
 const MOVE_TIMEOUT_MS = 10000; // software rendering in the iframe is slow: wait for the distance
 
@@ -245,6 +256,8 @@ async function createThemedGame(base, game, dataDir) {
     values: game.values,
     commit: false,
   });
+  if (game.shipHero)
+    await api(base, 'PUT', `/api/projects/${project.id}/slots/hero`, { heroId: game.shipHero });
   if (game.sheets) await applySheetSlots(dataDir, project.id, game.sheets, game);
   return project.id;
 }

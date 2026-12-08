@@ -16,9 +16,11 @@ export type HeroView = z.infer<typeof HeroViewSchema>;
  * How the picture is drawn, which tells a game how to turn it:
  *  - `side`: profile facing right (mirror it to walk left);
  *  - `rotate`: seen from above, facing right (turn it to the walking direction);
+ *  - `rotate-up`: seen from above, nose pointing up (a ship of a vertical shooter; turn it a quarter
+ *    turn further than `rotate`);
  *  - `front`: facing the camera (mirror and bounce it).
  */
-export const HERO_FACINGS = ['side', 'rotate', 'front'] as const;
+export const HERO_FACINGS = ['side', 'rotate', 'rotate-up', 'front'] as const;
 export const HeroFacingSchema = z.enum(HERO_FACINGS);
 export type HeroFacing = z.infer<typeof HeroFacingSchema>;
 
