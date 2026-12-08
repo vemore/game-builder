@@ -157,9 +157,11 @@ test('loadHeroTextures loads whole pictures one by one, as before', () => {
 test('loadHeroImages gives canvases for the rectangles of a sheet', async () => {
   const real = globalThis.Image;
   let downloads = 0;
+  const modes = [];
   globalThis.Image = class {
     set src(v) {
       downloads++;
+      modes.push(this.crossOrigin);
       queueMicrotask(() => this.onload());
     }
   };
@@ -177,6 +179,8 @@ test('loadHeroImages gives canvases for the rectangles of a sheet', async () => 
   try {
     const images = await loadHeroImages(readHero({ hero: sheetSlot }));
     assert.equal(downloads, 1);
+    // Sandboxed games have an opaque origin: CORS is needed to read the pixels (keyColor).
+    assert.deepEqual(modes, ['anonymous']);
     assert.equal(images.walk.length, 2);
     assert.deepEqual([images.idle[0].width, images.idle[0].height], [17, 21]);
   } finally {

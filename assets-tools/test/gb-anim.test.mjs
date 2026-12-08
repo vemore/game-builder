@@ -317,8 +317,10 @@ test('a still picture cut from a sheet (one frame) has a texture but no Phaser a
 
 test('loadAnimationFrames cuts the rectangles for canvas games', async () => {
   const real = globalThis.Image;
+  const modes = [];
   globalThis.Image = class {
     set src(v) {
+      modes.push(this.crossOrigin);
       this.naturalWidth = 100;
       this.naturalHeight = 100;
       queueMicrotask(() => this.onload());
@@ -331,8 +333,30 @@ test('loadAnimationFrames cuts the rectangles for canvas games', async () => {
       const first = loaded.frames[0];
       assert.deepEqual([first.x, first.y, first.w, first.h], [0, 0, 13, 10]);
       assert.equal(first.img.width, 13);
+      assert.deepEqual(modes, ['anonymous']); // pixels readable in a sandboxed game
     });
   } finally {
     globalThis.Image = real;
+  }
+});
+
+test('cutSheetCell does not throw on a tainted canvas: the cell keeps its background', () => {
+  globalThis.document = {
+    createElement: () => ({
+      width: 0,
+      height: 0,
+      getContext: () => ({
+        drawImage: () => {},
+        getImageData: () => {
+          throw new Error('The canvas has been tainted by cross-origin data.');
+        },
+      }),
+    }),
+  };
+  try {
+    const canvas = anim.cutSheetCell({}, { x: 0, y: 0, w: 5, h: 6 }, '#ff00ff');
+    assert.deepEqual([canvas.width, canvas.height], [5, 6]);
+  } finally {
+    delete globalThis.document;
   }
 });

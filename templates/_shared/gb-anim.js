@@ -85,9 +85,14 @@ export function cutSheetCell(source, rect, keyColor, into) {
   g.drawImage(source, rect.x, rect.y, rect.w, rect.h, into?.ox ?? 0, into?.oy ?? 0, rect.w, rect.h);
   const key = parseKeyColor(keyColor);
   if (key) {
-    const pixels = g.getImageData(0, 0, canvas.width, canvas.height);
-    keyOutPixels(pixels.data, key);
-    g.putImageData(pixels, 0, 0);
+    try {
+      const pixels = g.getImageData(0, 0, canvas.width, canvas.height);
+      keyOutPixels(pixels.data, key);
+      g.putImageData(pixels, 0, 0);
+    } catch {
+      // Tainted canvas (picture loaded without CORS): show the cell with its background rather
+      // than break the whole game.
+    }
   }
   return canvas;
 }
@@ -291,6 +296,9 @@ export async function loadAnimationFrames(anim) {
       (path) =>
         new Promise((resolve) => {
           const img = new Image();
+          // Games run in a sandboxed document (opaque origin): without CORS the canvas that cuts
+          // and keys the sheet is tainted and getImageData throws. Library files send CORS headers.
+          img.crossOrigin = 'anonymous';
           img.onload = () => {
             images.set(path, img);
             resolve();

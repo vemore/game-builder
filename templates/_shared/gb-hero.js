@@ -182,6 +182,8 @@ export async function loadHeroImages(hero) {
         url,
         new Promise((resolve) => {
           const img = new Image();
+          // Needed to read the pixels of the sheet in a sandboxed (opaque origin) game, see gb-anim.js.
+          img.crossOrigin = 'anonymous';
           img.onload = () => resolve(img);
           img.onerror = () => resolve(null);
           img.src = url;

@@ -392,6 +392,48 @@ async function playFromStudio(browser, base, id, slots, game) {
   return problems;
 }
 
+/**
+ * A canvas game (arcade) with a hero of a sheet that needs a keyColor (Pixel Redux): the images
+ * must be loaded with CORS or the cutting canvas is tainted and the game never starts (GB-064).
+ */
+async function playArcadeKeyedHero(browser, base) {
+  console.log('== arcade canvas game, hero with a keyColor ==');
+  const problems = [];
+  const { project } = await api(base, 'POST', '/api/projects', {
+    name: 'Test arcade',
+    emoji: '🧪',
+  });
+  for (const [stepId, value] of [
+    ['dimension', '2d'],
+    ['genre', 'arcade'],
+    ['style', 'pixel-art'],
+    ['theme', THEME],
+  ])
+    await api(base, 'POST', `/api/projects/${project.id}/wizard`, { stepId, value });
+  await api(base, 'POST', `/api/projects/${project.id}/generate`);
+  await api(base, 'PUT', `/api/projects/${project.id}/slots/hero`, {
+    heroId: 'kenney-platformer-art-pixel-redux/blue',
+  });
+  const page = await browser.newPage({ viewport: { width: 960, height: 560 } });
+  watch(page, 'arcade', problems);
+  await page.goto(`${base}/games/${project.id}/index.html?lang=fr&gbtest=1`);
+  await page.waitForFunction(() => Boolean(window.__gbtest), null, { timeout: 15000 });
+  await sleep(2500);
+  const state = await page.evaluate(() => window.__gbtest.state());
+  check(
+    state.errors.length === 0,
+    `the canvas game cut the keyed hero without error (${state.errors.join('; ')})`,
+  );
+  const shot = await page.screenshot({
+    ...(process.env.GB_SMOKE_SHOTS
+      ? { path: join(process.env.GB_SMOKE_SHOTS, `${project.id}-arcade.png`) }
+      : {}),
+  });
+  check(shot.length > 4500, `the canvas game draws something (${shot.length} bytes)`);
+  await page.close();
+  return problems;
+}
+
 const dataDir = await mkdtemp(join(tmpdir(), 'gb-smoke-'));
 let studio;
 let browser;
@@ -428,6 +470,7 @@ try {
     problems.push(...(await playDirect(browser, studio.base, id, slots, game)));
     problems.push(...(await playFromStudio(browser, studio.base, id, slots, game)));
   }
+  problems.push(...(await playArcadeKeyedHero(browser, studio.base)));
   check(
     problems.length === 0,
     `no console error, page error or failed request${problems.length ? `:\n      ${problems.join('\n      ')}` : ''}`,
