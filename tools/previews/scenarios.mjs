@@ -132,7 +132,7 @@ const STYLE_ART = {
   },
   'hand-drawn': {
     platformer: { theme: 'grassland', ...SCRIBBLE_HERO },
-    topdown: { ...SCRIBBLE_HERO },
+    topdown: { theme: 'dungeon', ...SCRIBBLE_HERO },
     arcade: { theme: 'dungeon', ...SCRIBBLE_HERO },
   },
 };

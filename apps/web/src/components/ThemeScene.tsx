@@ -211,6 +211,9 @@ export function drawThemeScene(
           g.drawImage(ground[(row * 3 + col * 7) % ground.length]!, x, y, TILE, TILE);
         }
       }
+    } else {
+      g.fillStyle = '#9bd36b';
+      g.fillRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
     }
     baseline = SCENE_HEIGHT / 2 + ACTOR_H / 2;
   }
