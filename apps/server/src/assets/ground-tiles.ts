@@ -49,7 +49,8 @@ function groundScore(e: AssetManifestEntry): number {
 
 /**
  * Square ground tiles of the packs, as paths relative to the assets folder: the tiles picked by
- * eye in the first pack that has some (sources.json `classify.groundTiles`), else the ground-like
+ * eye in the first pack that lists some (sources.json `classify.groundTiles`; an empty list means
+ * none), else the ground-like
  * names first, then by id (stable). `walkableOnly` drops water, lava, walls and ice, for a game
  * where the hero walks on the picture.
  */
@@ -62,7 +63,9 @@ export function pickGroundTiles(
   // Numbered tiles carry no hint: the first pack that has curated ground tiles wins.
   for (const id of packIds) {
     const curated = packs.get(id)?.groundTiles;
-    if (curated?.length) return [...curated];
+    // An empty curated list is a decision: the pack has no plain ground tile (its tiles carry
+    // their own background), so the game draws the ground from the colour of the theme.
+    if (curated) return [...curated];
   }
   const tiles: AssetManifestEntry[] = [];
   for (const id of packIds) {

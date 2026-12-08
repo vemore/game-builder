@@ -581,6 +581,13 @@ describe('buildThemePreview', () => {
       entriesByLibrary,
     });
     expect(curated.ground).toEqual(['main/PNG/Tiles/Tiles/tile_0065.png']);
+    const none = buildThemePreview({
+      ...base,
+      packs: new Map([['main', pack('main', { groundTiles: [] })]]),
+      theme: theme(),
+      entriesByLibrary,
+    });
+    expect(none.ground).toEqual([]);
   });
 
   it('shows the hero, enemy, items and scenery of the theme, and a hero of the style when needed (GB-048)', () => {

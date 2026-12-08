@@ -110,7 +110,8 @@
       "kind": "tileset",
       "tags": ["2d", "topdown", "farm", "pixel-art"],
       "approxSizeMB": 0.2,
-      "profile": "starter"
+      "profile": "starter",
+      "classify": { "groundTiles": [] }
     },
     {
       "id": "kenney-1-bit-pack",
@@ -457,7 +458,7 @@
       "kind": "sprite",
       "tags": ["2d", "platformer", "hand-drawn", "sketch"],
       "approxSizeMB": 0.6,
-      "profile": "full"
+      "profile": "starter"
     },
     {
       "id": "kenney-sketch-desert",
