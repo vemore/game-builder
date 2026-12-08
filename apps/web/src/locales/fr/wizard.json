@@ -253,7 +253,6 @@
       "fromBy": "Image venue de <site>{{site}}</site>, par {{author}}",
       "change": "Changer de héros",
       "walkPreview": "Il marchera comme ça dans ton jeu !",
-      "onlineOnly2d": "Pour l'instant, la recherche en ligne ne marche que pour les jeux en 2D : ici, choisis dans la bibliothèque, laisse le compagnon dessiner ton héros ou envoie ton dessin.",
       "notFound": "Je ne vois pas mon héros",
       "otherWays": "Il n'y a pas « {{q}} » dans la bibliothèque. Tu peux le chercher en ligne (quelqu'un l'a peut-être déjà dessiné), demander au compagnon de le dessiner, ou envoyer ton propre dessin.",
       "otherWaysNoQuery": "Tu peux aussi chercher en ligne (quelqu'un l'a peut-être déjà dessiné), demander au compagnon de dessiner ton héros, ou envoyer ton propre dessin.",

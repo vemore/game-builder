@@ -154,7 +154,7 @@ export function ChatPanel({
                   className="chip-btn"
                   onClick={() => submit(t(`${suggestionNs}.${key}`))}
                 >
-                  <GlossaryText nested text={t(`${suggestionNs}.${key}`)} />
+                  {t(`${suggestionNs}.${key}`)}
                 </button>
               ))}
             </div>

@@ -408,11 +408,6 @@ function HeroLibrary(props: HeroStepProps & { onPicked: () => void }) {
           onChange={(e) => setQ(e.target.value)}
         />
       </label>
-      {props.dimension === '3d' && (
-        <p className="muted hero-picker__note">
-          <GlossaryText text={t('wizard:ui.hero.onlineOnly2d')} />
-        </p>
-      )}
       {heroes === null && <Spinner label={t('wizard:ui.hero.loading')} />}
       {heroes !== null && heroes.length === 0 && (
         <>
