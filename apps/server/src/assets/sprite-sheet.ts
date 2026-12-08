@@ -1128,6 +1128,35 @@ function fitFactor(crops: readonly PoseCrop[]): number {
   return side > MAX_HERO_SIDE ? MAX_HERO_SIDE / side : 1;
 }
 
+/**
+ * Shrinks the finished frames of a hero (GB-079) when the canvas is bigger than `MAX_HERO_SIDE`
+ * and the picture is not pixel art: a single big picture or a big sheet cut by `cutPixels`.
+ */
+export function fitHero(result: SpriteResult): SpriteResult {
+  const side = Math.max(result.width, result.height);
+  if (side <= MAX_HERO_SIDE) return result;
+  const factor = MAX_HERO_SIDE / side;
+  const w = Math.max(1, Math.round(result.width * factor));
+  const h = Math.max(1, Math.round(result.height * factor));
+  const shrink = (frames: Buffer[]) =>
+    frames.map((f) => {
+      const png = PNG.sync.read(f);
+      const c = shrinkCrop({ w: png.width, h: png.height, data: png.data }, factor);
+      return renderFrame(c, c.w, c.h);
+    });
+  return {
+    ...result,
+    kind: result.frames.length === 1 && result.kind === 'single' ? 'single' : result.kind,
+    frames: shrink(result.frames),
+    width: w,
+    height: h,
+    pixelArt: Math.max(w, h) <= 64,
+    ...(result.idle && { idle: shrink(result.idle) }),
+    ...(result.jump && { jump: shrink(result.jump) }),
+    ...(result.hurt && { hurt: shrink(result.hurt) }),
+  };
+}
+
 function renderCrops(crops: readonly PoseCrop[], canvasW: number, canvasH: number): Buffer[] {
   return crops.map((c) => renderFrame(c, canvasW, canvasH));
 }
@@ -1238,7 +1267,7 @@ export function applyPoses(
   if (!jump && !hurt && walk === extraRuns.walk) return rest;
   const poses = [jump, hurt].filter((p): p is PoseCrop => p !== null);
   const { w, h } = canvasOf([...walk, ...poses]);
-  return {
+  return fitHero({
     ...rest,
     // The walk pictures on a canvas that holds every pose.
     frames:
@@ -1250,5 +1279,5 @@ export function applyPoses(
     pixelArt: Math.max(w, h) <= 64,
     ...(jump && { jump: renderCrops([jump], w, h) }),
     ...(hurt && { hurt: renderCrops([hurt], w, h) }),
-  };
+  });
 }
