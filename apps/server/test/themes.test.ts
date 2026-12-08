@@ -235,7 +235,7 @@ afterEach(async () => {
 });
 
 const post = (url: string, payload?: unknown) =>
-  ctx.app.inject({ method: 'POST', url, ...(payload !== undefined && { payload }) });
+  ctx.app.inject({ method: 'POST', url, payload: payload as Record<string, unknown> | undefined });
 
 async function newProject(): Promise<string> {
   const res = await post('/api/projects', { name: 'Thème', emoji: '🌲' });

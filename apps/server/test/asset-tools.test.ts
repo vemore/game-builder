@@ -156,11 +156,21 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
+type LooseResult = {
+  scope: string;
+  note?: string;
+  total?: number;
+  entries?: { id: string; pack: string; fit?: string }[];
+  animations?: { id: string; subject: string; fit?: string }[];
+};
+const search = async (...args: Parameters<typeof searchAssets>) =>
+  (await searchAssets(...args)) as unknown as LooseResult;
+
 const packsOf = (r: { entries?: { pack: string }[] }) => (r.entries ?? []).map((e) => e.pack);
 
 describe('search_assets without a theme (previous behaviour)', () => {
   it('searches every pack, no fit, scope all', async () => {
-    const result = await searchAssets(deps, { query: 'coin' });
+    const result = await search(deps, { query: 'coin' });
     expect(result.scope).toBe('all');
     expect(new Set(packsOf(result))).toEqual(
       new Set(['pixel-grass', 'cartoon-items', 'cartoon-grass', 'cartoon-desert', 'sounds']),
@@ -169,7 +179,7 @@ describe('search_assets without a theme (previous behaviour)', () => {
   });
 
   it('adds the pack and the animations of the pictures found', async () => {
-    const result = await searchAssets(deps, { query: 'bee' });
+    const result = await search(deps, { query: 'bee' });
     expect(result.entries!.map((e) => e.id).sort()).toEqual([
       'cartoon-grass/bee',
       'cartoon-grass/bee_move',
@@ -188,16 +198,16 @@ describe('search_assets without a theme (previous behaviour)', () => {
   });
 
   it('filters by style, view and theme through the pack index', async () => {
-    const pixel = await searchAssets(deps, { query: 'coin', kind: 'sprite', style: 'pixel-art' });
+    const pixel = await search(deps, { query: 'coin', kind: 'sprite', style: 'pixel-art' });
     expect(packsOf(pixel)).toEqual(['pixel-grass']);
-    const topdown = await searchAssets(deps, { query: 'coin', kind: 'sprite', view: 'topdown' });
+    const topdown = await search(deps, { query: 'coin', kind: 'sprite', view: 'topdown' });
     expect(packsOf(topdown)).toEqual(['cartoon-desert']);
-    const desert = await searchAssets(deps, { query: 'coin', kind: 'sprite', theme: 'desert' });
+    const desert = await search(deps, { query: 'coin', kind: 'sprite', theme: 'desert' });
     expect(packsOf(desert)).toEqual(['cartoon-desert']);
   });
 
   it('keeps only animated pictures with animated: true', async () => {
-    const result = await searchAssets(deps, { animated: true });
+    const result = await search(deps, { animated: true });
     expect(result.entries!.map((e) => e.id).sort()).toEqual([
       'cartoon-grass/bee',
       'cartoon-grass/bee_move',
@@ -208,7 +218,7 @@ describe('search_assets without a theme (previous behaviour)', () => {
 
 describe('search_assets with a theme', () => {
   it('defaults to theme packs first, then compatible packs, never incompatible ones', async () => {
-    const result = await searchAssets(await withTheme(), { query: 'coin', kind: 'sprite' });
+    const result = await search(await withTheme(), { query: 'coin', kind: 'sprite' });
     expect(result.scope).toBe('compatible');
     expect(result.entries!.map((e) => [e.pack, e.fit])).toEqual([
       ['cartoon-grass', 'theme'],
@@ -217,7 +227,7 @@ describe('search_assets with a theme', () => {
   });
 
   it('scope theme keeps the theme packs only', async () => {
-    const result = await searchAssets(await withTheme(), {
+    const result = await search(await withTheme(), {
       query: 'coin',
       kind: 'sprite',
       scope: 'theme',
@@ -226,7 +236,7 @@ describe('search_assets with a theme', () => {
   });
 
   it('scope all returns the other packs last, marked other', async () => {
-    const result = await searchAssets(await withTheme(), {
+    const result = await search(await withTheme(), {
       query: 'coin',
       kind: 'sprite',
       scope: 'all',
@@ -239,40 +249,40 @@ describe('search_assets with a theme', () => {
 
   it('never hides sounds (out of themes) and honours an explicit pack', async () => {
     const themed = await withTheme();
-    const sounds = await searchAssets(themed, { query: 'coin', kind: 'sound' });
+    const sounds = await search(themed, { query: 'coin', kind: 'sound' });
     expect(packsOf(sounds)).toEqual(['sounds']);
-    const explicit = await searchAssets(themed, { query: 'coin', pack: 'pixel-grass' });
+    const explicit = await search(themed, { query: 'coin', pack: 'pixel-grass' });
     expect(packsOf(explicit)).toEqual(['pixel-grass']);
     expect(explicit.entries![0]!.fit).toBe('other');
   });
 
   it('lists animations of the theme packs and finds them with kind animation', async () => {
     const themed = await withTheme();
-    const animated = await searchAssets(themed, { animated: true });
+    const animated = await search(themed, { animated: true });
     expect(animated.entries!.every((e) => e.pack === 'cartoon-grass')).toBe(true);
     expect(animated.animations!.map((a) => a.id)).toEqual(['cartoon-grass/anim/bee-move']);
 
-    const only = await searchAssets(themed, { kind: 'animation', query: 'bee' });
+    const only = await search(themed, { kind: 'animation', query: 'bee' });
     expect(only.entries).toBeUndefined();
     expect(only.animations!.map((a) => [a.id, a.fit])).toEqual([
       ['cartoon-grass/anim/bee-move', 'theme'],
     ]);
     // A pixel-art animation is out of scope until scope all is asked for.
-    const none = await searchAssets(themed, { kind: 'animation', query: 'coin' });
+    const none = await search(themed, { kind: 'animation', query: 'coin' });
     expect(none.animations).toEqual([]);
-    const all = await searchAssets(themed, { kind: 'animation', query: 'coin', scope: 'all' });
+    const all = await search(themed, { kind: 'animation', query: 'coin', scope: 'all' });
     expect(all.animations!.map((a) => [a.id, a.fit])).toEqual([
       ['pixel-grass/anim/coin-spin', 'other'],
     ]);
   });
 
   it('understands French words for animations (abeille)', async () => {
-    const result = await searchAssets(await withTheme(), { kind: 'animation', query: 'abeille' });
+    const result = await search(await withTheme(), { kind: 'animation', query: 'abeille' });
     expect(result.animations!.map((a) => a.subject)).toEqual(['bee']);
   });
 
   it('an invented theme has no pack: nothing visual by default, a note says to draw', async () => {
-    const result = await searchAssets(await withTheme({ theme: 'invented' }), {
+    const result = await search(await withTheme({ theme: 'invented' }), {
       query: 'coin',
       kind: 'sprite',
     });
@@ -282,7 +292,7 @@ describe('search_assets with a theme', () => {
 
   it('a theme missing from the index does not block the search', async () => {
     const themed = await withTheme({ theme: 'castle' });
-    const result = await searchAssets(themed, { query: 'coin', kind: 'sprite' });
+    const result = await search(themed, { query: 'coin', kind: 'sprite' });
     expect(result.scope).toBe('all');
     expect(result.entries!.length).toBe(4);
   });

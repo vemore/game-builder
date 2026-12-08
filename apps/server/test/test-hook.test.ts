@@ -25,7 +25,14 @@ async function start(testHook: boolean): Promise<AppContext> {
     providers: [],
     logger: { warn: () => undefined },
   });
-  const runner = { run: async () => ({ outcome: 'error' as const, error: 'no AI' }) };
+  const runner = {
+    run: async () => ({
+      outcome: 'error' as const,
+      sessionId: null,
+      finalText: '',
+      error: 'no AI',
+    }),
+  };
   ctx = await buildApp({ config: { ...env.config, testHook }, guard, runner });
   return ctx;
 }

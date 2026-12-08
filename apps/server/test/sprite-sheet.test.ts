@@ -645,7 +645,7 @@ describe('other formats and separate frames (GB-013)', () => {
       expect(extra.runs[0]).toHaveLength(3);
       const reds = extra.runs.flat().filter((c) => {
         for (let i = 0; i < c.w * c.h; i++)
-          if (c.data[i * 4 + 3] && c.data[i * 4] > 150) return true;
+          if (c.data[i * 4 + 3] && (c.data[i * 4] ?? 0) > 150) return true;
         return false;
       });
       expect(reds).toHaveLength(0);

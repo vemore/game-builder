@@ -643,6 +643,7 @@ describe('advanced prompts and tools', () => {
     dimension: '2d' as const,
     genre: 'platformer',
     style: 'cartoon',
+    theme: null,
     templateId: 'platformer-2d',
     wizard: {},
     locale: 'fr' as const,
