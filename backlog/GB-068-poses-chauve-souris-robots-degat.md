@@ -1,6 +1,6 @@
 # GB-068 — Chauve-souris et robots de kenney-pixel-platformer : 3e image et poses écrasées inutilisées
 
-- **Type** : Donnée · **Priorité** : Basse · **Statut** : prêt
+- **Type** : Donnée · **Priorité** : Basse · **Statut** : fait
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ Ajouter des entrées hurt d'une image via classify.animations (aussi pour kenney
 ## Décision (utilisateur, 2026-12-08)
 
 À faire : afficher la pose écrasée au lieu de seulement rétrécir l'ennemi. Poses candidates : tuiles 17, 20, 23 et 26, et 4e pose des monstres de Desert Shooter, à confirmer à l'œil pendant le travail.
+
+## Réalisé (2026-12-08)
+
+Les ennemis montrent une pose écrasée (champ `hurtUrl`, texture `art_enemy_hurt`, ~150 ms puis fondu) dans platformer-2d et topdown-2d. Vérifié par tests et `assets.json` d'un jeu déployé ; le clignotement n'a pas été observé en navigateur avec de vraies touches (voir ticket de test).

@@ -1,6 +1,6 @@
 # GB-088 — Le compagnon ne trouve pas les héros animés de la bibliothèque
 
-- **Type** : Fonctionnel · **Priorité** : Moyenne · **Statut** : prêt
+- **Type** : Fonctionnel · **Priorité** : Moyenne · **Statut** : fait
 - **Origine** : session du 2026-12-08, projet de test « Test » (3 tours de suite annulés)
 
 ## Constat
@@ -14,3 +14,7 @@ Donner au compagnon un outil de recherche de héros (images de marche, emplaceme
 ## Décision (utilisateur, 2026-12-08)
 
 Donner au compagnon un outil de recherche de héros. Il remplace lui-même l'emplacement `hero` et l'explique (l'enfant peut annuler). Si aucun héros animé n'existe dans le style du jeu, garder un héros du bon style, animer la marche par code et le dire à l'enfant.
+
+## Réalisé (2026-12-08)
+
+Outils `search_heroes` et `set_hero` pour le compagnon (filtre de style, héros animé, planches, vaisseaux), notes quand aucun héros animé ne convient. Vérifié par tests unitaires et par 3 échanges réels avec le compagnon sur l'instance déployée (héros pris, annulation correcte).

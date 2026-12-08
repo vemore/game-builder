@@ -1,6 +1,6 @@
 # GB-064 — Packs en planche unique (1-bit, roguelike-modern-city, platformer-art-pixel-redux) sans héros, ennemis ni rôles
 
-- **Type** : Contenu · **Priorité** : Basse · **Statut** : prêt
+- **Type** : Contenu · **Priorité** : Basse · **Statut** : fait
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ kenney-1-bit-pack, kenney-roguelike-modern-city-pack et kenney-platformer-art-pi
 ## Décision (utilisateur, 2026-12-08)
 
 À faire, avec des rectangles de planche (x/y/w/h, comme `AnimationFrame`) dans `HeroEntry` et `PackRoleItem`, sans découpe à l'indexation. Personnages relevés à l'œil.
+
+## Réalisé (2026-12-08)
+
+Héros et rôles de packs désignent des rectangles de planche (`imageRect`, `frameRects`, `keyColor`, `rects`) ; 13 héros et rôles indexés pour les 3 planches ; images chargées en CORS pour que le découpage ne casse pas le canvas. Vérifié par tests, `npm run smoke` (jeu arcade avec héros Pixel Redux, contrôle des erreurs getImageData) et Playwright sur l'instance déployée.

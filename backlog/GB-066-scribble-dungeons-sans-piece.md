@@ -1,6 +1,6 @@
 # GB-066 — Pas de pièce dans les packs scribble (slot coin vide pour scribble-dungeons)
 
-- **Type** : Contenu · **Priorité** : Basse · **Statut** : prêt
+- **Type** : Contenu · **Priorité** : Basse · **Statut** : fait
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ Accepter un objet proche (bourse de scribble-platformer-expansion, compatible ha
 ## Décision (utilisateur, 2026-12-08)
 
 Emprunter la bourse de scribble-platformer-expansion comme pièce.
+
+## Réalisé (2026-12-08)
+
+Scribble Dungeons emprunte la bourse de scribble-platformer-expansion comme pièce (champ `fromPack`). Vérifié sur l'index réel et en jeu (Playwright).

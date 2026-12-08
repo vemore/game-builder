@@ -1,6 +1,6 @@
 # GB-074 — Filtre quantize du pixel art (6 niveaux par canal) : dégradés et teintes grossiers en 2D
 
-- **Type** : Amélioration · **Priorité** : Basse · **Statut** : prêt
+- **Type** : Amélioration · **Priorité** : Basse · **Statut** : fait
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ Revoir le nombre de niveaux (8 réduirait le pas de moitié) ou activer le trama
 ## Décision (utilisateur, 2026-12-08)
 
 Corriger partout, jeux existants compris (accord donné pour les jeux déployés, dont Combat). Nombre de niveaux et tramage choisis à l'œil sur tous les thèmes.
+
+## Réalisé (2026-12-08)
+
+Filtre pixel art à 24 niveaux par canal choisi à l'œil, docs mises à jour. Vérifié par captures de plusieurs thèmes et de Combat (inchangé).

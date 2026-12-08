@@ -1,6 +1,6 @@
 # GB-063 — L'indexeur indexe les dossiers de packs absents de sources.json
 
-- **Type** : Dette · **Priorité** : Basse · **Statut** : prêt
+- **Type** : Dette · **Priorité** : Basse · **Statut** : fait
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ Avertir des packs orphelins dans index.mjs, ou ignorer (ou purger via option exp
 ## Décision (utilisateur, 2026-12-08)
 
 Ignorer les dossiers absents de sources.json avec un avertissement, et ajouter une option explicite de purge. Aucune suppression sans cette option.
+
+## Réalisé (2026-12-08)
+
+L'indexeur ignore les dossiers absents de `sources.json` (avertissement « Orphan pack »), suppression seulement avec `--purge-orphans`, option `--sources` pour les tests. Vérifié par test dédié.

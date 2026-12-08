@@ -1,6 +1,6 @@
 # GB-067 — Thème Désert Shooter sans pièce propre, emprunt à Monochrome Pirates
 
-- **Type** : Donnée · **Priorité** : Basse · **Statut** : prêt
+- **Type** : Donnée · **Priorité** : Basse · **Statut** : fait
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ Choisir à l'œil une tuile proche d'une pièce, ou en composer une à partir de
 ## Décision (utilisateur, 2026-12-08)
 
 Utiliser un objet du pack (coffre ou clé, le plus lisible à l'œil) comme `coin`, au lieu de l'emprunt à Monochrome Pirates.
+
+## Réalisé (2026-12-08)
+
+La pièce du Désert Shooter est sa propre clé (tuile 201 puis 198), choisie à l'œil. Vérifié dans `assets.json` d'un jeu déployé. La lisibilité de la clé à l'écran reste à juger (voir ticket de suivi).

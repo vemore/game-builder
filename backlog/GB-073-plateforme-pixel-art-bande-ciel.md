@@ -1,6 +1,6 @@
 # GB-073 — Large bande dentelée dans le ciel des plateformes pixel art
 
-- **Type** : Bug · **Priorité** : Haute · **Statut** : prêt
+- **Type** : Bug · **Priorité** : Haute · **Statut** : fait
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ Trouver quelle couche la dessine. Suspects : la couche lointaine bg_hills, le Ti
 ## Décision (2026-12-08)
 
 Aucune décision de l'utilisateur nécessaire : trouver la couche responsable est la première étape du travail. À coordonner avec GB-074 (filtre quantize), autre suspect possible.
+
+## Réalisé (2026-12-08)
+
+Cause : le ciel tramé sur 6 niveaux. Passage à 24 niveaux (`PIXEL_ART_LEVELS`), ciel tramé sur les mêmes niveaux, projets existants corrigés en place (`game-refresh.ts`). Vérifié par captures sur 8 palettes et 4 thèmes, et par Playwright sur le serveur déployé (plus de bande).

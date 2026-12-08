@@ -1,6 +1,6 @@
 # GB-051 — Étape Héros 3D : note sur la recherche en ligne alors que la carte est masquée
 
-- **Type** : UX · **Priorité** : basse · **Statut** : prêt
+- **Type** : UX · **Priorité** : basse · **Statut** : fait
 - **Origine** : workflow petits tickets (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ Retirer la note en 3D (ou ne la garder que si la carte est visible) et adapter l
 ## Décision (utilisateur, 2026-12-08)
 
 Retirer la note en 3D et adapter le test de `HeroStep`.
+
+## Réalisé (2026-12-08)
+
+La note 3D est retirée de l'étape Héros, la clé `onlineOnly2d` supprimée des locales, CONTRACTS.md mis à jour. Vérifié par le test HeroStep et par Playwright (projet 3D, FR et EN : 3 cartes, aucune note).

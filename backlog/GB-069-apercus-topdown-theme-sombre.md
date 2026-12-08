@@ -1,6 +1,6 @@
 # GB-069 — Aperçus de l'assistant : sol rouge sombre (Donjon) et gris (Scifi) en vue du dessus, moins engageants que l'ancienne herbe
 
-- **Type** : UX · **Priorité** : Basse · **Statut** : prêt
+- **Type** : UX · **Priorité** : Basse · **Statut** : fait
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ Utiliser un thème plus accueillant pour les scénarios top-down (ferme en pixel
 ## Décision (utilisateur, 2026-12-08)
 
 Thème Ferme pour les aperçus en vue du dessus en pixel art ; pour les autres styles, le thème clair le plus proche, choisi à l'œil. Réenregistrer les clips.
+
+## Réalisé (2026-12-08)
+
+Aperçus top-down sur scènes claires (Ferme, Animaux, prairie par défaut), `groundTiles: []` pour Tiny Farm, sol vert de repli dans les cartes de thème. Vérifié par captures Playwright de l'assistant et re-enregistrement des clips.
