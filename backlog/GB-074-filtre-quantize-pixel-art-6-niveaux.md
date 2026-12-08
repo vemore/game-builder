@@ -1,6 +1,6 @@
 # GB-074 — Filtre quantize du pixel art (6 niveaux par canal) : dégradés et teintes grossiers en 2D
 
-- **Type** : Amélioration · **Priorité** : Basse · **Statut** : à affiner
+- **Type** : Amélioration · **Priorité** : Basse · **Statut** : prêt
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -11,7 +11,6 @@ applyPhaserStyle dans templates/_shared/gb-style.js utilise addQuantize({ steps:
 
 Revoir le nombre de niveaux (8 réduirait le pas de moitié) ou activer le tramage ordonné du filtre, vérifier le rendu sur tous les thèmes et que les jeux déjà déployés (Combat utilise /vendor/gb-style.js) ne changent pas sans accord de l'utilisateur. Possibilité de sortir le ciel de la caméra filtrée.
 
-## Questions ouvertes
+## Décision (utilisateur, 2026-12-08)
 
-- Combien de niveaux, tramage ou ciel hors filtre ?
-- Accord de l'utilisateur pour modifier les jeux déployés ?
+Corriger partout, jeux existants compris (accord donné pour les jeux déployés, dont Combat). Nombre de niveaux et tramage choisis à l'œil sur tous les thèmes.

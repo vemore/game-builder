@@ -1,6 +1,6 @@
 # GB-065 — Vaisseaux de kenney-pixel-shmup inutilisables comme héros (orientés vers le haut)
 
-- **Type** : Donnée · **Priorité** : Basse · **Statut** : à affiner
+- **Type** : Donnée · **Priorité** : Basse · **Statut** : prêt
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -11,6 +11,6 @@ Les 8 vaisseaux de Ships/ pointent vers le haut, alors que facing « rotate » (
 
 Ajouter une valeur de facing « rotate-up » (ou un décalage d'angle) dans HeroFacingSchema et dans les gabarits topdown-2d et arcade-canvas, puis indexer les vaisseaux comme héros.
 
-## Questions ouvertes
+## Décision (utilisateur, 2026-12-08)
 
-- Nouvelle valeur de facing ou décalage d'angle ?
+À faire, avec une nouvelle valeur de facing « rotate-up » dans `HeroFacingSchema` et les gabarits, puis les 8 vaisseaux indexés comme héros.

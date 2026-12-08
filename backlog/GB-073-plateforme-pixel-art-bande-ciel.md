@@ -1,6 +1,6 @@
 # GB-073 — Large bande dentelée dans le ciel des plateformes pixel art
 
-- **Type** : Bug · **Priorité** : Haute · **Statut** : à affiner
+- **Type** : Bug · **Priorité** : Haute · **Statut** : prêt
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -11,6 +11,6 @@ Dans /play/<id> et l'aperçu du studio de platformer-2d en pixel art (Désert, P
 
 Trouver quelle couche la dessine. Suspects : la couche lointaine bg_hills, le TileSprite des nuages qui boucle en vertical, ou l'affichage 2x du ciel 480x280 avec filtre nearest. Comparer avec le test « sky smooth » de assets-tools/test/platformer-backdrop.test.mjs.
 
-## Questions ouvertes
+## Décision (2026-12-08)
 
-- Quelle couche est responsable ?
+Aucune décision de l'utilisateur nécessaire : trouver la couche responsable est la première étape du travail. À coordonner avec GB-074 (filtre quantize), autre suspect possible.

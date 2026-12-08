@@ -1,6 +1,6 @@
 # GB-078 — Marche du héros d'une planche étiquetée : la ligne idle peut l'emporter sur la vraie marche
 
-- **Type** : Amélioration · **Priorité** : Basse · **Statut** : à affiner
+- **Type** : Amélioration · **Priorité** : Basse · **Statut** : prêt
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -11,6 +11,6 @@ Sur les planches à sections étiquetées (classic-hero-and-baddies-pack : IDLE,
 
 Lire les titres de section d'une planche (petit OCR des titres en police pixel 5x7, ou demander au modèle avec la planche d'origine au téléchargement même sans autres suites) ou préférer les suites où les jambes alternent. Ajouter la vraie ligne de marche comme seconde attente de la fixture.
 
-## Questions ouvertes
+## Décision (utilisateur, 2026-12-08)
 
-- OCR, modèle ou alternance des jambes ?
+À faire avec le modèle : au téléchargement, lui montrer la planche d'origine même sans autres suites. Pas d'OCR ; la règle géométrique reste le repli. Ajouter la vraie marche à la fixture.

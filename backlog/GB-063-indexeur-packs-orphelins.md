@@ -1,6 +1,6 @@
 # GB-063 — L'indexeur indexe les dossiers de packs absents de sources.json
 
-- **Type** : Dette · **Priorité** : Basse · **Statut** : à affiner
+- **Type** : Dette · **Priorité** : Basse · **Statut** : prêt
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -11,6 +11,6 @@ assets-tools/src/index.mjs liste tout dossier de data/assets contenant un _pack.
 
 Avertir des packs orphelins dans index.mjs, ou ignorer (ou purger via option explicite) les dossiers absents de sources.json. Vérifier d'abord que les tests d'index, qui fabriquent de faux packs, passent encore.
 
-## Questions ouvertes
+## Décision (utilisateur, 2026-12-08)
 
-- Avertir, ignorer ou purger ?
+Ignorer les dossiers absents de sources.json avec un avertissement, et ajouter une option explicite de purge. Aucune suppression sans cette option.

@@ -1,6 +1,6 @@
 # GB-061 — Les outils de lecture réseau/JS du navigateur ne voient pas les requêtes de l'iframe du jeu
 
-- **Type** : Dette de test · **Priorité** : Basse · **Statut** : à affiner
+- **Type** : Dette de test · **Priorité** : Basse · **Statut** : prêt
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -11,6 +11,6 @@ read_network_requests ne liste pas les requêtes de l'iframe du jeu, et javascri
 
 Documenter dans le guide de test la vérification via les logs serveur (champ req.url), ou ajouter un petit endpoint/compteur de debug sous GB_TEST_HOOK.
 
-## Questions ouvertes
+## Décision (utilisateur, 2026-12-08)
 
-- Documentation seule ou endpoint de debug ?
+Version complète : ajouter un petit endpoint ou compteur de debug des requêtes, actif seulement avec `GB_TEST_HOOK=1` (404 sinon), et le documenter avec la lecture des logs serveur (CONTRACTS.md section J).

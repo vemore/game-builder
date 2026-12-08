@@ -1,6 +1,6 @@
 # GB-075 — Clips d'aperçu du platformer : dépendance à une bibliothèque avec les thèmes Prairie et Espace
 
-- **Type** : Dette · **Priorité** : Basse · **Statut** : à affiner
+- **Type** : Dette · **Priorité** : Basse · **Statut** : prêt
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -11,6 +11,6 @@ tools/previews/record.mjs exige la bibliothèque complète déployée (le data/a
 
 Documenter dans tools/previews ou le README la bibliothèque requise par previews:record, ou faire inclure à la bibliothèque de démarrage les thèmes utilisés par les scénarios.
 
-## Questions ouvertes
+## Décision (utilisateur, 2026-12-08)
 
-- Documenter ou élargir la bibliothèque de démarrage ?
+Version complète : inclure dans la bibliothèque de démarrage les thèmes utilisés par les scénarios d'aperçu, et documenter la bibliothèque requise. À faire après GB-069, qui change ces thèmes.

@@ -1,6 +1,6 @@
 # GB-079 — Marche de Ninja Girl en images 184x256, bien plus grande que les autres héros
 
-- **Type** : Amélioration · **Priorité** : Basse · **Statut** : à affiner
+- **Type** : Amélioration · **Priorité** : Basse · **Statut** : prêt
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -11,6 +11,6 @@ Télécharger ninja-girl-free-sprite donne une marche de 10 images en 184x256 px
 
 Vérifier la taille affichée dans les gabarits plateforme (héros dessinés à quelques dizaines de px) et envisager de réduire à environ 128 px au téléchargement les grandes images de héros hors pixel art, pour économiser mémoire et bande passante.
 
-## Questions ouvertes
+## Décision (utilisateur, 2026-12-08)
 
-- Quelle taille cible ?
+Réduire à 128 px au plus, au téléchargement, les grandes images de héros hors pixel art.

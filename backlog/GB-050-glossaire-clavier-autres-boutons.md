@@ -1,6 +1,6 @@
 # GB-050 — Mots du glossaire encore inaccessibles au clavier dans d'autres boutons
 
-- **Type** : Accessibilité · **Priorité** : basse · **Statut** : à affiner
+- **Type** : Accessibilité · **Priorité** : basse · **Statut** : prêt
 - **Origine** : workflow petits tickets (2026-12-07)
 
 ## Constat
@@ -11,6 +11,6 @@ GB-018 a réglé le cas des cartes de choix, mais plusieurs endroits imbriquent 
 
 Appliquer le même motif que GB-018 (conteneur non-bouton plus vrai bouton) ou retirer les mots du glossaire de ces boutons.
 
-## Questions ouvertes
+## Décision (utilisateur, 2026-12-08)
 
-- Faut-il garder les mots du glossaire dans tous ces endroits, ou seulement dans certains ?
+Retirer les mots du glossaire de tous ces boutons (`IdeaSteps`, `ProjectCard`, suggestions du `ChatPanel`, `HistoryTimeline`, `ParamsPanel`) : texte simple à la place. Les mots placés hors d'un bouton restent.

@@ -1,6 +1,6 @@
 # GB-051 — Étape Héros 3D : note sur la recherche en ligne alors que la carte est masquée
 
-- **Type** : UX · **Priorité** : basse · **Statut** : à affiner
+- **Type** : UX · **Priorité** : basse · **Statut** : prêt
 - **Origine** : workflow petits tickets (2026-12-07)
 
 ## Constat
@@ -11,6 +11,6 @@ Dans un projet 3D, le panneau de la bibliothèque de l'étape Héros affiche la 
 
 Retirer la note en 3D (ou ne la garder que si la carte est visible) et adapter le test de `HeroStep`.
 
-## Questions ouvertes
+## Décision (utilisateur, 2026-12-08)
 
-- La note doit-elle rester pour expliquer pourquoi la recherche en ligne manque en 3D ?
+Retirer la note en 3D et adapter le test de `HeroStep`.

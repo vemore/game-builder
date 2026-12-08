@@ -1,6 +1,6 @@
 # GB-066 — Pas de pièce dans les packs scribble (slot coin vide pour scribble-dungeons)
 
-- **Type** : Contenu · **Priorité** : Basse · **Statut** : à affiner
+- **Type** : Contenu · **Priorité** : Basse · **Statut** : prêt
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -11,6 +11,6 @@ scribble-dungeons n'a aucune image qui ressemble à une pièce (seulement armes,
 
 Accepter un objet proche (bourse de scribble-platformer-expansion, compatible hand-drawn) comme pièce empruntée, ou laisser le gabarit.
 
-## Questions ouvertes
+## Décision (utilisateur, 2026-12-08)
 
-- Emprunter la bourse ou garder le gabarit ?
+Emprunter la bourse de scribble-platformer-expansion comme pièce.
