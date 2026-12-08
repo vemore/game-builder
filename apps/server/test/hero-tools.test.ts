@@ -87,6 +87,29 @@ const HEROES: HeroEntry[] = [
     views: ['topdown'],
     facing: 'rotate',
   }),
+  // GB-064 / GB-065: a hero cut from a sheet, a ship drawn nose up (top-down games only).
+  hero({
+    id: 'sheet-pack/ninja',
+    library: 'sheet-pack',
+    views: ['topdown'],
+    facing: 'front',
+    image: 'sheet-pack/all.png',
+    imageRect: { x: 16, y: 0, w: 16, h: 16 },
+    frames: { walk: ['sheet-pack/all.png', 'sheet-pack/all.png'] },
+    frameRects: {
+      walk: [
+        { x: 16, y: 0, w: 16, h: 16 },
+        { x: 32, y: 0, w: 16, h: 16 },
+      ],
+    },
+    keyColor: '#5e81a2',
+  }),
+  hero({
+    id: 'sheet-pack/ship',
+    library: 'sheet-pack',
+    views: ['topdown'],
+    facing: 'rotate-up',
+  }),
   hero({
     id: 'blocky/cube',
     library: 'blocky',
@@ -230,6 +253,28 @@ describe('set_hero (GB-088)', () => {
     expect(file.slots.hero?.facing).toBe('side');
     expect(file.slots.coin).toEqual({ url: '/assets/x/coin.png' });
     expect(file.theme).toBe('grassland');
+  });
+
+  it('keeps the rectangles and key colour of a sheet hero and says how to load it (GB-064)', async () => {
+    const deps = makeDeps({ genre: 'topdown-adventure' });
+    const found = await searchHeroes(deps, { scope: 'all', query: 'ninja' });
+    expect(found.heroes[0]).toMatchObject({ animated: true, sheet: true, animations: { walk: 2 } });
+    const r = await setHero(deps, 'sheet-pack/ninja');
+    expect('note' in r && r.note).toMatch(/loadHeroTextures/);
+    const slot = readSlots().slots.hero;
+    expect(slot).toEqual(heroSlotValue(HEROES.find((h) => h.id === 'sheet-pack/ninja')!));
+    expect(slot?.rects?.walk).toHaveLength(2);
+    expect(slot?.keyColor).toBe('#5e81a2');
+    // Back to an ordinary hero: no rectangle is left behind.
+    await setHero(deps, 'cartoon-pack/top-hero');
+    expect(readSlots().slots.hero?.rects).toBeUndefined();
+  });
+
+  it('sets a ship drawn nose up and explains its facing (GB-065)', async () => {
+    const r = await setHero(makeDeps({ genre: 'topdown-adventure' }), 'sheet-pack/ship');
+    expect(readSlots().slots.hero?.facing).toBe('rotate-up');
+    expect('note' in r && r.note).toMatch(/quarter turn/);
+    expect('note' in r && r.note).not.toMatch(/bounce/);
   });
 
   it('creates assets.json when the game has none', async () => {

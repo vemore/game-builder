@@ -54,6 +54,28 @@ const walkFrames = (hero: HeroEntry): number => hero.frames?.walk?.length ?? 0;
 /** A walking hero: a 2D walk cycle, or a 3D model (its own clips). */
 const isAnimated = (hero: HeroEntry): boolean => walkFrames(hero) >= 2 || Boolean(hero.model);
 
+/** The pictures of the hero are rectangles of a sheet (GB-064): its urls show the whole sheet. */
+const isSheetHero = (hero: HeroEntry): boolean => Boolean(hero.imageRect || hero.frameRects);
+
+const SHEET_NOTE =
+  'This hero is a rectangle of a sheet (slots.hero.rects, keyColor = background colour to make ' +
+  'transparent): never load slots.hero.url or frames directly, use loadHeroTextures (Phaser) or ' +
+  'loadHeroImages (canvas) of /vendor/gb-hero.js, which cut the poses out. ';
+
+const ROTATE_UP_NOTE =
+  'facing rotate-up = seen from above, nose up: a game that turns its hero adds a quarter turn ' +
+  '(angle + Math.PI / 2); a shooter that always goes up leaves it as it is. ';
+
+/** What to do about the walk: a ship seen from above is turned, not bounced. */
+function walkNote(hero: HeroEntry): string {
+  if (isAnimated(hero)) {
+    return 'The walk frames are in the slot: the games swap them while the hero moves. ';
+  }
+  return hero.facing === 'rotate-up'
+    ? 'This ship has no walk animation and needs none: it glides and turns. '
+    : 'This hero has no walk animation: animate it in code (bounce, squash, tilt). ';
+}
+
 function heroSummary(hero: HeroResult, locale: Locale) {
   const animations = Object.fromEntries(
     HERO_ANIMATIONS.filter((a) => hero.frames?.[a]?.length).map((a) => [
@@ -73,6 +95,8 @@ function heroSummary(hero: HeroResult, locale: Locale) {
     animated: isAnimated(hero),
     ...(hero.model ? { model: true } : { animations }),
     tags: hero.tags.slice(0, 6),
+    // GB-064: the picture is a whole sheet, the hero is only a rectangle of it.
+    ...(isSheetHero(hero) && { sheet: true }),
     image: assetUrl({ path: hero.image }),
   };
 }
@@ -176,9 +200,9 @@ export async function setHero(deps: HeroToolDeps, heroId: string) {
     hero: heroSummary({ ...hero, ...(fitOfHero && { fit: fitOfHero }) }, locale),
     ...(previous && previous !== hero.id && { previousHero: previous }),
     note:
-      (isAnimated(hero)
-        ? 'The walk frames are in the slot: the games swap them while the hero moves. '
-        : 'This hero has no walk animation: animate it in code (bounce, squash, tilt). ') +
+      walkNote(hero) +
+      (isSheetHero(hero) ? SHEET_NOTE : '') +
+      (hero.facing === 'rotate-up' ? ROTATE_UP_NOTE : '') +
       'assets.json is updated; check that the game code takes its hero from slots.hero ' +
       '(readHero of /vendor/gb-hero.js) and not from a picture or a drawing of its own. ' +
       'The child can undo this change from the step history.',

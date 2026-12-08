@@ -427,7 +427,8 @@ export function createAssetMcpServer(options: AssetToolDeps) {
             'other = another style: never mix it in). "animated" tells whether the hero has a walk ' +
             'cycle. Query with simple words (knight, robot, cat...). animated: true keeps the ' +
             "walking heroes only; when none exists in the game's style, the answer says what to do. " +
-            'currentHero is the hero now in the game.',
+            'currentHero is the hero now in the game. sheet: true = "image" is a whole sheet and ' +
+            'the hero one rectangle of it: use set_hero, never that picture directly.',
           {
             query: z.string().max(200).optional().describe('Words in French or English'),
             animated: z.boolean().optional().describe('Only heroes with a walk animation'),

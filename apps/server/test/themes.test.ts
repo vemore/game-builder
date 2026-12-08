@@ -83,6 +83,14 @@ function writeFixtures(assetsDir: string): void {
       pack({ id: 'px-grass' }),
       pack({ id: 'px-sand', themes: ['desert'] }),
       pack({
+        id: 'isle-3d',
+        kind: 'model',
+        dimension: '3d',
+        styles: ['cartoon-3d'],
+        themes: ['space', 'grassland'],
+        views: ['3d'],
+      }),
+      pack({
         id: 'px-dungeon',
         themes: ['dungeon'],
         views: ['topdown'],
@@ -695,6 +703,39 @@ describe('changing the theme after generation (GB-070)', () => {
     await answer(id, { stepId: 'theme', value: 'dungeon' });
     expect(slotsOf(id).slots.ground?.url).toBe('/assets/px-dungeon/Tiles/tile_0000.png');
     expect(param(id, 'grassColor')).toBe(THEME_PALETTES.dungeon.ground);
+  });
+
+  it('swaps the sky of a 3D game with its theme, keeps the sky setting (GB-062)', async () => {
+    const sky = (pack: string, file: string) => {
+      mkdirSync(join(env.config.assetsDir, pack, 'Skyboxes'), { recursive: true });
+      writeFileSync(join(env.config.assetsDir, pack, 'Skyboxes', file), 'png');
+      return `/assets/${pack}/Skyboxes/${file}`;
+    };
+    const space = sky('kenney-skyboxes-1', 'skybox-space.png');
+    const day = sky('kenney-skyboxes-1', 'skybox-day.png');
+    cpSync(
+      fileURLToPath(new URL('../../../templates/explore-3d', import.meta.url)),
+      join(env.root, 'templates', 'explore-3d'),
+      { recursive: true },
+    );
+    const id = await newProject();
+    await answer(id, { stepId: 'dimension', value: '3d' });
+    await answer(id, { stepId: 'genre', value: 'explore-3d' });
+    await answer(id, { stepId: 'style', value: 'cartoon-3d' });
+    await answer(id, { stepId: 'theme', value: 'space' });
+    const gen = await post(`/api/projects/${id}/generate`);
+    expect(gen.statusCode, gen.body).toBe(200);
+    expect(slotsOf(id).slots.sky?.url).toBe(space);
+    await patch(id, { useSkyImage: false });
+    // A better space sky was installed since: the old one is still the wizard's, not the child's.
+    const galaxy = sky('kenney-skyboxes-space', 'skybox-space-galaxy.png');
+    await answer(id, { stepId: 'theme', value: 'grassland' });
+    expect(slotsOf(id).slots.sky?.url).toBe(day);
+    expect(param(id, 'useSkyImage')).toBe(false);
+    await answer(id, { stepId: 'theme', value: 'invented' });
+    expect(slotsOf(id).slots.sky).toBeUndefined();
+    await answer(id, { stepId: 'theme', value: 'space' });
+    expect(slotsOf(id).slots.sky?.url).toBe(galaxy);
   });
 
   it('never rewrites the files of an "Autre idée" game', async () => {

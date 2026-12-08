@@ -2,7 +2,12 @@ import { PNG } from 'pngjs';
 import { describe, expect, it, vi } from 'vitest';
 import type { QuotaGuard } from '@game-builder/quota';
 import type { AgentCompletionInput, AgentCompletionResult, AgentRunner } from '../src/agent/types';
-import { contactSheet, createPoseLabeller, parsePoseAnswer } from '../src/assets/sheet-poses';
+import {
+  contactSheet,
+  createPoseLabeller,
+  parsePoseAnswer,
+  parseWalkAnswer,
+} from '../src/assets/sheet-poses';
 import type { ExtraRuns, PoseCrop } from '../src/assets/sprite-sheet';
 
 const crop = (w: number, h: number, rgba = [200, 30, 30, 255]): PoseCrop => {
@@ -80,6 +85,22 @@ describe('parsePoseAnswer', () => {
   });
 });
 
+describe('parseWalkAnswer (GB-078)', () => {
+  it('accepts a real part of the line only', () => {
+    expect(parseWalkAnswer('{"from": 2, "to": 4}', 4).walkRange).toEqual({ from: 1, to: 3 });
+    for (const text of [
+      '{"from": null, "to": null}',
+      '{"from": 1, "to": 4}',
+      '{"from": 3, "to": 3}',
+      '{"from": 0, "to": 2}',
+      '{"from": 2, "to": 9}',
+      '{}',
+    ]) {
+      expect(parseWalkAnswer(text, 4).walkRange, text).toBeUndefined();
+    }
+  });
+});
+
 describe('createPoseLabeller', () => {
   const guardOf = (go = true) =>
     ({
@@ -123,7 +144,17 @@ describe('createPoseLabeller', () => {
     expect(input.prompt).toContain('3'); // the number of rows
   });
 
-  it('asks nothing when there is no other row, no agent, a busy child or a paused guard', async () => {
+  it('shows the original sheet even without other rows, to keep the walking poses (GB-078)', async () => {
+    const line = [crop(12, 16), crop(12, 16), crop(12, 16), crop(12, 16)];
+    const { runner, complete } = runnerOf({ text: '{"from": 3, "to": 4}' });
+    const label = createPoseLabeller({ runner, guard: guardOf() });
+    const answer = await label({ walk: line, runs: [], sheet: runs().sheet! });
+    expect(answer).toEqual({ walk: null, jump: null, hurt: null, walkRange: { from: 2, to: 3 } });
+    expect(complete.mock.calls[0]![0].images).toHaveLength(2);
+    expect(complete.mock.calls[0]![0].prompt).toContain('{"from"');
+  });
+
+  it('asks nothing when there is no other row and no sheet, no agent, a busy child or a paused guard', async () => {
     const { runner, complete } = runnerOf({});
     const label = createPoseLabeller({ runner, guard: guardOf() });
     expect(await label({ walk: runs().walk, runs: [] })).toBeNull();

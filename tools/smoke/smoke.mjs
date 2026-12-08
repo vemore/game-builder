@@ -20,6 +20,9 @@
 //   4. the same works from the studio page: /play/<id>?gbtest=1 holds keys in the cross-origin
 //      iframe through the studio side of the hook (skipped with a notice when apps/web/dist is
 //      older than the hook: run `npm run build`).
+//   5. a game whose theme changes after generation (GB-070) ends up with the very slots and colours
+//      of a game generated with that theme, for every theme of the library (sheet rectangles,
+//      squashed enemies, borrowed coins, ground tiles, skies). No browser needed.
 // Exit code 1 and the list of failures on any problem. Never touches the deployed data.
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -507,6 +510,52 @@ async function playArcadeKeyedHero(
   return problems;
 }
 
+/** GB-070: going through every theme gives, at each step, what a new game of that theme gets. */
+async function checkThemeSwitches(base, dataDir) {
+  console.log('== theme changed after generation ==');
+  const seen = { rects: 0, hurt: 0, sky: 0, ground: 0 };
+  const look = (id) => {
+    const read = (f) => JSON.parse(readFileSync(join(dataDir, 'projects', id, 'game', f), 'utf8'));
+    const colours = read('game.config.json').params.filter((p) => p.type === 'color');
+    const { slots, theme } = read('assets.json');
+    const sorted = Object.entries(slots).sort(([a], [b]) => (a < b ? -1 : 1));
+    return { slots, text: JSON.stringify([theme, sorted, colours.map((p) => [p.key, p.value])]) };
+  };
+  for (const [dimension, genre, style] of [
+    ['2d', 'platformer', 'pixel-art'],
+    ['2d', 'topdown-adventure', 'pixel-art'],
+    ['2d', 'platformer', 'hand-drawn'],
+    ['2d', 'topdown-adventure', 'hand-drawn'],
+    ['3d', 'explore-3d', 'cartoon-3d'],
+  ]) {
+    const query = new URLSearchParams({ dimension, genre, style });
+    const ids = (await api(base, 'GET', `/api/themes?${query}`)).themes.map((t) => t.id);
+    if (!ids.length) continue;
+    const make = (theme) => createThemedGame(base, { dimension, genre, style, theme, values: {} });
+    const switched = await make(ids[0]);
+    const different = [];
+    for (const theme of [...ids.slice(1), ids[0]]) {
+      await api(base, 'POST', `/api/projects/${switched}/wizard`, {
+        stepId: 'theme',
+        value: theme,
+      });
+      const now = look(switched);
+      if (now.text !== look(await make(theme)).text) different.push(theme);
+      for (const [key, slot] of Object.entries(now.slots)) {
+        if (slot.animation?.frames.some((f) => f.w)) seen.rects++;
+        if (slot.hurtUrl) seen.hurt++;
+        if (key === 'sky') seen.sky++;
+        if (key === 'ground') seen.ground++;
+      }
+    }
+    check(
+      different.length === 0,
+      `${genre} ${style}: ${ids.length} themes, changed = generated (${different.join(', ') || 'all'})`,
+    );
+  }
+  console.log(`  slots met: ${JSON.stringify(seen)}`);
+}
+
 const dataDir = await mkdtemp(join(tmpdir(), 'gb-smoke-'));
 let studio;
 let browser;
@@ -520,6 +569,8 @@ try {
   const themes = (await api(studio.base, 'GET', '/api/themes')).themes;
   if (!themes.some((t) => t.id === THEME))
     throw new Error(`theme "${THEME}" is not in the asset index of ${assetsDir}`);
+
+  await checkThemeSwitches(studio.base, dataDir);
 
   // Headless needs no display; a stale DISPLAY makes the GPU process hang. Software WebGL.
   const { DISPLAY: _display, ...env } = process.env;

@@ -6,12 +6,13 @@ import { PACK_ROLE_ITEMS, SHEETS, type SheetRect } from '@game-builder/shared';
 
 /**
  * The rectangles chosen by eye for the sheet-only packs (GB-064) checked against the real pictures
- * when the library is downloaded (skipped otherwise): every rectangle is inside its sheet, shows
+ * that are downloaded (the starter library lacks Roguelike Modern City; skipped without the rest): every rectangle is inside its sheet, shows
  * something once the background is gone, and touches nothing of a neighbouring tile (its border
  * is background or the picture's own edge).
  */
 const assets = join(__dirname, '..', '..', '..', 'data', 'assets');
-const present = Object.values(SHEETS).every((s) => existsSync(join(assets, s.pack, s.path)));
+const installed = Object.values(SHEETS).filter((s) => existsSync(join(assets, s.pack, s.path)));
+const present = installed.includes(SHEETS.redux);
 
 function visible(png: PNG, key: readonly number[] | null) {
   return (x: number, y: number) => {
@@ -33,11 +34,8 @@ function parseKey(hex: string | undefined) {
 describe.skipIf(!present)(
   'rectangles of the sheet-only packs match their pictures (GB-064)',
   () => {
-    const sheets = new Map(
-      Object.values(SHEETS).map((s) => [
-        s.pack,
-        PNG.sync.read(readFileSync(join(assets, s.pack, s.path))),
-      ]),
+    const sheets = new Map<string, PNG>(
+      installed.map((s) => [s.pack, PNG.sync.read(readFileSync(join(assets, s.pack, s.path)))]),
     );
 
     const check = (pack: string, rect: SheetRect, keyColor: string | undefined, what: string) => {
@@ -55,7 +53,7 @@ describe.skipIf(!present)(
       return show;
     };
 
-    it('keeps every item of the three packs inside its sheet and not empty', () => {
+    it('keeps every item of the installed packs inside its sheet and not empty', () => {
       let items = 0;
       for (const [pack, roles] of Object.entries(PACK_ROLE_ITEMS)) {
         if (!sheets.has(pack)) continue;
@@ -129,7 +127,8 @@ describe.skipIf(!present)(
 
     it('knows the background colour of the two sheets that have one', () => {
       for (const sheet of [SHEETS.city, SHEETS.redux]) {
-        const png = sheets.get(sheet.pack)!;
+        const png = sheets.get(sheet.pack);
+        if (!png) continue;
         const key = parseKey(sheet.keyColor)!;
         expect([png.data[0], png.data[1], png.data[2]]).toEqual(
           sheet === SHEETS.city ? [135, 81, 70] : key,

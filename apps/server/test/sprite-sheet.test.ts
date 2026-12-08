@@ -766,9 +766,20 @@ describe('other formats and separate frames (GB-013)', () => {
       expect(none.frames).toEqual(result.frames);
     });
 
-    it('offers no extra poses for a single row', () => {
+    it('offers the sheet but no other row for a single row, whose walking part can be kept (GB-078)', () => {
       const result = cutSprites(sheet({ cols: 4, rows: 1, cell: 24, gap: 4, bg: PINK }));
-      expect(result.extraRuns).toBeUndefined();
+      expect(result.extraRuns).toMatchObject({ runs: [] });
+      expect(result.extraRuns!.sheet).toBeInstanceOf(Buffer);
+      const all = applyPoses(result, {});
+      expect(all.frames).toEqual(result.frames);
+      const part = applyPoses(result, { walkRange: { from: 2, to: 3 } });
+      expect(part.frames).toHaveLength(2);
+      expect(part.extraRuns).toBeUndefined();
+      // One pose is not a walk.
+      expect(applyPoses(result, { walkRange: { from: 3, to: 3 } }).frames).toHaveLength(4);
+      // Two poses: nothing to choose, nothing to ask.
+      const two = cutSprites(sheet({ cols: 2, rows: 1, cell: 24, gap: 4, bg: PINK }));
+      expect(two.extraRuns).toBeUndefined();
     });
   });
 });

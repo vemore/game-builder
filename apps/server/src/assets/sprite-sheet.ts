@@ -827,7 +827,9 @@ export function cutPixels(
     width: canvasW,
     height: canvasH,
     pixelArt: Math.max(canvasW, canvasH) <= 64,
-    ...(runs.length > 0 && {
+    // Without any other row the sheet itself is still shown to the AI (GB-078): its titles tell
+    // whether the line mixes the idle and the walk. Two poses leave nothing to choose.
+    ...((runs.length > 0 || (sheetPng && run.length > 2)) && {
       extraRuns: {
         walk: run.map(cropOf),
         runs: runs.map((r) => r.map(cropOf)),
@@ -1234,6 +1236,12 @@ function buildHero(pictures: HeroPictures): SpriteResult {
   };
 }
 
+/** Part of the walk line that is the real walk (GB-078): pose indexes, both included. */
+export interface WalkRange {
+  from: number;
+  to: number;
+}
+
 /** A pose of `ExtraRuns`: the run (index in `runs`) and optionally the frame inside it. */
 export interface PoseRef {
   run: number;
@@ -1245,12 +1253,18 @@ export interface PoseRef {
  * once someone (the AI) has looked at them. `walk` replaces the walk cycle found by the shapes
  * when that one is not the hero's walk (an idle row, an enemy): the run must have two poses or
  * more. The jump pose defaults to the middle of its run and the hurt pose to the first one.
- * Refs that point at nothing are ignored. Frames are re-rendered on a bigger common canvas when
+ * `walkRange` keeps only a part of the walk line (two poses or more) when that line mixes the idle
+ * and the walk. Refs that point at nothing are ignored. Frames are re-rendered on a bigger common canvas when
  * a chosen pose does not fit the walk's one.
  */
 export function applyPoses(
   result: SpriteResult,
-  picks: { walk?: PoseRef | null; jump?: PoseRef | null; hurt?: PoseRef | null },
+  picks: {
+    walk?: PoseRef | null;
+    jump?: PoseRef | null;
+    hurt?: PoseRef | null;
+    walkRange?: WalkRange | null;
+  },
 ): SpriteResult {
   const { extraRuns, ...rest } = result;
   if (!extraRuns) return rest;
@@ -1261,7 +1275,11 @@ export function applyPoses(
     return run[index]!;
   };
   const chosenWalk = picks.walk ? extraRuns.runs[picks.walk.run] : undefined;
-  const walk = chosenWalk && chosenWalk.length >= 2 ? chosenWalk : extraRuns.walk;
+  const part = picks.walkRange
+    ? extraRuns.walk.slice(Math.max(0, picks.walkRange.from), picks.walkRange.to + 1)
+    : [];
+  const ownWalk = part.length >= 2 && part.length < extraRuns.walk.length ? part : extraRuns.walk;
+  const walk = chosenWalk && chosenWalk.length >= 2 ? chosenWalk : ownWalk;
   const jump = pose(picks.jump, (n) => Math.floor(n / 2));
   const hurt = pose(picks.hurt, () => 0);
   if (!jump && !hurt && walk === extraRuns.walk) return rest;

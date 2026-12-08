@@ -698,7 +698,7 @@ export class OnlineAssets {
   }
 
   /**
-   * A sheet with other rows of poses than its walk: the AI names the jump and the hurt rows (one
+   * The AI names the walk, jump and hurt rows of a sheet, or the walking part of its only line (one
    * call, only here at download time). Without answer the hero keeps just its walk.
    */
   private async withNamedPoses(piece: HeroPiece): Promise<HeroPiece> {
@@ -707,7 +707,8 @@ export class OnlineAssets {
     if (!piece.cut || !runs || !label) return piece;
     try {
       const answer = await label(runs);
-      if (!answer || (!answer.walk && !answer.jump && !answer.hurt)) return piece;
+      if (!answer) return piece;
+      if (!answer.walk && !answer.jump && !answer.hurt && !answer.walkRange) return piece;
       return pieceOfCut(applyPoses(piece.cut, answer));
     } catch {
       return piece;

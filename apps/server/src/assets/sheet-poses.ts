@@ -3,7 +3,7 @@ import type { QuotaGuard } from '@game-builder/quota';
 import type { AgentRunner } from '../agent/types';
 import { renderPrompt } from '../agent/prompts';
 import { extractJson } from '../idea/idea-service';
-import type { ExtraRuns, PoseRef } from './sprite-sheet';
+import type { ExtraRuns, PoseRef, WalkRange } from './sprite-sheet';
 
 /**
  * Names the jump and hurt poses of a sprite sheet (GB-013). A sheet downloaded online holds
@@ -19,6 +19,8 @@ export interface PoseAnswer {
   walk: PoseRef | null;
   jump: PoseRef | null;
   hurt: PoseRef | null;
+  /** The part of line 0 that is the walk, asked when the sheet has no other row (GB-078). */
+  walkRange?: WalkRange;
 }
 
 /** `null` when the AI could not be asked or its answer was unusable. */
@@ -166,6 +168,20 @@ export function parsePoseAnswer(text: string, runCount: number): PoseAnswer {
   return { walk, jump, hurt };
 }
 
+/**
+ * Parses the answer about a sheet with a single line of poses (GB-078): `from` and `to` are pose
+ * numbers counted from 1. Anything but a real part of the line (two poses or more) is ignored.
+ */
+export function parseWalkAnswer(text: string, poseCount: number): PoseAnswer {
+  const raw = extractJson(text) as Record<string, unknown>;
+  const none: PoseAnswer = { walk: null, jump: null, hurt: null };
+  const { from, to } = raw;
+  if (typeof from !== 'number' || typeof to !== 'number') return none;
+  if (!Number.isInteger(from) || !Number.isInteger(to)) return none;
+  if (from < 1 || to > poseCount || to <= from || to - from + 1 === poseCount) return none;
+  return { ...none, walkRange: { from: from - 1, to: to - 1 } };
+}
+
 export interface PoseLabellerOptions {
   runner: AgentRunner;
   guard: QuotaGuard;
@@ -181,7 +197,9 @@ export interface PoseLabellerOptions {
 export function createPoseLabeller(o: PoseLabellerOptions): PoseLabeller {
   return async (runs, outer) => {
     const { runner, guard, logger } = o;
-    if (runs.runs.length === 0) return null;
+    // No other row: only the titles of the original sheet can still tell something (GB-078).
+    const lineOnly = runs.runs.length === 0;
+    if (lineOnly && !runs.sheet) return null;
     if (!runner.complete || (runner.isAvailable && !runner.isAvailable())) return null;
     if (o.busy?.()) return null;
     const signal = outer
@@ -197,12 +215,14 @@ export function createPoseLabeller(o: PoseLabellerOptions): PoseLabeller {
       const startedAt = Date.now();
       const result = await runner.complete({
         system: SYSTEM,
-        prompt: renderPrompt('sheet-poses', 'fr', {
-          rows: runs.runs.length,
-          sheetNote: runs.sheet
-            ? "La deuxième image est la planche d'origine."
-            : "La planche d'origine n'est pas jointe.",
-        }),
+        prompt: lineOnly
+          ? renderPrompt('sheet-walk', 'fr', { poses: runs.walk.length })
+          : renderPrompt('sheet-poses', 'fr', {
+              rows: runs.runs.length,
+              sheetNote: runs.sheet
+                ? "La deuxième image est la planche d'origine."
+                : "La planche d'origine n'est pas jointe.",
+            }),
         images,
         ...(o.model && { model: o.model }),
         signal,
@@ -223,7 +243,9 @@ export function createPoseLabeller(o: PoseLabellerOptions): PoseLabeller {
         return null;
       }
       if (result.outcome !== 'success') return null;
-      return parsePoseAnswer(result.text, runs.runs.length);
+      return lineOnly
+        ? parseWalkAnswer(result.text, runs.walk.length)
+        : parsePoseAnswer(result.text, runs.runs.length);
     } catch (err) {
       logger?.warn({ err }, 'sheet poses: no answer');
       return null;
