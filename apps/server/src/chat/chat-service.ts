@@ -397,6 +397,13 @@ export class ChatService {
             role: 'user',
             text: request.message,
             mode: advanced ? 'advanced' : 'guided',
+            action: request.generate
+              ? 'build'
+              : request.planAction
+                ? 'plan'
+                : request.continuePlan
+                  ? 'continue'
+                  : 'message',
           }),
         );
       }

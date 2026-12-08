@@ -371,6 +371,9 @@ function retryRequest(messages: ChatMessage[], index: number, i18n: I18n): strin
   if (!failed?.errorKey || request?.role !== 'user' || !request.text.trim()) return undefined;
   const code = failed.errorKey.split(':').pop() ?? '';
   if (!RETRYABLE_ERRORS.has(code)) return undefined;
+  // Recorded action (GB-091): an ordinary message is retried whatever precedes it.
+  if (request.action === 'message') return request.text;
+  if (request.action) return undefined;
   const text = request.text;
   const marker = '\u0000';
   for (const lng of LocaleSchema.options) {

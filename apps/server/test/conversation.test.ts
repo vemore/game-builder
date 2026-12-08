@@ -304,6 +304,11 @@ describe('advanced mode', () => {
     const conv = await conversation(id);
     expect(conv.messages.find((m) => m.id === planMessage.id)?.plan?.status).toBe('approved');
     expect(conv.messages.at(-1)?.stepId).toBe(done.step?.id);
+    // GB-091: the child's messages record what they were.
+    expect(conv.messages.filter((m) => m.role === 'user').map((m) => m.action)).toEqual([
+      'message',
+      'plan',
+    ]);
   });
 
   describe('plan report (GB-011)', () => {
