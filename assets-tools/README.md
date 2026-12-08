@@ -12,7 +12,7 @@ npm run test:assets-tools                              # tests (extracteur zip, 
 ```
 
 Options de `download.mjs` : `--only <id>` (répétable), `--list`, `--dry-run`, `--force`, `--keep-zips`, `--update-lock`, `--concurrency N`.
-Option de `index.mjs` : `--no-thumbs`, `--thumb-size 128`, `--no-validate`.
+Option de `index.mjs` : `--no-thumbs`, `--thumb-size 128`, `--no-validate`, `--purge-orphans`, `--sources <fichier>` (autre liste de packs que `sources.json`, pour les tests).
 
 Option de `download.mjs` en plus : `--report <fichier>` (résumé JSON : installés, déjà présents, échecs).
 
@@ -49,7 +49,11 @@ Les packs Quaternius de l'OpenGameArt (33 retirés, dont 16 du profil `starter`)
 
 Remplacement par une version glTF : `quaternius.com` publie en glTF cinq de ces packs (Animated Mech, Cute Monsters, Pirate Kit, RPG Characters, Spaceships), licence CC0 vérifiée sur la page, mais le téléchargement est un dossier Google Drive (hors liste d'hôtes autorisés ; testé le 2026-12-07 : « Quota exceeded » pour un client anonyme, y compris pour les fichiers glTF) ou une page itch.io (session et jeton CSRF, pas de lien stable). Aucun téléchargement vérifiable et reproductible : ces packs sont donc retirés aussi. Pour en rajouter un plus tard : il faut une source glTF directe en HTTPS sur un hôte de la liste (par exemple une page OpenGameArt avec un zip glTF), puis l'ajouter à `sources.json` et à la liste du test `sources.test.mjs`.
 
-Après un retrait, supprimer le dossier `data/assets/<id>/` des packs retirés (l'indexeur lit les dossiers présents sur le disque) puis relancer `node assets-tools/src/index.mjs`.
+Après un retrait de `sources.json`, l'indexeur ignore le dossier `data/assets/<id>/` resté sur le disque et affiche un avertissement `Orphan pack <id>` (GB-063) ; rien n'est supprimé sans demande : `node assets-tools/src/index.mjs --purge-orphans` efface ces dossiers (et leurs miniatures) avant d'indexer.
+
+## Ciels des jeux 3D (GB-062)
+
+`kenney-skyboxes-1` (5 ciels, profil `starter`) et `kenney-skyboxes-space` (5 ciels, profil `full`) sont des PNG équirectangulaires de 4096 x 2048 (`Skyboxes/skybox-*.png`) : jour, matin, nuit, extraterrestre, espace, puis galaxie, nébuleuse, bande, jour et noir de l'espace. Ils ne sont pas dans le manifest (un pack 3D n'indexe que ses modèles) et restent `usable: false`, rôle `support` : le serveur choisit le ciel d'un thème 3D dans `packages/shared/src/skies.ts` (voir `docs/CONTRACTS.md` I.7). Les packs `kenney-animated-characters-3` (FBX) et `kenney-block-pack` (PNG) ont été retirés de `sources.json` et de `checksums.lock.json` : inutilisables par les gabarits.
 
 ## Animations choisies à la main et pack de base Pixel Platformer (GB-052, GB-056)
 

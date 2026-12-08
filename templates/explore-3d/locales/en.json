@@ -85,6 +85,10 @@
           "cartoon-3d": "Cartoon 3D"
         }
       },
+      "useSkyImage": {
+        "label": "Sky picture",
+        "explain": "Shows the painted sky of your theme (day, night, space...). Turn it off to use the sky colour. If your game has no sky picture, nothing changes."
+      },
       "skyColor": {
         "label": "Sky colour",
         "explain": "Blue for a sunny day, orange for a sunset, purple for an unknown planet."
@@ -121,7 +125,8 @@
       "description": "Explore a 3D island on foot or by vehicle, collect coins and reach the flag before time runs out.",
       "slots": {
         "hero": "Hero (3D model)",
-        "tree": "Tree (3D model)"
+        "tree": "Tree (3D model)",
+        "sky": "Sky (picture)"
       }
     }
   }

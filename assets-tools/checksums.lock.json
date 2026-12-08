@@ -19,10 +19,6 @@
     "sha256": "03cc5aa8ae80fabd4c711040e7beee34b09f2373a05d9e871dccea00d289b651",
     "size": 3600294
   },
-  "https://opengameart.org/sites/default/files/kenney_animated-characters-3.zip": {
-    "sha256": "6c197462dc9976b522a07d11e0fb42b9caa7cf71d39abbc3ca708b69f13a40dd",
-    "size": 706470
-  },
   "https://opengameart.org/sites/default/files/kenney_animated-characters-protanogists-1.2.zip": {
     "sha256": "d9c585786aee0bb428554849c0d8b9e562b7f9bfe318411633bd07d43b8daf9f",
     "size": 2237783
@@ -30,10 +26,6 @@
   "https://opengameart.org/sites/default/files/kenney_blaster-kit_2.1.zip": {
     "sha256": "91e3093e95427d59625e7e2ce2d0399b861600160fd0b4ada7714796b67cea8c",
     "size": 1724676
-  },
-  "https://opengameart.org/sites/default/files/kenney_blockpack.zip": {
-    "sha256": "193adcda25f6b125fcc600b35a130c18d33eb546f36c3aee3d524fe7aa713b2f",
-    "size": 1064140
   },
   "https://opengameart.org/sites/default/files/kenney_blocky-characters_2.0.zip": {
     "sha256": "5e123859aa0c1598342b600c6db197024a1d63eb9ec531398b310725f589887e",

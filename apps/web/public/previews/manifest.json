@@ -16,7 +16,7 @@
     },
     "genre-explore-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -40,7 +40,7 @@
     },
     "genre-race-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -64,7 +64,7 @@
     },
     "rule-collect-coins-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -76,7 +76,7 @@
     },
     "rule-collect-coins-3d-cartoon-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -148,7 +148,7 @@
     },
     "rule-lives-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -160,7 +160,7 @@
     },
     "rule-lives-3d-cartoon-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -208,7 +208,7 @@
     },
     "rule-reach-the-end-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -220,7 +220,7 @@
     },
     "rule-reach-the-end-3d-cartoon-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -256,7 +256,7 @@
     },
     "rule-score-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -268,7 +268,7 @@
     },
     "rule-score-3d-cartoon-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -316,7 +316,7 @@
     },
     "rule-timer-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -328,7 +328,7 @@
     },
     "rule-timer-3d-cartoon-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -376,7 +376,7 @@
     },
     "style-cartoon-3d-explore-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -388,7 +388,7 @@
     },
     "style-cartoon-3d-race-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -472,7 +472,7 @@
     },
     "style-low-poly-explore-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -484,7 +484,7 @@
     },
     "style-low-poly-race-3d": {
       "template": "explore-3d",
-      "templateHash": "46d3cd68a630",
+      "templateHash": "01111dac66f3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,

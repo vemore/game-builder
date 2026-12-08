@@ -8,7 +8,7 @@
 //
 // It starts its own studio server in this process, on a temporary data folder and a random port,
 // with the test hook ON (GB_TEST_HOOK, GB-042: the deployed container keeps it off), builds a
-// themed platformer and a themed top-down game through the wizard API (no AI call), opens the game in headless Chromium and
+// themed platformer, a themed top-down game and a themed 3D island (GB-062: it must get a sky picture) through the wizard API (no AI call), opens the game in headless Chromium and
 // plays it with held keys through window.__gbtest. It checks that:
 //   1. the theme gave animated slots (assets.json) and the game created their animations
 //      (anim_enemy, anim_coin) and has sprites playing them;
@@ -110,16 +110,34 @@ const GAMES = {
     held: ['ArrowRight'],
     animations: [],
   },
+  // GB-062: a 3D game of the space theme must get the sky picture of its theme.
+  explore3d: {
+    dimension: '3d',
+    genre: 'explore-3d',
+    style: 'cartoon-3d',
+    theme: 'space',
+    values: { useLives: false, useTimer: false, collectCoins: false, reachTheEnd: false },
+    keys: ['up'],
+    held: ['ArrowUp'],
+    animations: [],
+    minMove: 3, // world units
+    /** Distance of the hero from the spawn point (0, 0), whichever way the camera looks. */
+    pos: (state) => Math.hypot(state.game.player.x, state.game.player.z),
+    sky: true,
+  },
 };
-const MIN_MOVE = 150; // px the hero must travel
+const MIN_MOVE = 150; // px the hero must travel (2D games)
 const MOVE_TIMEOUT_MS = 10000; // software rendering in the iframe is slow: wait for the distance
 
-/** Holds the keys until the hero has moved MIN_MOVE px (at most MOVE_TIMEOUT_MS); returns the state. */
-async function holdUntilMoved(page, read, x0, keys) {
-  await page.evaluate((k) => window.__gbtest.hold(...k), keys);
+/** Where the hero is: x for the 2D games, distance from the spawn point for the 3D one. */
+const positionOf = (game, state) => (game.pos ?? ((s) => s.game.player.x))(state);
+
+/** Holds the keys until the hero has moved `minMove` (at most MOVE_TIMEOUT_MS); returns the state. */
+async function holdUntilMoved(page, read, x0, game) {
+  await page.evaluate((k) => window.__gbtest.hold(...k), game.keys);
   const deadline = Date.now() + MOVE_TIMEOUT_MS;
   let state = await read();
-  while (state.game.player.x <= x0 + MIN_MOVE && Date.now() < deadline) {
+  while (positionOf(game, state) <= x0 + (game.minMove ?? MIN_MOVE) && Date.now() < deadline) {
     await sleep(250);
     state = await read();
   }
@@ -130,10 +148,10 @@ async function holdUntilMoved(page, read, x0, keys) {
 async function createThemedGame(base, game) {
   const { project } = await api(base, 'POST', '/api/projects', { name: 'Test smoke', emoji: '🧪' });
   for (const [stepId, value] of [
-    ['dimension', '2d'],
+    ['dimension', game.dimension ?? '2d'],
     ['genre', game.genre],
-    ['style', 'cartoon'],
-    ['theme', THEME],
+    ['style', game.style ?? 'cartoon'],
+    ['theme', game.theme ?? THEME],
   ])
     await api(base, 'POST', `/api/projects/${project.id}/wizard`, { stepId, value });
   await api(base, 'POST', `/api/projects/${project.id}/generate`);
@@ -187,6 +205,16 @@ function checkAnimations(state, slots, game) {
   );
 }
 
+/** A themed 3D game gets the sky picture of its theme and uses it as the background (GB-062). */
+function checkSky(state, slots, game) {
+  if (!game.sky) return;
+  check(
+    /^\/assets\/kenney-skyboxes-[a-z0-9-]+\/Skyboxes\/[^/]+\.png$/.test(slots.sky?.url ?? ''),
+    `theme ${game.theme}: sky slot in assets.json (${slots.sky?.url})`,
+  );
+  check(state.game.skyPicture === true, 'the game shows the sky picture as its background');
+}
+
 async function playDirect(browser, base, id, slots, game) {
   console.log('Game page (/games/<id>/index.html?gbtest=1)');
   const problems = [];
@@ -198,15 +226,16 @@ async function playDirect(browser, base, id, slots, game) {
   check(true, 'the hook answers and the level exists');
   checkAnimations(first, slots, game);
 
-  const x0 = first.game.player.x;
-  const held = await holdUntilMoved(page, read, x0, game.keys);
+  checkSky(first, slots, game);
+  const x0 = positionOf(game, first);
+  const held = await holdUntilMoved(page, read, x0, game);
   check(
     game.held.every((k) => held.held.includes(k)),
     `held keys reported (${held.held.join(', ')})`,
   );
   check(
-    held.game.player.x > x0 + MIN_MOVE,
-    `holding Right moved the hero (x ${x0} -> ${held.game.player.x})`,
+    positionOf(game, held) > x0 + (game.minMove ?? MIN_MOVE),
+    `the held keys moved the hero (${x0} -> ${positionOf(game, held)})`,
   );
   await page.evaluate(() => window.__gbtest.release());
   const released = await read();
@@ -239,11 +268,12 @@ async function playFromStudio(browser, base, id, slots, game) {
   const first = await waitForLevel(page, read);
   check(true, 'the studio page reaches the game in the iframe');
   checkAnimations(first, slots, game);
-  const x0 = first.game.player.x;
-  const held = await holdUntilMoved(page, read, x0, game.keys);
+  checkSky(first, slots, game);
+  const x0 = positionOf(game, first);
+  const held = await holdUntilMoved(page, read, x0, game);
   check(
-    held.game.player.x > x0 + MIN_MOVE,
-    `held keys move the hero inside the iframe (x ${x0} -> ${held.game.player.x})`,
+    positionOf(game, held) > x0 + (game.minMove ?? MIN_MOVE),
+    `held keys move the hero inside the iframe (${x0} -> ${positionOf(game, held)})`,
   );
   await page.evaluate(() => window.__gbtest.release());
   await page.close();

@@ -235,6 +235,15 @@
       "value": "#8fd3ff"
     },
     {
+      "key": "useSkyImage",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:explore-3d.useSkyImage.label",
+      "explainKey": "params:explore-3d.useSkyImage.explain",
+      "default": true,
+      "value": true
+    },
+    {
       "key": "groundColor",
       "type": "color",
       "group": "look",

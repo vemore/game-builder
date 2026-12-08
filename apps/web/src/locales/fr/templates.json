@@ -13,7 +13,8 @@
     "description": "Explore une île en 3D à pied ou en véhicule, ramasse des pièces et atteins le drapeau avant la fin du temps.",
     "slots": {
       "hero": "Héros (modèle 3D)",
-      "tree": "Arbre (modèle 3D)"
+      "tree": "Arbre (modèle 3D)",
+      "sky": "Ciel (image)"
     }
   },
   "platformer-2d": {

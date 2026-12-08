@@ -7,8 +7,9 @@ import {
   onConfigUpdate,
   onRestart,
   reportError,
+  setTestState,
 } from '/vendor/gb-bridge.js';
-import { loadSlotModels } from './assets.js';
+import { loadSlotModels, loadSlotSky } from './assets.js';
 import { createInput } from './input.js';
 import { Game } from './game.js';
 import { t } from './strings.js';
@@ -34,7 +35,7 @@ async function boot() {
 
   const { values } = await loadConfig();
   const { slots } = await loadAssetSlots();
-  const models = await loadSlotModels(slots); // null entries when no asset is set
+  const [models, sky] = await Promise.all([loadSlotModels(slots), loadSlotSky(slots)]); // null entries when no asset is set
   const input = await createInput(document.body);
 
   const game = new Game({
@@ -42,8 +43,20 @@ async function boot() {
     hudRoot: document.getElementById('hud'),
     values: { ...values },
     models,
+    sky,
     input,
   });
+
+  // GB-062: what the test hook (?gbtest=1) reports about the running level.
+  setTestState(() => ({
+    status: game.state,
+    player: { x: Math.round(game.hero.x * 100) / 100, z: Math.round(game.hero.z * 100) / 100 },
+    score: game.score,
+    lives: game.lives,
+    coins: game.collectibles.collected,
+    totalCoins: game.collectibles.total,
+    skyPicture: game.world.skyPicture,
+  }));
 
   onConfigUpdate((changed) => game.applyConfig(changed));
   onRestart(() => game.restart());

@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { fakeSources } from './fake-sources.mjs';
 import { loadSources } from '../src/lib/sources.mjs';
 
 const INDEX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'index.mjs');
@@ -66,10 +67,14 @@ test('index writes a valid packs.json v2 and a gzipped manifest', () => {
     { 'Audio/a.ogg': Buffer.from('OggS') },
   );
 
-  const out = execFileSync(process.execPath, [INDEX, '--no-thumbs'], {
-    env: { ...process.env, DATA_DIR: data },
-    encoding: 'utf8',
-  });
+  const out = execFileSync(
+    process.execPath,
+    [INDEX, '--no-thumbs', '--sources', fakeSources(data)],
+    {
+      env: { ...process.env, DATA_DIR: data },
+      encoding: 'utf8',
+    },
+  );
   assert.match(out, /Pack index validated/);
 
   const packs = JSON.parse(fs.readFileSync(path.join(root, 'packs.json'), 'utf8'));
@@ -113,4 +118,38 @@ test('sources.json classify overrides are validated', () => {
   assert.equal(load({ groundTiles: ['PNG/Tiles/Tiles/tile_0065.png'] }).length, 1);
   assert.throws(() => load({ groundTiles: ['../x.png'] }), /bad classify/);
   assert.throws(() => load({ groundTiles: 'a.png' }), /bad classify/);
+});
+
+test('index skips packs absent from sources.json with a warning and purges them on request', () => {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'gb-orphan-'));
+  const root = path.join(data, 'assets');
+  const meta = { kind: 'tileset', tags: ['2d', 'topdown', 'town', 'pixel-art'] };
+  const tiles = {};
+  for (let i = 0; i < 12; i++) tiles[`Tiles/tile_${String(i).padStart(4, '0')}.png`] = png(16, 16);
+  writePack(root, 'fake-kept', { name: 'Fake Kept', ...meta }, tiles);
+  const sources = fakeSources(data);
+  writePack(root, 'fake-orphan', { name: 'Fake Orphan', ...meta }, tiles);
+  const run = (...args) =>
+    spawnSync(process.execPath, [INDEX, '--no-thumbs', '--sources', sources, ...args], {
+      env: { ...process.env, DATA_DIR: data },
+      encoding: 'utf8',
+    });
+  const ids = () =>
+    JSON.parse(fs.readFileSync(path.join(root, 'packs.json'), 'utf8')).packs.map((p) => p.id);
+
+  const warned = run();
+  assert.equal(warned.status, 0, warned.stderr);
+  assert.match(warned.stderr, /Orphan pack fake-orphan/);
+  assert.deepEqual(ids(), ['fake-kept']);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+  assert.ok(manifest.entries.every((e) => e.library === 'fake-kept'));
+  assert.ok(fs.existsSync(path.join(root, 'fake-orphan', '_pack.json')), 'nothing deleted');
+
+  const purged = run('--purge-orphans');
+  assert.equal(purged.status, 0, purged.stderr);
+  assert.match(purged.stdout, /Purged orphan pack fake-orphan/);
+  assert.ok(!fs.existsSync(path.join(root, 'fake-orphan')));
+  assert.ok(fs.existsSync(path.join(root, 'fake-kept', '_pack.json')));
+  assert.deepEqual(ids(), ['fake-kept']);
+  fs.rmSync(data, { recursive: true, force: true });
 });

@@ -56,6 +56,7 @@ import type { PackIndexStore } from '../assets/pack-index';
 import type { ThemeCatalog } from '../assets/theme-catalog';
 import { pickTagSlots } from '../assets/tag-slots';
 import { pickGroundSlot } from '../assets/ground-tiles';
+import { pickSkySlot } from '../assets/sky-slots';
 import { pickThemeSlots } from '../assets/theme-slots';
 import { HeroIndex } from '../assets/hero-index';
 import { buildCodeView, buildStepDiff, listGameFiles, readGameFile } from '../code/code-view';
@@ -901,6 +902,11 @@ export class ProjectStore {
     if (!themeId) return;
     const file = await this.readSlots(id);
     file.theme = themeId;
+    // 3D games get the sky picture of the theme (GB-062); it needs the files only, not the index.
+    if (slotKeys.includes('sky') && !file.slots.sky) {
+      const sky = pickSkySlot(themeId, this.assets.assetsDir);
+      if (sky) file.slots.sky = sky;
+    }
     if (themeId !== INVENTED_THEME_ID && this.packs && this.animations) {
       const index = await this.packs.index();
       const theme = index.themes.find((t) => t.id === themeId && t.style === project.wizard.style);

@@ -189,6 +189,10 @@
         "cartoon-3d": "Cartoon 3D"
       }
     },
+    "useSkyImage": {
+      "label": "Ciel en image",
+      "explain": "Affiche le ciel dessiné de ton thème (jour, nuit, espace...). Éteins-le pour utiliser la couleur du ciel. Sans image de ciel dans ton jeu, rien ne change."
+    },
     "skyColor": {
       "label": "Couleur du ciel",
       "explain": "Bleu pour une belle journée, orange pour un coucher de soleil, violet pour une planète inconnue."

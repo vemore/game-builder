@@ -189,6 +189,10 @@
         "cartoon-3d": "Cartoon 3D"
       }
     },
+    "useSkyImage": {
+      "label": "Sky picture",
+      "explain": "Shows the painted sky of your theme (day, night, space...). Turn it off to use the sky colour. If your game has no sky picture, nothing changes."
+    },
     "skyColor": {
       "label": "Sky colour",
       "explain": "Blue for a sunny day, orange for a sunset, purple for an unknown planet."

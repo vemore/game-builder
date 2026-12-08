@@ -19,12 +19,14 @@ const { values: opts } = parseArgs({
     'no-thumbs': { type: 'boolean', default: false },
     'thumb-size': { type: 'string', default: '128' },
     'no-validate': { type: 'boolean', default: false },
+    'purge-orphans': { type: 'boolean', default: false },
+    sources: { type: 'string' },
     help: { type: 'boolean', short: 'h', default: false },
   },
 });
 if (opts.help) {
   console.log(
-    'Usage: node assets-tools/src/index.mjs [--no-thumbs] [--thumb-size 128] [--no-validate]',
+    'Usage: node assets-tools/src/index.mjs [--no-thumbs] [--thumb-size 128] [--no-validate] [--purge-orphans] [--sources file]',
   );
   process.exit(0);
 }
@@ -62,12 +64,31 @@ function* walk(dir, rel = []) {
   }
 }
 
-const libs = fs
+const sources = loadSources(opts.sources ? path.resolve(opts.sources) : undefined);
+const curated = new Map(sources.map((p) => [p.id, p]));
+
+// Installed packs (folders with a _pack.json marker). Only the packs declared in sources.json are
+// indexed (GB-063): a folder left behind after a pack was removed from sources.json is skipped
+// with a warning, and deleted only with --purge-orphans.
+const installed = fs
   .readdirSync(root, { withFileTypes: true })
   .filter((d) => d.isDirectory() && !d.name.startsWith('_') && !d.name.endsWith('.tmp'))
   .map((d) => d.name)
   .filter((n) => fs.existsSync(path.join(root, n, '_pack.json')))
   .sort();
+const orphans = installed.filter((n) => !curated.has(n));
+const libs = installed.filter((n) => curated.has(n));
+for (const id of orphans) {
+  if (opts['purge-orphans']) {
+    fs.rmSync(path.join(root, id), { recursive: true, force: true });
+    fs.rmSync(path.join(root, '_thumbs', id), { recursive: true, force: true });
+    console.log(`Purged orphan pack ${id} (not in sources.json)`);
+  } else {
+    console.warn(
+      `Orphan pack ${id}: not in sources.json, skipped (delete the folder or run with --purge-orphans)`,
+    );
+  }
+}
 
 // Animation grouping (GB-022 step C): shared pure module, loaded with plain Node.
 const anim = await import(path.join(REPO_ROOT, 'packages/shared/src/animations.ts'));
@@ -90,7 +111,6 @@ const entries = [];
 const animations = [];
 let sheetsRead = 0;
 const packSummaries = [];
-const curated = new Map(loadSources().map((p) => [p.id, p]));
 const usedIds = new Set();
 let thumbs = 0;
 
@@ -133,7 +153,7 @@ for (const lib of libs) {
   // The marker is a snapshot taken at download time: the curated kind/tags of sources.json win,
   // so a correction there applies without re-downloading the pack.
   const cur = curated.get(lib);
-  const pack = cur ? { ...marker, kind: cur.kind, tags: cur.tags ?? marker.tags } : marker;
+  const pack = { ...marker, kind: cur.kind, tags: cur.tags ?? marker.tags };
   const files = [...walk(path.join(root, lib))].filter(
     (f) => f.rel[f.rel.length - 1] !== '_pack.json',
   );

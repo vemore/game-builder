@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fakeSources } from './fake-sources.mjs';
 import { PNG } from 'pngjs';
 import { decodeText, readAtlases } from '../src/lib/atlas.mjs';
 import { REPO_ROOT } from '../src/lib/paths.mjs';
@@ -86,7 +87,7 @@ test('index writes a valid animations.json from loose files, an atlas and a shee
       'Hero/runner_strip.png': strip(),
     },
   );
-  execFileSync(process.execPath, [INDEX, '--no-thumbs'], {
+  execFileSync(process.execPath, [INDEX, '--no-thumbs', '--sources', fakeSources(data)], {
     env: { ...process.env, DATA_DIR: data },
     stdio: 'pipe',
   });
@@ -132,7 +133,7 @@ test('index without any animation writes an empty but valid animations.json', ()
       'a/one.png': png(16, 16),
     },
   );
-  execFileSync(process.execPath, [INDEX, '--no-thumbs'], {
+  execFileSync(process.execPath, [INDEX, '--no-thumbs', '--sources', fakeSources(data)], {
     env: { ...process.env, DATA_DIR: data },
     stdio: 'pipe',
   });
