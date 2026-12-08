@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { transform } from 'esbuild';
+import { ZodError } from 'zod';
 import { AssetSlotsFileSchema, GameConfigSchema } from '@game-builder/shared';
 import { isInside } from '../util/fs';
 
@@ -9,6 +10,40 @@ export interface ValidationResult {
   ok: boolean;
   /** English, developer-facing descriptions of what is broken. */
   problems: string[];
+}
+
+/** Issues listed per file, then "and N more". */
+const MAX_ISSUES_PER_FILE = 6;
+/** Lines of the problem list sent to the AI and stored in the turn detail. */
+export const MAX_PROBLEM_LINES = 20;
+const MAX_LINE_LENGTH = 300;
+
+/**
+ * Short, readable problem lines for a file that failed its schema: one "<file>: <path>: <message>"
+ * line per issue (instead of the raw JSON of the zod error), capped at a few lines.
+ */
+export function describeFileError(file: string, err: unknown): string[] {
+  if (!(err instanceof ZodError)) {
+    if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') return [`${file}: file is missing`];
+    const message = err instanceof Error ? err.message : String(err);
+    return [`${file}: ${message.split('\n')[0]?.slice(0, 200) ?? 'invalid'}`];
+  }
+  const lines = err.issues.map((issue) => {
+    const path = issue.path.map(String).join('.');
+    return `${file}: ${path ? `${path}: ` : ''}${issue.message}`;
+  });
+  const more = lines.length - MAX_ISSUES_PER_FILE;
+  return more > 0
+    ? [...lines.slice(0, MAX_ISSUES_PER_FILE), `${file}: and ${more} more problem(s)`]
+    : lines;
+}
+
+/** The problem list as text: whole lines only, at most MAX_PROBLEM_LINES, never cut mid-line. */
+export function formatProblems(problems: string[]): string {
+  const lines = problems.flatMap((p) => p.split('\n')).map((l) => l.slice(0, MAX_LINE_LENGTH));
+  if (lines.length <= MAX_PROBLEM_LINES) return lines.join('\n');
+  const kept = lines.slice(0, MAX_PROBLEM_LINES - 1);
+  return [...kept, `... and ${lines.length - kept.length} more problem(s)`].join('\n');
 }
 
 const SKIP_DIRS = new Set(['uploads', 'assets', 'node_modules']);
@@ -61,7 +96,7 @@ export async function validateGame(gameDir: string): Promise<ValidationResult> {
     if (dupes.length)
       problems.push(`game.config.json: duplicate keys ${[...new Set(dupes)].join(', ')}`);
   } catch (err) {
-    problems.push(`game.config.json invalid: ${(err as Error).message.slice(0, 300)}`);
+    problems.push(...describeFileError('game.config.json', err));
   }
 
   const assetsJson = join(gameDir, 'assets.json');
@@ -69,7 +104,7 @@ export async function validateGame(gameDir: string): Promise<ValidationResult> {
     try {
       AssetSlotsFileSchema.parse(JSON.parse(await readFile(assetsJson, 'utf8')));
     } catch (err) {
-      problems.push(`assets.json invalid: ${(err as Error).message.slice(0, 300)}`);
+      problems.push(...describeFileError('assets.json', err));
     }
   }
 

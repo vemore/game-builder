@@ -1,12 +1,25 @@
 import { join } from 'node:path';
 import { readJson, writeJson } from '../util/fs';
+import type { DiscardNote } from './types';
+
+interface SessionEntry {
+  sessionId: string;
+  updatedAt: string;
+  /** GB-086: the last AI changes were discarded and the AI was not told yet. */
+  discarded?: DiscardNote & { at: string };
+}
 
 interface SessionsFile {
   version: 1;
-  projects: Record<string, { sessionId: string; updatedAt: string }>;
+  projects: Record<string, SessionEntry>;
 }
 
-/** AI conversation (Agent SDK session) id per project, in data/state/sessions.json. */
+/**
+ * AI conversation (Agent SDK session) id per project, in data/state/sessions.json, with the note
+ * that its last changes were discarded (GB-086). The note belongs to the session: it survives
+ * `set` (the AI session goes on) and disappears with `reset` (a new session has no memory of the
+ * discarded files).
+ */
 export class SessionStore {
   private cache: SessionsFile | null = null;
   private writing: Promise<void> = Promise.resolve();
@@ -34,7 +47,42 @@ export class SessionStore {
 
   async set(projectId: string, sessionId: string): Promise<void> {
     const data = await this.load();
-    data.projects[projectId] = { sessionId, updatedAt: new Date().toISOString() };
+    const discarded = data.projects[projectId]?.discarded;
+    data.projects[projectId] = {
+      sessionId,
+      updatedAt: new Date().toISOString(),
+      ...(discarded && { discarded }),
+    };
+    await this.save();
+  }
+
+  /** The pending "your changes were discarded" note of the project, if any. */
+  async getDiscard(projectId: string): Promise<DiscardNote | null> {
+    const entry = (await this.load()).projects[projectId]?.discarded;
+    if (!entry) return null;
+    return { reason: entry.reason, ...(entry.problems && { problems: entry.problems }) };
+  }
+
+  /**
+   * Remember that the AI changes were discarded. Without a session there is no AI memory to
+   * correct, so nothing is stored (returns false).
+   */
+  async setDiscard(projectId: string, note: DiscardNote): Promise<boolean> {
+    const entry = (await this.load()).projects[projectId];
+    if (!entry) return false;
+    entry.discarded = {
+      reason: note.reason,
+      ...(note.problems && { problems: note.problems }),
+      at: new Date().toISOString(),
+    };
+    await this.save();
+    return true;
+  }
+
+  async clearDiscard(projectId: string): Promise<void> {
+    const entry = (await this.load()).projects[projectId];
+    if (!entry?.discarded) return;
+    delete entry.discarded;
     await this.save();
   }
 

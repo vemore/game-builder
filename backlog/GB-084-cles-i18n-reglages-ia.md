@@ -1,6 +1,6 @@
 # GB-084 — Réglage ajouté par l'IA sans labelKey / explainKey : tout le tour est annulé
 
-- **Type** : Bug · **Priorité** : Haute · **Statut** : prêt
+- **Type** : Bug · **Priorité** : Haute · **Statut** : fait
 - **Origine** : session du 2026-12-08, projet de test « Test » (3 tours de suite annulés)
 
 ## Constat

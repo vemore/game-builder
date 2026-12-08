@@ -265,17 +265,35 @@ describe('"Autre idée": questions, custom rules, generation from scratch (GB-00
   it('keeps the base and stays "pending" when the AI leaves the building site', async () => {
     const id = await ideaProject();
     await post(`/api/projects/${id}/generate`);
+    // Still the base after the first run and after both repair runs (GB-085): the build is refused.
+    const leave = (input: AgentTurnInput): AgentTurnResult => {
+      writeFileSync(join(input.gameDir, 'src', 'extra.js'), 'export const x = 1;\n');
+      return { outcome: 'success', sessionId: 's', finalText: 'Fini.' };
+    };
+    scripts = [leave, leave, leave];
+    const events = await chat(id, { message: 'Construis mon jeu', generate: true });
+    expect(events.at(-1)).toMatchObject({ type: 'error', messageKey: 'errors:game_invalid' });
+    expect(turns.map((t) => t.resumeSessionId)).toEqual([null, 's', 's']);
+    expect(turns[1]?.repair?.problems).toContain('gb-base marker');
+    const project = (await ctx.app.inject(`/api/projects/${id}`)).json().project as Project;
+    expect(project.build?.status).toBe('pending');
+    expect(existsSync(join(env.config.projectsDir, id, 'game', 'src', 'extra.js'))).toBe(false);
+  });
+});
+
+describe('GB-085: no repair of a generation without a session', () => {
+  it('discards at once when the first run returned no session id', async () => {
+    const id = await ideaProject();
+    await post(`/api/projects/${id}/generate`);
     scripts = [
       (input) => {
         writeFileSync(join(input.gameDir, 'src', 'extra.js'), 'export const x = 1;\n');
-        return { outcome: 'success', sessionId: 's', finalText: 'Fini.' };
+        return { outcome: 'success', sessionId: null, finalText: 'Fini.' };
       },
     ];
     const events = await chat(id, { message: 'Construis mon jeu', generate: true });
     expect(events.at(-1)).toMatchObject({ type: 'error', messageKey: 'errors:game_invalid' });
-    const project = (await ctx.app.inject(`/api/projects/${id}`)).json().project as Project;
-    expect(project.build?.status).toBe('pending');
-    expect(existsSync(join(env.config.projectsDir, id, 'game', 'src', 'extra.js'))).toBe(false);
+    expect(turns).toHaveLength(1);
   });
 });
 

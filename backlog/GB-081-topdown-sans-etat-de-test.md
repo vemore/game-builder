@@ -1,6 +1,6 @@
 # GB-081 — topdown-2d ne publie pas son état au crochet de test
 
-- **Type** : Dette de test · **Priorité** : Basse · **Statut** : prêt
+- **Type** : Dette de test · **Priorité** : Basse · **Statut** : fait
 - **Origine** : workflow 5 (2026-12-08)
 
 ## Constat

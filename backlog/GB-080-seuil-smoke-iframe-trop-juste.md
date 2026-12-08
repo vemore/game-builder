@@ -1,6 +1,6 @@
 # GB-080 — Test de fumée : seuil de déplacement dans l'iframe du studio trop juste
 
-- **Type** : Dette de test · **Priorité** : Moyenne · **Statut** : prêt
+- **Type** : Dette de test · **Priorité** : Moyenne · **Statut** : fait
 - **Origine** : workflow 5 (2026-12-08)
 
 ## Constat

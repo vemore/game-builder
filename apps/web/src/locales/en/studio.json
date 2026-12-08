@@ -34,7 +34,12 @@
     "autoFixNotice": "Your game hit a problem right after my change. I could not try it out myself, so I am trying to fix it on my own. I will only do this once.",
     "autoFixRequest": "After your last change, the game shows an error: {{message}}. Please fix it.",
     "gameFixRequest": "My game has a problem: {{message}}. Can you fix it?",
-    "restored": "I went back to step {{index}}. Tell me what you want to do next!"
+    "restored": "I went back to step {{index}}. Tell me what you want to do next!",
+    "failed": {
+      "title": "Nothing was saved: your game is just as it was before.",
+      "showAnswer": "See what the companion answered (nothing was done)",
+      "retry": "Try again"
+    }
   },
   "game": {
     "title": "Your game",

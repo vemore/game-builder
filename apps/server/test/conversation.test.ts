@@ -390,6 +390,25 @@ describe('advanced mode', () => {
       expect((await conversation(id)).messages.at(-1)?.planReport).toBeUndefined();
     });
 
+    it.each(['modify', 'refuse'] as const)(
+      'puts the plan back to pending when the answer %s fails',
+      async (action) => {
+        const id = await generated();
+        scripts = [
+          planAfterWriting,
+          () => ({ outcome: 'error', sessionId: null, finalText: '', detail: 'boom' }),
+        ];
+        await chat(id, { message: 'Ajoute des clients', advanced: true });
+        const planMessage = (await conversation(id)).messages.at(-1)!;
+        await chat(id, {
+          message: 'Plutôt un dragon',
+          planAction: { messageId: planMessage.id, action },
+        });
+        const messages = (await conversation(id)).messages;
+        expect(messages.find((m) => m.id === planMessage.id)?.plan?.status).toBe('pending');
+      },
+    );
+
     it('continues on the points that were not done, and reports on those only', async () => {
       const id = await generated();
       await approve(id);

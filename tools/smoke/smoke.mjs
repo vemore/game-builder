@@ -8,11 +8,11 @@
 //
 // It starts its own studio server in this process, on a temporary data folder and a random port,
 // with the test hook ON (GB_TEST_HOOK, GB-042: the deployed container keeps it off), builds a
-// themed platformer through the wizard API (no AI call), opens the game in headless Chromium and
+// themed platformer and a themed top-down game through the wizard API (no AI call), opens the game in headless Chromium and
 // plays it with held keys through window.__gbtest. It checks that:
 //   1. the theme gave animated slots (assets.json) and the game created their animations
 //      (anim_enemy, anim_coin) and has sprites playing them;
-//   2. holding Right + Jump moves the hero;
+//   2. holding Right (+ Jump) moves the hero 150 px (waits up to 10 s for it, GB-080);
 //   3. there is no console error, page error, failed request or game error message;
 //   4. the same works from the studio page: /play/<id>?gbtest=1 holds keys in the cross-origin
 //      iframe through the studio side of the hook (skipped with a notice when apps/web/dist is
@@ -86,19 +86,10 @@ async function api(base, method, path, body) {
   return res.json();
 }
 
-/** A themed platformer made as the wizard does it. */
-async function createThemedGame(base) {
-  const { project } = await api(base, 'POST', '/api/projects', { name: 'Test smoke', emoji: '🧪' });
-  for (const [stepId, value] of [
-    ['dimension', '2d'],
-    ['genre', 'platformer'],
-    ['style', 'cartoon'],
-    ['theme', THEME],
-  ])
-    await api(base, 'POST', `/api/projects/${project.id}/wizard`, { stepId, value });
-  await api(base, 'POST', `/api/projects/${project.id}/generate`);
-  // Enemies and coins on, a short level without pits, so the run of the test is deterministic.
-  await api(base, 'PATCH', `/api/projects/${project.id}/config`, {
+/** Genres played by the test: wizard answer, config values, keys held, animated slots expected. */
+const GAMES = {
+  platformer: {
+    genre: 'platformer',
     values: {
       enemies: true,
       enemyCount: 6,
@@ -108,6 +99,47 @@ async function createThemedGame(base) {
       useTimer: false,
       pitCount: 0,
     },
+    keys: ['right', 'jump'],
+    held: ['ArrowRight', 'Space'],
+    animations: ['anim_enemy', 'anim_coin'],
+  },
+  topdown: {
+    genre: 'topdown-adventure',
+    values: { enemies: false, useLives: false, useTimer: false },
+    keys: ['right'],
+    held: ['ArrowRight'],
+    animations: [],
+  },
+};
+const MIN_MOVE = 150; // px the hero must travel
+const MOVE_TIMEOUT_MS = 10000; // software rendering in the iframe is slow: wait for the distance
+
+/** Holds the keys until the hero has moved MIN_MOVE px (at most MOVE_TIMEOUT_MS); returns the state. */
+async function holdUntilMoved(page, read, x0, keys) {
+  await page.evaluate((k) => window.__gbtest.hold(...k), keys);
+  const deadline = Date.now() + MOVE_TIMEOUT_MS;
+  let state = await read();
+  while (state.game.player.x <= x0 + MIN_MOVE && Date.now() < deadline) {
+    await sleep(250);
+    state = await read();
+  }
+  return state;
+}
+
+/** A themed game made as the wizard does it. */
+async function createThemedGame(base, game) {
+  const { project } = await api(base, 'POST', '/api/projects', { name: 'Test smoke', emoji: '🧪' });
+  for (const [stepId, value] of [
+    ['dimension', '2d'],
+    ['genre', game.genre],
+    ['style', 'cartoon'],
+    ['theme', THEME],
+  ])
+    await api(base, 'POST', `/api/projects/${project.id}/wizard`, { stepId, value });
+  await api(base, 'POST', `/api/projects/${project.id}/generate`);
+  // Enemies and coins on, a short level without pits, so the run of the test is deterministic.
+  await api(base, 'PATCH', `/api/projects/${project.id}/config`, {
+    values: game.values,
     commit: false,
   });
   return project.id;
@@ -136,7 +168,8 @@ async function waitForLevel(page, getState) {
   }
 }
 
-function checkAnimations(state, slots) {
+function checkAnimations(state, slots, game) {
+  if (!game.animations.length) return;
   const animated = Object.entries(slots)
     .filter(([, slot]) => slot.animation?.frames?.length > 1)
     .map(([key]) => key);
@@ -154,7 +187,7 @@ function checkAnimations(state, slots) {
   );
 }
 
-async function playDirect(browser, base, id, slots) {
+async function playDirect(browser, base, id, slots, game) {
   console.log('Game page (/games/<id>/index.html?gbtest=1)');
   const problems = [];
   const page = await browser.newPage({ viewport: { width: 960, height: 560 } });
@@ -163,18 +196,16 @@ async function playDirect(browser, base, id, slots) {
   const read = () => page.evaluate(() => window.__gbtest.state());
   const first = await waitForLevel(page, read);
   check(true, 'the hook answers and the level exists');
-  checkAnimations(first, slots);
+  checkAnimations(first, slots, game);
 
   const x0 = first.game.player.x;
-  await page.evaluate(() => window.__gbtest.hold('right', 'jump'));
-  await sleep(2500);
-  const held = await read();
+  const held = await holdUntilMoved(page, read, x0, game.keys);
   check(
-    held.held.includes('ArrowRight') && held.held.includes('Space'),
+    game.held.every((k) => held.held.includes(k)),
     `held keys reported (${held.held.join(', ')})`,
   );
   check(
-    held.game.player.x > x0 + 150,
+    held.game.player.x > x0 + MIN_MOVE,
     `holding Right moved the hero (x ${x0} -> ${held.game.player.x})`,
   );
   await page.evaluate(() => window.__gbtest.release());
@@ -188,7 +219,7 @@ async function playDirect(browser, base, id, slots) {
   return problems;
 }
 
-async function playFromStudio(browser, base, id, slots) {
+async function playFromStudio(browser, base, id, slots, game) {
   console.log('Studio page (/play/<id>?gbtest=1, cross-origin iframe)');
   const problems = [];
   const page = await browser.newPage({ viewport: { width: 1100, height: 700 } });
@@ -207,13 +238,11 @@ async function playFromStudio(browser, base, id, slots) {
   const read = () => page.evaluate(() => window.__gbtest.state());
   const first = await waitForLevel(page, read);
   check(true, 'the studio page reaches the game in the iframe');
-  checkAnimations(first, slots);
+  checkAnimations(first, slots, game);
   const x0 = first.game.player.x;
-  await page.evaluate(() => window.__gbtest.hold('right', 'jump'));
-  await sleep(2500);
-  const held = await read();
+  const held = await holdUntilMoved(page, read, x0, game.keys);
   check(
-    held.game.player.x > x0 + 150,
+    held.game.player.x > x0 + MIN_MOVE,
     `held keys move the hero inside the iframe (x ${x0} -> ${held.game.player.x})`,
   );
   await page.evaluate(() => window.__gbtest.release());
@@ -234,10 +263,6 @@ try {
   const themes = (await api(studio.base, 'GET', '/api/themes')).themes;
   if (!themes.some((t) => t.id === THEME))
     throw new Error(`theme "${THEME}" is not in the asset index of ${assetsDir}`);
-  const id = await createThemedGame(studio.base);
-  const slots = JSON.parse(
-    readFileSync(join(dataDir, 'projects', id, 'game', 'assets.json'), 'utf8'),
-  ).slots;
 
   // Headless needs no display; a stale DISPLAY makes the GPU process hang. Software WebGL.
   const { DISPLAY: _display, ...env } = process.env;
@@ -251,10 +276,16 @@ try {
       '--ignore-gpu-blocklist',
     ],
   });
-  const problems = [
-    ...(await playDirect(browser, studio.base, id, slots)),
-    ...(await playFromStudio(browser, studio.base, id, slots)),
-  ];
+  const problems = [];
+  for (const [name, game] of Object.entries(GAMES)) {
+    console.log(`== ${name} ==`);
+    const id = await createThemedGame(studio.base, game);
+    const slots = JSON.parse(
+      readFileSync(join(dataDir, 'projects', id, 'game', 'assets.json'), 'utf8'),
+    ).slots;
+    problems.push(...(await playDirect(browser, studio.base, id, slots, game)));
+    problems.push(...(await playFromStudio(browser, studio.base, id, slots, game)));
+  }
   check(
     problems.length === 0,
     `no console error, page error or failed request${problems.length ? `:\n      ${problems.join('\n      ')}` : ''}`,

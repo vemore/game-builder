@@ -1,4 +1,4 @@
-import type { Step, UploadResponse } from '@game-builder/shared';
+import { LocaleSchema, type Step, type UploadResponse } from '@game-builder/shared';
 import {
   useCallback,
   useEffect,
@@ -7,6 +7,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react';
+import type { i18n as I18n } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { errorKeyOf } from '../api/errors';
@@ -43,7 +44,7 @@ export function ChatPanel({
   onOpenStep,
   onShowChanges,
 }: ChatPanelProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const locale = useLocale();
   const glossaryNodes = useGlossaryNodes();
   const [draft, setDraft] = useState('');
@@ -159,45 +160,88 @@ export function ChatPanel({
             </div>
           </div>
         )}
-        {chat.messages.map((m) => (
-          <div key={m.id} className={`bubble bubble--${m.role}`}>
-            <span className="bubble__who">
-              {m.role === 'user' ? t('studio:chat.you') : t('studio:chat.companion')}
-            </span>
-            {m.text &&
-              (m.role === 'assistant' ? (
-                <div className="bubble__text bubble__md">
-                  {renderMarkdown(m.text, (text, key) => glossaryNodes(text, key))}
-                </div>
-              ) : (
-                <p className="bubble__text">
-                  <GlossaryText text={m.text} />
-                </p>
-              ))}
-            {m.errorKey && (
-              <p className="bubble__error" role="alert">
-                <GlossaryText text={translateErrorKey(t, m.errorKey)} />
+        {chat.messages.map((m, index) => {
+          const failed = m.role === 'assistant' && Boolean(m.errorKey) && !m.stepId;
+          const answer =
+            m.text &&
+            (m.role === 'assistant' ? (
+              <div className="bubble__text bubble__md">
+                {renderMarkdown(m.text, (text, key) => glossaryNodes(text, key))}
+              </div>
+            ) : (
+              <p className="bubble__text">
+                <GlossaryText text={m.text} />
               </p>
-            )}
-            {advanced && m.role === 'assistant' && (
-              <AdvancedExtras
-                message={m}
-                step={m.stepId ? steps.find((s) => s.id === m.stepId) : undefined}
-                last={m.id === lastId}
-                disabled={chat.streaming}
-                onOpenStep={onOpenStep}
-                onShowChanges={onShowChanges}
-                onChoice={(choice) => submit(choice)}
-                onPlan={(action, text) =>
-                  m.serverId && chat.send(text, { planAction: { messageId: m.serverId, action } })
-                }
-                onContinue={(text) =>
-                  m.serverId && chat.send(text, { continuePlan: { messageId: m.serverId } })
-                }
-              />
-            )}
-          </div>
-        ))}
+            ));
+          const retryText =
+            failed && m.id === lastId ? retryRequest(chat.messages, index, i18n) : undefined;
+          return (
+            <div
+              key={m.id}
+              className={`bubble bubble--${m.role}${failed ? ' bubble--failed' : ''}`}
+            >
+              <span className="bubble__who">
+                {m.role === 'user' ? t('studio:chat.you') : t('studio:chat.companion')}
+              </span>
+              {failed ? (
+                <>
+                  <div className="bubble__failure" role="alert">
+                    <p className="bubble__failure-title">
+                      <span aria-hidden="true">⚠️</span> {t('studio:chat.failed.title')}
+                    </p>
+                    <p className="bubble__error">
+                      <GlossaryText text={translateErrorKey(t, m.errorKey)} />
+                    </p>
+                  </div>
+                  {answer && (
+                    <details className="bubble__aside">
+                      <summary>{t('studio:chat.failed.showAnswer')}</summary>
+                      {answer}
+                    </details>
+                  )}
+                  {retryText && (
+                    <div className="bubble__retry">
+                      <button
+                        type="button"
+                        className="btn btn--small btn--primary"
+                        disabled={chat.streaming}
+                        onClick={() => chat.send(retryText)}
+                      >
+                        {t('studio:chat.failed.retry')}
+                      </button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  {answer}
+                  {m.errorKey && (
+                    <p className="bubble__error" role="alert">
+                      <GlossaryText text={translateErrorKey(t, m.errorKey)} />
+                    </p>
+                  )}
+                </>
+              )}
+              {advanced && m.role === 'assistant' && (
+                <AdvancedExtras
+                  message={m}
+                  step={m.stepId ? steps.find((s) => s.id === m.stepId) : undefined}
+                  last={m.id === lastId}
+                  disabled={chat.streaming}
+                  onOpenStep={onOpenStep}
+                  onShowChanges={onShowChanges}
+                  onChoice={(choice) => submit(choice)}
+                  onPlan={(action, text) =>
+                    m.serverId && chat.send(text, { planAction: { messageId: m.serverId, action } })
+                  }
+                  onContinue={(text) =>
+                    m.serverId && chat.send(text, { continuePlan: { messageId: m.serverId } })
+                  }
+                />
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {chat.streaming && (
@@ -301,6 +345,51 @@ export function ChatPanel({
       </form>
     </div>
   );
+}
+
+/** Errors where sending the same request again can work (the others need something else). */
+const RETRYABLE_ERRORS = new Set([
+  'busy',
+  'quota_paused',
+  'internal',
+  'agent_failed',
+  'game_invalid',
+  'network',
+  'unknown',
+  'conflict',
+]);
+
+/**
+ * The request to send again for the failed answer at `index`, or undefined when resending the
+ * text is not right: no typed request before it, an error a retry cannot fix, or a turn that has
+ * its own buttons (answer to a plan, continued plan, custom game build). A conversation keeps
+ * the language it was written in, so those turns are recognised in every language.
+ */
+function retryRequest(messages: ChatMessage[], index: number, i18n: I18n): string | undefined {
+  const failed = messages[index];
+  const request = messages[index - 1];
+  if (!failed?.errorKey || request?.role !== 'user' || !request.text.trim()) return undefined;
+  const code = failed.errorKey.split(':').pop() ?? '';
+  if (!RETRYABLE_ERRORS.has(code)) return undefined;
+  const text = request.text;
+  const marker = '\u0000';
+  for (const lng of LocaleSchema.options) {
+    const tl = i18n.getFixedT(lng);
+    if (
+      text === tl('studio:advanced.plan.approveMessage') ||
+      text === tl('studio:advanced.plan.refuseMessage') ||
+      text === tl('studio:advanced.report.continueMessage')
+    ) {
+      return undefined;
+    }
+    const [buildPrefix] = tl('studio:build.request', { idea: marker }).split(marker);
+    if (buildPrefix && text.startsWith(buildPrefix)) return undefined;
+  }
+  // Right after a plan (pending or answered): an answer to it, a modification, whose own plan
+  // buttons handle it (the server puts a plan back to pending when its answer fails).
+  const before = messages[index - 2];
+  if (before?.role === 'assistant' && before.plan) return undefined;
+  return text;
 }
 
 interface AdvancedExtrasProps {

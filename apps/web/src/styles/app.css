@@ -3413,3 +3413,32 @@ button {
   max-height: none;
   overflow: visible;
 }
+
+/* GB-087: a turn that saved nothing says so first; the answer is secondary. */
+.bubble--failed {
+  border: 2px solid #e3a59c;
+}
+
+.bubble__failure-title {
+  margin: 4px 0 0;
+  font-weight: 800;
+  color: #7a1409;
+}
+
+.bubble__aside {
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  opacity: 0.85;
+}
+
+.bubble__aside summary {
+  min-height: 36px;
+  padding: 6px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bubble__retry {
+  margin-top: 8px;
+}

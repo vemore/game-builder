@@ -1,6 +1,6 @@
 # GB-086 — Le compagnon ne sait pas que ses modifications ont été annulées
 
-- **Type** : Bug · **Priorité** : Haute · **Statut** : prêt
+- **Type** : Bug · **Priorité** : Haute · **Statut** : fait
 - **Origine** : session du 2026-12-08, projet de test « Test » (3 tours de suite annulés)
 
 ## Constat

@@ -26,7 +26,7 @@ import {
   MODIFYING_TOOLS,
   checkToolCall,
 } from './path-guard';
-import { renderPrompt } from './prompts';
+import { buildTurnPrompt } from './prompts';
 import { buildSystemPrompt } from './system-prompt';
 import {
   looksLikeRateLimit,
@@ -239,6 +239,9 @@ export class ClaudeAgentRunner implements AgentRunner {
     // Advanced mode: once the AI has shown a plan or a question, or when the child has not
     // validated a change, the game folder is read only for the rest of the turn.
     const advanced = input.advanced;
+    // A repair (GB-085) only fixes files: no plan or question tools, they would make the game
+    // folder read only and the first run's work could not be fixed.
+    const dialogTools = Boolean(advanced) && !input.repair;
     let dialogRaised = false;
     const readOnly = () => Boolean(advanced) && (!advanced?.allowWrite || dialogRaised);
 
@@ -262,7 +265,7 @@ export class ClaudeAgentRunner implements AgentRunner {
       cwd: gameDir,
       abortController,
       tools: [...BUILTIN_TOOLS],
-      allowedTools: advanced ? [...BASE_ALLOWED_TOOLS, ...DIALOG_TOOLS] : BASE_ALLOWED_TOOLS,
+      allowedTools: dialogTools ? [...BASE_ALLOWED_TOOLS, ...DIALOG_TOOLS] : BASE_ALLOWED_TOOLS,
       disallowedTools: DISALLOWED_TOOLS,
       permissionMode: 'dontAsk',
       settingSources: [],
@@ -274,26 +277,27 @@ export class ClaudeAgentRunner implements AgentRunner {
           gameDir,
           themeContext,
         }),
-        ...(advanced && {
-          [DIALOG_MCP_SERVER]: createDialogMcpServer({
-            onPlan: (plan) => {
-              dialogRaised = true;
-              input.onEvent({ type: 'plan', ...plan });
-            },
-            onChoices: (choices) => {
-              dialogRaised = true;
-              input.onEvent({ type: 'choices', choices });
-            },
-            ...(advanced.planItems && {
-              onPlanStatus: (points) => {
-                input.onEvent({
-                  type: 'plan_report',
-                  items: alignPlanReport(advanced.planItems ?? [], points),
-                });
+        ...(advanced &&
+          dialogTools && {
+            [DIALOG_MCP_SERVER]: createDialogMcpServer({
+              onPlan: (plan) => {
+                dialogRaised = true;
+                input.onEvent({ type: 'plan', ...plan });
               },
+              onChoices: (choices) => {
+                dialogRaised = true;
+                input.onEvent({ type: 'choices', choices });
+              },
+              ...(advanced.planItems && {
+                onPlanStatus: (points) => {
+                  input.onEvent({
+                    type: 'plan_report',
+                    items: alignPlanReport(advanced.planItems ?? [], points),
+                  });
+                },
+              }),
             }),
           }),
-        }),
       },
       hooks: { PreToolUse: [{ hooks: [guardHook] }] },
       systemPrompt: await this.systemPrompt(input, themeContext),
@@ -306,13 +310,7 @@ export class ClaudeAgentRunner implements AgentRunner {
         this.options.logger?.debug?.({ stderr: data.slice(0, 500) }, 'claude stderr'),
     };
 
-    const answer = advanced?.planAnswer;
-    const prompt = input.generate
-      ? renderPrompt('generate', input.locale, input.generate.brief)
-      : renderPrompt(answer ? `chat-turn-plan-${answer.action}` : 'chat-turn', input.locale, {
-          message: input.message,
-          plan: answer?.plan,
-        });
+    const prompt = buildTurnPrompt(input);
 
     let sessionId: string | null = resume;
     let lastText = '';

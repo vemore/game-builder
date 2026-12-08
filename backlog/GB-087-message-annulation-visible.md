@@ -1,6 +1,6 @@
 # GB-087 — Tour annulé : le chat affiche un message de réussite
 
-- **Type** : UX · **Priorité** : Haute · **Statut** : prêt
+- **Type** : UX · **Priorité** : Haute · **Statut** : fait
 - **Origine** : session du 2026-12-08, projet de test « Test » (3 tours de suite annulés)
 
 ## Constat

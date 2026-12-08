@@ -14,8 +14,16 @@ import { z } from 'zod';
 import { buildGenerationBrief } from '../agent/generation-brief';
 import type { PackIndexStore } from '../assets/pack-index';
 import type { SessionStore } from '../agent/session-store';
-import type { AgentRunner, AgentTurnResult, AgentUsage } from '../agent/types';
-import { validateGame, type ValidationResult } from '../agent/validate-game';
+import { fillMissingConfigKeys } from '../agent/config-keys';
+import type {
+  AgentRunner,
+  AgentStreamEvent,
+  AgentTurnInput,
+  AgentTurnResult,
+  AgentUsage,
+  DiscardReason,
+} from '../agent/types';
+import { formatProblems, validateGame, type ValidationResult } from '../agent/validate-game';
 import { HttpError } from '../errors';
 import type { ProjectStore } from '../store/project-store';
 import type { ConversationStore } from './conversation-store';
@@ -38,6 +46,8 @@ export interface ChatServiceOptions {
   validate?: (gameDir: string) => Promise<ValidationResult>;
   /** How many times a turn is retried after a usage-limit error (after waiting for the reset). */
   maxRateLimitRetries?: number;
+  /** How many times the AI may fix an invalid game inside the same turn (GB-085), default 2. */
+  maxRepairs?: number;
   logger?: ChatServiceLogger;
 }
 
@@ -62,6 +72,8 @@ export type TurnOutcome =
 /** What the server learns about a turn while it runs (one `ai_turn` log line at the end). */
 interface TurnStats {
   attempts: number;
+  /** Repair runs sent back to the AI after a failed validation (GB-085), all attempts together. */
+  repairs: number;
   /** Milliseconds spent inside the agent (excludes waiting for the quota). */
   agentMs: number;
   /** Count of tool calls by tool name. */
@@ -132,6 +144,9 @@ function addUsage(
   };
 }
 
+/** Default for ChatServiceOptions.maxRepairs. */
+const DEFAULT_MAX_REPAIRS = 2;
+
 const silent: ChatServiceLogger = { info: () => {}, warn: () => {}, error: () => {} };
 
 /**
@@ -150,6 +165,7 @@ export class ChatService {
   private readonly packs: PackIndexStore | undefined;
   private readonly validate: (gameDir: string) => Promise<ValidationResult>;
   private readonly maxRetries: number;
+  private readonly maxRepairs: number;
   private readonly logger: ChatServiceLogger;
 
   constructor(options: ChatServiceOptions) {
@@ -161,6 +177,7 @@ export class ChatService {
     this.packs = options.packs;
     this.validate = options.validate ?? validateGame;
     this.maxRetries = options.maxRateLimitRetries ?? 3;
+    this.maxRepairs = options.maxRepairs ?? DEFAULT_MAX_REPAIRS;
     this.logger = options.logger ?? silent;
   }
 
@@ -222,7 +239,7 @@ export class ChatService {
     const signal = controller.signal;
     const turn = this.turns.get(projectId);
     const startedAt = Date.now();
-    const stats: TurnStats = { attempts: 0, agentMs: 0, tools: {}, outcome: 'error' };
+    const stats: TurnStats = { attempts: 0, repairs: 0, agentMs: 0, tools: {}, outcome: 'error' };
     const rawEmit = emit;
     const capture: TurnCapture = { text: '' };
     emit = (event) => {
@@ -248,12 +265,9 @@ export class ChatService {
       event: Extract<ChatEvent, { type: 'done' | 'error' }>,
       stepId?: string,
     ): Promise<void> => {
-      if (
-        planTarget &&
-        mode.planAnswer?.action === 'approve' &&
-        (signal.aborted || event.type === 'error')
-      ) {
-        // The plan was not carried out: the child can validate it again.
+      if (planTarget && (signal.aborted || event.type === 'error')) {
+        // The answer to the plan was not carried out (approve, modify or refuse): the child can
+        // answer it again.
         const target = planTarget.messageId;
         await this.safely(projectId, () =>
           this.conversations?.setPlanStatus(projectId, target, 'pending'),
@@ -440,7 +454,7 @@ export class ChatService {
         }
         if (outcome.kind === 'invalid') {
           stats.outcome = 'invalid';
-          stats.detail = outcome.detail?.slice(0, 300);
+          stats.detail = outcome.detail;
           await finish({
             type: 'error',
             messageKey: 'errors:game_invalid',
@@ -467,7 +481,7 @@ export class ChatService {
       this.logger.error({ err, projectId }, 'chat turn failed');
       if (turn?.state === 'running') {
         await this.store
-          .withLock(projectId, () => this.store.discardChanges(projectId))
+          .withLock(projectId, () => this.discardChanges(projectId, 'error'))
           .catch(() => undefined);
       }
       const messageKey = err instanceof HttpError ? err.messageKey : 'errors:agent_failed';
@@ -506,6 +520,7 @@ export class ChatService {
         durationMs: Date.now() - startedAt,
         agentMs: stats.agentMs,
         attempts: stats.attempts,
+        repairs: stats.repairs,
         toolCalls,
         tools: stats.tools,
         ...(stats.stepId && { stepId: stats.stepId }),
@@ -527,6 +542,22 @@ export class ChatService {
     await this.guard.waitUntilAvailable(signal);
     emit({ type: 'quota_resumed' });
     emit({ type: 'status', phase: 'queued' });
+  }
+
+  /**
+   * Throw away the uncommitted changes of the AI. When there really were changes, remember the
+   * reason for the project (GB-086) so the next prompt tells the AI its files went back. Returns
+   * true when a note was stored.
+   */
+  private async discardChanges(
+    projectId: string,
+    reason: DiscardReason,
+    problems?: string,
+  ): Promise<boolean> {
+    const hadChanges = await this.store.hasChanges(projectId);
+    await this.store.discardChanges(projectId);
+    if (!hadChanges) return false;
+    return this.sessions.setDiscard(projectId, { reason, ...(problems && { problems }) });
   }
 
   private async attempt(
@@ -556,6 +587,21 @@ export class ChatService {
     delete capture.planReport;
     const gameDir = this.store.gameDir(projectId);
 
+    // A generation always starts a fresh AI session: nothing to remember, nothing to be told.
+    if (mode.generate) await this.sessions.reset(projectId);
+    // GB-086: the AI was not told yet that its last changes were discarded.
+    const note = mode.generate ? null : await this.sessions.getDiscard(projectId);
+    let noted = false;
+    const discard = async (reason: DiscardReason, problems?: string): Promise<void> => {
+      if (await this.discardChanges(projectId, reason, problems)) noted = true;
+    };
+    const done = async (step: Step | null) => {
+      // The run that received the note went well: the AI is up to date. (A discard in this very
+      // attempt stored a newer note, which stays.)
+      if (note && !noted) await this.sessions.clearDiscard(projectId);
+      return { kind: 'ok', step } as const;
+    };
+
     // Usage figures arrive during the turn (rate_limit_event): when they cross the configured
     // limit, stop the turn instead of letting it run on up to the max-turns cap.
     const turnAbort = new AbortController();
@@ -581,94 +627,148 @@ export class ChatService {
         });
     };
 
-    let result: AgentTurnResult;
-    try {
-      const generate = mode.generate
-        ? { brief: await buildGenerationBrief(project, gameDir, request.locale, this.packs) }
-        : undefined;
-      result = await this.runner.run({
-        project,
-        gameDir,
-        message: request.message,
-        locale: request.locale,
-        ...(generate && { generate }),
-        ...(mode.advanced && {
-          advanced: {
-            allowWrite: mode.allowWrite,
-            ...(mode.planAnswer && { planAnswer: mode.planAnswer }),
-            ...(mode.planItems && { planItems: mode.planItems }),
+    // One agent run, the first one or a repair: same lock, abort signal and quota recheck.
+    const runAgent = async (repair: { problems: string } | null): Promise<AgentTurnResult> => {
+      let result: AgentTurnResult;
+      try {
+        const generate =
+          !repair && mode.generate
+            ? { brief: await buildGenerationBrief(project, gameDir, request.locale, this.packs) }
+            : undefined;
+        // A repair goes on in the session the previous run returned (or the stored one).
+        const resumeSessionId =
+          !repair && mode.generate ? null : await this.sessions.get(projectId);
+        const input: AgentTurnInput = {
+          project,
+          gameDir,
+          message: request.message,
+          locale: request.locale,
+          ...(generate && { generate }),
+          ...(repair && { repair }),
+          ...(!repair && note && { discardNote: note }),
+          ...(mode.advanced && {
+            advanced: repair
+              ? // A repair may write wherever the first run could, and reports no plan.
+                { allowWrite: true }
+              : {
+                  allowWrite: mode.allowWrite,
+                  ...(mode.planAnswer && { planAnswer: mode.planAnswer }),
+                  ...(mode.planItems && { planItems: mode.planItems }),
+                },
+          }),
+          resumeSessionId,
+          signal: turnAbort.signal,
+          // What the AI says while it fixes the game is not the answer to the child: tool and
+          // status events flow, the text is dropped (not streamed, not recorded). A repair has no
+          // dialog tools; a plan or question event would still be ignored here.
+          onEvent: (e: AgentStreamEvent) => {
+            if (repair && ['text', 'plan', 'choices', 'plan_report'].includes(e.type)) return;
+            emit(e);
           },
-        }),
-        resumeSessionId: mode.generate ? null : await this.sessions.get(projectId),
-        signal: turnAbort.signal,
-        onEvent: (e) => emit(e),
-        onSdkMessage: (m) => {
-          if (this.guard.ingestSdkMessage(m)) recheckQuota();
-        },
-      });
-    } catch (err) {
-      result = {
-        outcome: signal.aborted ? 'aborted' : 'error',
-        sessionId: null,
-        finalText: '',
-        error: err,
-        detail: (err as Error)?.message,
-      };
-    }
-    signal.removeEventListener('abort', forwardAbort);
-    stats.usage = addUsage(stats.usage, result.usage);
-    if (result.sessionId) await this.sessions.set(projectId, result.sessionId);
+          onSdkMessage: (m) => {
+            if (this.guard.ingestSdkMessage(m)) recheckQuota();
+          },
+        };
+        result = await this.runner.run(input);
+      } catch (err) {
+        result = {
+          outcome: signal.aborted ? 'aborted' : 'error',
+          sessionId: null,
+          finalText: '',
+          error: err,
+          detail: (err as Error)?.message,
+        };
+      }
+      stats.usage = addUsage(stats.usage, result.usage);
+      if (result.sessionId) await this.sessions.set(projectId, result.sessionId);
+      return result;
+    };
 
-    if (quotaExceeded && !signal.aborted) {
-      await this.store.discardChanges(projectId);
-      return { kind: 'quota_exceeded' };
-    }
-
-    if (result.outcome !== 'success') {
-      await this.store.discardChanges(projectId);
+    // What to do with a run that did not succeed (first run or repair): nothing is kept.
+    const failure = async (
+      result: AgentTurnResult,
+    ): Promise<Awaited<ReturnType<ChatService['attempt']>> | null> => {
+      if (quotaExceeded && !signal.aborted) {
+        await discard('quota_exceeded');
+        return { kind: 'quota_exceeded' };
+      }
+      if (result.outcome === 'success') return null;
+      await discard(
+        result.outcome === 'rate_limited'
+          ? 'rate_limited'
+          : result.outcome === 'aborted'
+            ? 'aborted'
+            : 'error',
+      );
       if (result.outcome === 'rate_limited') return { kind: 'rate_limited', result };
       if (result.outcome === 'aborted') return { kind: 'aborted' };
       this.logger.warn({ projectId, detail: result.detail }, 'AI turn failed');
       return { kind: 'error', detail: result.detail };
-    }
+    };
 
-    // Advanced mode: nothing changes before the child validated a plan or answered a question.
-    if (mode.advanced && (!mode.allowWrite || capture.plan || capture.choices)) {
-      await this.store.discardChanges(projectId);
-      return { kind: 'ok', step: null };
-    }
+    try {
+      let result = await runAgent(null);
+      // The answer to the child's request (and the title of the step) is the first run's.
+      const answer = result.finalText;
+      for (let repairs = 0; ; repairs++) {
+        const failed = await failure(result);
+        if (failed) return failed;
 
-    if (!(await this.store.hasChanges(projectId))) {
-      // A generation that wrote nothing leaves the child with the building site: say so.
-      if (mode.generate) return { kind: 'error', detail: 'the AI did not build the game' };
-      return { kind: 'ok', step: null };
-    }
+        // Advanced mode: nothing changes before the child validated a plan or answered a question.
+        if (mode.advanced && (!mode.allowWrite || capture.plan || capture.choices)) {
+          await discard('advanced');
+          return await done(null);
+        }
 
-    emit({ type: 'status', phase: 'validating' });
-    const validation = await this.validate(gameDir);
-    if (mode.generate) {
-      const html = await readFile(join(gameDir, 'index.html'), 'utf8').catch(() => '');
-      if (/<meta[^>]+name=["']gb-base["']/i.test(html)) {
-        validation.ok = false;
-        validation.problems.push('index.html still is the neutral base (gb-base marker present)');
+        if (!(await this.store.hasChanges(projectId))) {
+          // A generation that wrote nothing leaves the child with the building site: say so.
+          if (mode.generate) return { kind: 'error', detail: 'the AI did not build the game' };
+          return await done(null);
+        }
+
+        // The AI cannot edit the studio locale files: complete the keys it forgot (GB-084).
+        await fillMissingConfigKeys(gameDir).catch((err: unknown) =>
+          this.logger.warn({ err, projectId }, 'could not complete game.config.json keys'),
+        );
+        emit({ type: 'status', phase: 'validating' });
+        const validation = await this.validate(gameDir);
+        if (mode.generate) {
+          const html = await readFile(join(gameDir, 'index.html'), 'utf8').catch(() => '');
+          if (/<meta[^>]+name=["']gb-base["']/i.test(html)) {
+            validation.ok = false;
+            validation.problems.push(
+              'index.html still is the neutral base (gb-base marker present)',
+            );
+          }
+        }
+        if (validation.ok) break;
+
+        const problems = formatProblems(validation.problems);
+        this.logger.warn({ projectId, problems, repairs }, 'AI produced an invalid game');
+        // GB-085: send the problems back in the same session, files kept. Without a session
+        // there is nothing to resume.
+        if (repairs >= this.maxRepairs || !(await this.sessions.get(projectId))) {
+          await discard('invalid', problems);
+          return { kind: 'invalid', detail: problems };
+        }
+        stats.repairs++;
+        emit({ type: 'status', phase: 'thinking' });
+        result = await runAgent({ problems });
       }
-    }
-    if (!validation.ok) {
-      this.logger.warn({ projectId, problems: validation.problems }, 'AI produced an invalid game');
-      await this.store.discardChanges(projectId);
-      return { kind: 'invalid', detail: validation.problems.join('\n').slice(0, 2000) };
-    }
 
-    emit({ type: 'status', phase: 'committing' });
-    if (mode.generate) await this.store.markBuilt(projectId, await readGameInfo(gameDir));
-    const step = await this.store.commitAiStep(
-      projectId,
-      summaryTitle(result.finalText),
-      request.locale,
-      mode.generate ? 'server:step.built' : 'server:step.ai',
-      fullSummaryTitle(result.finalText),
-    );
-    return { kind: 'ok', step };
+      emit({ type: 'status', phase: 'committing' });
+      if (mode.generate) await this.store.markBuilt(projectId, await readGameInfo(gameDir));
+      const step = await this.store.commitAiStep(
+        projectId,
+        summaryTitle(answer),
+        request.locale,
+        mode.generate ? 'server:step.built' : 'server:step.ai',
+        fullSummaryTitle(answer),
+      );
+      return await done(step);
+    } finally {
+      signal.removeEventListener('abort', forwardAbort);
+    }
   }
 }
 

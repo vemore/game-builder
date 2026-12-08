@@ -341,4 +341,128 @@ describe('ChatPanel', () => {
       expect(onShowChanges).toHaveBeenCalledWith(sampleSteps[0]);
     });
   });
+
+  describe('turn that saved nothing (GB-087)', () => {
+    const failedChat = (errorKey: string, overrides: Partial<ChatController> = {}) =>
+      idleChat({
+        messages: [
+          { id: 1, role: 'user', text: 'Ajoute un curseur' },
+          { id: 2, role: 'assistant', text: "Voilà, c'est fait !", errorKey },
+        ],
+        ...overrides,
+      });
+    const show = (chat: ChatController) =>
+      renderApp(
+        <ChatPanel projectId="my-game" chat={chat} quotaPaused={false} onHeroSet={vi.fn()} />,
+      );
+
+    it('says first that nothing was saved, with the answer collapsed after it', () => {
+      const { container } = show(failedChat('errors:agent_failed'));
+      const alert = screen.getAllByRole('alert')[0] as HTMLElement;
+      expect(alert).toHaveTextContent("Rien n'a été enregistré");
+      const details = container.querySelector('details.bubble__aside') as HTMLDetailsElement;
+      expect(details.open).toBe(false);
+      expect(details).toHaveTextContent("Voilà, c'est fait !");
+      expect(
+        alert.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('sends the previous request again from the Retry button', () => {
+      const chat = failedChat('errors:agent_failed');
+      show(chat);
+      fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+      expect(chat.send).toHaveBeenCalledWith('Ajoute un curseur');
+    });
+
+    it('disables Retry while streaming', () => {
+      show(failedChat('errors:network', { streaming: true }));
+      expect(screen.getByRole('button', { name: 'Réessayer' })).toBeDisabled();
+    });
+
+    it('offers Retry on the last message only', () => {
+      const chat = failedChat('errors:network');
+      chat.messages.push({ id: 3, role: 'user', text: 'Autre chose' });
+      chat.messages.push({ id: 4, role: 'assistant', text: 'ok' });
+      show(chat);
+      expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+    });
+
+    it.each(['errors:agent_unavailable', 'errors:not_generated'])(
+      'does not offer Retry for %s',
+      (key) => {
+        show(failedChat(key));
+        expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+        expect(screen.getAllByRole('alert')[0]).toHaveTextContent("Rien n'a été enregistré");
+      },
+    );
+
+    it('does not offer Retry for an answer to a plan', () => {
+      const chat = idleChat({
+        messages: [
+          {
+            id: 1,
+            role: 'assistant',
+            text: 'Plan',
+            plan: { items: ['a'], status: 'pending' },
+          },
+          { id: 2, role: 'user', text: 'Oui, vas-y avec ce plan !' },
+          { id: 3, role: 'assistant', text: '', errorKey: 'errors:agent_failed' },
+        ],
+      });
+      show(chat);
+      expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+    });
+
+    it('does not offer Retry for the custom game build', () => {
+      const chat = idleChat({
+        messages: [
+          { id: 1, role: 'user', text: 'Construis mon jeu : un dragon' },
+          { id: 2, role: 'assistant', text: '', errorKey: 'errors:agent_failed' },
+        ],
+      });
+      show(chat);
+      expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+    });
+
+    it.each([
+      'Yes, go ahead with this plan!',
+      "No thanks, I don't want this plan.",
+      'Carry on with the points that are not done.',
+      'Build my game: a dragon',
+      'Construis mon jeu : un dragon',
+    ])('does not offer Retry for "%s", whatever the interface language', (text) => {
+      const chat = idleChat({
+        messages: [
+          { id: 1, role: 'user', text },
+          { id: 2, role: 'assistant', text: '', errorKey: 'errors:agent_failed' },
+        ],
+      });
+      show(chat);
+      expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+    });
+
+    it('does not offer Retry for a failed modification of a plan, whatever its status', () => {
+      for (const status of ['pending', 'modified'] as const) {
+        const chat = idleChat({
+          messages: [
+            { id: 1, role: 'assistant', text: 'Plan', plan: { items: ['a'], status } },
+            { id: 2, role: 'user', text: 'Plutôt un dragon' },
+            { id: 3, role: 'assistant', text: '', errorKey: 'errors:agent_failed' },
+          ],
+        });
+        const { unmount } = show(chat);
+        expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+        unmount();
+      }
+    });
+
+    it('keeps the plain error under an answer that changed the game', () => {
+      const chat = failedChat('errors:agent_failed');
+      chat.messages[1] = { ...chat.messages[1]!, stepId: 's1' };
+      const { container } = show(chat);
+      expect(container.querySelector('details')).toBeNull();
+      expect(screen.getByRole('alert')).not.toHaveTextContent("Rien n'a été enregistré");
+    });
+  });
 });

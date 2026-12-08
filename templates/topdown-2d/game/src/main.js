@@ -8,6 +8,7 @@ import {
   onConfigUpdate,
   onRestart,
   reportError,
+  setTestState,
 } from '/vendor/gb-bridge.js';
 import { ctx, GAME_WIDTH, GAME_HEIGHT } from './context.js';
 import { createInput } from './input.js';
@@ -94,6 +95,26 @@ async function boot() {
     else if (look) ctx.scene?.applyLive();
   });
   onRestart(() => ctx.scene?.restart());
+
+  // GB-081: what the test hook (?gbtest=1) reports about the running map.
+  setTestState(() => {
+    const scene = ctx.scene;
+    if (!scene?.player) return { scene: false };
+    return {
+      status: scene.status,
+      player: {
+        x: Math.round(scene.player.x),
+        y: Math.round(scene.player.y),
+        vx: Math.round(scene.player.body?.velocity.x ?? 0),
+        vy: Math.round(scene.player.body?.velocity.y ?? 0),
+      },
+      score: scene.score,
+      lives: scene.lives,
+      gemsTaken: scene.gemsTaken,
+      totalGems: scene.totalGems,
+      animatedSlots: Object.keys(ctx.artAnims),
+    };
+  }, game);
 
   game.events.once('ready', () => {
     loading.remove();

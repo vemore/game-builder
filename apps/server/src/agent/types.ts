@@ -22,6 +22,20 @@ export interface AdvancedTurn {
   planItems?: string[];
 }
 
+/** Why the AI's changes of a turn were thrown away (GB-086). */
+export type DiscardReason =
+  'invalid' | 'error' | 'aborted' | 'quota_exceeded' | 'rate_limited' | 'advanced';
+
+/**
+ * The last changes of the AI were discarded, so its session remembers files that do not exist
+ * (GB-086). Stored per project, sent once in front of the next prompt.
+ */
+export interface DiscardNote {
+  reason: DiscardReason;
+  /** English validation problems (reason `invalid`), one per line. */
+  problems?: string;
+}
+
 export interface AgentTurnInput {
   project: Project;
   /** data/projects/<id>/game: the AI working directory. */
@@ -35,6 +49,14 @@ export interface AgentTurnInput {
    * variables (idea, answers, rules, style, hero...) rendered into prompts/<lng>/generate.md.
    */
   generate?: { brief: Record<string, string> };
+  /**
+   * GB-085: the game the AI just wrote failed validation. Same turn, same session, files kept:
+   * the prompt `repair` lists the problems and asks for a fix (the answer is not shown).
+   * `message` still is the child's request.
+   */
+  repair?: { problems: string };
+  /** GB-086: the previous changes were discarded; prepended to the prompt of this run. */
+  discardNote?: DiscardNote;
   /** Session to resume (per-project conversation), null for a fresh one. */
   resumeSessionId: string | null;
   signal: AbortSignal;

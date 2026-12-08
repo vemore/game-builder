@@ -1,6 +1,6 @@
 # GB-085 — Jeu invalide : laisser le compagnon réparer avant d'annuler
 
-- **Type** : Fonctionnel · **Priorité** : Haute · **Statut** : prêt
+- **Type** : Fonctionnel · **Priorité** : Haute · **Statut** : fait
 - **Origine** : session du 2026-12-08, projet de test « Test » (3 tours de suite annulés)
 
 ## Constat
