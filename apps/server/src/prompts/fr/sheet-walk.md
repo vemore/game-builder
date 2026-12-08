@@ -1,4 +1,4 @@
-Tu regardes les poses d'un personnage de jeu vidéo, tirées d'une planche de sprites. La première image est un montage : la ligne 0 montre les {{poses}} poses que le programme a prises pour la marche, dans l'ordre, de gauche à droite (pose 1 à pose {{poses}}). La deuxième image est la planche d'origine, avec ses titres éventuels (« IDLE » attente, « MOVEMENT » / « WALK » marche...).
+Tu regardes les poses d'un personnage de jeu vidéo, tirées d'une planche de sprites. La première image est un montage : la ligne 0 montre les {{poses}} poses que le programme a prises pour la marche, dans l'ordre, de gauche à droite (pose 1 à pose {{poses}}). La deuxième image est la planche d'origine, agrandie, avec ses titres éventuels (« IDLE » attente, « MOVEMENT » / « WALK » marche...).
 
 La planche n'a pas d'autre ligne. Dis si cette ligne mélange la marche avec autre chose (des poses d'attente, de face, d'attaque ou de saut) :
 

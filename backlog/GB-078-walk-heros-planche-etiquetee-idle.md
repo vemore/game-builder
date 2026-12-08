@@ -1,6 +1,6 @@
 # GB-078 — Marche du héros d'une planche étiquetée : la ligne idle peut l'emporter sur la vraie marche
 
-- **Type** : Amélioration · **Priorité** : Basse · **Statut** : prêt
+- **Type** : Amélioration · **Priorité** : Basse · **Statut** : fait
 - **Origine** : workflow workflow 4 (2026-12-07)
 
 ## Constat
@@ -14,3 +14,7 @@ Lire les titres de section d'une planche (petit OCR des titres en police pixel 5
 ## Décision (utilisateur, 2026-12-08)
 
 À faire avec le modèle : au téléchargement, lui montrer la planche d'origine même sans autres suites. Pas d'OCR ; la règle géométrique reste le repli. Ajouter la vraie marche à la fixture.
+
+## Résolution (2026-12-08)
+
+La planche d'origine est montrée au modèle même sans autres suites, et la vraie marche est dans la fixture (`real-sheets.test.ts`). Test sur l'instance déployée : le modèle par défaut du conteneur (Sonnet) répondait `walk: null`, alors qu'Opus répondait 7. Cause : la planche (224 x 320) était envoyée à sa taille d'origine, ses titres en police pixel 5x7 étaient illisibles une fois réduite par la vision. Correctif : `enlargeSheet` agrandit la planche (au plus 4x, côté max 1000 px) avant de l'envoyer, et le prompt demande de lire les titres d'abord. Sonnet répond 7 sur 6 essais sur 6. Le texte de la réponse est maintenant consigné dans le journal (`answer`).

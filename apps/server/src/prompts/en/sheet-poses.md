@@ -11,7 +11,7 @@ Say which lines show:
 
 The poses are cropped and aligned at the bottom, so the height of the jump is not visible: judge the posture (bent knees, raised arms, stretched or falling body). Choose a line only when you are almost sure. Otherwise answer `null`. The same line cannot be used twice. {{sheetNote}} When it is attached, its titles ("JUMP", "HURT", "KNOCK-BACK"...) help you recognise the lines.
 
-The titles of the sheet ("IDLE", "MOVEMENT" / "WALK", "JUMP", "HURT") are the best clue: when line 0 is an idle run and another line sits under the walking title, give it as `walk`.
+Start by reading the titles of the original sheet (enlarged, they are written in small pixel letters): "IDLE" is the standing run, "MOVEMENT" / "WALK" the walk, then "JUMP", "HURT"... Find under which title line 0 sits: when it is an idle run and another line sits under the walking title, give that line as `walk`.
 
 Answer only with this JSON, no code block:
 {"walk": null, "jump": 1, "hurt": null}

@@ -5,6 +5,7 @@ import type { AgentCompletionInput, AgentCompletionResult, AgentRunner } from '.
 import {
   contactSheet,
   createPoseLabeller,
+  enlargeSheet,
   parsePoseAnswer,
   parseWalkAnswer,
 } from '../src/assets/sheet-poses';
@@ -40,6 +41,37 @@ describe('contactSheet', () => {
     const png = PNG.sync.read(contactSheet(big));
     expect(png.height).toBeLessThan(400);
     expect(png.width).toBeLessThan(500);
+  });
+});
+
+describe('enlargeSheet (GB-078)', () => {
+  const sheetOf = (w: number, h: number) => {
+    const png = new PNG({ width: w, height: h });
+    // One opaque pixel at (1, 2), the rest transparent.
+    png.data.set([10, 200, 30, 255], (2 * w + 1) * 4);
+    return PNG.sync.write(png);
+  };
+
+  it('enlarges a small sheet so that its pixel titles stay legible, pixel for pixel', () => {
+    const big = PNG.sync.read(enlargeSheet(sheetOf(224, 320)));
+    // 1000 / 320 = 3.1: three times bigger.
+    expect([big.width, big.height]).toEqual([672, 960]);
+    for (const [x, y] of [
+      [3, 6],
+      [5, 8],
+    ] as const)
+      expect(
+        Array.from(big.data.subarray((y * big.width + x) * 4, (y * big.width + x) * 4 + 4)),
+      ).toEqual([10, 200, 30, 255]);
+    expect(big.data[(6 * big.width + 2) * 4 + 3]).toBe(0);
+  });
+
+  it('never goes beyond 4x, and leaves a big sheet or a broken file as it is', () => {
+    expect(PNG.sync.read(enlargeSheet(sheetOf(40, 40))).width).toBe(160);
+    const big = sheetOf(800, 600);
+    expect(enlargeSheet(big)).toBe(big);
+    const broken = Buffer.from('not a png');
+    expect(enlargeSheet(broken)).toBe(broken);
   });
 });
 
@@ -140,6 +172,8 @@ describe('createPoseLabeller', () => {
     const input = complete.mock.calls[0]![0];
     expect(input.images).toHaveLength(2);
     expect(input.images![0]!.mediaType).toBe('image/png');
+    // The original sheet is sent enlarged, or the model cannot read its titles (GB-078).
+    expect(PNG.sync.read(Buffer.from(input.images![1]!.data, 'base64')).width).toBe(32);
     expect(input.prompt).toContain('{"walk"');
     expect(input.prompt).toContain('3'); // the number of rows
   });

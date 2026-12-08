@@ -147,6 +147,33 @@ export function contactSheet(runs: ExtraRuns): Buffer {
   return PNG.sync.write(png);
 }
 
+/** The original sheet is enlarged up to this side, so that its small pixel-font titles can be read. */
+const SHEET_SHOWN_SIDE = 1000;
+
+/**
+ * The original sheet for the model: nearest-neighbour enlarged (up to 4x) so that its titles, often
+ * drawn in a 5 x 7 pixel font, stay legible once the picture is downscaled by the vision input
+ * (GB-078). A sheet that is already big is sent as it is.
+ */
+export function enlargeSheet(sheet: Buffer): Buffer {
+  let src: PNG;
+  try {
+    src = PNG.sync.read(sheet);
+  } catch {
+    return sheet;
+  }
+  const f = Math.min(4, Math.floor(SHEET_SHOWN_SIDE / Math.max(src.width, src.height)));
+  if (f < 2) return sheet;
+  const out = new PNG({ width: src.width * f, height: src.height * f });
+  for (let y = 0; y < out.height; y++) {
+    for (let x = 0; x < out.width; x++) {
+      const i = (Math.floor(y / f) * src.width + Math.floor(x / f)) * 4;
+      out.data.set(src.data.subarray(i, i + 4), (y * out.width + x) * 4);
+    }
+  }
+  return PNG.sync.write(out);
+}
+
 /** Parses the model's answer: row numbers that exist (1 and more), anything else is null. */
 export function parsePoseAnswer(text: string, runCount: number): PoseAnswer {
   const raw = extractJson(text) as Record<string, unknown>;
@@ -211,7 +238,11 @@ export function createPoseLabeller(o: PoseLabellerOptions): PoseLabeller {
       const images = [
         { mediaType: 'image/png' as const, data: contactSheet(runs).toString('base64') },
       ];
-      if (runs.sheet) images.push({ mediaType: 'image/png', data: runs.sheet.toString('base64') });
+      if (runs.sheet)
+        images.push({
+          mediaType: 'image/png',
+          data: enlargeSheet(runs.sheet).toString('base64'),
+        });
       const startedAt = Date.now();
       const result = await runner.complete({
         system: SYSTEM,
@@ -233,6 +264,8 @@ export function createPoseLabeller(o: PoseLabellerOptions): PoseLabeller {
           event: 'ai_sheet_poses',
           outcome: result.outcome,
           rows: runs.runs.length,
+          // What the model said, to understand a wrong pick (a few hundred characters at most).
+          answer: result.text.slice(-400),
           durationMs: Date.now() - startedAt,
           ...(result.usage && { usage: result.usage }),
         },
