@@ -94,6 +94,10 @@ export interface PackRoleItem {
   fps?: number;
   /** Only for a game of the theme of this pack (pedestrians fit a city, not a desert). */
   ownTheme?: boolean;
+  /** Picture of the same pack shown when the enemy is squashed (GB-068), instead of shrinking it. */
+  hurt?: string;
+  /** Pack the pictures come from when it is not the pack that lists the item (GB-066). */
+  fromPack?: string;
 }
 
 export type PackRoleItems = Partial<Record<ThemeRole, readonly PackRoleItem[]>>;
@@ -111,9 +115,16 @@ const tiles = (dir: string, ...numbers: number[]): PackRoleItem[] =>
 const tile = (dir: string, n: number) => `${dir}/tile_${String(n).padStart(4, '0')}.png`;
 
 /** An animation of numbered tiles: `first`, `first + 1`... (`count` pictures). */
-const run = (dir: string, first: number, count: number, fps: number): PackRoleItem => ({
+const run = (
+  dir: string,
+  first: number,
+  count: number,
+  fps: number,
+  hurt?: number,
+): PackRoleItem => ({
   frames: Array.from({ length: count }, (_, i) => tile(dir, first + i)),
   fps,
+  ...(hurt !== undefined ? { hurt: tile(dir, hurt) } : {}),
 });
 
 /**
@@ -181,10 +192,10 @@ export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
   // Food / Farm / Industrial expansions that have none.
   'kenney-pixel-platformer': {
     enemy: [
-      run('Tiles/Characters', 15, 2, 4),
-      run('Tiles/Characters', 21, 2, 4),
-      run('Tiles/Characters', 24, 2, 6),
-      run('Tiles/Characters', 18, 2, 4),
+      run('Tiles/Characters', 15, 2, 4, 17),
+      run('Tiles/Characters', 21, 2, 4, 23),
+      run('Tiles/Characters', 24, 2, 6, 26),
+      run('Tiles/Characters', 18, 2, 4, 20),
       run('Tiles/Characters', 11, 2, 3),
       ...tiles('Tiles/Characters', 8),
     ],
@@ -226,13 +237,15 @@ export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
   },
   'kenney-desert-shooter-pack': {
     // The four monsters of the Enemies sheet (three poses of a walk each; the fourth picture of a
-    // row is a squashed one) and the scenery of the Tiles sheet (GB-056).
+    // row is the squashed one, GB-068) and the scenery of the Tiles sheet (GB-056). The red then
+    // grey key are the pick-ups (GB-067: the pack has no coin).
     enemy: [
-      run('PNG/Enemies/Tiles', 12, 3, 5),
-      run('PNG/Enemies/Tiles', 8, 3, 5),
-      run('PNG/Enemies/Tiles', 0, 3, 5),
-      run('PNG/Enemies/Tiles', 4, 3, 5),
+      run('PNG/Enemies/Tiles', 12, 3, 5, 15),
+      run('PNG/Enemies/Tiles', 8, 3, 5, 11),
+      run('PNG/Enemies/Tiles', 0, 3, 5, 3),
+      run('PNG/Enemies/Tiles', 4, 3, 5, 7),
     ],
+    coin: tiles('PNG/Tiles/Tiles', 201, 198),
     gem: tiles('PNG/Tiles/Tiles', 57, 218),
     decor: tiles('PNG/Tiles/Tiles', 63, 58, 81, 76, 82, 202, 220, 50),
   },
@@ -288,6 +301,8 @@ export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
   // --- hand drawn ------------------------------------------------------------------------------
   'kenney-scribble-dungeons': {
     enemy: stills('PNG/Default (64px)/dragon.png'),
+    // No coin in this pack: the purse of the platformer expansion (GB-066).
+    coin: [{ ...still('PNG/Default/bag.png'), fromPack: 'kenney-scribble-platformer-expansion' }],
     gem: stills('PNG/Default (64px)/chest.png'),
     decor: stills(
       'PNG/Default (64px)/barrel.png',

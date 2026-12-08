@@ -446,6 +446,79 @@ describe('pickThemeSlots: base pack enemies and Desert Shooter monsters (GB-052,
     expect(slots.decor?.url).toBe(`/assets/${id}/PNG/Tiles/Tiles/tile_0063.png`);
     expect(slots.decor2?.url).toContain('tile_0058');
   });
+
+  it('gives the Desert Shooter monsters their squashed picture and a key as coin (GB-067, GB-068)', () => {
+    const id = 'kenney-desert-shooter-pack';
+    const packs = new Map([
+      [id, pack(id, { styles: ['pixel-art'], views: ['topdown'], resolution: 'small' })],
+    ]);
+    const desert = theme({
+      id: 'desert',
+      style: 'pixel-art',
+      views: ['topdown'],
+      mainPack: id,
+      packs: [id],
+      compatiblePacks: [],
+    });
+    const entries = [
+      ...[12, 13, 14, 15].map((n) => tile(id, 'PNG/Enemies/Tiles', n)),
+      ...[201, 198].map((n) => tile(id, 'PNG/Tiles/Tiles', n)),
+    ];
+    const slots = pickThemeSlots(
+      { style: 'pixel-art', theme: desert, packs, entries, animations: [], views: ['topdown'] },
+      ['enemy', 'coin', 'coin2'],
+    );
+    expect(slots.enemy?.hurtUrl).toBe(`/assets/${id}/PNG/Enemies/Tiles/tile_0015.png`);
+    expect(slots.coin?.url).toBe(`/assets/${id}/PNG/Tiles/Tiles/tile_0201.png`);
+    expect(slots.coin2?.url).toContain('tile_0198');
+  });
+
+  it('keeps a still enemy without squashed picture as it is (GB-068)', () => {
+    const id = 'kenney-pixel-platformer';
+    const packs = new Map([
+      [id, pack(id, { styles: ['pixel-art'], views: ['side'], resolution: 'small' })],
+    ]);
+    const th = theme({
+      id: 'grassland',
+      style: 'pixel-art',
+      views: ['side'],
+      mainPack: id,
+      packs: [id],
+      compatiblePacks: [],
+    });
+    const entries = [15, 16, 17, 21, 22].map((n) => tile(id, 'Tiles/Characters', n));
+    const slots = pickThemeSlots(
+      { style: 'pixel-art', theme: th, packs, entries, animations: [], views: ['side'] },
+      ['enemy', 'enemy2'],
+    );
+    expect(slots.enemy?.hurtUrl).toContain('tile_0017');
+    // The big robot's squashed tile (23) is not in the index: no hurt picture, no error.
+    expect(slots.enemy2?.hurtUrl).toBeUndefined();
+    expect(slots.enemy2?.animation?.frames).toHaveLength(2);
+  });
+
+  it('borrows the purse of the platformer expansion as coin of Scribble Dungeons (GB-066)', () => {
+    const dun = 'kenney-scribble-dungeons';
+    const lib = 'kenney-scribble-platformer-expansion';
+    const packs = new Map([
+      [dun, pack(dun, { styles: ['hand-drawn'], views: ['topdown'], resolution: 'large' })],
+      [lib, pack(lib, { styles: ['hand-drawn'], views: ['side'], resolution: 'large' })],
+    ]);
+    const th = theme({
+      id: 'dungeon',
+      style: 'hand-drawn',
+      views: ['topdown'],
+      mainPack: dun,
+      packs: [dun],
+      compatiblePacks: [],
+    });
+    const entries = [sprite(lib, `PNG/Default/bag`, ['items'], 64)];
+    const slots = pickThemeSlots(
+      { style: 'hand-drawn', theme: th, packs, entries, animations: [], views: ['topdown'] },
+      ['coin'],
+    );
+    expect(slots.coin?.assetId).toBe(`${lib}/PNG/Default/bag`);
+  });
 });
 
 describe('buildThemePreview', () => {

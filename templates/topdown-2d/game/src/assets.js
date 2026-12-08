@@ -36,3 +36,19 @@ export function readSlotAnimations(keys, assetSlots = {}) {
   }
   return anims;
 }
+
+/**
+ * Squashed pictures of the slots (assets.json `hurtUrl`, GB-068): the pose an enemy shows when it
+ * is stomped or hit, instead of only shrinking.
+ * @param {string[]} keys art slot keys of the game
+ * @param {Record<string, {hurtUrl?: string}>} assetSlots content of assets.json (`slots`)
+ * @returns {Record<string, string>} slot key -> URL (slots without a squashed picture are absent)
+ */
+export function resolveHurtUrls(keys, assetSlots = {}) {
+  const urls = {};
+  for (const key of keys) {
+    const url = assetSlots?.[key]?.hurtUrl;
+    if (url && /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(url)) urls[key] = url;
+  }
+  return urls;
+}

@@ -41,6 +41,8 @@ export class GameScene extends Phaser.Scene {
     // Animated art of a theme (enemy walking, coin spinning): played by gb-anim as `anim_<slot>`.
     for (const [key, anim] of Object.entries(ctx.artAnims))
       loadAnimation(this, anim, `anim_${key}`);
+    // Squashed picture of an enemy (stomped / hit), when the theme has one.
+    for (const [key, url] of Object.entries(ctx.artHurt)) this.load.image(`art_${key}_hurt`, url);
     // The hero chosen by the child (every animation frame).
     loadHeroTextures(this, ctx.hero);
   }
@@ -297,16 +299,28 @@ export class GameScene extends Phaser.Scene {
       this.addScore(50);
       play('stomp');
       this.burst(sprite.x, sprite.y - 10, 0x7bd957, 8);
+      // The squashed picture of the theme when there is one (GB-068), else the enemy shrinks.
+      const squashed = this.showSquashed(sprite);
       this.tweens.add({
         targets: sprite,
-        scaleY: 0.1,
+        ...(squashed ? {} : { scaleY: 0.1 }),
         alpha: 0,
-        duration: 160,
+        delay: squashed ? 150 : 0,
+        duration: squashed ? 180 : 160,
         onComplete: () => sprite.destroy(),
       });
     } else {
       this.hurt(Math.sign(this.player.x - sprite.x) || 1);
     }
+  }
+
+  /** Swap an enemy to its squashed picture (`art_enemy_hurt`); false when the theme has none. */
+  showSquashed(sprite) {
+    if (!sprite.enemy?.art || !this.textures.exists('art_enemy_hurt')) return false;
+    sprite.anims.stop();
+    sprite.setTexture('art_enemy_hurt');
+    sprite.setAngle(0);
+    return true;
   }
 
   /** The hero touches an enemy from the side or below. */

@@ -201,11 +201,14 @@ function curated(
   for (const [n, item] of (PACK_ROLE_ITEMS[packId]?.[role] ?? []).entries()) {
     if (item.frames.length >= 2 !== animated) continue;
     if (item.ownTheme && !ofTheme) continue;
-    const found = item.frames.map((f) => index.get(`${packId}/${f}`));
+    const lib = item.fromPack ?? packId;
+    const found = item.frames.map((f) => index.get(`${lib}/${f}`));
     if (found.some((e) => !e)) continue;
     const entries = found as AssetManifestEntry[];
     const first = entries[0]!;
     const rects = item.rects;
+    const hurt = item.hurt ? index.get(`${lib}/${item.hurt}`) : undefined;
+    const withHurt = (slot: Slot): Slot => (hurt ? { ...slot, hurtUrl: assetUrl(hurt) } : slot);
     if (rects) {
       // Rectangles of a sheet (GB-064): played as an animation of rectangles, even a still one
       // (one frame), so the game cuts the picture out of the sheet.
@@ -232,24 +235,26 @@ function curated(
       continue;
     }
     if (!animated) {
-      out.push({ key: first.path, make: () => stillSlot(first, pack) });
+      out.push({ key: first.path, make: () => withHurt(stillSlot(first, pack)) });
       continue;
     }
     out.push({
       key: first.path,
       make: () =>
-        animationSlot(
-          {
-            id: `${packId}/roles/${role}-${n}`,
-            frames: entries.map((e) => ({ path: e.path })),
-            fps: item.fps ?? 6,
-            loop: true,
-            width: Math.max(...entries.map((e) => e.width ?? 1)),
-            height: Math.max(...entries.map((e) => e.height ?? 1)),
-            author: first.author,
-            source: first.source,
-          },
-          pack,
+        withHurt(
+          animationSlot(
+            {
+              id: `${packId}/roles/${role}-${n}`,
+              frames: entries.map((e) => ({ path: e.path })),
+              fps: item.fps ?? 6,
+              loop: true,
+              width: Math.max(...entries.map((e) => e.width ?? 1)),
+              height: Math.max(...entries.map((e) => e.height ?? 1)),
+              author: first.author,
+              source: first.source,
+            },
+            pack,
+          ),
         ),
     });
   }

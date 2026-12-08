@@ -36,6 +36,15 @@ for (const id of templates) {
       assert.deepEqual(urls, { enemy: '/assets/pack/Walk%20(1).png' });
     });
 
+    it('reads the squashed pictures of the slots (GB-068)', async () => {
+      const { resolveHurtUrls } = await load(id);
+      const urls = resolveHurtUrls(['enemy', 'coin'], {
+        enemy: { url: '/assets/p/1.png', hurtUrl: '/assets/p/3.png' },
+        coin: { url: '/assets/p/c.png' },
+      });
+      assert.deepEqual(urls, { enemy: '/assets/p/3.png' });
+    });
+
     it('reads the animations of the slots, only real ones', async () => {
       const { readSlotAnimations } = await load(id);
       const anim = {

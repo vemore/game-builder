@@ -143,6 +143,8 @@ export const AssetSlotsFileSchema = z.object({
       /** How the picture is drawn: `side` (profile, faces right), `rotate` (top view, faces right), `rotate-up` (top view, faces up), `front`. */
       facing: z.enum(['side', 'rotate', 'rotate-up', 'front']).optional(),
       pixelArt: z.boolean().optional(),
+      /** Squashed picture of an enemy slot, shown when it is stomped or hit (GB-068). */
+      hurtUrl: z.string().optional(),
       /** Still picture of the hero, for the studio (the model of a 3D hero has none). */
       preview: z.string().optional(),
       /** Rectangle of `preview` when it is a sheet (GB-064). */
