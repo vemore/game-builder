@@ -26,6 +26,22 @@ export const GAME_FILE_FIXES: readonly GameFileFix[] = [
     from: 'out[o + i] = Math.floor(rgb[i] / step + threshold) * step;',
     to: 'out[o + i] = Math.round(Math.floor(rgb[i] / step + threshold) * step);',
   },
+  // GB-065: ships drawn nose up (facing `rotate-up`) turn a quarter turn further in the top-down map.
+  {
+    file: 'src/GameScene.js',
+    from: "this.heroRotates = this.heroArt && ctx.hero.facing === 'rotate';",
+    to: [
+      'this.heroRotates =',
+      "      this.heroArt && (ctx.hero.facing === 'rotate' || ctx.hero.facing === 'rotate-up');",
+      '    // A `rotate-up` picture points up: its nose is a quarter turn behind the walking angle.',
+      "    this.heroAngleOffset = ctx.hero?.facing === 'rotate-up' ? Math.PI / 2 : 0;",
+    ].join('\n'),
+  },
+  {
+    file: 'src/GameScene.js',
+    from: 'p.setRotation(Math.atan2(this.facing.y, this.facing.x));',
+    to: 'p.setRotation(Math.atan2(this.facing.y, this.facing.x) + this.heroAngleOffset);',
+  },
 ];
 
 /** Apply the fixes to the game folder of a project; returns the files that changed. */

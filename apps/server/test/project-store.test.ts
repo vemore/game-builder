@@ -335,4 +335,28 @@ describe('ProjectStore', () => {
     await store.restore(id, steps[1]!.id);
     expect(readFileSync(file, 'utf8')).toContain('PIXEL_ART_LEVELS = 24;');
   });
+
+  it('refreshes the top-down scene of an old project so ships turn (GB-065)', async () => {
+    const id = await generatedProject();
+    const game = store.gameDir(id);
+    const file = join(game, 'src', 'GameScene.js');
+    mkdirSync(join(game, 'src'), { recursive: true });
+    writeFileSync(
+      file,
+      [
+        "this.heroRotates = this.heroArt && ctx.hero.facing === 'rotate';",
+        'p.setRotation(Math.atan2(this.facing.y, this.facing.x));',
+        '',
+      ].join('\n'),
+    );
+    await store.withLock(id, async () => {
+      await store['repo'](id).commit({ kind: 'code', title: { text: 'old scene' } });
+    });
+    expect(await store.refreshGames()).toEqual([id]);
+    const text = readFileSync(file, 'utf8');
+    expect(text).toContain("ctx.hero.facing === 'rotate-up'");
+    expect(text).toContain('this.heroAngleOffset = ');
+    expect(text).toContain('+ this.heroAngleOffset);');
+    expect(await store.refreshGames()).toEqual([]);
+  });
 });

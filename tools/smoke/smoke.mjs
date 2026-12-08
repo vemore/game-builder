@@ -326,6 +326,23 @@ function checkAnimations(state, slots, game) {
   );
 }
 
+/** GB-065: a ship hero is read as `rotate-up`, its picture is loaded and the sprite turns toward the walk. */
+function checkShip(state, slots, game) {
+  if (!game.shipHero) return;
+  check(
+    slots.hero?.facing === 'rotate-up',
+    `the ship is indexed as rotate-up (${slots.hero?.facing})`,
+  );
+  const hero = state.game?.hero;
+  check(hero?.facing === 'rotate-up', `the game keeps the facing rotate-up (${hero?.facing})`);
+  check(/^art_hero_/.test(hero?.texture ?? ''), `the ship picture is loaded (${hero?.texture})`);
+  // Walking right (angle 0) plus the quarter turn of a nose-up picture.
+  check(
+    Math.abs((hero?.rotation ?? 0) - Math.PI / 2) < 0.2,
+    `the ship is turned toward the walk (rotation ${hero?.rotation})`,
+  );
+}
+
 /** A themed 3D game gets the sky picture of its theme and uses it as the background (GB-062). */
 function checkSky(state, slots, game) {
   if (!game.sky) return;
@@ -358,6 +375,7 @@ async function playDirect(browser, base, id, slots, game) {
     game.held.every((k) => held.held.includes(k)),
     `held keys reported (${held.held.join(', ')})`,
   );
+  checkShip(held, slots, game);
   check(
     positionOf(game, held) > x0 + (game.minMove ?? MIN_MOVE),
     `the held keys moved the hero (${x0} -> ${positionOf(game, held)})`,

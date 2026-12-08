@@ -188,3 +188,12 @@ test('loadHeroImages gives canvases for the rectangles of a sheet', async () => 
     delete globalThis.document;
   }
 });
+
+// GB-065: ships drawn nose up
+
+test('readHero keeps the facing rotate-up and falls back to front for an unknown one', () => {
+  const slot = (facing) => ({ hero: { url: '/assets/p/ship.png', facing } });
+  assert.equal(readHero(slot('rotate-up')).facing, 'rotate-up');
+  assert.equal(readHero(slot('rotate')).facing, 'rotate');
+  assert.equal(readHero(slot('sideways')).facing, 'front');
+});
