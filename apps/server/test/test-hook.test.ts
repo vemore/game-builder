@@ -52,6 +52,31 @@ describe('game test hook (GB-042)', () => {
     expect(res.headers['content-security-policy']).toContain('sandbox');
   });
 
+  it('GB-061: request log is a 404 without the hook', async () => {
+    const { app } = await start(false);
+    expect((await app.inject('/api/_test/requests')).statusCode).toBe(404);
+  });
+
+  it('GB-061: request log lists requests, filters, clears and stays bounded', async () => {
+    const { app } = await start(true);
+    await app.inject('/vendor/gb-bridge.js');
+    await app.inject('/assets/manifest.json');
+    const all = (await app.inject('/api/_test/requests')).json();
+    const urls = all.requests.map((r: { url: string }) => r.url);
+    expect(urls).toContain('/vendor/gb-bridge.js');
+    expect(urls.some((u: string) => u.includes('_test'))).toBe(false);
+    const hit = (await app.inject('/api/_test/requests?contains=manifest.json')).json();
+    expect(hit.requests).toHaveLength(1);
+    expect((await app.inject('/api/_test/requests?since=' + all.total)).json().requests).toEqual(
+      [],
+    );
+    for (let i = 0; i < 520; i++) await app.inject('/vendor/gb-bridge.js?i=' + i);
+    const full = (await app.inject('/api/_test/requests')).json();
+    expect(full.requests).toHaveLength(full.max);
+    await app.inject({ method: 'DELETE', url: '/api/_test/requests' });
+    expect((await app.inject('/api/_test/requests')).json().requests).toEqual([]);
+  });
+
   it('is enabled by GB_TEST_HOOK only', () => {
     expect(loadServerConfig({}).testHook).toBe(false);
     expect(loadServerConfig({ GB_TEST_HOOK: '' }).testHook).toBe(false);
