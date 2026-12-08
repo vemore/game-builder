@@ -195,7 +195,7 @@
     },
     "skyColor": {
       "label": "Couleur du ciel",
-      "explain": "Bleu pour une belle journée, orange pour un coucher de soleil, violet pour une planète inconnue."
+      "explain": "Bleu pour une belle journée, orange pour un coucher de soleil, violet pour une planète inconnue. Tant que « Ciel en image » est allumé, c’est l’image qui s’affiche : éteins-le pour voir cette couleur."
     },
     "groundColor": {
       "label": "Couleur de l’herbe",

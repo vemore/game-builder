@@ -62,3 +62,25 @@ export function skyPath(choice: SkyChoice): string {
 export function skyUrl(choice: SkyChoice): string {
   return `/assets/${skyPath(choice).split('/').map(encodeURIComponent).join('/')}`;
 }
+
+/** Names of the sky pictures (credits list of the game sheet), by file name. */
+const SKY_NAMES: Readonly<Record<string, { fr: string; en: string }>> = {
+  'skybox-day.png': { fr: 'Ciel de jour', en: 'Day sky' },
+  'skybox-morning.png': { fr: 'Ciel du matin', en: 'Morning sky' },
+  'skybox-night.png': { fr: 'Ciel de nuit', en: 'Night sky' },
+  'skybox-alien.png': { fr: 'Ciel extraterrestre', en: 'Alien sky' },
+  'skybox-space.png': { fr: "Ciel de l'espace", en: 'Space sky' },
+  'skybox-space-band.png': {
+    fr: "Ciel de l'espace (bande d'étoiles)",
+    en: 'Space sky (star band)',
+  },
+  'skybox-space-dark.png': { fr: "Ciel de l'espace sombre", en: 'Dark space sky' },
+  'skybox-space-day.png': { fr: "Ciel de l'espace lumineux", en: 'Bright space sky' },
+  'skybox-space-galaxy.png': { fr: 'Ciel de galaxie', en: 'Galaxy sky' },
+  'skybox-space-nebula.png': { fr: 'Ciel de nébuleuse', en: 'Nebula sky' },
+};
+
+/** Name of a sky picture in both languages (always defined: an unknown file gets a generic one). */
+export function skyName(choice: SkyChoice): { fr: string; en: string } {
+  return SKY_NAMES[choice.file] ?? { fr: 'Ciel', en: 'Sky' };
+}

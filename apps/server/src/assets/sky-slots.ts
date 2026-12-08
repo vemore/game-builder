@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { skyChoices, skyPath, skyUrl, type AssetSlotsFile } from '@game-builder/shared';
+import { skyChoices, skyName, skyPath, skyUrl, type AssetSlotsFile } from '@game-builder/shared';
 
 /** Where a pack comes from, read from its `_pack.json` marker (the pictures are not in the manifest). */
 function packCredit(assetsDir: string, pack: string): { source: string; author?: string } {
@@ -32,7 +32,11 @@ export function pickSkySlot(
 ): AssetSlotsFile['slots'][string] | undefined {
   for (const choice of skyChoices(themeId)) {
     if (!existsSync(join(assetsDir, ...skyPath(choice).split('/')))) continue;
-    return { url: skyUrl(choice), credit: packCredit(assetsDir, choice.pack) };
+    return {
+      url: skyUrl(choice),
+      name: skyName(choice),
+      credit: packCredit(assetsDir, choice.pack),
+    };
   }
   return undefined;
 }

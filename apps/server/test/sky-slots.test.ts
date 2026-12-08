@@ -31,6 +31,7 @@ describe('sky slot of the 3D games (GB-062)', () => {
     });
     expect(pickSkySlot('grassland', dir)).toEqual({
       url: '/assets/kenney-skyboxes-1/Skyboxes/skybox-day.png',
+      name: { fr: 'Ciel de jour', en: 'Day sky' },
       credit: { source: 'https://opengameart.org/content/skyboxes-1', author: 'Kenney' },
     });
   });
