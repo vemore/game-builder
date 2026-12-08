@@ -416,6 +416,22 @@ async function playArcadeKeyedHero(browser, base) {
   });
   const page = await browser.newPage({ viewport: { width: 960, height: 560 } });
   watch(page, 'arcade', problems);
+  // The game swallows a tainted-canvas error (it shows the cell with its background), so record
+  // what getImageData does: a lost CORS loading shows up as a SecurityError here.
+  await page.addInitScript(() => {
+    const read = CanvasRenderingContext2D.prototype.getImageData;
+    window.__gbReads = { ok: 0, failed: [] };
+    CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+      try {
+        const pixels = read.apply(this, args);
+        window.__gbReads.ok += 1;
+        return pixels;
+      } catch (e) {
+        window.__gbReads.failed.push(String(e?.name ?? e));
+        throw e;
+      }
+    };
+  });
   await page.goto(`${base}/games/${project.id}/index.html?lang=fr&gbtest=1`);
   await page.waitForFunction(() => Boolean(window.__gbtest), null, { timeout: 15000 });
   await sleep(2500);
@@ -423,6 +439,11 @@ async function playArcadeKeyedHero(browser, base) {
   check(
     state.errors.length === 0,
     `the canvas game cut the keyed hero without error (${state.errors.join('; ')})`,
+  );
+  const reads = await page.evaluate(() => window.__gbReads);
+  check(
+    reads.failed.length === 0 && reads.ok > 0,
+    `the hero cells are keyed from untainted canvases (${reads.ok} read, failed: ${reads.failed.join(', ') || 'none'})`,
   );
   const shot = await page.screenshot({
     ...(process.env.GB_SMOKE_SHOTS
