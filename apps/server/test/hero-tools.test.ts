@@ -189,6 +189,21 @@ describe('search_heroes (GB-088)', () => {
     expect(r.note).toMatch(/animate its walk in code/);
   });
 
+  it('words that match nothing do not claim there is no animated hero', async () => {
+    const r = await searchHeroes(makeDeps(), { query: 'zzzunknownword', animated: true });
+    expect(r.total).toBe(0);
+    expect(r.note).toMatch(/matches these words/);
+    expect(r.note).not.toMatch(/animate its walk in code/);
+  });
+
+  it('keeps the animate-in-code note for a query when the style has no animated hero', async () => {
+    const r = await searchHeroes(makeDeps({ genre: 'topdown-adventure' }), {
+      query: 'zzzunknownword',
+      animated: true,
+    });
+    expect(r.note).toMatch(/animate its walk in code/);
+  });
+
   it('a 3D game gets models, flagged animated, and a 2D game never does', async () => {
     const r3 = await searchHeroes(
       makeDeps({ dimension: '3d', genre: 'explore-3d', style: null }),

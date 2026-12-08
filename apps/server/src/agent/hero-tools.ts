@@ -90,6 +90,11 @@ const NO_ANIMATED_NOTE =
   'current hero or pick one of the right style (a still one is fine), animate its walk in code ' +
   '(small bounce, squash and stretch, tilt, mirrored steps) and tell the child.';
 
+const NO_MATCH_ANIMATED_NOTE =
+  'No animated hero matches these words, but animated heroes exist in the style of this game: ' +
+  'try other words (a single simple one, or none at all) with animated: true. Do not animate in ' +
+  'code yet.';
+
 /**
  * search_heroes: the heroes of the library that suit the game (dimension, genre / view), the ones
  * of the theme and of the game's style first. Each result says its `fit` (theme / compatible /
@@ -102,29 +107,38 @@ export async function searchHeroes(deps: HeroToolDeps, args: SearchHeroesArgs) {
     : undefined;
   // Without a known style nothing can be said about a "wrong" style: everything is searched.
   const scope: HeroScope = args.scope ?? (fit ? 'style' : 'all');
-  const found = await deps.heroes.search(
-    {
-      q: args.query,
-      genre: project.genre ?? undefined,
-      dimension: project.dimension ?? undefined,
-      lng: locale,
-      limit: 200,
-      offset: 0,
-    },
-    fit,
-  );
-  const inScope = found.heroes.filter((h) => scope === 'all' || !fit || h.fit);
-  const kept = args.animated ? inScope.filter(isAnimated) : inScope;
+  const run = async (q: string | undefined) => {
+    const res = await deps.heroes.search(
+      {
+        q,
+        genre: project.genre ?? undefined,
+        dimension: project.dimension ?? undefined,
+        lng: locale,
+        limit: 200,
+        offset: 0,
+      },
+      fit,
+    );
+    const scoped = res.heroes.filter((h) => scope === 'all' || !fit || h.fit);
+    return { total: res.total, scoped, kept: args.animated ? scoped.filter(isAnimated) : scoped };
+  };
+  const { total: foundTotal, kept } = await run(args.query);
+  // Words that match nothing must not read as "no animated hero in this style": check without them.
+  let animatedNote: string | undefined;
+  if (args.animated && !kept.length) {
+    const anyAnimated = args.query?.trim() ? (await run(undefined)).kept.length > 0 : false;
+    animatedNote = anyAnimated ? NO_MATCH_ANIMATED_NOTE : NO_ANIMATED_NOTE;
+  }
   const current = (await readSlots(deps.gameDir)).slots.hero?.heroId;
   const limit = Math.min(args.limit ?? MAX_HEROES_LISTED, 50);
   return {
     total: kept.length,
     scope,
     ...(current && { currentHero: current }),
-    ...(args.animated && !kept.length && { note: NO_ANIMATED_NOTE }),
+    ...(animatedNote && { note: animatedNote }),
     ...(!kept.length &&
       !args.animated &&
-      found.total > 0 && {
+      foundTotal > 0 && {
         note: 'No hero of the style of this game matches: try other words, or scope "all" to look at the other styles (their pictures do not match the style).',
       }),
     heroes: kept.slice(0, limit).map((h) => heroSummary(h, locale)),
