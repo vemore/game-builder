@@ -81,6 +81,7 @@ function writeFixtures(assetsDir: string): void {
   const index = buildPackIndex(
     [
       pack({ id: 'px-grass' }),
+      pack({ id: 'px-sand', themes: ['desert'] }),
       pack({
         id: 'px-dungeon',
         themes: ['dungeon'],
@@ -119,6 +120,9 @@ function writeFixtures(assetsDir: string): void {
         entry('px-grass', 'Items/coinGold.png', ['items']),
         entry('px-dungeon', 'Tiles/tile_0000.png', ['tiles', 'topdown']),
         entry('px-items', 'Items/gemBlue.png', ['items']),
+        entry('px-sand', 'Tiles/sand.png', ['tiles', 'platformer']),
+        entry('px-sand', 'Enemies/crab.png', ['enemies']),
+        entry('px-sand', 'Items/coinSilver.png', ['items']),
       ],
     }),
   );
@@ -268,8 +272,8 @@ describe('GET /api/themes', () => {
     expect(res.statusCode).toBe(200);
     const { themes } = ThemeListResponseSchema.parse(res.json());
     // Platformer = side view: the top-down dungeon is left out.
-    expect(themes.map((t) => t.id)).toEqual(['grassland']);
-    const [grass] = themes;
+    expect(themes.map((t) => t.id).sort()).toEqual(['desert', 'grassland']);
+    const grass = themes.find((t) => t.id === 'grassland');
     expect(grass!.mainPack).toBe('px-grass');
     expect(grass!.preview).toMatchObject({ kind: '2d', pixelated: true });
     // Ground tiles of the main pack (ground-like names first).
@@ -298,7 +302,7 @@ describe('GET /api/themes', () => {
         .json()
         .themes.map((t: { id: string }) => t.id)
         .sort(),
-    ).toEqual(['dungeon', 'grassland']);
+    ).toEqual(['desert', 'dungeon', 'grassland']);
     // Another style: its own themes only.
     const cartoon = await ctx.app.inject({ url: '/api/themes?dimension=2d&style=cartoon' });
     expect(cartoon.json().themes.map((t: { id: string }) => t.id)).toEqual(['forest']);
@@ -548,5 +552,175 @@ describe('generation with a theme', () => {
       readFileSync(join(env.config.projectsDir, id, 'game', 'assets.json'), 'utf8'),
     );
     expect(file.theme).toBeUndefined();
+  });
+});
+
+describe('changing the theme after generation (GB-070)', () => {
+  const gameFile = (id: string, name: string) => join(env.config.projectsDir, id, 'game', name);
+  const slotsOf = (id: string) =>
+    AssetSlotsFileSchema.parse(JSON.parse(readFileSync(gameFile(id, 'assets.json'), 'utf8')));
+  const param = (id: string, key: string) =>
+    readConfig(id).params.find((p) => p.key === key)?.value;
+  const put = (id: string, slot: string, payload: Record<string, unknown>) =>
+    ctx.app.inject({ method: 'PUT', url: `/api/projects/${id}/slots/${slot}`, payload });
+  const patch = (id: string, values: Record<string, unknown>) =>
+    ctx.app.inject({ method: 'PATCH', url: `/api/projects/${id}/config`, payload: { values } });
+
+  async function themedGame(theme = 'grassland', rules?: string): Promise<string> {
+    const id = await platformerProject();
+    await answer(id, { stepId: 'theme', value: theme });
+    if (rules !== undefined) await answer(id, { stepId: 'rules', value: rules });
+    const res = await post(`/api/projects/${id}/generate`);
+    expect(res.statusCode, res.body).toBe(200);
+    return id;
+  }
+
+  it('repaints the colours and swaps the enemy and the items for the new theme', async () => {
+    const id = await themedGame('grassland');
+    expect(slotsOf(id).slots.enemy?.animation?.id).toBe('px-grass/anim/slime-blue-move');
+    const res = await answer(id, { stepId: 'theme', value: 'desert' });
+    expect(res.status).toBe(200);
+    expect(param(id, 'skyColor')).toBe(THEME_PALETTES.desert.sky);
+    expect(param(id, 'groundColor')).toBe(THEME_PALETTES.desert.ground);
+    const file = slotsOf(id);
+    expect(file.theme).toBe('desert');
+    expect(file.slots.enemy?.url).toBe('/assets/px-sand/Enemies/crab.png');
+    expect(file.slots.enemy?.animation).toBeUndefined();
+    expect(file.slots.coin?.url).toBe('/assets/px-sand/Items/coinSilver.png');
+  });
+
+  it('keeps the colours and the slots the child changed', async () => {
+    const id = await themedGame('grassland');
+    await patch(id, { skyColor: '#112233' });
+    const gem = await put(id, 'coin', { assetId: 'px-items/items/gemblue' });
+    expect(gem.statusCode, gem.body).toBe(200);
+    await answer(id, { stepId: 'theme', value: 'desert' });
+    expect(param(id, 'skyColor')).toBe('#112233');
+    expect(param(id, 'groundColor')).toBe(THEME_PALETTES.desert.ground);
+    const file = slotsOf(id);
+    expect(file.slots.coin?.assetId).toBe('px-items/items/gemblue');
+    expect(file.slots.enemy?.url).toBe('/assets/px-sand/Enemies/crab.png');
+    expect(file.theme).toBe('desert');
+  });
+
+  it('does not reset the sliders the rules set when only the theme changes', async () => {
+    const id = await themedGame('grassland', '');
+    expect(param(id, 'enemies')).toBe(false);
+    await patch(id, { enemies: true });
+    await answer(id, { stepId: 'theme', value: 'desert' });
+    expect(param(id, 'enemies')).toBe(true);
+  });
+
+  it('goes from a theme to the invented one: template colours back, theme art removed', async () => {
+    const id = await themedGame('grassland');
+    expect(param(id, 'skyColor')).toBe(THEME_PALETTES.grassland.sky);
+    await patch(id, { groundColor: '#010203' });
+    await answer(id, { stepId: 'theme', value: 'invented', customText: 'Un phare' });
+    expect(param(id, 'skyColor')).toBe('#8fd3ff');
+    expect(param(id, 'groundColor')).toBe('#010203');
+    const file = slotsOf(id);
+    expect(file.theme).toBe('invented');
+    expect(file.slots).toEqual({});
+  });
+
+  it('goes from the invented theme to a pack theme and keeps what was set meanwhile', async () => {
+    const id = await themedGame('invented');
+    expect(slotsOf(id).slots).toEqual({});
+    await put(id, 'enemy', { assetId: 'px-grass/enemies/slimeblue' });
+    await answer(id, { stepId: 'theme', value: 'desert' });
+    expect(param(id, 'skyColor')).toBe(THEME_PALETTES.desert.sky);
+    const file = slotsOf(id);
+    expect(file.theme).toBe('desert');
+    expect(file.slots.enemy?.assetId).toBe('px-grass/enemies/slimeblue'); // the child's own
+    expect(file.slots.coin?.url).toBe('/assets/px-sand/Items/coinSilver.png');
+  });
+
+  it('gives a game made without theme the art and colours of the theme chosen later', async () => {
+    const id = await platformerProject();
+    await post(`/api/projects/${id}/generate`);
+    expect(param(id, 'skyColor')).toBe('#8fd3ff');
+    await answer(id, { stepId: 'theme', value: 'grassland' });
+    expect(param(id, 'skyColor')).toBe(THEME_PALETTES.grassland.sky);
+    const file = slotsOf(id);
+    expect(file.theme).toBe('grassland');
+    expect(file.slots.enemy?.animation?.id).toBe('px-grass/anim/slime-blue-move');
+  });
+
+  it('drops the theme art and colours when a style change drops the theme', async () => {
+    const id = await themedGame('grassland');
+    const res = await answer(id, { stepId: 'style', value: 'cartoon' });
+    expect(res.body.project.theme).toBeNull();
+    expect(param(id, 'skyColor')).toBe('#8fd3ff');
+    expect(param(id, 'groundColor')).toBe('#5cc15a');
+    const file = slotsOf(id);
+    expect(file.theme).toBeUndefined();
+    expect(file.slots).toEqual({});
+  });
+
+  it('changes nothing when the same theme is chosen again', async () => {
+    const id = await themedGame('grassland');
+    await patch(id, { skyColor: '#112233' });
+    const before = readFileSync(gameFile(id, 'assets.json'), 'utf8');
+    await answer(id, { stepId: 'theme', value: 'grassland' });
+    expect(readFileSync(gameFile(id, 'assets.json'), 'utf8')).toBe(before);
+    expect(param(id, 'skyColor')).toBe('#112233');
+  });
+
+  it('is part of the history: undoing the theme change brings the old art and colours back', async () => {
+    const id = await themedGame('grassland');
+    const before = await ctx.store.history(id);
+    const last = before[0]!; // newest first: the generation
+    await answer(id, { stepId: 'theme', value: 'desert' });
+    expect(param(id, 'skyColor')).toBe(THEME_PALETTES.desert.sky);
+    const res = await post(`/api/projects/${id}/history/${last.id}/restore`, {});
+    expect(res.statusCode, res.body).toBe(200);
+    expect(param(id, 'skyColor')).toBe(THEME_PALETTES.grassland.sky);
+    const file = slotsOf(id);
+    expect(file.theme).toBe('grassland');
+    expect(file.slots.enemy?.animation?.id).toBe('px-grass/anim/slime-blue-move');
+  });
+
+  it('swaps the ground tile of a top-down game with its theme', async () => {
+    const id = await newProject();
+    await answer(id, { stepId: 'dimension', value: '2d' });
+    await answer(id, { stepId: 'genre', value: 'topdown-adventure' });
+    await answer(id, { stepId: 'style', value: 'pixel-art' });
+    await answer(id, { stepId: 'theme', value: 'dungeon' });
+    await post(`/api/projects/${id}/generate`);
+    expect(slotsOf(id).slots.ground?.url).toBe('/assets/px-dungeon/Tiles/tile_0000.png');
+    expect(param(id, 'grassColor')).toBe(THEME_PALETTES.dungeon.ground);
+    await answer(id, { stepId: 'theme', value: 'invented' });
+    expect(slotsOf(id).slots.ground).toBeUndefined();
+    expect(param(id, 'grassColor')).not.toBe(THEME_PALETTES.dungeon.ground);
+    await answer(id, { stepId: 'theme', value: 'dungeon' });
+    expect(slotsOf(id).slots.ground?.url).toBe('/assets/px-dungeon/Tiles/tile_0000.png');
+    expect(param(id, 'grassColor')).toBe(THEME_PALETTES.dungeon.ground);
+  });
+
+  it('never rewrites the files of an "Autre idée" game', async () => {
+    cpSync(
+      fileURLToPath(new URL('../../../templates/_base', import.meta.url)),
+      join(env.root, 'templates', '_base'),
+      { recursive: true },
+    );
+    const id = await newProject();
+    await answer(id, { stepId: 'dimension', value: '2d' });
+    await answer(id, { stepId: 'genre', value: 'custom', customText: 'Un chat qui vole' });
+    await answer(id, { stepId: 'style', value: 'pixel-art' });
+    await answer(id, { stepId: 'theme', value: 'grassland' });
+    const gen = await post(`/api/projects/${id}/generate`);
+    expect(gen.statusCode, gen.body).toBe(200);
+    // What the AI wrote: its own colours and its own slots file.
+    writeFileSync(gameFile(id, 'assets.json'), JSON.stringify({ schemaVersion: 1, slots: {} }));
+    writeFileSync(gameFile(id, 'src-ai.js'), 'export const sky = "#123456";\n');
+    const config = readFileSync(gameFile(id, 'game.config.json'), 'utf8');
+    const res = await answer(id, { stepId: 'theme', value: 'desert' });
+    expect(res.status).toBe(200);
+    expect(res.body.project.theme).toBe('desert');
+    expect(readFileSync(gameFile(id, 'assets.json'), 'utf8')).toBe(
+      JSON.stringify({ schemaVersion: 1, slots: {} }),
+    );
+    expect(readFileSync(gameFile(id, 'src-ai.js'), 'utf8')).toBe('export const sky = "#123456";\n');
+    expect(readFileSync(gameFile(id, 'game.config.json'), 'utf8')).toBe(config);
   });
 });
