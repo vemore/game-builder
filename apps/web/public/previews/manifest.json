@@ -28,7 +28,7 @@
     },
     "genre-platformer": {
       "template": "platformer-2d",
-      "templateHash": "32face620c94",
+      "templateHash": "e4b19193e90f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -88,7 +88,7 @@
     },
     "rule-collect-coins-platformer": {
       "template": "platformer-2d",
-      "templateHash": "32face620c94",
+      "templateHash": "e4b19193e90f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -124,7 +124,7 @@
     },
     "rule-enemies-platformer": {
       "template": "platformer-2d",
-      "templateHash": "32face620c94",
+      "templateHash": "e4b19193e90f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -184,7 +184,7 @@
     },
     "rule-lives-platformer": {
       "template": "platformer-2d",
-      "templateHash": "32face620c94",
+      "templateHash": "e4b19193e90f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -232,7 +232,7 @@
     },
     "rule-reach-the-end-platformer": {
       "template": "platformer-2d",
-      "templateHash": "32face620c94",
+      "templateHash": "e4b19193e90f",
       "width": 640,
       "height": 360,
       "durationMs": 5000,
@@ -292,7 +292,7 @@
     },
     "rule-score-platformer": {
       "template": "platformer-2d",
-      "templateHash": "32face620c94",
+      "templateHash": "e4b19193e90f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -352,7 +352,7 @@
     },
     "rule-timer-platformer": {
       "template": "platformer-2d",
-      "templateHash": "32face620c94",
+      "templateHash": "e4b19193e90f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -412,7 +412,7 @@
     },
     "style-cartoon-platformer": {
       "template": "platformer-2d",
-      "templateHash": "32face620c94",
+      "templateHash": "e4b19193e90f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -448,7 +448,7 @@
     },
     "style-hand-drawn-platformer": {
       "template": "platformer-2d",
-      "templateHash": "32face620c94",
+      "templateHash": "e4b19193e90f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -508,13 +508,13 @@
     },
     "style-pixel-art-platformer": {
       "template": "platformer-2d",
-      "templateHash": "32face620c94",
+      "templateHash": "e4b19193e90f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 72055,
-        "gif": 184021,
+        "webm": 72562,
+        "gif": 184157,
         "jpg": 24897
       }
     },

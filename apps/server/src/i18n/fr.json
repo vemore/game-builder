@@ -4,6 +4,7 @@
     "ai": "Le compagnon a modifié le jeu",
     "slot": "J'ai choisi une image pour {{slot}}",
     "pending": "J'ai gardé tes derniers réglages",
+    "refreshed": "J'ai mis à jour l'apparence de ton jeu",
     "baseReady": "J'ai préparé le chantier de ton jeu",
     "built": "J'ai construit ton jeu"
   },

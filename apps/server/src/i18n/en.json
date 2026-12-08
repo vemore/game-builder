@@ -4,6 +4,7 @@
     "ai": "The companion changed the game",
     "slot": "I picked a picture for {{slot}}",
     "pending": "I kept your latest settings",
+    "refreshed": "I updated the look of your game",
     "baseReady": "I prepared the building site of your game",
     "built": "I built your game"
   },

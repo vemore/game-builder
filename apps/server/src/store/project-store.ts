@@ -67,6 +67,7 @@ import { isInside, readJson, writeJson } from '../util/fs';
 import { cleanSize, sniffImage } from '../util/image';
 import { KeyedMutex } from '../util/keyed-mutex';
 import { newProjectId, sanitizeFileBase } from '../util/names';
+import { refreshGameFiles } from './game-refresh';
 import { GitRepo } from './git-repo';
 
 export interface ProjectStoreOptions {
@@ -425,6 +426,30 @@ export class ProjectStore {
   // History
   // -------------------------------------------------------------------------------------------
 
+  /**
+   * Bring the template files of every generated project up to date (see `refreshGameFiles`), one
+   * step per project that changed. Run when the server starts; returns the ids that were fixed.
+   */
+  async refreshGames(): Promise<string[]> {
+    const fixed: string[] = [];
+    for (const project of await this.list()) {
+      if (!this.isGenerated(project.id)) continue;
+      await this.withLock(project.id, async () => {
+        const repo = this.repo(project.id);
+        // Leftover settings of the child are not mine to mix into the fix.
+        if (await repo.hasChanges()) return;
+        const files = await refreshGameFiles(this.gameDir(project.id));
+        if (!files.length) return;
+        await repo.commit({
+          kind: 'code',
+          title: this.title(project.locale, 'server:step.refreshed'),
+        });
+        fixed.push(project.id);
+      });
+    }
+    return fixed;
+  }
+
   async history(id: string): Promise<Step[]> {
     await this.get(id);
     return this.repo(id).steps();
@@ -457,6 +482,8 @@ export class ProjectStore {
         updatedAt: this.stamp(),
       });
       await this.writeProject(next);
+      // An old step brings back the old copy of the template files: fix them again (GB-073).
+      if (this.isGenerated(id)) await refreshGameFiles(this.gameDir(id));
       const step = await repo.commit(
         {
           kind: 'restore',

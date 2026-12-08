@@ -304,4 +304,35 @@ describe('ProjectStore', () => {
     expect(existsSync(store.projectDir(project.id))).toBe(false);
     await expect(store.get(project.id)).rejects.toMatchObject({ code: 'not_found' });
   });
+
+  it('refreshes the old pixel-art levels of a platformer palette (GB-073) in one step, once', async () => {
+    const id = await generatedProject();
+    const game = store.gameDir(id);
+    const file = join(game, 'src', 'palette.js');
+    const old = [
+      '// the child tuned this',
+      'export const PIXEL_ART_LEVELS = 6;',
+      'for (let i = 0; i < 3; i++) out[o + i] = Math.floor(rgb[i] / step + threshold) * step;',
+      '',
+    ].join('\n');
+    mkdirSync(join(game, 'src'), { recursive: true });
+    writeFileSync(file, old);
+    const before = (await store.history(id)).length;
+    await store.withLock(id, async () => {
+      await store['repo'](id).commit({ kind: 'code', title: { text: 'old palette' } });
+    });
+    expect(await store.refreshGames()).toEqual([id]);
+    const text = readFileSync(file, 'utf8');
+    expect(text).toContain('// the child tuned this');
+    expect(text).toContain('PIXEL_ART_LEVELS = 24;');
+    expect(text).toContain('Math.round(Math.floor(rgb[i] / step + threshold) * step)');
+    const steps = await store.history(id);
+    expect(steps.length).toBe(before + 2);
+    expect(steps[0]!.title.text).toBe("J'ai mis à jour l'apparence de ton jeu");
+    // Nothing left to fix: no new step.
+    expect(await store.refreshGames()).toEqual([]);
+    // Going back to the old step brings the old palette, fixed again by the restore.
+    await store.restore(id, steps[1]!.id);
+    expect(readFileSync(file, 'utf8')).toContain('PIXEL_ART_LEVELS = 24;');
+  });
 });
