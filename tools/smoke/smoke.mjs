@@ -427,8 +427,15 @@ async function playFromStudio(browser, base, id, slots, game) {
  * A canvas game (arcade) with a hero of a sheet that needs a keyColor (Pixel Redux): the images
  * must be loaded with CORS or the cutting canvas is tainted and the game never starts (GB-064).
  */
-async function playArcadeKeyedHero(browser, base) {
-  console.log('== arcade canvas game, hero with a keyColor ==');
+async function playArcadeKeyedHero(
+  browser,
+  base,
+  heroId = 'kenney-platformer-art-pixel-redux/blue',
+) {
+  const ship = heroId.startsWith('kenney-pixel-shmup/');
+  console.log(
+    `== arcade canvas game, ${ship ? 'ship hero (rotate-up)' : 'hero with a keyColor'} ==`,
+  );
   const problems = [];
   const { project } = await api(base, 'POST', '/api/projects', {
     name: 'Test arcade',
@@ -443,7 +450,7 @@ async function playArcadeKeyedHero(browser, base) {
     await api(base, 'POST', `/api/projects/${project.id}/wizard`, { stepId, value });
   await api(base, 'POST', `/api/projects/${project.id}/generate`);
   await api(base, 'PUT', `/api/projects/${project.id}/slots/hero`, {
-    heroId: 'kenney-platformer-art-pixel-redux/blue',
+    heroId,
   });
   const page = await browser.newPage({ viewport: { width: 960, height: 560 } });
   watch(page, 'arcade', problems);
@@ -452,6 +459,13 @@ async function playArcadeKeyedHero(browser, base) {
   await page.addInitScript(() => {
     const read = CanvasRenderingContext2D.prototype.getImageData;
     window.__gbReads = { ok: 0, failed: [] };
+    // GB-065: a `rotate-up` ship is drawn nose up as it is, a `rotate` figure gets a quarter turn.
+    window.__gbQuarterTurns = 0;
+    const rotate = CanvasRenderingContext2D.prototype.rotate;
+    CanvasRenderingContext2D.prototype.rotate = function (angle) {
+      if (angle === -Math.PI / 2) window.__gbQuarterTurns += 1;
+      return rotate.call(this, angle);
+    };
     CanvasRenderingContext2D.prototype.getImageData = function (...args) {
       try {
         const pixels = read.apply(this, args);
@@ -473,12 +487,19 @@ async function playArcadeKeyedHero(browser, base) {
   );
   const reads = await page.evaluate(() => window.__gbReads);
   check(
-    reads.failed.length === 0 && reads.ok > 0,
+    reads.failed.length === 0 && (ship || reads.ok > 0),
     `the hero cells are keyed from untainted canvases (${reads.ok} read, failed: ${reads.failed.join(', ') || 'none'})`,
   );
+  if (ship) {
+    const turns = await page.evaluate(() => window.__gbQuarterTurns);
+    check(
+      turns === 0,
+      `the rotate-up ship is drawn on the paddle without a quarter turn (${turns})`,
+    );
+  }
   const shot = await page.screenshot({
     ...(process.env.GB_SMOKE_SHOTS
-      ? { path: join(process.env.GB_SMOKE_SHOTS, `${project.id}-arcade.png`) }
+      ? { path: join(process.env.GB_SMOKE_SHOTS, `${project.id}-arcade${ship ? '-ship' : ''}.png`) }
       : {}),
   });
   check(shot.length > 4500, `the canvas game draws something (${shot.length} bytes)`);
@@ -523,6 +544,7 @@ try {
     problems.push(...(await playFromStudio(browser, studio.base, id, slots, game)));
   }
   problems.push(...(await playArcadeKeyedHero(browser, studio.base)));
+  problems.push(...(await playArcadeKeyedHero(browser, studio.base, 'kenney-pixel-shmup/0004')));
   check(
     problems.length === 0,
     `no console error, page error or failed request${problems.length ? `:\n      ${problems.join('\n      ')}` : ''}`,

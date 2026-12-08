@@ -356,7 +356,30 @@ describe('ProjectStore', () => {
     const text = readFileSync(file, 'utf8');
     expect(text).toContain("ctx.hero.facing === 'rotate-up'");
     expect(text).toContain('this.heroAngleOffset = ');
-    expect(text).toContain('+ this.heroAngleOffset);');
+    expect(text).toContain('+ (this.heroAngleOffset ?? 0));');
     expect(await store.refreshGames()).toEqual([]);
+  });
+
+  it('keeps a rotate hero working when only the rotation line of the scene can be refreshed (GB-065)', async () => {
+    const id = await generatedProject();
+    const game = store.gameDir(id);
+    const file = join(game, 'src', 'GameScene.js');
+    mkdirSync(join(game, 'src'), { recursive: true });
+    writeFileSync(
+      file,
+      [
+        "this.heroRotates = !!ctx.hero && ctx.hero.facing === 'rotate';",
+        'p.setRotation(Math.atan2(this.facing.y, this.facing.x));',
+        '',
+      ].join('\n'),
+    );
+    await store.withLock(id, async () => {
+      await store['repo'](id).commit({ kind: 'code', title: { text: 'edited scene' } });
+    });
+    await store.refreshGames();
+    const text = readFileSync(file, 'utf8');
+    // heroAngleOffset is never defined here: the rotation must not become NaN.
+    expect(text).not.toContain('this.heroAngleOffset = ');
+    expect(text).toContain('(this.heroAngleOffset ?? 0)');
   });
 });

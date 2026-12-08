@@ -40,7 +40,7 @@ export const GAME_FILE_FIXES: readonly GameFileFix[] = [
   {
     file: 'src/GameScene.js',
     from: 'p.setRotation(Math.atan2(this.facing.y, this.facing.x));',
-    to: 'p.setRotation(Math.atan2(this.facing.y, this.facing.x) + this.heroAngleOffset);',
+    to: 'p.setRotation(Math.atan2(this.facing.y, this.facing.x) + (this.heroAngleOffset ?? 0));',
   },
 ];
 
