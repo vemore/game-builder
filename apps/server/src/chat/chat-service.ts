@@ -397,6 +397,13 @@ export class ChatService {
             role: 'user',
             text: request.message,
             mode: advanced ? 'advanced' : 'guided',
+            action: request.generate
+              ? 'build'
+              : request.planAction
+                ? 'plan'
+                : request.continuePlan
+                  ? 'continue'
+                  : 'message',
           }),
         );
       }
@@ -473,6 +480,11 @@ export class ChatService {
     } catch (err) {
       if (signal.aborted) {
         stats.outcome = 'aborted';
+        if (turn?.state === 'running') {
+          await this.store
+            .withLock(projectId, () => this.discardChanges(projectId, 'error'))
+            .catch(() => undefined);
+        }
         await finish({ type: 'done', step: null, reloadGame: false });
         return;
       }

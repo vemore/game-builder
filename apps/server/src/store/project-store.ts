@@ -38,6 +38,7 @@ import {
   type Project,
   type SetSlotRequest,
   type Step,
+  type TemplateMeta,
   type StepKind,
   type StepTitle,
   type UpdateProjectRequest,
@@ -332,9 +333,18 @@ export class ProjectStore {
       if (generated && next.templateId && next.templateId !== CUSTOM_BASE_TEMPLATE) {
         const meta = await this.templates.get(next.templateId);
         if (meta) {
-          const config = await this.readConfig(id);
-          const values = computeWizardValues(meta, wizard as WizardAnswers);
-          if (Object.keys(values).length) await this.writeConfig(id, applyLenient(config, values));
+          // No template rule reads the theme: answering it must not reset what the child moved.
+          if (stepId !== 'theme') {
+            const config = await this.readConfig(id);
+            const values = computeWizardValues(meta, wizard as WizardAnswers);
+            if (Object.keys(values).length) {
+              await this.writeConfig(id, applyLenient(config, values));
+            }
+          }
+          // A theme that changed (chosen, replaced, or dropped with the style) repaints the game.
+          if (project.wizard.theme !== wizard.theme) {
+            await this.reapplyTheme(id, meta, project.wizard, wizard);
+          }
         }
       }
 
@@ -863,6 +873,39 @@ export class ProjectStore {
       : this.title(locale, 'projects:step.wizardNone');
   }
 
+  /**
+   * What a wizard writes into game/assets.json for its non-hero slots (`wanted`): the pictures of
+   * the theme (and the ground tile of a top-down game), nothing for the invented theme, and the
+   * tagged library pictures when there is no theme (GB-025). Pure with respect to the project.
+   */
+  private async slotPicks(
+    wizard: Readonly<Record<string, string>>,
+    wanted: readonly string[],
+  ): Promise<AssetSlotsFile['slots']> {
+    if (wanted.length === 0) return {};
+    const themeId = wizard.theme;
+    if (!themeId) return pickTagSlots(await this.assets.entries(), wanted);
+    if (themeId === INVENTED_THEME_ID || !this.packs || !this.animations) return {};
+    const index = await this.packs.index();
+    const theme = index.themes.find((t) => t.id === themeId && t.style === wizard.style);
+    if (!theme) return {};
+    const source = {
+      style: wizard.style ?? null,
+      theme,
+      packs: new Map(index.packs.map((p) => [p.id, p])),
+      entries: await this.assets.entries(),
+      animations: await this.animations.animations(),
+      views: heroViewsFor(wizard.genre, '2d'),
+    };
+    const picked = pickThemeSlots(source, wanted);
+    // Top-down games walk on the ground tile of the theme (GB-057), when the template has one.
+    if (wanted.includes('ground')) {
+      const ground = pickGroundSlot({ ...source, animations: [] });
+      if (ground) picked.ground = ground;
+    }
+    return picked;
+  }
+
   /** Write the theme and the slots it fills (keeping what the child chose) into game/assets.json. */
   private async fillThemeSlots(
     id: string,
@@ -874,36 +917,13 @@ export class ProjectStore {
     if (!themeId) return;
     const file = await this.readSlots(id);
     file.theme = themeId;
-    if (themeId !== INVENTED_THEME_ID && this.packs && this.animations) {
-      const index = await this.packs.index();
-      const theme = index.themes.find((t) => t.id === themeId && t.style === project.wizard.style);
-      if (theme) {
-        const picked = pickThemeSlots(
-          {
-            style: project.wizard.style ?? null,
-            theme,
-            packs: new Map(index.packs.map((p) => [p.id, p])),
-            entries: await this.assets.entries(),
-            animations: await this.animations.animations(),
-            views: heroViewsFor(project.wizard.genre, '2d'),
-          },
-          slotKeys.filter((k) => !file.slots[k]),
-        );
-        Object.assign(file.slots, picked);
-        // Top-down games walk on the ground tile of the theme (GB-057), when the template has one.
-        if (slotKeys.includes('ground') && !file.slots.ground) {
-          const ground = pickGroundSlot({
-            style: project.wizard.style ?? null,
-            theme,
-            packs: new Map(index.packs.map((p) => [p.id, p])),
-            entries: await this.assets.entries(),
-            animations: [],
-            views: heroViewsFor(project.wizard.genre, '2d'),
-          });
-          if (ground) file.slots.ground = ground;
-        }
-      }
-    }
+    Object.assign(
+      file.slots,
+      await this.slotPicks(
+        project.wizard,
+        slotKeys.filter((k) => !file.slots[k]),
+      ),
+    );
     await writeJson(join(gameDir, 'assets.json'), AssetSlotsFileSchema.parse(file));
   }
 
@@ -914,13 +934,65 @@ export class ProjectStore {
     slotKeys: readonly string[],
   ): Promise<void> {
     const file = await this.readSlots(id);
-    const picked = pickTagSlots(
-      await this.assets.entries(),
+    const picked = await this.slotPicks(
+      {},
       slotKeys.filter((k) => !file.slots[k]),
     );
     if (Object.keys(picked).length === 0) return;
     Object.assign(file.slots, picked);
     await writeJson(join(gameDir, 'assets.json'), AssetSlotsFileSchema.parse(file));
+  }
+
+  /**
+   * GB-070: the theme of a generated catalogue game changed, so its colours, ground, enemies and
+   * items follow. What the old theme would have written (`before`) is recomputed and compared with
+   * the game: only values and slots still equal to it are replaced, so what the child (or the
+   * companion) changed is kept. "Autre idée" games never come here: the AI wrote their files.
+   */
+  private async reapplyTheme(
+    id: string,
+    meta: TemplateMeta,
+    before: Readonly<Record<string, string>>,
+    after: Readonly<Record<string, string>>,
+  ): Promise<void> {
+    // Colours: a parameter still at the old palette (or at the template's own colour when there
+    // was no palette) takes the new palette (or goes back to the template's colour).
+    const config = await this.readConfig(id);
+    const oldColours = computeThemeValues(meta, before.theme);
+    const newColours = computeThemeValues(meta, after.theme);
+    const ruled = computeWizardValues(meta, after as WizardAnswers);
+    const colours: GameConfigValues = {};
+    for (const key of new Set([...Object.keys(oldColours), ...Object.keys(newColours)])) {
+      const param = config.params.find((p) => p.key === key);
+      if (!param || key in ruled) continue; // a template rule decides this one
+      const expected = oldColours[key] ?? param.default;
+      if (String(param.value).toLowerCase() !== String(expected).toLowerCase()) continue;
+      colours[key] = newColours[key] ?? param.default;
+    }
+    if (Object.keys(colours).length) {
+      await this.writeConfig(id, applyLenient(config, colours));
+    }
+
+    // Slots: enemy, items, scenery and ground.
+    const slotKeys = meta.assetSlots.map((s) => s.key);
+    const file = await this.readSlots(id);
+    const was = await this.slotPicks(before, slotKeys);
+    const replaceable = slotKeys.filter((k) => {
+      const current = file.slots[k];
+      return !current || (was[k] !== undefined && sameSlot(current, was[k]));
+    });
+    const now = await this.slotPicks(after, replaceable);
+    const next: AssetSlotsFile = { ...file, slots: { ...file.slots } };
+    for (const key of replaceable) {
+      const pick = now[key];
+      if (pick) next.slots[key] = pick;
+      else delete next.slots[key];
+    }
+    if (after.theme) next.theme = after.theme;
+    else delete next.theme;
+    if (JSON.stringify(next) !== JSON.stringify(file)) {
+      await writeJson(join(this.gameDir(id), 'assets.json'), AssetSlotsFileSchema.parse(next));
+    }
   }
 
   private answersOf(project: Project): WizardAnswers {
@@ -981,6 +1053,11 @@ export class ProjectStore {
       return { schemaVersion: 1, slots: {} };
     }
   }
+}
+
+/** Same picture or animation (what a theme picks is identified by its first picture). */
+function sameSlot(a: AssetSlotsFile['slots'][string], b: AssetSlotsFile['slots'][string]): boolean {
+  return a.url === b.url && a.animation?.id === b.animation?.id;
 }
 
 function normaliseMulti(value: string): string {

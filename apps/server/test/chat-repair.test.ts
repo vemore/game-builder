@@ -1,6 +1,6 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_QUOTA_CONFIG,
   QuotaGuard,
@@ -825,5 +825,27 @@ describe('prompts', () => {
       expect(repair).not.toContain('labelKey: Required');
       expect(repair).toContain('labelKey');
     }
+  });
+});
+
+describe('GB-089: an exception after a cancel still discards the AI files', () => {
+  it('puts the game back when the turn throws while the signal is aborted', async () => {
+    const runner = new ScriptedRunner([
+      (input) => {
+        writeFileSync(join(input.gameDir, 'src', 'leftover.js'), 'export const x = 1;\n');
+        return result('Done.');
+      },
+    ]);
+    const chat = new ChatService({ store, runner, guard, sessions });
+    const controller = chat.begin(projectId);
+    // The client leaves, then the server fails while finishing the attempt.
+    vi.spyOn(store, 'hasChanges').mockImplementationOnce(async () => {
+      controller.abort(new Error('cancelled'));
+      throw new Error('boom');
+    });
+    const events: ChatEvent[] = [];
+    await chat.run(projectId, { message: 'Go', locale: 'fr' }, controller, (e) => events.push(e));
+    expect(lastEvent(events)).toMatchObject({ type: 'done', reloadGame: false });
+    expect(existsSync(gameFile(join('src', 'leftover.js')))).toBe(false);
   });
 });

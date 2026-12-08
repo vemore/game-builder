@@ -110,7 +110,7 @@ afterEach(async () => {
 });
 
 const post = (url: string, payload?: unknown) =>
-  ctx.app.inject({ method: 'POST', url, ...(payload !== undefined && { payload }) });
+  ctx.app.inject({ method: 'POST', url, payload: payload as Record<string, unknown> | undefined });
 
 async function answer(id: string, payload: Record<string, unknown>): Promise<Project> {
   const res = await post(`/api/projects/${id}/wizard`, payload);

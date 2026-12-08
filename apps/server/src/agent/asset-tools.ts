@@ -18,6 +18,7 @@ import type { AnimationIndex } from '../assets/animation-index';
 import type { AssetIndex } from '../assets/asset-index';
 import { isInside } from '../util/fs';
 import { slugify } from '../util/names';
+import { searchHeroes, setHero, type HeroToolDeps } from './hero-tools';
 import { INVENTED_THEME, type ThemeContext } from './theme-context';
 
 export const ASSET_MCP_SERVER = 'assets';
@@ -25,6 +26,8 @@ export const SEARCH_ASSETS_TOOL = `mcp__${ASSET_MCP_SERVER}__search_assets`;
 export const COPY_ASSET_TOOL = `mcp__${ASSET_MCP_SERVER}__copy_asset`;
 export const GET_ANIMATION_TOOL = `mcp__${ASSET_MCP_SERVER}__get_animation`;
 export const THEME_INFO_TOOL = `mcp__${ASSET_MCP_SERVER}__theme_info`;
+export const SEARCH_HEROES_TOOL = `mcp__${ASSET_MCP_SERVER}__search_heroes`;
+export const SET_HERO_TOOL = `mcp__${ASSET_MCP_SERVER}__set_hero`;
 
 const text = (value: unknown) => ({
   content: [
@@ -47,6 +50,11 @@ export interface AssetToolDeps {
   gameDir: string;
   /** The project's theme; null = no theme: the search keeps its original behaviour. */
   themeContext?: ThemeContext | null;
+  /**
+   * The hero tools (GB-088: `search_heroes`, `set_hero`); absent = the server has no hero tools.
+   * `gameDir` is shared with the other asset tools.
+   */
+  hero?: Omit<HeroToolDeps, 'gameDir'>;
 }
 
 export interface SearchArgs {
@@ -320,7 +328,9 @@ export async function themeInfo(deps: AssetToolDeps) {
  *    compatible packs, with the animations of the pictures found;
  *  - get_animation: the frames of one animation and how to play them (/vendor/gb-anim.js);
  *  - theme_info: the project's theme, its main pack and compatible packs;
- *  - copy_asset: copy one asset into game/assets/ when the game needs a local copy.
+ *  - copy_asset: copy one asset into game/assets/ when the game needs a local copy;
+ *  - search_heroes / set_hero (GB-088): the playable characters of the hero index, and the
+ *    replacement of the `hero` slot of assets.json.
  * The AI never gets direct access to data/assets/.
  */
 export function createAssetMcpServer(options: AssetToolDeps) {
@@ -406,9 +416,48 @@ export function createAssetMcpServer(options: AssetToolDeps) {
     },
   );
 
+  const heroDeps: HeroToolDeps | null = options.hero ? { ...options.hero, gameDir } : null;
+  const heroTools = heroDeps
+    ? [
+        tool(
+          'search_heroes',
+          'Search the playable characters (heroes) of the library, the same list as the hero step ' +
+            'of the studio. Only heroes that suit this game (2D / 3D, view) are returned, those of ' +
+            'the theme and of the game\'s style first ("fit": theme, compatible = same style, ' +
+            'other = another style: never mix it in). "animated" tells whether the hero has a walk ' +
+            'cycle. Query with simple words (knight, robot, cat...). animated: true keeps the ' +
+            "walking heroes only; when none exists in the game's style, the answer says what to do. " +
+            'currentHero is the hero now in the game.',
+          {
+            query: z.string().max(200).optional().describe('Words in French or English'),
+            animated: z.boolean().optional().describe('Only heroes with a walk animation'),
+            scope: z
+              .enum(['style', 'all'])
+              .optional()
+              .describe('style = the style of the game (default); all = every style, to look only'),
+            limit: z.number().int().min(1).max(50).optional(),
+          },
+          async (args) => text(await searchHeroes(heroDeps, args)),
+          { annotations: { readOnlyHint: true } },
+        ),
+        tool(
+          'set_hero',
+          'Make a hero of the library (id from search_heroes) the player character: it replaces ' +
+            'the "hero" slot of assets.json exactly like the hero step of the studio (walk frames, ' +
+            'facing, pixel art, credit). The child can undo it. Then check that the game code loads ' +
+            'its hero from that slot, and tell the child what you changed.',
+          { heroId: z.string().min(1).describe('Hero id returned by search_heroes') },
+          async (args) => {
+            const result = await setHero(heroDeps, args.heroId);
+            return 'error' in result ? { ...text(result.error), isError: true } : text(result);
+          },
+        ),
+      ]
+    : [];
+
   return createSdkMcpServer({
     name: ASSET_MCP_SERVER,
-    version: '1.1.0',
-    tools: [search, animation, info, copy],
+    version: '1.2.0',
+    tools: [search, animation, info, copy, ...heroTools],
   });
 }

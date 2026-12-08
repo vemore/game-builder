@@ -58,6 +58,7 @@ import {
 } from '@game-builder/shared';
 import type { AnimationIndex } from '../assets/animation-index';
 import type { AssetIndex } from '../assets/asset-index';
+import { heroFitFor } from '../assets/hero-fit';
 import type { HeroIndex } from '../assets/hero-index';
 import type { PackIndexStore } from '../assets/pack-index';
 import type { ThemeCatalog } from '../assets/theme-catalog';
@@ -388,24 +389,10 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
   app.get('/api/heroes', async (req): Promise<HeroSearchResponse> => {
     const query = parse(HeroSearchQuerySchema, req.query ?? {});
     // With a theme, the heroes of its packs come first, then those of compatible packs.
-    let fit: ((library: string) => 'theme' | 'compatible' | undefined) | undefined;
-    if (query.theme && query.style) {
-      const entry = (await packs.index()).themes.find(
-        (t) => t.id === query.theme && t.style === query.style,
-      );
-      if (entry) {
-        const inTheme = new Set(entry.packs);
-        // "Compatible" = the packs declared compatible with the theme, then any pack of the same
-        // style (GB-048): the heroes are ordered theme > same style > the others.
-        const index = await packs.index();
-        const compatible = new Set([
-          ...entry.compatiblePacks,
-          ...index.packs.filter((p) => p.styles.includes(entry.style)).map((p) => p.id),
-        ]);
-        fit = (lib) =>
-          inTheme.has(lib) ? 'theme' : compatible.has(lib) ? 'compatible' : undefined;
-      }
-    }
+    const fit =
+      query.theme && query.style
+        ? heroFitFor(await packs.index(), { theme: query.theme, style: query.style })
+        : undefined;
     return heroes.search(query, fit);
   });
 

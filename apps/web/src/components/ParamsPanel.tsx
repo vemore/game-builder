@@ -233,12 +233,9 @@ function ParamControl({
               className="segmented__btn"
               onClick={() => onChange(param.key, option.value)}
             >
-              <GlossaryText
-                nested
-                text={t(option.labelKey, {
-                  defaultValue: pickText(option.label, locale) ?? humanizeKey(option.labelKey),
-                })}
-              />
+              {t(option.labelKey, {
+                defaultValue: pickText(option.label, locale) ?? humanizeKey(option.labelKey),
+              })}
             </button>
           ))}
         </div>

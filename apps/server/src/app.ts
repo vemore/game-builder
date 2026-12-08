@@ -24,6 +24,7 @@ import { HttpError } from './errors';
 import { QuotaMonitor } from './quota/quota-monitor';
 import { registerApiRoutes } from './routes/api';
 import { registerStaticRoutes } from './routes/static';
+import { registerRequestLog } from './request-log';
 import { registerSecurity } from './security';
 import { ProjectStore } from './store/project-store';
 import { TemplateRegistry } from './templates/template-registry';
@@ -102,6 +103,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
       assets,
       animations,
       packs,
+      heroes,
       templates,
       stateDir: config.stateDir,
       model: config.agentModel,
@@ -150,6 +152,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
   });
 
   registerSecurity(app, config.allowedHosts);
+  if (config.testHook) registerRequestLog(app);
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof HttpError) {

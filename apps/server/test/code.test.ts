@@ -149,6 +149,7 @@ describe('teacher prompt', () => {
         dimension: '2d',
         genre: 'platformer',
         style: 'pixel-art',
+        theme: null,
         templateId: 'platformer-2d',
         wizard: {},
         locale,

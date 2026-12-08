@@ -5,6 +5,8 @@ import {
   COPY_ASSET_TOOL,
   GET_ANIMATION_TOOL,
   SEARCH_ASSETS_TOOL,
+  SEARCH_HEROES_TOOL,
+  SET_HERO_TOOL,
   THEME_INFO_TOOL,
 } from './asset-tools';
 import { DIALOG_TOOLS } from './dialog-tools';
@@ -18,10 +20,12 @@ export const BASE_ALLOWED_TOOLS = [
   GET_ANIMATION_TOOL,
   THEME_INFO_TOOL,
   COPY_ASSET_TOOL,
+  SEARCH_HEROES_TOOL,
+  SET_HERO_TOOL,
 ];
 export const ALLOWED_TOOLS = [...BASE_ALLOWED_TOOLS, ...DIALOG_TOOLS];
 /** Tools that change the game folder: refused while the child has not validated a change. */
-export const MODIFYING_TOOLS = new Set<string>(['Write', 'Edit', COPY_ASSET_TOOL]);
+export const MODIFYING_TOOLS = new Set<string>(['Write', 'Edit', COPY_ASSET_TOOL, SET_HERO_TOOL]);
 export const DISALLOWED_TOOLS = [
   'Bash',
   'BashOutput',

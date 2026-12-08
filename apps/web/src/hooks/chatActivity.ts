@@ -35,6 +35,7 @@ export const LOG_KINDS = [
   'find',
   'search',
   'copy',
+  'hero',
   'other',
   'writing',
   'validating',
@@ -76,7 +77,7 @@ export function startActivity(now: number): ChatActivity {
 
 const MAX_LOG = 60;
 
-/** Kind of a tool by its name (Read, Edit, Write, Glob, Grep, search_assets, copy_asset). */
+/** Kind of a tool by its name (Read, Edit, Write, Glob, Grep, search_assets, copy_asset, search_heroes, set_hero). */
 export function toolKindOf(name: string): LogKind {
   switch (name.toLowerCase()) {
     case 'read':
@@ -93,6 +94,9 @@ export function toolKindOf(name: string): LogKind {
       return 'search';
     case 'copy_asset':
       return 'copy';
+    case 'search_heroes':
+    case 'set_hero':
+      return 'hero';
     default:
       return 'other';
   }

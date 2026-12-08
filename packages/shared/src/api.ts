@@ -536,6 +536,11 @@ export const ConversationMessageSchema = z.object({
   planReport: PlanReportSchema.optional(),
   /** i18n key of the error that ended the turn. */
   errorKey: z.string().optional(),
+  /**
+   * User message: what the turn did with it (GB-091). `message` is an ordinary typed request;
+   * the others are answers with their own buttons. Absent on conversations saved before.
+   */
+  action: z.enum(['message', 'plan', 'continue', 'build']).optional(),
 });
 export type ConversationMessage = z.infer<typeof ConversationMessageSchema>;
 

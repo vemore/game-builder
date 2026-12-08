@@ -200,9 +200,8 @@ describe('hero step (GB-002)', () => {
     };
     const { container } = renderApp(<Harness start={project} />);
     goToHero();
-    await waitFor(() =>
-      expect(container.textContent).toContain(i18n.t('wizard:ui.hero.onlineOnly2d')),
-    );
+    await waitFor(() => expect(container.textContent).toContain(i18n.t('wizard:hero.explain3d')));
+    expect(container.textContent).not.toContain(i18n.t('wizard:ui.hero.onlineOnly2d'));
     expect(container.textContent).not.toMatch(/Chercher en ligne/);
     expect(container.textContent).not.toMatch(/trouvé en ligne/);
     expect(container.textContent).toContain(i18n.t('wizard:hero.explain3d'));

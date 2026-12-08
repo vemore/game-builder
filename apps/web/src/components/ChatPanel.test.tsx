@@ -457,6 +457,29 @@ describe('ChatPanel', () => {
       }
     });
 
+    it('offers Retry for an ordinary message sent while a plan waits (GB-091)', () => {
+      const chat = idleChat({
+        messages: [
+          { id: 1, role: 'assistant', text: 'Plan', plan: { items: ['a'], status: 'pending' } },
+          { id: 2, role: 'user', text: 'Ajoute un curseur', action: 'message' },
+          { id: 3, role: 'assistant', text: '', errorKey: 'errors:agent_failed' },
+        ],
+      });
+      show(chat);
+      expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+    });
+
+    it('does not offer Retry for a recorded plan answer, whatever its text (GB-091)', () => {
+      const chat = idleChat({
+        messages: [
+          { id: 1, role: 'user', text: 'Plutôt un dragon', action: 'plan' },
+          { id: 2, role: 'assistant', text: '', errorKey: 'errors:agent_failed' },
+        ],
+      });
+      show(chat);
+      expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+    });
+
     it('keeps the plain error under an answer that changed the game', () => {
       const chat = failedChat('errors:agent_failed');
       chat.messages[1] = { ...chat.messages[1]!, stepId: 's1' };

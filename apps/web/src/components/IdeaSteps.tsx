@@ -189,7 +189,7 @@ export function IdeaQuestions({
                   disabled={disabled}
                   onClick={() => set(q, c)}
                 >
-                  <GlossaryText nested text={c} />
+                  {c}
                 </button>
               ))}
             </div>

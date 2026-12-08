@@ -99,15 +99,15 @@ describe('AnimationIndex', () => {
   it('searches by library, subject word, action and free words', async () => {
     write(dir, SAMPLE);
     const index = new AnimationIndex(dir);
-    const subjects = async (q: Parameters<AnimationIndex['search']>[0]) =>
-      (await index.search(q)).animations.map((a) => a.subject);
+    const subjects = async (q: Partial<Parameters<AnimationIndex['search']>[0]>) =>
+      (await index.search({ limit: 50, offset: 0, ...q })).animations.map((a) => a.subject);
     expect(await subjects({ library: 'other-pack', limit: 50 })).toEqual(['coin']);
     expect(await subjects({ subject: 'slime', limit: 50 })).toEqual(['slime-blue', 'slime-green']);
     expect(await subjects({ subject: 'blue', limit: 50 })).toEqual(['slime-blue']);
     expect(await subjects({ subject: 'sli', limit: 50 })).toEqual([]);
     expect(await subjects({ action: 'walk', limit: 50 })).toEqual(['slime-green']);
     expect(await subjects({ q: 'cartoon slime', limit: 50 })).toEqual(['slime-green']);
-    const limited = await index.search({ limit: 2 });
+    const limited = await index.search({ limit: 2, offset: 0 });
     expect(limited.total).toBe(4);
     expect(limited.animations).toHaveLength(2);
   });

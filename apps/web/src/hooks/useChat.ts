@@ -30,6 +30,8 @@ export interface ChatMessage {
   choices?: string[];
   /** Advanced mode: the status of each point of the plan this answer carried out. */
   planReport?: PlanReport;
+  /** User message: what it was (GB-091); absent on conversations saved before. */
+  action?: ConversationMessage['action'];
 }
 
 /** A recorded message of the conversation, as the chat shows it. */
@@ -44,6 +46,7 @@ export function fromConversation(m: ConversationMessage, id: number): ChatMessag
     ...(m.choices && { choices: m.choices }),
     ...(m.planReport && { planReport: m.planReport }),
     ...(m.errorKey && { errorKey: m.errorKey }),
+    ...(m.action && { action: m.action }),
   };
 }
 
@@ -152,14 +155,29 @@ export function useChat({ projectId, locale, onDone }: UseChatOptions): ChatCont
       const text = raw.trim();
       if (!text || busy.current || !loadedRef.current) return;
       busy.current = true;
+      const planAction = options?.planAction;
       const userId = nextId.current++;
       const assistantId = nextId.current++;
       setMessages((list) => [
         ...list,
-        ...(options?.hidden ? [] : [{ id: userId, role: 'user' as const, text }]),
+        ...(options?.hidden
+          ? []
+          : [
+              {
+                id: userId,
+                role: 'user' as const,
+                text,
+                action: (options?.generate
+                  ? 'build'
+                  : planAction
+                    ? 'plan'
+                    : options?.continuePlan
+                      ? 'continue'
+                      : 'message') as ConversationMessage['action'],
+              },
+            ]),
         { id: assistantId, role: 'assistant', text: '' },
       ]);
-      const planAction = options?.planAction;
       if (planAction) {
         const status = { approve: 'approved', modify: 'modified', refuse: 'refused' } as const;
         setMessages((list) =>

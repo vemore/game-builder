@@ -140,6 +140,7 @@
       "find": "I am looking through your game",
       "search": "I am looking for images and sounds",
       "copy": "I am putting an image or a sound in your game",
+      "hero": "I am looking for or choosing your hero",
       "other": "I am working on your game",
       "writing": "I am starting to write the code",
       "validating": "I am checking that your game starts well",
