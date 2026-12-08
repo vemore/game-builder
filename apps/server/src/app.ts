@@ -103,6 +103,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
       assets,
       animations,
       packs,
+      heroes,
       templates,
       stateDir: config.stateDir,
       model: config.agentModel,

@@ -20,8 +20,19 @@ describe('describeFile', () => {
 describe('toolKindOf', () => {
   it('classifies the studio tools', () => {
     expect(
-      ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'search_assets', 'copy_asset', 'x'].map(toolKindOf),
-    ).toEqual(['read', 'edit', 'write', 'find', 'find', 'search', 'copy', 'other']);
+      [
+        'Read',
+        'Edit',
+        'Write',
+        'Glob',
+        'Grep',
+        'search_assets',
+        'copy_asset',
+        'search_heroes',
+        'set_hero',
+        'x',
+      ].map(toolKindOf),
+    ).toEqual(['read', 'edit', 'write', 'find', 'find', 'search', 'copy', 'hero', 'hero', 'other']);
   });
 });
 

@@ -10,6 +10,7 @@ import {
 import type { AssetIndex } from '../assets/asset-index';
 import type { TemplateRegistry } from '../templates/template-registry';
 import type { AnimationIndex } from '../assets/animation-index';
+import type { HeroIndex } from '../assets/hero-index';
 import type { PackIndexStore } from '../assets/pack-index';
 import { createAssetMcpServer, ASSET_MCP_SERVER } from './asset-tools';
 import { describeTheme, resolveThemeContext, type ThemeContext } from './theme-context';
@@ -44,6 +45,8 @@ export interface ClaudeAgentRunnerOptions {
   /** Animations and packs of the library (GB-022): without them the asset tools stay basic. */
   animations?: AnimationIndex;
   packs?: PackIndexStore;
+  /** Hero index (GB-088): without it the companion has no hero tools. */
+  heroes?: HeroIndex;
   templates: TemplateRegistry;
   /** data/state: the Claude Code config dir (sessions) lives in data/state/claude. */
   stateDir: string;
@@ -229,7 +232,11 @@ export class ClaudeAgentRunner implements AgentRunner {
     input: AgentTurnInput,
     resume: string | null,
   ): Promise<AgentTurnResult & { didWork: boolean }> {
-    const { gameDir, signal } = input;
+    const { gameDir, signal, project, locale } = input;
+    const heroMeta =
+      this.options.heroes && project.templateId
+        ? await this.options.templates.get(project.templateId)
+        : null;
     const themeContext = await resolveThemeContext(input.project, this.options.packs, input.locale);
     const abortController = new AbortController();
     const onAbort = () => abortController.abort(signal.reason);
@@ -276,6 +283,15 @@ export class ClaudeAgentRunner implements AgentRunner {
           packs: this.options.packs,
           gameDir,
           themeContext,
+          ...(this.options.heroes && {
+            hero: {
+              heroes: this.options.heroes,
+              packs: this.options.packs,
+              project,
+              locale,
+              heroSlotKinds: heroMeta?.assetSlots.find((s) => s.key === 'hero')?.kinds,
+            },
+          }),
         }),
         ...(advanced &&
           dialogTools && {
