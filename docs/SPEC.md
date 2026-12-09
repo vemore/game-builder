@@ -54,7 +54,7 @@ Chaque gabarit est un mini-jeu complet, jouable et lisible, qui comprend :
 Les gabarits retenus :
 
 1. **Plateforme 2D** (Phaser) : gravité, vitesse, hauteur de saut, ennemis, pièces, drapeau d'arrivée.
-2. **Aventure vue de dessus 2D** (Phaser) : déplacement 8 directions, objets à collecter, PNJ, portes.
+2. **Aventure vue de dessus 2D** (Phaser) : déplacement 8 directions, objets à collecter, PNJ, portes. La forme de la carte suit le thème (GB-145) : prairie avec arbres et mares (thèmes naturels), rues et immeubles (ville), dunes et oasis (désert), plaine étoilée avec astéroïdes et stations (espace), îles reliées par des pontons (pirates, océan), salles et couloirs (donjon, château), terrain dégagé (bonbons, cuisine...) ; les obstacles montrent en partie les images de décor des packs du thème.
 3. **Course ou exploration 3D** (Three.js), deux gabarits (GB-117, GB-118) : **exploration** (`explore-3d`) : un personnage dans un monde dont la forme suit le thème (île, rues, plaine, enceinte), décoré de vrais modèles glTF du thème, collectibles, chronomètre ; **course** (`race-3d`) : une voiture sur un vrai circuit fermé généré (forme, longueur, largeur, graine), tours, points de passage, compte à rebours, chrono et meilleur temps, sortie de piste ralentie, décor du thème le long de la piste. À l'étape 6 (règles), les règles proposées dépendent du gabarit (la course n'a pas de pièces ni de vies : tours et chrono).
 4. **Arcade minimal** (Canvas) : type casse-briques ou esquive, pour des idées simples.
 

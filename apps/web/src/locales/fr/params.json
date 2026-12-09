@@ -482,17 +482,30 @@
       "label": "Couleur du héros",
       "explain": "C’est la couleur du vêtement de ton personnage : bleu comme un chevalier ou rouge comme un pompier."
     },
+    "mapLayout": {
+      "label": "Forme de la carte",
+      "explain": "Le thème choisit la forme de la carte : une prairie avec des arbres et des mares, des rues avec des immeubles, des dunes, l’espace, des îles reliées par des pontons, des salles de donjon ou un terrain dégagé. Tu peux en choisir une autre.",
+      "options": {
+        "meadow": "Prairie",
+        "streets": "Rues de ville",
+        "dunes": "Dunes du désert",
+        "space": "Espace",
+        "islands": "Îles et pontons",
+        "rooms": "Salles et couloirs",
+        "open": "Terrain dégagé"
+      }
+    },
     "worldSize": {
       "label": "Taille de la carte",
       "explain": "Une grande carte demande plus de temps pour tout explorer, comme passer d’un village à un continent."
     },
     "obstacleCount": {
-      "label": "Arbres et rochers",
-      "explain": "Plus il y a d’arbres et de rochers, plus la carte ressemble à une forêt dense avec des chemins tortueux."
+      "label": "Obstacles",
+      "explain": "Plus il y en a, plus il faut chercher son chemin. Ce sont des arbres et des rochers dans une prairie, des cactus dans le désert, des astéroïdes dans l’espace, des lampadaires et des objets en ville, des caisses dans un donjon."
     },
     "pondCount": {
       "label": "Nombre de mares",
-      "explain": "Les mares sont des obstacles : impossible de les traverser, il faut les contourner."
+      "explain": "Les mares sont des obstacles : impossible de les traverser, il faut les contourner. Dans le désert, ce sont des oasis (deux au plus). Sans effet sur les autres formes de carte."
     },
     "levelSeed": {
       "label": "Numéro de la carte",
@@ -560,8 +573,8 @@
       }
     },
     "grassColor": {
-      "label": "Couleur de l’herbe",
-      "explain": "Vert pour une prairie, jaune pour une savane, blanc pour un champ de neige."
+      "label": "Couleur du sol",
+      "explain": "La couleur du sol quand le thème n’a pas d’image de sol : vert pour une prairie, jaune pour du sable, gris pour du bitume, bleu nuit pour l’espace."
     },
     "waterColor": {
       "label": "Couleur de l’eau",

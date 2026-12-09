@@ -47,6 +47,45 @@
       "value": "#3d7aff"
     },
     {
+      "key": "mapLayout",
+      "type": "select",
+      "group": "world",
+      "labelKey": "params:topdown-2d.mapLayout.label",
+      "explainKey": "params:topdown-2d.mapLayout.explain",
+      "options": [
+        {
+          "value": "meadow",
+          "labelKey": "params:topdown-2d.mapLayout.options.meadow"
+        },
+        {
+          "value": "streets",
+          "labelKey": "params:topdown-2d.mapLayout.options.streets"
+        },
+        {
+          "value": "dunes",
+          "labelKey": "params:topdown-2d.mapLayout.options.dunes"
+        },
+        {
+          "value": "space",
+          "labelKey": "params:topdown-2d.mapLayout.options.space"
+        },
+        {
+          "value": "islands",
+          "labelKey": "params:topdown-2d.mapLayout.options.islands"
+        },
+        {
+          "value": "rooms",
+          "labelKey": "params:topdown-2d.mapLayout.options.rooms"
+        },
+        {
+          "value": "open",
+          "labelKey": "params:topdown-2d.mapLayout.options.open"
+        }
+      ],
+      "default": "meadow",
+      "value": "meadow"
+    },
+    {
       "key": "worldSize",
       "type": "number",
       "group": "world",

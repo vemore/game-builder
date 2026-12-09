@@ -482,17 +482,30 @@
       "label": "Hero colour",
       "explain": "This is the colour of your character’s outfit: blue like a knight or red like a firefighter."
     },
+    "mapLayout": {
+      "label": "Map shape",
+      "explain": "The theme picks the shape of the map: a meadow with trees and ponds, city streets with buildings, dunes, outer space, islands joined by pontoons, dungeon rooms or open ground. You can pick another one.",
+      "options": {
+        "meadow": "Meadow",
+        "streets": "City streets",
+        "dunes": "Desert dunes",
+        "space": "Space",
+        "islands": "Islands and pontoons",
+        "rooms": "Rooms and corridors",
+        "open": "Open ground"
+      }
+    },
     "worldSize": {
       "label": "Map size",
       "explain": "A bigger map takes longer to explore, like going from a village to a continent."
     },
     "obstacleCount": {
-      "label": "Trees and rocks",
-      "explain": "The more trees and rocks there are, the more the map feels like a dense forest with winding paths."
+      "label": "Obstacles",
+      "explain": "The more there are, the harder it is to find your way. They are trees and rocks in a meadow, cacti in the desert, asteroids in space, lamp posts and objects in a city, crates in a dungeon."
     },
     "pondCount": {
       "label": "Number of ponds",
-      "explain": "Ponds are obstacles: you cannot cross them, you have to walk around."
+      "explain": "Ponds are obstacles: you cannot cross them, you have to walk around. In the desert they are oases (two at most). No effect on the other map shapes."
     },
     "levelSeed": {
       "label": "Map number",
@@ -560,8 +573,8 @@
       }
     },
     "grassColor": {
-      "label": "Grass colour",
-      "explain": "Green for a meadow, yellow for a savannah, white for a snowfield."
+      "label": "Ground colour",
+      "explain": "The colour of the ground when the theme has no ground picture: green for a meadow, yellow for sand, grey for asphalt, dark blue for space."
     },
     "waterColor": {
       "label": "Water colour",

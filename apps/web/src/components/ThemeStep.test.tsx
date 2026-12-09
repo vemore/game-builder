@@ -224,6 +224,35 @@ describe('ThemeScene', () => {
     expect(floorOf(bare('desert'))).not.toBe(floorOf(bare('space')));
   });
 
+  it('draws the map shape of the theme on a top-down floor (GB-145)', () => {
+    const colours = (id: ThemeChoice['id']) => {
+      const { g } = fakeContext();
+      const fills = new Set<unknown>();
+      let style: unknown = '';
+      Object.defineProperty(g, 'fillStyle', {
+        get: () => style,
+        set: (v) => {
+          style = v;
+        },
+      });
+      (g as unknown as { fillRect: () => void }).fillRect = () => fills.add(style);
+      const choice: ThemeChoice = {
+        ...scene(id, { actor: undefined, enemy: undefined, items: [], decor: [], ground: [] }),
+        views: ['topdown'],
+      };
+      drawThemeScene(g as unknown as CanvasRenderingContext2D, new Map(), choice, 0, true);
+      return fills;
+    };
+    // Asphalt for a city, the sea for pirates, nothing of them in a forest or a desert.
+    expect(colours('city').has('#4b4f58')).toBe(true);
+    expect(colours('pirates').has('#3fa7e6')).toBe(true);
+    expect(colours('forest').has('#4b4f58')).toBe(false);
+    expect(colours('desert').has('#3fa7e6')).toBe(false);
+    // Space is a dark sky, a dungeon has walls darker than its floor.
+    expect(colours('space').size).toBeGreaterThan(3);
+    expect([...colours('dungeon')].length).toBeGreaterThan([...colours('candy')].length);
+  });
+
   it('draws the layout of the preview, not the views of the theme (GB-054)', () => {
     const img = { naturalWidth: 16, naturalHeight: 16 } as HTMLImageElement;
     const images = new Map([['pack/Tiles/grass.png', img]]);

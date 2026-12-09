@@ -4,7 +4,7 @@ import { GameConfigSchema, GameConfigValuesSchema, type GameConfigValues } from 
 import { AssetKindSchema } from './assets';
 import { answerIds, type WizardAnswers } from './wizard';
 import { themePalette } from './theme-palettes';
-import { themeWorld3d } from './theme-worlds';
+import { themeMap2d, themeWorld3d } from './theme-worlds';
 import { KeyColorSchema, SheetRectSchema } from './heroes';
 
 /** Engine used by a template. Libraries are served locally by the server (no CDN). */
@@ -88,9 +88,11 @@ export const TemplateMetaSchema = z.object({
   themeColors: z.object({ sky: z.string().optional(), ground: z.string().optional() }).optional(),
   /**
    * 3D world shape the theme sets (GB-117): the key of the `select` parameter that takes the
-   * `layout` of the theme (`THEME_WORLDS_3D`: island, streets, plain, walled).
+   * `layout` of the theme (`THEME_WORLDS_3D`: island, streets, plain, walled). `map` is the same
+   * for the map of a top-down 2D game (GB-145, `THEME_MAPS_2D`: meadow, streets, dunes, space,
+   * islands, rooms, open).
    */
-  themeWorld: z.object({ layout: z.string().optional() }).optional(),
+  themeWorld: z.object({ layout: z.string().optional(), map: z.string().optional() }).optional(),
   /**
    * How wizard answers translate into game.config.json values when the project is generated.
    * Rules whose `when` matches are merged in order (later wins); `otherwise` applies when the
@@ -136,6 +138,8 @@ export function computeThemeValues(
   }
   const world = themeWorld3d(themeId);
   if (world && meta.themeWorld?.layout) values[meta.themeWorld.layout] = world.layout;
+  const map2d = themeMap2d(themeId);
+  if (map2d && meta.themeWorld?.map) values[meta.themeWorld.map] = map2d.layout;
   return values;
 }
 

@@ -8,7 +8,9 @@
   "descriptionKey": "templates:topdown-2d.description",
   "preview": "thumbnail.svg",
   "entry": "game/index.html",
-  "themeColors": { "ground": "grassColor" },
+  "themeColors": {
+    "ground": "grassColor"
+  },
   "assetSlots": [
     {
       "key": "hero",
@@ -146,5 +148,8 @@
         "useTimer": false
       }
     }
-  ]
+  ],
+  "themeWorld": {
+    "map": "mapLayout"
+  }
 }
