@@ -31,7 +31,8 @@
     "test:assets-tools": "node --test 'assets-tools/test/*.test.mjs'",
     "previews:record": "node --import tsx tools/previews/record.mjs",
     "previews:check": "node --import tsx tools/previews/record.mjs --check",
-    "smoke": "node --import tsx tools/smoke/smoke.mjs"
+    "smoke": "node --import tsx tools/smoke/smoke.mjs",
+    "sheets:check": "node --import tsx tools/sheet-poses-check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

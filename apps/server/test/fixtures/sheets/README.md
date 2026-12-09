@@ -19,3 +19,7 @@ when a real picture is cut wrongly, then fix the thresholds.
 | egyptian-rpg.png             | https://opengameart.org/content/egyptian-rpg                    | walk of 4 (4 views of one character)        |
 | critters-8x8.png             | https://opengameart.org/content/8x8-critter-pack                | refused (no plain background)               |
 | arcade-atlas.png             | https://opengameart.org/content/arcade-platformer-assets        | refused (atlas)                             |
+
+`npm run sheets:check` (GB-113, `tools/sheet-poses-check.mjs`) asks the real model to name the poses of
+these sheets and prints its answers: run it after any change to the sheet-poses prompts
+(`CLAUDE_CONFIG_DIR=~/.claude` or `CLAUDE_CODE_OAUTH_TOKEN`).

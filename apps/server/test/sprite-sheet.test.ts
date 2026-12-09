@@ -652,6 +652,22 @@ describe('other formats and separate frames (GB-013)', () => {
       expect(extra.sheet).toBeInstanceOf(Buffer);
     });
 
+    it('keeps the original sheet for the AI beyond 1024 px, up to the decoded maximum (GB-109)', () => {
+      // The same poses on a canvas 1200 px wide.
+      const wide = makePng(1200, 3 * 40, (x, y) => {
+        const row = Math.floor(y / 40);
+        const col = Math.floor(x / 30);
+        if (col > 3) return CLEAR;
+        const lx = (x % 30) - 6;
+        const ly = (y % 40) - 6;
+        if (row === 0) return pose(lx, ly, col, BLUE) ?? CLEAR;
+        if (row === 1) return col < 3 ? (pose(lx, ly, col, BLUE, 6 + 2 * col) ?? CLEAR) : CLEAR;
+        return CLEAR;
+      });
+      const extra = cutSprites(wide).extraRuns!;
+      expect(extra.sheet).toBeInstanceOf(Buffer);
+    });
+
     it('offers rows of other colours when nothing shares the walk colours (GB-078)', () => {
       const GREEN: Rgba = [30, 200, 60, 255];
       // Row 0: a blue walk (4 poses); row 1: 3 taller poses of the same shapes, but green.

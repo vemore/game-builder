@@ -845,8 +845,8 @@ const MAX_EXTRA_RUNS = 12;
 const EXTRA_MIN_COLOUR_MATCH = 0.7;
 /** Sheets with more shapes than this are catalogues: no extra poses are looked for. */
 const MAX_EXTRA_SPRITES = 150;
-/** A sheet is shown whole to the AI when neither side is bigger than this. */
-const MAX_SHOWN_SHEET = 1024;
+/** A sheet is shown whole to the AI when neither side is bigger than this (the decoded maximum: GB-109). */
+const MAX_SHOWN_SHEET = 2048;
 
 export interface SheetRect {
   x: number;
