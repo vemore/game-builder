@@ -25,9 +25,21 @@
         "label": "Plateforme",
         "explain": "Ton héros court et saute de plateforme en plateforme, comme Mario."
       },
+      "side-race": {
+        "label": "Course de côté",
+        "explain": "Tu pilotes un bolide sur une piste pleine de bosses et de tremplins : saute les obstacles et franchis l'arrivée le premier."
+      },
       "topdown-adventure": {
         "label": "Aventure vue du dessus",
         "explain": "Tu explores une carte vue d'en haut dans toutes les directions, comme dans Zelda."
+      },
+      "maze": {
+        "label": "Labyrinthe",
+        "explain": "Trouve la sortie d'un labyrinthe vu d'en haut, ramasse les trésors et échappe aux monstres qui rôdent."
+      },
+      "topdown-shooter": {
+        "label": "Tir vue du dessus",
+        "explain": "Les monstres arrivent par vagues : déplace-toi dans toutes les directions et tire pour les repousser, comme dans un jeu d'arcade."
       },
       "arcade": {
         "label": "Arcade",

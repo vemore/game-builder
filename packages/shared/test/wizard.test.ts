@@ -139,8 +139,14 @@ describe('wizard catalogue', () => {
     const genre = getWizardStep('genre');
     const ids = (view: string) =>
       visibleChoices(genre, { view, dimension: view === '3d' ? '3d' : '2d' }).map((c) => c.id);
-    expect(ids('side')).toEqual(['platformer', 'arcade', 'custom']);
-    expect(ids('topdown')).toEqual(['topdown-adventure', 'arcade', 'custom']);
+    expect(ids('side')).toEqual(['platformer', 'side-race', 'arcade', 'custom']);
+    expect(ids('topdown')).toEqual([
+      'topdown-adventure',
+      'maze',
+      'topdown-shooter',
+      'arcade',
+      'custom',
+    ]);
     expect(ids('3d')).toEqual(['race-3d', 'explore-3d', 'custom']);
     expect(isValidAnswer(genre, 'platformer', { view: 'topdown', dimension: '2d' })).toBe(false);
     expect(isValidAnswer(genre, 'arcade', { view: 'topdown', dimension: '2d' })).toBe(true);

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
+  <rect width="320" height="200" fill="#6cc653"/>
+  <g fill="#2e8b4a" stroke="#2b2233" stroke-width="3" stroke-linejoin="round">
+    <path d="M10 10h300v20h-280v60h60v20h-80z"/>
+    <path d="M110 30h20v60h60v20h-80z"/>
+    <path d="M230 30h20v100h-60v-20h40z"/>
+    <path d="M10 130h120v20h-100v40h-20z"/>
+    <path d="M150 130h20v40h80v-60h40v-80h20v100h-40v60h-120z"/>
+    <path d="M50 160h60v20h-60z"/>
+  </g>
+  <ellipse cx="60" cy="60" rx="12" ry="4" fill="#000" opacity=".2"/>
+  <g stroke="#2b2233" stroke-width="3"><rect x="50" y="38" width="20" height="22" rx="8" fill="#3d7aff"/><ellipse cx="60" cy="34" rx="10" ry="9" fill="#ffd6a8"/></g>
+  <g stroke="#2b2233" stroke-width="3"><ellipse cx="200" cy="72" rx="14" ry="11" fill="#c05cff"/></g>
+  <g stroke="#2b2233" stroke-width="2"><ellipse cx="195" cy="70" rx="3" ry="3.5" fill="#fff"/><ellipse cx="205" cy="70" rx="3" ry="3.5" fill="#fff"/></g>
+  <g fill="#4fe3ff" stroke="#2b2233" stroke-width="2.5" stroke-linejoin="round"><path d="M150 40 l8 8 l-8 12 l-8 -12Z"/><path d="M70 105 l8 8 l-8 12 l-8 -12Z"/></g>
+  <g stroke="#2b2233" stroke-width="3"><ellipse cx="292" cy="170" rx="16" ry="20" fill="#7a5cff"/></g>
+  <ellipse cx="292" cy="172" rx="7" ry="10" fill="#e9a6ff"/>
+</svg>

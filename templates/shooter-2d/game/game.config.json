@@ -1,0 +1,367 @@
+{
+  "schemaVersion": 1,
+  "params": [
+    {
+      "key": "playerSpeed",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:shooter-2d.playerSpeed.label",
+      "explainKey": "params:shooter-2d.playerSpeed.explain",
+      "min": 80,
+      "max": 320,
+      "step": 10,
+      "default": 180,
+      "value": 180
+    },
+    {
+      "key": "acceleration",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:shooter-2d.acceleration.label",
+      "explainKey": "params:shooter-2d.acceleration.explain",
+      "min": 300,
+      "max": 4000,
+      "step": 100,
+      "default": 1800,
+      "value": 1800
+    },
+    {
+      "key": "fireRate",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:shooter-2d.fireRate.label",
+      "explainKey": "params:shooter-2d.fireRate.explain",
+      "min": 1,
+      "max": 10,
+      "step": 0.5,
+      "default": 4,
+      "value": 4
+    },
+    {
+      "key": "bulletSpeed",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:shooter-2d.bulletSpeed.label",
+      "explainKey": "params:shooter-2d.bulletSpeed.explain",
+      "min": 200,
+      "max": 1000,
+      "step": 20,
+      "default": 560,
+      "value": 560
+    },
+    {
+      "key": "autoAim",
+      "type": "boolean",
+      "group": "hero",
+      "labelKey": "params:shooter-2d.autoAim.label",
+      "explainKey": "params:shooter-2d.autoAim.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "heroColor",
+      "type": "color",
+      "group": "hero",
+      "labelKey": "params:shooter-2d.heroColor.label",
+      "explainKey": "params:shooter-2d.heroColor.explain",
+      "default": "#3d7aff",
+      "value": "#3d7aff"
+    },
+    {
+      "key": "mapLayout",
+      "type": "select",
+      "group": "world",
+      "labelKey": "params:shooter-2d.mapLayout.label",
+      "explainKey": "params:shooter-2d.mapLayout.explain",
+      "options": [
+        {
+          "value": "meadow",
+          "labelKey": "params:shooter-2d.mapLayout.options.meadow"
+        },
+        {
+          "value": "streets",
+          "labelKey": "params:shooter-2d.mapLayout.options.streets"
+        },
+        {
+          "value": "dunes",
+          "labelKey": "params:shooter-2d.mapLayout.options.dunes"
+        },
+        {
+          "value": "space",
+          "labelKey": "params:shooter-2d.mapLayout.options.space"
+        },
+        {
+          "value": "islands",
+          "labelKey": "params:shooter-2d.mapLayout.options.islands"
+        },
+        {
+          "value": "rooms",
+          "labelKey": "params:shooter-2d.mapLayout.options.rooms"
+        },
+        {
+          "value": "open",
+          "labelKey": "params:shooter-2d.mapLayout.options.open"
+        }
+      ],
+      "default": "meadow",
+      "value": "meadow"
+    },
+    {
+      "key": "worldSize",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:shooter-2d.worldSize.label",
+      "explainKey": "params:shooter-2d.worldSize.explain",
+      "min": 24,
+      "max": 60,
+      "step": 2,
+      "default": 30,
+      "value": 30
+    },
+    {
+      "key": "obstacleCount",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:shooter-2d.obstacleCount.label",
+      "explainKey": "params:shooter-2d.obstacleCount.explain",
+      "min": 0,
+      "max": 200,
+      "step": 5,
+      "default": 45,
+      "value": 45
+    },
+    {
+      "key": "pondCount",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:shooter-2d.pondCount.label",
+      "explainKey": "params:shooter-2d.pondCount.explain",
+      "min": 0,
+      "max": 8,
+      "step": 1,
+      "default": 2,
+      "value": 2
+    },
+    {
+      "key": "levelSeed",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:shooter-2d.levelSeed.label",
+      "explainKey": "params:shooter-2d.levelSeed.explain",
+      "min": 1,
+      "max": 99,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "cameraZoom",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:shooter-2d.cameraZoom.label",
+      "explainKey": "params:shooter-2d.cameraZoom.explain",
+      "min": 1,
+      "max": 2.5,
+      "step": 0.1,
+      "default": 1.3,
+      "value": 1.3
+    },
+    {
+      "key": "enemies",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:shooter-2d.enemies.label",
+      "explainKey": "params:shooter-2d.enemies.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "waveCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:shooter-2d.waveCount.label",
+      "explainKey": "params:shooter-2d.waveCount.explain",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "enemyCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:shooter-2d.enemyCount.label",
+      "explainKey": "params:shooter-2d.enemyCount.explain",
+      "min": 1,
+      "max": 25,
+      "step": 1,
+      "default": 5,
+      "value": 5
+    },
+    {
+      "key": "enemySpeed",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:shooter-2d.enemySpeed.label",
+      "explainKey": "params:shooter-2d.enemySpeed.explain",
+      "min": 30,
+      "max": 220,
+      "step": 5,
+      "default": 70,
+      "value": 70
+    },
+    {
+      "key": "enemyHealth",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:shooter-2d.enemyHealth.label",
+      "explainKey": "params:shooter-2d.enemyHealth.explain",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "default": 1,
+      "value": 1
+    },
+    {
+      "key": "collectCoins",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:shooter-2d.collectCoins.label",
+      "explainKey": "params:shooter-2d.collectCoins.explain",
+      "default": false,
+      "value": false
+    },
+    {
+      "key": "gemCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:shooter-2d.gemCount.label",
+      "explainKey": "params:shooter-2d.gemCount.explain",
+      "min": 1,
+      "max": 40,
+      "step": 1,
+      "default": 8,
+      "value": 8
+    },
+    {
+      "key": "reachTheEnd",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:shooter-2d.reachTheEnd.label",
+      "explainKey": "params:shooter-2d.reachTheEnd.explain",
+      "default": false,
+      "value": false
+    },
+    {
+      "key": "showScore",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:shooter-2d.showScore.label",
+      "explainKey": "params:shooter-2d.showScore.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "useLives",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:shooter-2d.useLives.label",
+      "explainKey": "params:shooter-2d.useLives.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "livesCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:shooter-2d.livesCount.label",
+      "explainKey": "params:shooter-2d.livesCount.explain",
+      "min": 1,
+      "max": 9,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "useTimer",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:shooter-2d.useTimer.label",
+      "explainKey": "params:shooter-2d.useTimer.explain",
+      "default": false,
+      "value": false
+    },
+    {
+      "key": "timeLimit",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:shooter-2d.timeLimit.label",
+      "explainKey": "params:shooter-2d.timeLimit.explain",
+      "min": 20,
+      "max": 300,
+      "step": 5,
+      "default": 120,
+      "value": 120
+    },
+    {
+      "key": "visualStyle",
+      "type": "select",
+      "group": "look",
+      "labelKey": "params:shooter-2d.visualStyle.label",
+      "explainKey": "params:shooter-2d.visualStyle.explain",
+      "options": [
+        {
+          "value": "pixel-art",
+          "labelKey": "params:shooter-2d.visualStyle.options.pixel-art"
+        },
+        {
+          "value": "cartoon",
+          "labelKey": "params:shooter-2d.visualStyle.options.cartoon"
+        },
+        {
+          "value": "hand-drawn",
+          "labelKey": "params:shooter-2d.visualStyle.options.hand-drawn"
+        }
+      ],
+      "default": "cartoon",
+      "value": "cartoon"
+    },
+    {
+      "key": "grassColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:shooter-2d.grassColor.label",
+      "explainKey": "params:shooter-2d.grassColor.explain",
+      "default": "#6cc653",
+      "value": "#6cc653"
+    },
+    {
+      "key": "waterColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:shooter-2d.waterColor.label",
+      "explainKey": "params:shooter-2d.waterColor.explain",
+      "default": "#3fa7e6",
+      "value": "#3fa7e6"
+    },
+    {
+      "key": "useLibraryArt",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:shooter-2d.useLibraryArt.label",
+      "explainKey": "params:shooter-2d.useLibraryArt.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "sound",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:shooter-2d.sound.label",
+      "explainKey": "params:shooter-2d.sound.explain",
+      "default": true,
+      "value": true
+    }
+  ]
+}

@@ -1,0 +1,319 @@
+{
+  "schemaVersion": 1,
+  "params": [
+    {
+      "key": "topSpeed",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:race-2d.topSpeed.label",
+      "explainKey": "params:race-2d.topSpeed.explain",
+      "min": 200,
+      "max": 800,
+      "step": 10,
+      "default": 440,
+      "value": 440
+    },
+    {
+      "key": "acceleration",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:race-2d.acceleration.label",
+      "explainKey": "params:race-2d.acceleration.explain",
+      "min": 100,
+      "max": 1200,
+      "step": 20,
+      "default": 400,
+      "value": 400
+    },
+    {
+      "key": "jumpPower",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:race-2d.jumpPower.label",
+      "explainKey": "params:race-2d.jumpPower.explain",
+      "min": 200,
+      "max": 800,
+      "step": 20,
+      "default": 480,
+      "value": 480
+    },
+    {
+      "key": "autoGas",
+      "type": "boolean",
+      "group": "hero",
+      "labelKey": "params:race-2d.autoGas.label",
+      "explainKey": "params:race-2d.autoGas.explain",
+      "default": false,
+      "value": false
+    },
+    {
+      "key": "heroColor",
+      "type": "color",
+      "group": "hero",
+      "labelKey": "params:race-2d.heroColor.label",
+      "explainKey": "params:race-2d.heroColor.explain",
+      "default": "#3d7aff",
+      "value": "#3d7aff"
+    },
+    {
+      "key": "trackLength",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:race-2d.trackLength.label",
+      "explainKey": "params:race-2d.trackLength.explain",
+      "min": 20,
+      "max": 200,
+      "step": 5,
+      "default": 60,
+      "value": 60
+    },
+    {
+      "key": "hilliness",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:race-2d.hilliness.label",
+      "explainKey": "params:race-2d.hilliness.explain",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 50,
+      "value": 50
+    },
+    {
+      "key": "rampCount",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:race-2d.rampCount.label",
+      "explainKey": "params:race-2d.rampCount.explain",
+      "min": 0,
+      "max": 12,
+      "step": 1,
+      "default": 4,
+      "value": 4
+    },
+    {
+      "key": "rampHeight",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:race-2d.rampHeight.label",
+      "explainKey": "params:race-2d.rampHeight.explain",
+      "min": 20,
+      "max": 140,
+      "step": 5,
+      "default": 60,
+      "value": 60
+    },
+    {
+      "key": "obstacleCount",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:race-2d.obstacleCount.label",
+      "explainKey": "params:race-2d.obstacleCount.explain",
+      "min": 0,
+      "max": 40,
+      "step": 1,
+      "default": 5,
+      "value": 5
+    },
+    {
+      "key": "boostCount",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:race-2d.boostCount.label",
+      "explainKey": "params:race-2d.boostCount.explain",
+      "min": 0,
+      "max": 12,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "gravity",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:race-2d.gravity.label",
+      "explainKey": "params:race-2d.gravity.explain",
+      "min": 600,
+      "max": 2400,
+      "step": 50,
+      "default": 1300,
+      "value": 1300
+    },
+    {
+      "key": "trackSeed",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:race-2d.trackSeed.label",
+      "explainKey": "params:race-2d.trackSeed.explain",
+      "min": 1,
+      "max": 99,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "enemies",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:race-2d.enemies.label",
+      "explainKey": "params:race-2d.enemies.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "enemyCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:race-2d.enemyCount.label",
+      "explainKey": "params:race-2d.enemyCount.explain",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "rivalSpeed",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:race-2d.rivalSpeed.label",
+      "explainKey": "params:race-2d.rivalSpeed.explain",
+      "min": 150,
+      "max": 800,
+      "step": 10,
+      "default": 360,
+      "value": 360
+    },
+    {
+      "key": "collectCoins",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:race-2d.collectCoins.label",
+      "explainKey": "params:race-2d.collectCoins.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "coinCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:race-2d.coinCount.label",
+      "explainKey": "params:race-2d.coinCount.explain",
+      "min": 5,
+      "max": 120,
+      "step": 5,
+      "default": 30,
+      "value": 30
+    },
+    {
+      "key": "showScore",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:race-2d.showScore.label",
+      "explainKey": "params:race-2d.showScore.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "useLives",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:race-2d.useLives.label",
+      "explainKey": "params:race-2d.useLives.explain",
+      "default": false,
+      "value": false
+    },
+    {
+      "key": "livesCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:race-2d.livesCount.label",
+      "explainKey": "params:race-2d.livesCount.explain",
+      "min": 1,
+      "max": 9,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "useTimer",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:race-2d.useTimer.label",
+      "explainKey": "params:race-2d.useTimer.explain",
+      "default": false,
+      "value": false
+    },
+    {
+      "key": "timeLimit",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:race-2d.timeLimit.label",
+      "explainKey": "params:race-2d.timeLimit.explain",
+      "min": 10,
+      "max": 300,
+      "step": 5,
+      "default": 45,
+      "value": 45
+    },
+    {
+      "key": "visualStyle",
+      "type": "select",
+      "group": "look",
+      "labelKey": "params:race-2d.visualStyle.label",
+      "explainKey": "params:race-2d.visualStyle.explain",
+      "options": [
+        {
+          "value": "pixel-art",
+          "labelKey": "params:race-2d.visualStyle.options.pixel-art"
+        },
+        {
+          "value": "cartoon",
+          "labelKey": "params:race-2d.visualStyle.options.cartoon"
+        },
+        {
+          "value": "hand-drawn",
+          "labelKey": "params:race-2d.visualStyle.options.hand-drawn"
+        }
+      ],
+      "default": "cartoon",
+      "value": "cartoon"
+    },
+    {
+      "key": "skyColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:race-2d.skyColor.label",
+      "explainKey": "params:race-2d.skyColor.explain",
+      "default": "#8fd3ff",
+      "value": "#8fd3ff"
+    },
+    {
+      "key": "groundColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:race-2d.groundColor.label",
+      "explainKey": "params:race-2d.groundColor.explain",
+      "default": "#5cc15a",
+      "value": "#5cc15a"
+    },
+    {
+      "key": "useLibraryArt",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:race-2d.useLibraryArt.label",
+      "explainKey": "params:race-2d.useLibraryArt.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "sound",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:race-2d.sound.label",
+      "explainKey": "params:race-2d.sound.explain",
+      "default": true,
+      "value": true
+    }
+  ]
+}

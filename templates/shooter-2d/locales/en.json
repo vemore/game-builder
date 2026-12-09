@@ -1,0 +1,155 @@
+{
+  "params": {
+    "shooter-2d": {
+      "playerSpeed": {
+        "label": "Walking speed",
+        "explain": "The higher the speed, the faster your hero explores, like an adventurer running through a forest."
+      },
+      "acceleration": {
+        "label": "Slide",
+        "explain": "With a low value your hero slides like on ice. With a high value he starts and stops instantly."
+      },
+      "fireRate": {
+        "label": "Fire rate",
+        "explain": "How many shots per second while you hold the button, like a bubble blaster."
+      },
+      "bulletSpeed": {
+        "label": "Shot speed",
+        "explain": "Fast shots hit before the monsters can move; slow shots can be seen flying."
+      },
+      "autoAim": {
+        "label": "Auto aim",
+        "explain": "Your shots fly by themselves to the nearest monster. Without it you shoot straight ahead."
+      },
+      "heroColor": {
+        "label": "Hero colour",
+        "explain": "This is the colour of your character and of its shots: blue like a pilot, red like a firefighter."
+      },
+      "mapLayout": {
+        "label": "Map shape",
+        "explain": "The theme picks the shape of the map: a meadow with trees and ponds, city streets with buildings, dunes, outer space, islands joined by pontoons, dungeon rooms or open ground. You can pick another one.",
+        "options": {
+          "meadow": "Meadow",
+          "streets": "City streets",
+          "dunes": "Desert dunes",
+          "space": "Space",
+          "islands": "Islands and pontoons",
+          "rooms": "Rooms and corridors",
+          "open": "Open ground"
+        }
+      },
+      "worldSize": {
+        "label": "Map size",
+        "explain": "A bigger map takes longer to explore, like going from a village to a continent."
+      },
+      "obstacleCount": {
+        "label": "Obstacles",
+        "explain": "Obstacles stop the monsters and your shots: hide behind them! They are trees in a meadow, cacti in the desert, asteroids in space, crates in a dungeon."
+      },
+      "pondCount": {
+        "label": "Number of ponds",
+        "explain": "Ponds stop the monsters and your shots: walk around them. In the desert they are oases. No effect on the other map shapes."
+      },
+      "levelSeed": {
+        "label": "Map number",
+        "explain": "Each number builds a different map, like a new island to discover."
+      },
+      "cameraZoom": {
+        "label": "Camera zoom",
+        "explain": "A big zoom shows your hero up close, like with a magnifying glass. A small zoom shows more scenery."
+      },
+      "enemies": {
+        "label": "Attacking monsters",
+        "explain": "The monsters rush at you and hurt you. Without them they are still targets to practise your aim."
+      },
+      "waveCount": {
+        "label": "Number of waves",
+        "explain": "The monsters come in several waves: beat them all to win."
+      },
+      "enemyCount": {
+        "label": "Monsters per wave",
+        "explain": "How many monsters the first wave brings; each next wave brings a few more."
+      },
+      "enemySpeed": {
+        "label": "Monster speed",
+        "explain": "Fast monsters catch you quickly: shoot and back away at the same time."
+      },
+      "enemyHealth": {
+        "label": "Monster toughness",
+        "explain": "How many shots it takes to beat a monster: 1 for a single shot, 3 for tough monsters."
+      },
+      "collectCoins": {
+        "label": "Gems to collect",
+        "explain": "Gems lie on the map. To win you must also pick them all up."
+      },
+      "gemCount": {
+        "label": "Number of gems",
+        "explain": "The more gems there are, the more you have to roam between two waves."
+      },
+      "reachTheEnd": {
+        "label": "Reach the portal",
+        "explain": "After the last wave a portal shows up at the far end of the map: reach it to win."
+      },
+      "showScore": {
+        "label": "Show the score",
+        "explain": "Shows your points at the top of the screen: +25 per monster, +10 per gem."
+      },
+      "useLives": {
+        "label": "Use lives",
+        "explain": "With lives you lose one on every hit, and the game ends at zero, like in an arcade game."
+      },
+      "livesCount": {
+        "label": "Number of lives",
+        "explain": "How many hearts you start with. The more you have, the more mistakes you can make."
+      },
+      "useTimer": {
+        "label": "Timer",
+        "explain": "Turns on a countdown: you must finish before time runs out, like a time trial."
+      },
+      "timeLimit": {
+        "label": "Time available",
+        "explain": "How many seconds you have to beat every wave when the timer is on."
+      },
+      "visualStyle": {
+        "label": "Visual style",
+        "explain": "Pixel art is made of big squares like retro games. Cartoon is smooth like an animated film. Hand-drawn looks like a sketch.",
+        "options": {
+          "pixel-art": "Pixel art",
+          "cartoon": "Cartoon",
+          "hand-drawn": "Hand-drawn"
+        }
+      },
+      "grassColor": {
+        "label": "Ground colour",
+        "explain": "The colour of the ground when the theme has no ground picture: green for a meadow, yellow for sand, grey for asphalt, dark blue for space."
+      },
+      "waterColor": {
+        "label": "Water colour",
+        "explain": "Blue for a normal pond, green for a swamp, red for lava."
+      },
+      "useLibraryArt": {
+        "label": "Library images",
+        "explain": "Uses the nice images from the library (hero, enemy, gem) when available, instead of the simple drawings."
+      },
+      "sound": {
+        "label": "Sounds",
+        "explain": "Turns on sound effects: shots, monsters, gems, victory. Turn them off to play in silence."
+      }
+    }
+  },
+  "templates": {
+    "shooter-2d": {
+      "name": "Top-down shooter",
+      "description": "Monsters come in waves on a map seen from above: move around, shoot to push them back and beat every wave.",
+      "slots": {
+        "hero": "Hero (image)",
+        "enemy": "Monster (image)",
+        "gem": "Gem (image)",
+        "decor": "Scenery (image)",
+        "decor2": "Scenery 2 (image)",
+        "decor3": "Scenery 3 (image)",
+        "ground": "Ground (image)"
+      }
+    }
+  }
+}

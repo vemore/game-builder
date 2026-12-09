@@ -23,12 +23,37 @@
       "sky": "Ciel (image)"
     }
   },
+  "maze-2d": {
+    "name": "Labyrinthe",
+    "description": "Trouve la sortie d’un labyrinthe vu du ciel, ramasse les gemmes cachées dans les impasses et échappe aux monstres.",
+    "slots": {
+      "hero": "Héros (image)",
+      "enemy": "Monstre (image)",
+      "gem": "Gemme (image)",
+      "decor": "Décor (image)",
+      "decor2": "Décor 2 (image)",
+      "decor3": "Décor 3 (image)",
+      "ground": "Sol (image)"
+    }
+  },
   "platformer-2d": {
     "name": "Plateformes 2D",
     "description": "Cours et saute de plateforme en plateforme, ramasse des pièces, écrase des monstres et atteins le drapeau.",
     "slots": {
       "hero": "Héros (image)",
       "enemy": "Ennemi (image)",
+      "coin": "Pièce (image)",
+      "decor": "Décor (image)",
+      "decor2": "Décor 2 (image)",
+      "decor3": "Décor 3 (image)"
+    }
+  },
+  "race-2d": {
+    "name": "Course de côté",
+    "description": "Pilote un bolide sur une piste vue de côté : collines, tremplins, obstacles à sauter, turbos et adversaires à battre jusqu’à l’arrivée.",
+    "slots": {
+      "hero": "Pilote (image)",
+      "enemy": "Pilote adversaire (image)",
       "coin": "Pièce (image)",
       "decor": "Décor (image)",
       "decor2": "Décor 2 (image)",
@@ -48,6 +73,19 @@
       "prop3": "Petit décor 3 (modèle 3D)",
       "border": "Bordure (modèle 3D)",
       "sky": "Ciel (image)"
+    }
+  },
+  "shooter-2d": {
+    "name": "Tir vue du dessus",
+    "description": "Les monstres arrivent par vagues sur une carte vue du ciel : déplace-toi, tire pour les repousser et bats toutes les vagues.",
+    "slots": {
+      "hero": "Héros (image)",
+      "enemy": "Monstre (image)",
+      "gem": "Gemme (image)",
+      "decor": "Décor (image)",
+      "decor2": "Décor 2 (image)",
+      "decor3": "Décor 3 (image)",
+      "ground": "Sol (image)"
     }
   },
   "topdown-2d": {

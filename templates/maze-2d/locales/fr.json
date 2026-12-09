@@ -1,0 +1,143 @@
+{
+  "params": {
+    "maze-2d": {
+      "playerSpeed": {
+        "label": "Vitesse de déplacement",
+        "explain": "Plus la vitesse est grande, plus ton héros file dans les couloirs, comme une souris qui connaît le chemin."
+      },
+      "heroColor": {
+        "label": "Couleur du héros",
+        "explain": "C’est la couleur du vêtement de ton personnage : bleu comme un chevalier ou rouge comme un pompier."
+      },
+      "mapLayout": {
+        "label": "Murs du labyrinthe",
+        "explain": "Le thème choisit les murs : des haies dans une prairie, des immeubles en ville, des murs de grès dans le désert, une station dans l’espace, des canaux d’eau sur les îles, des murs de donjon. Tu peux en choisir d’autres.",
+        "options": {
+          "meadow": "Haies",
+          "streets": "Immeubles et rues",
+          "dunes": "Murs de grès",
+          "space": "Station spatiale",
+          "islands": "Canaux d’eau",
+          "rooms": "Murs de donjon",
+          "open": "Murs simples"
+        }
+      },
+      "mazeSize": {
+        "label": "Taille du labyrinthe",
+        "explain": "Le nombre de cases du labyrinthe en largeur : petit pour une balade, grand pour une vraie expédition."
+      },
+      "corridorWidth": {
+        "label": "Largeur des couloirs",
+        "explain": "Des couloirs étroits font un vrai labyrinthe ; des couloirs larges laissent de la place pour éviter les monstres."
+      },
+      "loops": {
+        "label": "Chemins en boucle",
+        "explain": "À zéro, il n’existe qu’un seul chemin vers la sortie. Plus tu montes, plus il y a de raccourcis et de boucles pour semer les monstres."
+      },
+      "levelSeed": {
+        "label": "Numéro du labyrinthe",
+        "explain": "Chaque numéro dessine un labyrinthe différent, comme une nouvelle carte au trésor."
+      },
+      "cameraZoom": {
+        "label": "Zoom de la caméra",
+        "explain": "Un grand zoom montre ton héros de près, comme avec une loupe. Un petit zoom montre plus de paysage."
+      },
+      "darkness": {
+        "label": "Labyrinthe dans le noir",
+        "explain": "Éteint la lumière : tu ne vois que ce qu’éclaire ta torche autour de toi, comme dans une grotte."
+      },
+      "lightRadius": {
+        "label": "Portée de la torche",
+        "explain": "Quand le labyrinthe est dans le noir, une grande torche éclaire loin, une petite seulement tes pieds."
+      },
+      "collectCoins": {
+        "label": "Gemmes à ramasser",
+        "explain": "Des gemmes sont cachées dans les impasses du labyrinthe. Pour gagner, il faut toutes les ramasser."
+      },
+      "gemCount": {
+        "label": "Nombre de gemmes",
+        "explain": "Plus il y a de gemmes, plus la chasse au trésor est longue."
+      },
+      "enemies": {
+        "label": "Monstres",
+        "explain": "Des monstres se promènent dans les couloirs. Ne te fais pas toucher : il faut les éviter ou les semer."
+      },
+      "enemyCount": {
+        "label": "Nombre de monstres",
+        "explain": "Plus il y a de monstres, plus il est difficile de traverser le labyrinthe."
+      },
+      "enemySpeed": {
+        "label": "Vitesse des monstres",
+        "explain": "Des monstres rapides te rattrapent dans les couloirs. Plus lents que toi, tu peux toujours t’enfuir."
+      },
+      "chaseRange": {
+        "label": "Flair des monstres",
+        "explain": "Le nombre de cases de chemin à partir duquel un monstre te sent et te poursuit dans les couloirs. À zéro, ils se promènent sans jamais te chercher."
+      },
+      "reachTheEnd": {
+        "label": "Trouver la sortie",
+        "explain": "Pour gagner, il faut trouver le portail de sortie, tout au bout du labyrinthe."
+      },
+      "showScore": {
+        "label": "Afficher le score",
+        "explain": "Affiche tes points en haut de l’écran : +10 par gemme."
+      },
+      "useLives": {
+        "label": "Utiliser des vies",
+        "explain": "Avec des vies, tu en perds une à chaque coup reçu, et la partie s’arrête à zéro, comme dans un jeu d’arcade."
+      },
+      "livesCount": {
+        "label": "Nombre de vies",
+        "explain": "Le nombre de coeurs avec lesquels tu commences. Plus tu en as, plus tu peux te tromper."
+      },
+      "useTimer": {
+        "label": "Chronomètre",
+        "explain": "Active un compte à rebours : tu dois finir avant la fin du temps, comme dans une course contre la montre."
+      },
+      "timeLimit": {
+        "label": "Temps disponible",
+        "explain": "Le nombre de secondes pour sortir du labyrinthe quand le chronomètre est activé."
+      },
+      "visualStyle": {
+        "label": "Style visuel",
+        "explain": "Le pixel art est fait de gros carrés comme les jeux rétro. Le cartoon est lisse comme un dessin animé. Le dessiné à la main ressemble à un croquis.",
+        "options": {
+          "pixel-art": "Pixel art",
+          "cartoon": "Cartoon",
+          "hand-drawn": "Dessiné à la main"
+        }
+      },
+      "grassColor": {
+        "label": "Couleur du sol",
+        "explain": "La couleur du sol et des haies quand le thème n’a pas d’image de sol : vert pour un jardin, jaune pour du sable, gris pour une ville."
+      },
+      "waterColor": {
+        "label": "Couleur de l’eau",
+        "explain": "La couleur des canaux quand les murs du labyrinthe sont de l’eau : bleu, vert marais ou rouge lave."
+      },
+      "useLibraryArt": {
+        "label": "Images de la bibliothèque",
+        "explain": "Utilise les belles images de la bibliothèque (héros, ennemi, gemme) quand elles sont disponibles, au lieu des dessins simples."
+      },
+      "sound": {
+        "label": "Sons",
+        "explain": "Active les bruitages : gemme, monstre, victoire. Coupe-les si tu veux jouer en silence."
+      }
+    }
+  },
+  "templates": {
+    "maze-2d": {
+      "name": "Labyrinthe",
+      "description": "Trouve la sortie d’un labyrinthe vu du ciel, ramasse les gemmes cachées dans les impasses et échappe aux monstres.",
+      "slots": {
+        "hero": "Héros (image)",
+        "enemy": "Monstre (image)",
+        "gem": "Gemme (image)",
+        "decor": "Décor (image)",
+        "decor2": "Décor 2 (image)",
+        "decor3": "Décor 3 (image)",
+        "ground": "Sol (image)"
+      }
+    }
+  }
+}

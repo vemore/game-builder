@@ -251,6 +251,130 @@
       "explain": "The more trees, the more the island looks like a forest, but watch out not to bump into them!"
     }
   },
+  "maze-2d": {
+    "playerSpeed": {
+      "label": "Walking speed",
+      "explain": "The higher the speed, the faster your hero runs down the corridors, like a mouse that knows the way."
+    },
+    "heroColor": {
+      "label": "Hero colour",
+      "explain": "This is the colour of your character’s outfit: blue like a knight or red like a firefighter."
+    },
+    "mapLayout": {
+      "label": "Maze walls",
+      "explain": "The theme picks the walls: hedges in a meadow, buildings in a city, sandstone in the desert, a station in space, water channels on islands, dungeon walls. You can pick others.",
+      "options": {
+        "meadow": "Hedges",
+        "streets": "Buildings and streets",
+        "dunes": "Sandstone walls",
+        "space": "Space station",
+        "islands": "Water channels",
+        "rooms": "Dungeon walls",
+        "open": "Plain walls"
+      }
+    },
+    "mazeSize": {
+      "label": "Maze size",
+      "explain": "How many cells the maze is wide: small for a stroll, big for a real expedition."
+    },
+    "corridorWidth": {
+      "label": "Corridor width",
+      "explain": "Narrow corridors make a real maze; wide corridors leave room to dodge the monsters."
+    },
+    "loops": {
+      "label": "Looping paths",
+      "explain": "At zero there is only one way to the exit. The higher it is, the more shortcuts and loops there are to lose the monsters."
+    },
+    "levelSeed": {
+      "label": "Maze number",
+      "explain": "Each number draws a different maze, like a new treasure map."
+    },
+    "cameraZoom": {
+      "label": "Camera zoom",
+      "explain": "A big zoom shows your hero up close, like with a magnifying glass. A small zoom shows more scenery."
+    },
+    "darkness": {
+      "label": "Maze in the dark",
+      "explain": "Turns the lights off: you only see what your torch lights up around you, like in a cave."
+    },
+    "lightRadius": {
+      "label": "Torch reach",
+      "explain": "When the maze is dark, a big torch lights far away, a small one only your feet."
+    },
+    "collectCoins": {
+      "label": "Gems to collect",
+      "explain": "Gems are hidden in the dead ends of the maze. To win you must pick them all up."
+    },
+    "gemCount": {
+      "label": "Number of gems",
+      "explain": "The more gems there are, the longer the treasure hunt takes."
+    },
+    "enemies": {
+      "label": "Monsters",
+      "explain": "Monsters wander the corridors. Do not let them touch you: dodge them or lose them."
+    },
+    "enemyCount": {
+      "label": "Number of monsters",
+      "explain": "The more monsters there are, the harder it is to cross the maze."
+    },
+    "enemySpeed": {
+      "label": "Monster speed",
+      "explain": "Fast monsters catch you in the corridors. Slower than you, you can always run away."
+    },
+    "chaseRange": {
+      "label": "Monster sense",
+      "explain": "How many steps of path away a monster smells you and chases you down the corridors. At zero they wander and never hunt you."
+    },
+    "reachTheEnd": {
+      "label": "Find the exit",
+      "explain": "To win you must find the exit portal, at the far end of the maze."
+    },
+    "showScore": {
+      "label": "Show the score",
+      "explain": "Shows your points at the top of the screen: +10 per gem."
+    },
+    "useLives": {
+      "label": "Use lives",
+      "explain": "With lives you lose one on every hit, and the game ends at zero, like in an arcade game."
+    },
+    "livesCount": {
+      "label": "Number of lives",
+      "explain": "How many hearts you start with. The more you have, the more mistakes you can make."
+    },
+    "useTimer": {
+      "label": "Timer",
+      "explain": "Turns on a countdown: you must finish before time runs out, like a time trial."
+    },
+    "timeLimit": {
+      "label": "Time available",
+      "explain": "How many seconds you have to get out of the maze when the timer is on."
+    },
+    "visualStyle": {
+      "label": "Visual style",
+      "explain": "Pixel art is made of big squares like retro games. Cartoon is smooth like an animated film. Hand-drawn looks like a sketch.",
+      "options": {
+        "pixel-art": "Pixel art",
+        "cartoon": "Cartoon",
+        "hand-drawn": "Hand-drawn"
+      }
+    },
+    "grassColor": {
+      "label": "Ground colour",
+      "explain": "The colour of the ground and the hedges when the theme has no ground picture: green for a garden, yellow for sand, grey for a city."
+    },
+    "waterColor": {
+      "label": "Water colour",
+      "explain": "The colour of the channels when the walls of the maze are water: blue, swamp green or lava red."
+    },
+    "useLibraryArt": {
+      "label": "Library images",
+      "explain": "Uses the nice images from the library (hero, enemy, gem) when available, instead of the simple drawings."
+    },
+    "sound": {
+      "label": "Sounds",
+      "explain": "Turns on sound effects: gem, monster, victory. Turn them off to play in silence."
+    }
+  },
   "platformer-2d": {
     "playerSpeed": {
       "label": "Running speed",
@@ -352,6 +476,125 @@
     "sound": {
       "label": "Sounds",
       "explain": "Turns on sound effects: jump, coin, victory. Turn them off to play in silence."
+    }
+  },
+  "race-2d": {
+    "topSpeed": {
+      "label": "Top speed",
+      "explain": "How fast your racer goes when you hold the throttle: slow for a stroll, fast for a real race."
+    },
+    "acceleration": {
+      "label": "Acceleration",
+      "explain": "With a strong acceleration your racer starts like a rocket; with a weak one it gathers speed slowly."
+    },
+    "jumpPower": {
+      "label": "Jump power",
+      "explain": "How high the little hop goes to clear the obstacles, like a kangaroo on wheels."
+    },
+    "autoGas": {
+      "label": "Automatic throttle",
+      "explain": "Your racer drives forward by itself: you only have to jump and brake at the right moment."
+    },
+    "heroColor": {
+      "label": "Racer colour",
+      "explain": "The colour of the body of your racer: red like a race car, yellow like a taxi."
+    },
+    "trackLength": {
+      "label": "Track length",
+      "explain": "A short track is over in a few seconds, a long one is a real marathon."
+    },
+    "hilliness": {
+      "label": "Hills",
+      "explain": "At zero the track is flat. The higher it is, the more it climbs and dips, like a roller coaster."
+    },
+    "rampCount": {
+      "label": "Ramps",
+      "explain": "How many yellow and black ramps there are: hit them at full speed to fly."
+    },
+    "rampHeight": {
+      "label": "Ramp height",
+      "explain": "Tall ramps send your racer very high and very far."
+    },
+    "obstacleCount": {
+      "label": "Obstacles",
+      "explain": "Cones, crates and tyres on the road: jump over them, or your racer stops dead. A short track full of ramps has less room for them."
+    },
+    "boostCount": {
+      "label": "Boosts",
+      "explain": "The blue arrows on the ground give a turbo boost: your racer goes even faster for a moment."
+    },
+    "gravity": {
+      "label": "Gravity",
+      "explain": "With a low gravity your racer floats for a long time after a ramp, like on the Moon."
+    },
+    "trackSeed": {
+      "label": "Track number",
+      "explain": "Each number draws a different track, with its own bumps, ramps and obstacles."
+    },
+    "enemies": {
+      "label": "Rivals",
+      "explain": "Other racers race against you: to win you must cross the finish line first."
+    },
+    "enemyCount": {
+      "label": "Number of rivals",
+      "explain": "How many racers start with you on the starting line."
+    },
+    "rivalSpeed": {
+      "label": "Rival speed",
+      "explain": "Slow rivals let you win easily; faster than you, you will need the boosts."
+    },
+    "collectCoins": {
+      "label": "Coins on the track",
+      "explain": "Coins lie along the road and in the air after the ramps: grab them while driving and flying."
+    },
+    "coinCount": {
+      "label": "Number of coins",
+      "explain": "The more coins there are, the more points you can score."
+    },
+    "showScore": {
+      "label": "Show the score",
+      "explain": "Shows your points at the top of the screen: +10 per coin and +100 for crossing the finish line."
+    },
+    "useLives": {
+      "label": "Use lives",
+      "explain": "With lives, each obstacle you crash into costs a life, and the race stops at zero."
+    },
+    "livesCount": {
+      "label": "Number of lives",
+      "explain": "How many hearts you start with. The more you have, the more mistakes you can make."
+    },
+    "useTimer": {
+      "label": "Timer",
+      "explain": "Turns on a countdown: you must cross the finish line before the time runs out, like a race against the clock."
+    },
+    "timeLimit": {
+      "label": "Time available",
+      "explain": "How many seconds you have to finish the race when the timer is on."
+    },
+    "visualStyle": {
+      "label": "Visual style",
+      "explain": "Pixel art is made of big squares like retro games. Cartoon is smooth like an animated film. Hand-drawn looks like a sketch.",
+      "options": {
+        "pixel-art": "Pixel art",
+        "cartoon": "Cartoon",
+        "hand-drawn": "Hand-drawn"
+      }
+    },
+    "skyColor": {
+      "label": "Sky colour",
+      "explain": "Blue for daytime, orange for sunset, dark purple for night."
+    },
+    "groundColor": {
+      "label": "Ground colour",
+      "explain": "Green for grass, white for snow, yellow for a desert."
+    },
+    "useLibraryArt": {
+      "label": "Library images",
+      "explain": "Uses the nice images from the library (rivals, coins, scenery) when available, instead of the simple drawings."
+    },
+    "sound": {
+      "label": "Sounds",
+      "explain": "Turns on sound effects: start, jump, boost, coins, victory. Turn them off to play in silence."
     }
   },
   "race-3d": {
@@ -463,6 +706,142 @@
     "cameraHeight": {
       "label": "Camera height",
       "explain": "From high up you look down on the game like a bird."
+    }
+  },
+  "shooter-2d": {
+    "playerSpeed": {
+      "label": "Walking speed",
+      "explain": "The higher the speed, the faster your hero explores, like an adventurer running through a forest."
+    },
+    "acceleration": {
+      "label": "Slide",
+      "explain": "With a low value your hero slides like on ice. With a high value he starts and stops instantly."
+    },
+    "fireRate": {
+      "label": "Fire rate",
+      "explain": "How many shots per second while you hold the button, like a bubble blaster."
+    },
+    "bulletSpeed": {
+      "label": "Shot speed",
+      "explain": "Fast shots hit before the monsters can move; slow shots can be seen flying."
+    },
+    "autoAim": {
+      "label": "Auto aim",
+      "explain": "Your shots fly by themselves to the nearest monster. Without it you shoot straight ahead."
+    },
+    "heroColor": {
+      "label": "Hero colour",
+      "explain": "This is the colour of your character and of its shots: blue like a pilot, red like a firefighter."
+    },
+    "mapLayout": {
+      "label": "Map shape",
+      "explain": "The theme picks the shape of the map: a meadow with trees and ponds, city streets with buildings, dunes, outer space, islands joined by pontoons, dungeon rooms or open ground. You can pick another one.",
+      "options": {
+        "meadow": "Meadow",
+        "streets": "City streets",
+        "dunes": "Desert dunes",
+        "space": "Space",
+        "islands": "Islands and pontoons",
+        "rooms": "Rooms and corridors",
+        "open": "Open ground"
+      }
+    },
+    "worldSize": {
+      "label": "Map size",
+      "explain": "A bigger map takes longer to explore, like going from a village to a continent."
+    },
+    "obstacleCount": {
+      "label": "Obstacles",
+      "explain": "Obstacles stop the monsters and your shots: hide behind them! They are trees in a meadow, cacti in the desert, asteroids in space, crates in a dungeon."
+    },
+    "pondCount": {
+      "label": "Number of ponds",
+      "explain": "Ponds stop the monsters and your shots: walk around them. In the desert they are oases. No effect on the other map shapes."
+    },
+    "levelSeed": {
+      "label": "Map number",
+      "explain": "Each number builds a different map, like a new island to discover."
+    },
+    "cameraZoom": {
+      "label": "Camera zoom",
+      "explain": "A big zoom shows your hero up close, like with a magnifying glass. A small zoom shows more scenery."
+    },
+    "enemies": {
+      "label": "Attacking monsters",
+      "explain": "The monsters rush at you and hurt you. Without them they are still targets to practise your aim."
+    },
+    "waveCount": {
+      "label": "Number of waves",
+      "explain": "The monsters come in several waves: beat them all to win."
+    },
+    "enemyCount": {
+      "label": "Monsters per wave",
+      "explain": "How many monsters the first wave brings; each next wave brings a few more."
+    },
+    "enemySpeed": {
+      "label": "Monster speed",
+      "explain": "Fast monsters catch you quickly: shoot and back away at the same time."
+    },
+    "enemyHealth": {
+      "label": "Monster toughness",
+      "explain": "How many shots it takes to beat a monster: 1 for a single shot, 3 for tough monsters."
+    },
+    "collectCoins": {
+      "label": "Gems to collect",
+      "explain": "Gems lie on the map. To win you must also pick them all up."
+    },
+    "gemCount": {
+      "label": "Number of gems",
+      "explain": "The more gems there are, the more you have to roam between two waves."
+    },
+    "reachTheEnd": {
+      "label": "Reach the portal",
+      "explain": "After the last wave a portal shows up at the far end of the map: reach it to win."
+    },
+    "showScore": {
+      "label": "Show the score",
+      "explain": "Shows your points at the top of the screen: +25 per monster, +10 per gem."
+    },
+    "useLives": {
+      "label": "Use lives",
+      "explain": "With lives you lose one on every hit, and the game ends at zero, like in an arcade game."
+    },
+    "livesCount": {
+      "label": "Number of lives",
+      "explain": "How many hearts you start with. The more you have, the more mistakes you can make."
+    },
+    "useTimer": {
+      "label": "Timer",
+      "explain": "Turns on a countdown: you must finish before time runs out, like a time trial."
+    },
+    "timeLimit": {
+      "label": "Time available",
+      "explain": "How many seconds you have to beat every wave when the timer is on."
+    },
+    "visualStyle": {
+      "label": "Visual style",
+      "explain": "Pixel art is made of big squares like retro games. Cartoon is smooth like an animated film. Hand-drawn looks like a sketch.",
+      "options": {
+        "pixel-art": "Pixel art",
+        "cartoon": "Cartoon",
+        "hand-drawn": "Hand-drawn"
+      }
+    },
+    "grassColor": {
+      "label": "Ground colour",
+      "explain": "The colour of the ground when the theme has no ground picture: green for a meadow, yellow for sand, grey for asphalt, dark blue for space."
+    },
+    "waterColor": {
+      "label": "Water colour",
+      "explain": "Blue for a normal pond, green for a swamp, red for lava."
+    },
+    "useLibraryArt": {
+      "label": "Library images",
+      "explain": "Uses the nice images from the library (hero, enemy, gem) when available, instead of the simple drawings."
+    },
+    "sound": {
+      "label": "Sounds",
+      "explain": "Turns on sound effects: shots, monsters, gems, victory. Turn them off to play in silence."
     }
   },
   "topdown-2d": {

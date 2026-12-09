@@ -1,0 +1,143 @@
+{
+  "params": {
+    "maze-2d": {
+      "playerSpeed": {
+        "label": "Walking speed",
+        "explain": "The higher the speed, the faster your hero runs down the corridors, like a mouse that knows the way."
+      },
+      "heroColor": {
+        "label": "Hero colour",
+        "explain": "This is the colour of your character’s outfit: blue like a knight or red like a firefighter."
+      },
+      "mapLayout": {
+        "label": "Maze walls",
+        "explain": "The theme picks the walls: hedges in a meadow, buildings in a city, sandstone in the desert, a station in space, water channels on islands, dungeon walls. You can pick others.",
+        "options": {
+          "meadow": "Hedges",
+          "streets": "Buildings and streets",
+          "dunes": "Sandstone walls",
+          "space": "Space station",
+          "islands": "Water channels",
+          "rooms": "Dungeon walls",
+          "open": "Plain walls"
+        }
+      },
+      "mazeSize": {
+        "label": "Maze size",
+        "explain": "How many cells the maze is wide: small for a stroll, big for a real expedition."
+      },
+      "corridorWidth": {
+        "label": "Corridor width",
+        "explain": "Narrow corridors make a real maze; wide corridors leave room to dodge the monsters."
+      },
+      "loops": {
+        "label": "Looping paths",
+        "explain": "At zero there is only one way to the exit. The higher it is, the more shortcuts and loops there are to lose the monsters."
+      },
+      "levelSeed": {
+        "label": "Maze number",
+        "explain": "Each number draws a different maze, like a new treasure map."
+      },
+      "cameraZoom": {
+        "label": "Camera zoom",
+        "explain": "A big zoom shows your hero up close, like with a magnifying glass. A small zoom shows more scenery."
+      },
+      "darkness": {
+        "label": "Maze in the dark",
+        "explain": "Turns the lights off: you only see what your torch lights up around you, like in a cave."
+      },
+      "lightRadius": {
+        "label": "Torch reach",
+        "explain": "When the maze is dark, a big torch lights far away, a small one only your feet."
+      },
+      "collectCoins": {
+        "label": "Gems to collect",
+        "explain": "Gems are hidden in the dead ends of the maze. To win you must pick them all up."
+      },
+      "gemCount": {
+        "label": "Number of gems",
+        "explain": "The more gems there are, the longer the treasure hunt takes."
+      },
+      "enemies": {
+        "label": "Monsters",
+        "explain": "Monsters wander the corridors. Do not let them touch you: dodge them or lose them."
+      },
+      "enemyCount": {
+        "label": "Number of monsters",
+        "explain": "The more monsters there are, the harder it is to cross the maze."
+      },
+      "enemySpeed": {
+        "label": "Monster speed",
+        "explain": "Fast monsters catch you in the corridors. Slower than you, you can always run away."
+      },
+      "chaseRange": {
+        "label": "Monster sense",
+        "explain": "How many steps of path away a monster smells you and chases you down the corridors. At zero they wander and never hunt you."
+      },
+      "reachTheEnd": {
+        "label": "Find the exit",
+        "explain": "To win you must find the exit portal, at the far end of the maze."
+      },
+      "showScore": {
+        "label": "Show the score",
+        "explain": "Shows your points at the top of the screen: +10 per gem."
+      },
+      "useLives": {
+        "label": "Use lives",
+        "explain": "With lives you lose one on every hit, and the game ends at zero, like in an arcade game."
+      },
+      "livesCount": {
+        "label": "Number of lives",
+        "explain": "How many hearts you start with. The more you have, the more mistakes you can make."
+      },
+      "useTimer": {
+        "label": "Timer",
+        "explain": "Turns on a countdown: you must finish before time runs out, like a time trial."
+      },
+      "timeLimit": {
+        "label": "Time available",
+        "explain": "How many seconds you have to get out of the maze when the timer is on."
+      },
+      "visualStyle": {
+        "label": "Visual style",
+        "explain": "Pixel art is made of big squares like retro games. Cartoon is smooth like an animated film. Hand-drawn looks like a sketch.",
+        "options": {
+          "pixel-art": "Pixel art",
+          "cartoon": "Cartoon",
+          "hand-drawn": "Hand-drawn"
+        }
+      },
+      "grassColor": {
+        "label": "Ground colour",
+        "explain": "The colour of the ground and the hedges when the theme has no ground picture: green for a garden, yellow for sand, grey for a city."
+      },
+      "waterColor": {
+        "label": "Water colour",
+        "explain": "The colour of the channels when the walls of the maze are water: blue, swamp green or lava red."
+      },
+      "useLibraryArt": {
+        "label": "Library images",
+        "explain": "Uses the nice images from the library (hero, enemy, gem) when available, instead of the simple drawings."
+      },
+      "sound": {
+        "label": "Sounds",
+        "explain": "Turns on sound effects: gem, monster, victory. Turn them off to play in silence."
+      }
+    }
+  },
+  "templates": {
+    "maze-2d": {
+      "name": "Maze",
+      "description": "Find the way out of a maze seen from above, pick up the gems hidden in the dead ends and escape the monsters.",
+      "slots": {
+        "hero": "Hero (image)",
+        "enemy": "Monster (image)",
+        "gem": "Gem (image)",
+        "decor": "Scenery (image)",
+        "decor2": "Scenery 2 (image)",
+        "decor3": "Scenery 3 (image)",
+        "ground": "Ground (image)"
+      }
+    }
+  }
+}

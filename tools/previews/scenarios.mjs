@@ -238,6 +238,85 @@ const WALK_3D = route(
   true,
 );
 
+// ---- GB-127: side race, maze and top-down shooter.
+/** Full throttle with a hop now and then (over the obstacles); the countdown is skipped in previews. */
+const RACE_2D_DRIVE = (t) => [
+  'ArrowRight',
+  ...(jump(t, { first: 900, period: 1300, tapMs: 200 }).length ? ['ArrowUp'] : []),
+];
+const race2d = (id, style, extra = {}) => ({
+  id,
+  template: 'race-2d',
+  dimension: '2d',
+  genre: 'side-race',
+  style,
+  values: { visualStyle: style, obstacleCount: 4, rampCount: 6, trackSeed: 5 },
+  durationMs: 4000,
+  warmupMs: 300,
+  play: RACE_2D_DRIVE,
+  ...extra,
+});
+const OFF_RACE_2D = {
+  collectCoins: false,
+  enemies: false,
+  showScore: false,
+  useLives: false,
+  useTimer: false,
+};
+const race2dRule = (rule, values) =>
+  race2d(`rule-${rule}-race-2d`, 'cartoon', {
+    values: { obstacleCount: 4, rampCount: 6, trackSeed: 5, ...OFF_RACE_2D, ...values },
+  });
+
+/**
+ * A walk through the corridors of the maze. The maze is wide (corridors of 2 tiles, many loops)
+ * and the corner assist slides the hero into the openings, so a fixed route keeps moving.
+ */
+const MAZE_WALK = route([
+  [['ArrowRight'], 900],
+  [['ArrowDown'], 900],
+  [['ArrowRight'], 900],
+  [['ArrowDown'], 700],
+  [['ArrowRight'], 900],
+]);
+const MAZE_OPEN = { mazeSize: 7, corridorWidth: 2, loops: 70, levelSeed: 4, playerSpeed: 220 };
+const maze = (id, style, extra = {}) => ({
+  id,
+  template: 'maze-2d',
+  dimension: '2d',
+  genre: 'maze',
+  style,
+  values: { visualStyle: style, cameraZoom: 1.6, ...MAZE_OPEN },
+  durationMs: 4000,
+  warmupMs: 1000,
+  play: MAZE_WALK,
+  ...extra,
+});
+const mazeRule = (rule, values) =>
+  maze(`rule-${rule}-maze`, 'cartoon', {
+    values: { cameraZoom: 1.6, ...MAZE_OPEN, ...OFF_TOPDOWN, ...values },
+  });
+
+/** Fire held (auto aim) while walking around the arena. */
+const SHOOTER_PLAY = (t) => [...TOPDOWN_WALK(t).filter((k) => k !== 'Space'), 'Space'];
+const shooter = (id, style, extra = {}) => ({
+  id,
+  template: 'shooter-2d',
+  dimension: '2d',
+  genre: 'topdown-shooter',
+  style,
+  values: { visualStyle: style, cameraZoom: 1.6, enemies: true, enemyCount: 5, enemySpeed: 60 },
+  durationMs: 4000,
+  warmupMs: 1500,
+  play: SHOOTER_PLAY,
+  ...extra,
+});
+const shooterRule = (rule, values, extra = {}) =>
+  shooter(`rule-${rule}-shooter`, 'cartoon', {
+    values: { cameraZoom: 1.6, ...OFF_TOPDOWN, enemyCount: 5, enemySpeed: 60, ...values },
+    ...extra,
+  });
+
 export const SCENARIOS = [
   // ---- Genres (the dimension step shows the first genre of each dimension)
   platformer('genre-platformer', {}, HERO_RUN),
@@ -245,6 +324,9 @@ export const SCENARIOS = [
   arcade('genre-arcade', 'pixel-art'),
   race('genre-race-3d', {}),
   explore('genre-explore-3d', {}, WALK_3D),
+  race2d('genre-race-2d', 'cartoon', { values: { trackSeed: 5 } }),
+  maze('genre-maze', 'cartoon', { values: { cameraZoom: 1.6, ...MAZE_OPEN } }),
+  shooter('genre-shooter', 'cartoon'),
 
   // ---- Styles: each style on the scene of the genre the child chose (GB-017), with the heroes
   // and the theme of its own asset packs (GB-019). The rendering of the style comes from
@@ -256,6 +338,9 @@ export const SCENARIOS = [
     }),
     topdown(`style-${style}-topdown`, style, STYLE_ART[style].topdown),
     arcade(`style-${style}-arcade`, style, STYLE_ART[style].arcade),
+    race2d(`style-${style}-race-2d`, style, { view: ZOOM, ...STYLE_ART[style].platformer }),
+    maze(`style-${style}-maze`, style, STYLE_ART[style].topdown),
+    shooter(`style-${style}-shooter`, style, STYLE_ART[style].topdown),
   ]),
   explore('style-low-poly-explore-3d', { visualStyle: 'low-poly' }, WALK_3D),
   race('style-low-poly-race-3d', { visualStyle: 'low-poly' }),
@@ -307,6 +392,33 @@ export const SCENARIOS = [
   topdownRule('score', { showScore: true, collectCoins: true, gemCount: 30 }),
   topdownRule('lives', { useLives: true, enemies: true, enemyCount: 12 }),
   topdownRule('timer', { useTimer: true, timeLimit: 60 }),
+
+  // Side race (no finish-line rule: the finish line is the race itself)
+  race2dRule('collect-coins', { collectCoins: true, coinCount: 60 }),
+  race2dRule('enemies', { enemies: true, enemyCount: 4 }),
+  race2dRule('score', { showScore: true, collectCoins: true, coinCount: 60 }),
+  race2dRule('lives', { useLives: true, obstacleCount: 12 }),
+  race2dRule('timer', { useTimer: true, timeLimit: 45 }),
+
+  // Maze
+  mazeRule('collect-coins', { collectCoins: true, gemCount: 16 }),
+  mazeRule('reach-the-end', { reachTheEnd: true, mazeSize: 4 }),
+  mazeRule('enemies', { enemies: true, enemyCount: 6 }),
+  mazeRule('score', { showScore: true, collectCoins: true, gemCount: 16 }),
+  mazeRule('lives', { useLives: true, enemies: true, enemyCount: 6 }),
+  mazeRule('timer', { useTimer: true, timeLimit: 60 }),
+
+  // Top-down shooter: the monsters are always there (static targets with enemies off)
+  shooterRule('collect-coins', { collectCoins: true, gemCount: 30 }),
+  shooterRule(
+    'reach-the-end',
+    { reachTheEnd: true, waveCount: 1, enemyCount: 2, ...SMALL_MAP },
+    { play: (t) => [...CROSS_MAP(t), 'Space'], durationMs: 5000, posterMs: 4000 },
+  ),
+  shooterRule('enemies', { enemies: true }),
+  shooterRule('score', { showScore: true }),
+  shooterRule('lives', { useLives: true, enemies: true, enemySpeed: 90 }),
+  shooterRule('timer', { useTimer: true, timeLimit: 60 }),
 
   // Arcade (no coins and no finish line in this game)
   arcadeRule('enemies', { enemies: true, enemyRate: 1.2 }),

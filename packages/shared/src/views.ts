@@ -19,7 +19,10 @@ export function dimensionOfView(view: GameView): Dimension {
 /** Views each genre can be played in ("custom" accepts every view). */
 export const GENRE_VIEWS: Readonly<Record<string, readonly GameView[]>> = {
   platformer: ['side'],
+  'side-race': ['side'],
   'topdown-adventure': ['topdown'],
+  maze: ['topdown'],
+  'topdown-shooter': ['topdown'],
   arcade: ['side', 'topdown'],
   'race-3d': ['3d'],
   'explore-3d': ['3d'],
@@ -58,21 +61,14 @@ export function viewsFor(
   view?: GameView,
 ): GameView[] {
   if (view) return [view];
-  switch (genre) {
-    case 'platformer':
-      return ['side'];
-    case 'topdown-adventure':
-      return ['topdown'];
-    case 'arcade':
-      return ['side', 'topdown'];
-    case 'race-3d':
-    case 'explore-3d':
-      return ['3d'];
-    default:
-      if (dimension === '3d') return ['3d'];
-      if (dimension === '2d') return ['side', 'topdown'];
-      return ['side', 'topdown', '3d'];
-  }
+  const byGenre =
+    genre && genre !== 'custom' && Object.hasOwn(GENRE_VIEWS, genre)
+      ? GENRE_VIEWS[genre]
+      : undefined;
+  if (byGenre) return [...byGenre];
+  if (dimension === '3d') return ['3d'];
+  if (dimension === '2d') return ['side', 'topdown'];
+  return ['side', 'topdown', '3d'];
 }
 
 /** The record with `dimension` kept consistent with its `view` (unchanged without a valid view). */

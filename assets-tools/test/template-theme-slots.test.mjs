@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const templates = ['platformer-2d', 'topdown-2d'];
+const templates = ['platformer-2d', 'topdown-2d', 'race-2d', 'maze-2d', 'shooter-2d'];
 const load = (id) =>
   import(fileURLToPath(new URL(`../../templates/${id}/game/src/assets.js`, import.meta.url)));
 

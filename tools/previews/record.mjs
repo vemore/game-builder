@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { GENRE_VIEWS } from '@game-builder/shared';
 import { encodeGif, encodeWebm } from './encode.mjs';
 import { SCENARIOS } from './scenarios.mjs';
 
@@ -260,7 +261,7 @@ async function api(base, method, path, body) {
 /** View of a game of this genre for the first wizard step (GB-110); arcade is shown from the side. */
 function viewOfScenario(genre, dimension) {
   if (dimension === '3d') return '3d';
-  return genre === 'topdown-adventure' ? 'topdown' : 'side';
+  return GENRE_VIEWS[genre]?.[0] ?? 'side';
 }
 
 /** Project built from the template exactly as the wizard does, then the scenario parameters. */

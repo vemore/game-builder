@@ -5,6 +5,7 @@
 //   npm run smoke -- --assets <dir>     another asset library (default: data/assets)
 //   npm run smoke -- --vision <file>    pack-vision.json to merge (default: data/state/pack-vision.json)
 //   npm run smoke -- --keep             keep the temporary data folder and print its path
+//   GB_SMOKE_GAMES=race2d,maze npm run smoke   only these games of GAMES (GB-127: race2d, maze, shooter)
 //
 // It starts its own studio server in this process, on a temporary data folder and a random port,
 // with the test hook ON (GB_TEST_HOOK, GB-042: the deployed container keeps it off), builds a
@@ -30,7 +31,7 @@
 //      squashed enemies, borrowed coins, ground tiles, skies). No browser needed.
 //   5b. themes follow the view (GB-110): a top-down-only theme is refused for a platformer
 //      (400 errors:theme_view_mismatch); the assistant opens on three view cards and the
-//      top-down view lists adventure, arcade and other idea only (skipped when apps/web/dist is stale).
+//      top-down view lists adventure, maze, shooter, arcade and other idea (skipped when apps/web/dist is stale).
 //   5c. the theme panel (GB-098): Régler > Changer de thème > another card repaints the game, the
 //      iframe reloads, assets.json has the new theme and the enemy still animates (skipped like 4).
 //   6. 3D (GB-117, GB-118, GB-111: software WebGL, WebGL canvas not empty): a space explore-3d game is a plain with theme models as scenery, a
@@ -43,6 +44,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { GENRE_VIEWS } from '@game-builder/shared';
 import { api, startStudio as startStudioServer } from './server.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -222,6 +224,57 @@ GAMES.topdownShip = {
   animations: [],
   shipHero: 'kenney-pixel-shmup/0000',
 };
+// GB-127: the new genres of each view. The side race drives right from the start line (after the
+// countdown) and must fly off a ramp; the maze walks down or right from the spawn cell (one of the
+// two is always open) and its walls follow the theme; the shooter fires at its first wave.
+GAMES.race2d = {
+  genre: 'side-race',
+  theme: 'grassland',
+  values: {
+    enemies: true,
+    enemyCount: 3,
+    collectCoins: true,
+    useLives: false,
+    useTimer: false,
+    obstacleCount: 0,
+    rampCount: 6,
+  },
+  keys: ['right'],
+  held: ['ArrowRight'],
+  animations: [],
+  minMove: 400,
+  sideRace: true,
+};
+GAMES.maze = {
+  genre: 'maze',
+  style: 'pixel-art',
+  theme: 'dungeon',
+  values: { enemies: false, useLives: false, useTimer: false, corridorWidth: 2, mazeSize: 6 },
+  keys: ['right', 'down'],
+  held: ['ArrowRight', 'ArrowDown'],
+  animations: [],
+  minMove: 50,
+  /** Distance walked right plus down from the spawn cell (the top-left corner of the maze). */
+  pos: (state) => state.game.player.x + state.game.player.y,
+  mazeWall: 'wall',
+};
+GAMES.shooter = {
+  genre: 'topdown-shooter',
+  theme: 'space',
+  values: {
+    enemies: true,
+    useLives: false,
+    useTimer: false,
+    enemyCount: 3,
+    waveCount: 2,
+    enemySpeed: 40,
+  },
+  keys: ['right', 'jump'],
+  held: ['ArrowRight', 'Space'],
+  animations: [],
+  minMove: 100,
+  shooter: true,
+};
 const MIN_MOVE = 150; // px the hero must travel (2D games)
 const MOVE_TIMEOUT_MS = 10000; // software rendering in the iframe is slow: wait for the distance
 
@@ -280,7 +333,7 @@ async function applySheetSlots(dataDir, id, sheets, game) {
 /** View of a game of this genre for the first wizard step (GB-110). */
 function viewOfGame(genre, dimension = '2d') {
   if (dimension === '3d') return '3d';
-  return genre === 'topdown-adventure' ? 'topdown' : 'side';
+  return GENRE_VIEWS[genre]?.[0] ?? 'side';
 }
 
 /** A themed game made as the wizard does it. */
@@ -325,6 +378,16 @@ async function waitForLevel(page, getState) {
     if (state?.game?.player && state.canvases?.length) return state;
     if (Date.now() > deadline) throw new Error('the game never started (no hero, no canvas)');
     await sleep(250);
+  }
+}
+
+/** The side race (GB-127) only moves once its "3, 2, 1" countdown is over. */
+async function waitForCountdown(page, read) {
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    const state = await read();
+    if (!(state.game.countdown > 0)) return;
+    await sleep(200);
   }
 }
 
@@ -447,6 +510,59 @@ async function checkRaceDrive(page, game) {
   );
 }
 
+/** GB-127: the side race starts after its countdown, the kart flies off a ramp, rivals race too. */
+async function checkSideRace(page, game) {
+  if (!game.sideRace) return;
+  const read = () => page.evaluate(() => window.__gbtest.state());
+  let state = await read();
+  check(state.game.track.ramps > 0, `the track has ramps (${state.game.track.ramps})`);
+  check(state.game.rivals.length === 3, `three rivals line up (${state.game.rivals.length})`);
+  await page.evaluate(() => window.__gbtest.hold('right'));
+  const deadline = Date.now() + 30000;
+  let flew = false;
+  while (Date.now() < deadline && state.game.status === 'playing') {
+    if (state.game.player.onGround === false) flew = true;
+    if (flew && state.game.raceTime > 3) break;
+    await sleep(100);
+    state = await read();
+  }
+  await page.evaluate(() => window.__gbtest.release());
+  check(flew, `the kart left the ground on a ramp (x ${state.game.player.x})`);
+  check(
+    state.game.raceTime > 0,
+    `the race clock runs after the countdown (${state.game.raceTime} s)`,
+  );
+  check(
+    state.game.rivals.some((x) => x > state.game.track.startX),
+    `the rivals drive too (${state.game.rivals.join(', ')})`,
+  );
+}
+
+/** GB-127: the walls of the maze follow the theme (dungeon: walls), the hero walks its corridors. */
+function checkMaze(state, game) {
+  if (!game.mazeWall) return;
+  const map = state.game.map;
+  check(map?.wall === game.mazeWall, `theme ${game.theme}: maze walls ${map?.wall}`);
+  check((map?.pathLength ?? 0) > 10, `the exit is far from the spawn (${map?.pathLength} tiles)`);
+}
+
+/** GB-127: holding fire shoots at the first wave; the auto aim beats monsters. */
+async function checkShooter(page, game) {
+  if (!game.shooter) return;
+  const read = () => page.evaluate(() => window.__gbtest.state());
+  await page.evaluate(() => window.__gbtest.hold('jump'));
+  const deadline = Date.now() + 30000;
+  let state = await read();
+  while (Date.now() < deadline && state.game.kills < 2 && state.game.status === 'playing') {
+    await sleep(200);
+    state = await read();
+  }
+  await page.evaluate(() => window.__gbtest.release());
+  check(state.game.shots > 0, `the hero shoots (${state.game.shots} shots)`);
+  check(state.game.wave >= 1, `a wave of monsters came (wave ${state.game.wave})`);
+  check(state.game.kills >= 2, `the shots beat monsters (${state.game.kills} beaten)`);
+}
+
 /**
  * GB-103: stomping an enemy of a themed game swaps it to the squashed picture of the theme
  * (`art_enemy_hurt`, GB-068). Only for platformers whose theme has one (hurtUrl in assets.json).
@@ -510,6 +626,8 @@ async function playDirect(browser, base, id, slots, game) {
 
   checkSky(first, slots, game);
   checkWorld(first, game);
+  checkMaze(first, game);
+  if (game.sideRace) await waitForCountdown(page, read);
   const x0 = positionOf(game, first);
   const held = await holdUntilMoved(page, read, x0, game);
   check(
@@ -525,6 +643,8 @@ async function playDirect(browser, base, id, slots, game) {
   await checkWebglCanvas(page, game);
   await page.evaluate(() => window.__gbtest.release());
   await checkRaceDrive(page, game);
+  await checkSideRace(page, game);
+  await checkShooter(page, game);
   const released = await read();
   check(released.held.length === 0, 'release() lets go of every key');
   check(
@@ -795,11 +915,13 @@ async function checkViewStep(browser, base) {
       .getByRole('radio')
       .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
     check(
-      names.length === 3 &&
+      names.length === 5 &&
         names.some((n) => /Aventure vue du dessus/.test(n)) &&
+        names.some((n) => /Labyrinthe/.test(n)) &&
+        names.some((n) => /Tir vue du dessus/.test(n)) &&
         names.some((n) => /Arcade/.test(n)) &&
         names.some((n) => /Autre idée/.test(n)),
-      `top-down view: adventure, arcade and other idea only (${names.length} cards)`,
+      `top-down view: adventure, maze, shooter (GB-127), arcade and other idea (${names.length} cards)`,
     );
   } finally {
     await page.close();
@@ -978,9 +1100,11 @@ try {
     throw new Error(`theme "${THEME}" is not in the asset index of ${assetsDir}`);
 
   const only = process.env.GB_SMOKE_ONLY; // 'chat': only the chat reattach scenario, 'ui': only the studio pages of GB-110 / GB-098 (dev aid)
-  if (!only) await checkThemeSwitches(studio.base, dataDir);
-  if (!only) await checkThemeViews(studio.base);
-  if (!only) await checkWorldFollowsTheme(studio.base, dataDir);
+  // GB_SMOKE_GAMES=race2d,maze: only these games of GAMES, nothing else (dev aid).
+  const pickedGames = process.env.GB_SMOKE_GAMES?.split(',').filter(Boolean);
+  if (!only && !pickedGames) await checkThemeSwitches(studio.base, dataDir);
+  if (!only && !pickedGames) await checkThemeViews(studio.base);
+  if (!only && !pickedGames) await checkWorldFollowsTheme(studio.base, dataDir);
 
   // Headless needs no display; a stale DISPLAY makes the GPU process hang. Software WebGL.
   const { DISPLAY: _display, ...env } = process.env;
@@ -995,7 +1119,10 @@ try {
     ],
   });
   const problems = [];
-  for (const [name, game] of only ? [] : Object.entries(GAMES)) {
+  const games = Object.entries(GAMES).filter(
+    ([name]) => !pickedGames || pickedGames.includes(name),
+  );
+  for (const [name, game] of only ? [] : games) {
     console.log(`== ${name} ==`);
     const id = await createThemedGame(studio.base, game, dataDir);
     const slots = JSON.parse(
@@ -1004,12 +1131,13 @@ try {
     problems.push(...(await playDirect(browser, studio.base, id, slots, game)));
     problems.push(...(await playFromStudio(browser, studio.base, id, slots, game)));
   }
-  if (only !== 'ui') problems.push(...(await checkChatReattach(browser, studio.base, dataDir)));
-  if (!only || only === 'ui') {
+  if (only !== 'ui' && !pickedGames)
+    problems.push(...(await checkChatReattach(browser, studio.base, dataDir)));
+  if ((!only || only === 'ui') && !pickedGames) {
     problems.push(...(await checkViewStep(browser, studio.base)));
     problems.push(...(await checkThemePanel(browser, studio.base, dataDir)));
   }
-  if (!only) {
+  if (!only && !pickedGames) {
     problems.push(...(await playArcadeKeyedHero(browser, studio.base)));
     problems.push(...(await playArcadeKeyedHero(browser, studio.base, 'kenney-pixel-shmup/0004')));
   }

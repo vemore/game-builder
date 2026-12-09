@@ -20,6 +20,10 @@ export const TEMPLATE_IDS = [
   'explore-3d',
   'race-3d',
   'arcade-canvas',
+  // GB-127: new genres per view.
+  'race-2d',
+  'maze-2d',
+  'shooter-2d',
 ] as const;
 export const TemplateIdSchema = z.enum(TEMPLATE_IDS);
 export type TemplateId = z.infer<typeof TemplateIdSchema>;
