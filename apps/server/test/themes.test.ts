@@ -597,6 +597,17 @@ describe('changing the theme after generation (GB-070)', () => {
     expect(file.slots.coin?.url).toBe('/assets/px-sand/Items/coinSilver.png');
   });
 
+  it('GB-108: a slot marked from the theme is repainted even if the index changed since', async () => {
+    const id = await themedGame('grassland');
+    expect(slotsOf(id).slots.enemy?.from).toBe('theme');
+    // Simulate an older index: the stored picture is not what the theme would pick today.
+    const file = slotsOf(id);
+    file.slots.coin = { url: '/assets/old-index/coin.png', from: 'theme' };
+    writeFileSync(gameFile(id, 'assets.json'), JSON.stringify(file));
+    await answer(id, { stepId: 'theme', value: 'desert' });
+    expect(slotsOf(id).slots.coin?.url).toBe('/assets/px-sand/Items/coinSilver.png');
+  });
+
   it('keeps the colours and the slots the child changed', async () => {
     const id = await themedGame('grassland');
     await patch(id, { skyColor: '#112233' });

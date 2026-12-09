@@ -912,6 +912,15 @@ export class ProjectStore {
     wizard: Readonly<Record<string, string>>,
     wanted: readonly string[],
   ): Promise<AssetSlotsFile['slots']> {
+    // GB-108: mark what the wizard fills, so a later theme change knows it was not a choice.
+    const picks = await this.rawSlotPicks(wizard, wanted);
+    return Object.fromEntries(Object.entries(picks).map(([k, v]) => [k, { ...v, from: 'theme' }]));
+  }
+
+  private async rawSlotPicks(
+    wizard: Readonly<Record<string, string>>,
+    wanted: readonly string[],
+  ): Promise<AssetSlotsFile['slots']> {
     if (wanted.length === 0) return {};
     const themeId = wizard.theme;
     if (!themeId) return pickTagSlots(await this.assets.entries(), wanted);
@@ -1015,7 +1024,10 @@ export class ProjectStore {
     const was = await this.slotPicks(before, slotKeys);
     const replaceable = slotKeys.filter((k) => {
       const current = file.slots[k];
-      if (!current || (was[k] !== undefined && sameSlot(current, was[k]))) return true;
+      // GB-108: a slot marked by the wizard is the theme's; older games fall back to comparing
+      // with what the old theme would write today.
+      if (!current || current.from === 'theme') return true;
+      if (was[k] !== undefined && sameSlot(current, was[k])) return true;
       // The best sky of a theme depends on the packs installed when the game was made (GB-062):
       // any sky of the old theme was put there by the wizard.
       return k === 'sky' && skyChoices(before.theme).some((c) => skyUrl(c) === current.url);
