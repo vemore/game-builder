@@ -61,6 +61,15 @@ L'extension Chrome était déconnectée : aucun des 21 tickets du workflow n'a �
   - Curseurs modifiés juste avant un changement de thème : les valeurs sont conservées.
   - Textes FR et EN des nouvelles chaînes, et des faits « Le sais-tu ? ».
 
+- [ ] **GB-117 et GB-118, décor 3D par thème et course 3D** (http://192.168.1.147:8098, après redéploiement) :
+  - Course : ressenti et performances sur un vrai GPU ; les piliers du portique de départ cadrent en partie la vue à la ligne de départ ; les émojis du HUD s'affichent (tofu en Chromium sans police).
+  - Courses sur circuits serrés (`twisty`, `trackLength` 600) avec un `trackWidth` large ; bande de piste sans z-fighting avec les bordures (`polygonOffset`, non vérifié dans un navigateur).
+  - Échelle de la nourriture et du château : gâteaux, burgers et catapultes géants à côté du héros (voulu mais subjectif).
+  - Méga-kits `fantasy-props` et `scifi` : désormais texturés mais vus seulement sous SwiftShader ; le scifi paraît sombre.
+  - Ville low-poly : bâtiments gris non texturés et premier plan clairsemé (GB-131).
+  - Cartes de thème 3D de l'assistant (`wizard-theme-*.png` pris mais non lus) ; captures non relues : animals, grassland, pirates, spooky, abstract, racing ; clips d'aperçu explore-3d et de règles de course (score, minuteur).
+  - Ancien projet explore-3d : ouvre sans erreur (slot `tree`, GB-133).
+
 ## Méthode
 
 - Le crochet de test est coupé sur l'instance déployée. Pour maintenir des touches ou provoquer un échec, lancer un serveur de test à part avec `GB_TEST_HOOK=1` et un dossier de données temporaire.

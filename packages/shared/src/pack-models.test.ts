@@ -60,8 +60,11 @@ describe('hand-picked 3D models against the downloaded library (GB-117)', () => 
       entries: { path: string }[];
     };
     const known = new Set(manifest.entries.map((e) => e.path));
+    // A partial library (a dev checkout) lacks whole packs: only check the packs it has.
+    const knownPacks = new Set(manifest.entries.map((e) => e.path.split('/')[0]));
     const missing: string[] = [];
     for (const [pack, roles] of Object.entries(PACK_MODEL_ITEMS)) {
+      if (!knownPacks.has(pack)) continue;
       for (const items of Object.values(roles)) {
         for (const item of items ?? []) {
           if (!known.has(`${pack}/${item.file}`)) missing.push(`${pack}/${item.file}`);
