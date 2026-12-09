@@ -70,6 +70,14 @@ L'extension Chrome était déconnectée : aucun des 21 tickets du workflow n'a �
   - Cartes de thème 3D de l'assistant (`wizard-theme-*.png` pris mais non lus) ; captures non relues : animals, grassland, pirates, spooky, abstract, racing ; clips d'aperçu explore-3d et de règles de course (score, minuteur).
   - Ancien projet explore-3d : ouvre sans erreur (slot `tree`, GB-133).
 
+- [ ] **GB-100, voitures de Roguelike Modern City** (http://192.168.1.147:8098, après redéploiement et `npm run assets:index` pour produire `_composed/`, `composites.json` et les héros composés) :
+  - `GET /api/packs` renvoie `compose` (état `off` ou `done`) ; `/api/health` répond.
+  - Projet pixel art en vue du dessus, thème Grande ville / Roguelike : étape Héros, bibliothèque, recherche « voiture » : voitures entières (grise, orange, verte lisibles), sans marge ni magenta.
+  - Voiture choisie comme héros puis jeu : elle regarde à droite, se retourne en miroir vers la gauche, taille plausible à côté des arbres et des rochers (la voiture fait 36x24 px, le sapin 12x29 px ; GB-139 si l'échelle gêne).
+  - Décor (`decor`) : voitures et arbres entiers (plus de demi-arbres).
+  - Cartes de thème Roguelike City : aperçu affiché, héros composé classé après les vrais personnages.
+  - Fichiers `/_composed/` servis en `no-cache` (revalidation).
+
 ## Méthode
 
 - Le crochet de test est coupé sur l'instance déployée. Pour maintenir des touches ou provoquer un échec, lancer un serveur de test à part avec `GB_TEST_HOOK=1` et un dossier de données temporaire.
