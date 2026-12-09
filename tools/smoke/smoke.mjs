@@ -33,7 +33,7 @@
 //      top-down view lists adventure, arcade and other idea only (skipped when apps/web/dist is stale).
 //   5c. the theme panel (GB-098): Régler > Changer de thème > another card repaints the game, the
 //      iframe reloads, assets.json has the new theme and the enemy still animates (skipped like 4).
-//   6. 3D (GB-117, GB-118): a space explore-3d game is a plain with theme models as scenery, a
+//   6. 3D (GB-117, GB-118, GB-111: software WebGL, WebGL canvas not empty): a space explore-3d game is a plain with theme models as scenery, a
 //      city race drives round a generated circuit in a closed loop (checkpoints, on track), and
 //      changing the theme of an island game changes its world shape (space -> town: streets).
 // Exit code 1 and the list of failures on any problem. Never touches the deployed data.
@@ -477,6 +477,22 @@ async function checkSquashed(page, slots, game) {
   );
 }
 
+/**
+ * GB-111: a 3D game must really render with the software WebGL of the test browser: a WebGL
+ * canvas exists and the picture is not a flat colour (a blank canvas compresses to a tiny PNG).
+ */
+async function checkWebglCanvas(page, game) {
+  if (game.dimension !== '3d') return;
+  const webgl = await page.evaluate(() => {
+    const c = document.querySelector('canvas');
+    if (!c) return false;
+    return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
+  });
+  check(webgl, 'the 3D game draws on a WebGL canvas');
+  const shot = await page.screenshot();
+  check(shot.length > 8000, `the 3D canvas is not empty (${shot.length} bytes)`);
+}
+
 async function playDirect(browser, base, id, slots, game) {
   console.log('Game page (/games/<id>/index.html?gbtest=1)');
   const problems = [];
@@ -506,6 +522,7 @@ async function playDirect(browser, base, id, slots, game) {
     positionOf(game, held) > x0 + (game.minMove ?? MIN_MOVE),
     `the held keys moved the hero (${x0} -> ${positionOf(game, held)})`,
   );
+  await checkWebglCanvas(page, game);
   await page.evaluate(() => window.__gbtest.release());
   await checkRaceDrive(page, game);
   const released = await read();

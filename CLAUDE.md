@@ -40,3 +40,5 @@ Cadre machine (Android, émulateur, Flutter, Godot) : [../DEV-TOOLS.md](../DEV-T
 ## Tests navigateur
 
 - Le Chrome de test doit utiliser **http://192.168.1.147:8098** : `http://localhost:8098` ne charge pas dans ce navigateur (autre hôte ou résolution vers `::1`), alors que `curl localhost:8098` répond. Le conteneur publie 192.168.1.147:8098 et 127.0.0.1:8098 (pas `::1`) ; le serveur écoute sur 0.0.0.0, ce qui suffit pour l'IP du réseau local.
+- **Chrome connecté** : avant tout test navigateur, vérifier que l'extension est connectée (`list_connected_browsers` non vide ; sinon prévenir l'utilisateur avant de tester, ne pas se rabattre en silence sur Playwright). Le Chrome connecté peut être celui du PC Windows de l'utilisateur, sur le réseau local : il joint `http://192.168.1.147:<port>`, donc un serveur de test lancé avec `HOST=0.0.0.0` sur un port libre est joignable.
+- **WebGL en test de fumée** : `npm run smoke` lance Chromium avec le rendu WebGL logiciel (`--use-angle=swiftshader --enable-unsafe-swiftshader`) et joue un jeu `explore-3d` et un `race-3d` (pas d'erreur console, héros ou véhicule qui bouge, canvas WebGL non vide).
