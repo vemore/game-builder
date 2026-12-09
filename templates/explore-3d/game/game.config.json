@@ -235,6 +235,42 @@
       "value": "#8fd3ff"
     },
     {
+      "key": "sky",
+      "type": "select",
+      "group": "look",
+      "labelKey": "params:explore-3d.sky.label",
+      "explainKey": "params:explore-3d.sky.explain",
+      "options": [
+        {
+          "value": "auto",
+          "labelKey": "params:explore-3d.sky.options.auto",
+          "swatch": ["#8fd3ff", "#ffffff"]
+        },
+        {
+          "value": "day",
+          "labelKey": "params:explore-3d.sky.options.day",
+          "swatch": ["#3f95e0", "#bfe4ff"]
+        },
+        {
+          "value": "sunset",
+          "labelKey": "params:explore-3d.sky.options.sunset",
+          "swatch": ["#4b3a85", "#ff9a5c"]
+        },
+        {
+          "value": "night",
+          "labelKey": "params:explore-3d.sky.options.night",
+          "swatch": ["#050a22", "#2a3a78"]
+        },
+        {
+          "value": "space",
+          "labelKey": "params:explore-3d.sky.options.space",
+          "swatch": ["#02020a", "#1b1440"]
+        }
+      ],
+      "default": "auto",
+      "value": "auto"
+    },
+    {
       "key": "useSkyImage",
       "type": "boolean",
       "group": "look",

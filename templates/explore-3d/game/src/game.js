@@ -6,6 +6,7 @@ import { Hero } from './hero.js';
 import { Collectibles } from './collectibles.js';
 import { ChaseCamera } from './camera.js';
 import { Hud } from './hud.js';
+import { loadSkyChoice } from './sky.js';
 import { setOutlineViewport } from './toon.js';
 import { t } from './strings.js';
 
@@ -38,13 +39,15 @@ export class Game {
    * @param {object} opts.values   flat config values; this object is mutated by applyConfig()
    * @param {{hero: THREE.Object3D|null, tree: THREE.Object3D|null}} opts.models optional glTF models
    * @param {object|null} opts.sky   sky picture of the `sky` slot (sky.js), null for the plain colour
+   * @param {string} [opts.slotSkyUrl] URL of the `sky` slot (the `auto` choice of the sky parameter)
    * @param {object} opts.input    result of createInput()
    */
-  constructor({ container, hudRoot, values, models, sky = null, input }) {
+  constructor({ container, hudRoot, values, models, sky = null, slotSkyUrl, input }) {
     this.container = container;
     this.values = values;
     this.models = models;
     this.sky = sky;
+    this.slotSkyUrl = slotSkyUrl; // the sky of the theme, what `sky: auto` shows
     this.input = input;
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -143,12 +146,28 @@ export class Game {
       return;
     }
     // Live updates, no restart.
+    if (changed.includes('sky')) this.changeSky();
     this.world.applyLook(this.values);
     if (changed.includes('heroColor')) this.hero.setColor(this.values.heroColor);
     if (changed.includes('timeLimit') && this.state === 'playing') {
       // Give or take the difference so a slider drag does not reset the countdown.
       this.timeLeft = Math.max(1, this.timeLeft + (this.values.timeLimit - oldTimeLimit));
     }
+  }
+
+  /** The child picked another sky (GB-114): load it, the last pick wins, the look follows. */
+  changeSky() {
+    const pick = this.values.sky;
+    const token = (this.skyToken = (this.skyToken ?? 0) + 1);
+    loadSkyChoice(pick, this.slotSkyUrl).then((next) => {
+      if (token !== this.skyToken) {
+        next?.texture.dispose();
+        return;
+      }
+      this.sky = next;
+      this.world.setSky(next);
+      this.world.applyLook(this.values);
+    });
   }
 
   addScore(points) {

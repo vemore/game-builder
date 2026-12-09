@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GameConfig } from '@game-builder/shared';
 import { api } from '../api/client';
 import { sampleConfig } from '../test/fixtures';
 import { renderApp } from '../test/render';
@@ -58,5 +59,45 @@ describe('ParamsPanel', () => {
     );
     fireEvent.click(screen.getByRole('switch'));
     expect(onLiveChange).toHaveBeenCalledWith({ enemies: false });
+  });
+
+  it('shows a preview swatch in front of the choices that have one (GB-114)', () => {
+    const onLiveChange = vi.fn();
+    const config: GameConfig = {
+      schemaVersion: 1,
+      params: [
+        {
+          key: 'sky',
+          type: 'select',
+          group: 'look',
+          labelKey: 'params:test.sky.label',
+          explainKey: 'params:test.sky.explain',
+          options: [
+            {
+              value: 'day',
+              labelKey: 'params:test.sky.options.day',
+              swatch: ['#3f95e0', '#bfe4ff'],
+            },
+            { value: 'plain', labelKey: 'params:test.sky.options.plain' },
+          ],
+          default: 'day',
+          value: 'day',
+        },
+      ],
+    };
+    renderApp(
+      <ParamsPanel
+        projectId="my-game"
+        config={config}
+        onLiveChange={onLiveChange}
+        onSaved={vi.fn()}
+      />,
+    );
+    const swatch = screen.getByTestId('swatch-day');
+    expect(swatch.style.background).toContain('linear-gradient');
+    expect(screen.queryByTestId('swatch-plain')).toBeNull();
+    const [, plain] = screen.getAllByRole('radio');
+    fireEvent.click(plain!);
+    expect(onLiveChange).toHaveBeenCalledWith({ sky: 'plain' });
   });
 });

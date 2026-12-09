@@ -7,7 +7,8 @@ import path from 'node:path';
 import { REPO_ROOT } from '../src/lib/paths.mjs';
 
 const GAME = path.join(REPO_ROOT, 'templates/explore-3d/game');
-const { averageColor, lightFactor } = await import(path.join(GAME, 'src/sky.js'));
+const { averageColor, lightFactor, skyPictureUrls, skyGradientKind, SKY_KINDS, SKY_GRADIENTS } =
+  await import(path.join(GAME, 'src/sky.js'));
 
 const pixels = (rgb, count) =>
   Uint8ClampedArray.from(Array.from({ length: count }, () => [...rgb, 255]).flat());
@@ -46,4 +47,45 @@ test('the sky slot is declared, translated and switchable (GB-062)', () => {
     assert.ok(loc.templates['explore-3d'].slots.sky, `${lng} slot label`);
     assert.ok(loc.params['explore-3d'].useSkyImage.label, `${lng} param label`);
   }
+});
+
+test('GB-114: each value of the sky parameter names a skybox of the library and has a gradient', () => {
+  assert.deepEqual(SKY_KINDS, ['day', 'sunset', 'night', 'space']);
+  for (const kind of SKY_KINDS) {
+    const urls = skyPictureUrls(kind, '/assets/theme-sky.png');
+    assert.ok(urls.length > 0);
+    for (const url of urls)
+      assert.match(url, /^\/assets\/kenney-skyboxes-[a-z0-9-]+\/Skyboxes\/[^/]+\.png$/);
+    assert.equal(skyGradientKind(kind), kind);
+    assert.equal(SKY_GRADIENTS[kind].stops.length, 3);
+  }
+  // The space sky falls back to the starter pack when the full profile is not installed.
+  assert.ok(skyPictureUrls('space').length > 1);
+});
+
+test('GB-114: auto (or an unknown value) keeps the sky of the theme, else the plain colour', () => {
+  for (const choice of ['auto', undefined, '', 'volcano']) {
+    assert.deepEqual(skyPictureUrls(choice, '/assets/theme-sky.png'), ['/assets/theme-sky.png']);
+    assert.deepEqual(skyPictureUrls(choice, undefined), []);
+    assert.equal(skyGradientKind(choice), null);
+  }
+});
+
+test('GB-114: the sky parameter has a label, an explanation and a preview per value, FR and EN', () => {
+  const config = JSON.parse(fs.readFileSync(path.join(GAME, 'game.config.json'), 'utf8'));
+  const param = config.params.find((p) => p.key === 'sky');
+  assert.equal(param.type, 'select');
+  assert.equal(param.default, 'auto');
+  assert.deepEqual(
+    param.options.map((o) => o.value),
+    ['auto', ...SKY_KINDS],
+  );
+  for (const lang of ['fr', 'en']) {
+    const file = path.join(REPO_ROOT, `templates/explore-3d/locales/${lang}.json`);
+    const texts = JSON.parse(fs.readFileSync(file, 'utf8')).params['explore-3d'].sky;
+    assert.ok(texts.label && texts.explain);
+    for (const option of param.options)
+      assert.ok(texts.options[option.value], `${lang} ${option.value}`);
+  }
+  for (const option of param.options) assert.ok(option.swatch?.length >= 2, option.value);
 });
