@@ -16,9 +16,10 @@ import { t } from './strings.js';
  * Every other parameter is read every frame, or applied immediately in applyConfig().
  */
 const REBUILD_KEYS = new Set([
-  'islandSize',
+  'worldLayout',
+  'worldSize',
   'hilliness',
-  'treeCount',
+  'decorCount',
   'coinCount',
   'terrainSeed',
   'collectCoins',
@@ -37,7 +38,7 @@ export class Game {
    * @param {HTMLElement} opts.container element holding the canvas
    * @param {HTMLElement} opts.hudRoot element holding the HUD
    * @param {object} opts.values   flat config values; this object is mutated by applyConfig()
-   * @param {{hero: THREE.Object3D|null, tree: THREE.Object3D|null}} opts.models optional glTF models
+   * @param {{hero: THREE.Object3D|null, decor: object}} opts.models optional glTF models (see assets.js)
    * @param {object|null} opts.sky   sky picture of the `sky` slot (sky.js), null for the plain colour
    * @param {string} [opts.slotSkyUrl] URL of the `sky` slot (the `auto` choice of the sky parameter)
    * @param {object} opts.input    result of createInput()
@@ -226,7 +227,11 @@ export class Game {
     this.hero.update(dt, input, this.chase.yaw, world);
 
     // Falling into the sea: back to the start (and a life lost when lives are on).
-    if (this.hero.y < -0.3 && world.heightAt(this.hero.x, this.hero.z) < -0.3) {
+    if (
+      world.waterLevel !== null &&
+      this.hero.y < -0.3 &&
+      world.heightAt(this.hero.x, this.hero.z) < -0.3
+    ) {
       this.hud.toast(t('toast.fell'));
       this.respawn();
       if (v.useLives) {

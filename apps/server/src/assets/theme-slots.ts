@@ -91,7 +91,7 @@ const LIVELY = ['walk', 'move', 'run', 'fly', 'swim', 'spin', 'loop', 'idle'];
 const MAX_SIDE = 160;
 
 /** Lowercase words of a file name or a subject, camelCase and snake_case split. */
-const words = (text: string) =>
+export const words = (text: string) =>
   text
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .toLowerCase()
@@ -178,8 +178,11 @@ interface Candidate {
   make: () => Slot;
 }
 
+/** Manifest entries by path (cached per entries array). */
 const byPath = new WeakMap<readonly AssetManifestEntry[], Map<string, AssetManifestEntry>>();
-function entryIndex(entries: readonly AssetManifestEntry[]): Map<string, AssetManifestEntry> {
+export function entryIndex(
+  entries: readonly AssetManifestEntry[],
+): Map<string, AssetManifestEntry> {
   let map = byPath.get(entries);
   if (!map) {
     map = new Map(entries.map((e) => [e.path, e]));

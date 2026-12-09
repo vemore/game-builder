@@ -31,4 +31,21 @@ describe('theme palettes (GB-055, GB-057)', () => {
     expect(computeThemeValues({}, 'desert')).toEqual({});
     expect(computeThemeValues(meta, 'invented')).toEqual({});
   });
+
+  it('also gives the 3D world shape of the theme (GB-117)', () => {
+    const meta = {
+      themeColors: { sky: 'skyColor', ground: 'groundColor' },
+      themeWorld: { layout: 'worldLayout' },
+    };
+    expect(computeThemeValues(meta, 'city')).toEqual({
+      skyColor: THEME_PALETTES.city.sky,
+      groundColor: THEME_PALETTES.city.ground,
+      worldLayout: 'streets',
+    });
+    expect(computeThemeValues(meta, 'invented')).toEqual({});
+    // A template that maps no shape keeps its own.
+    expect(computeThemeValues({ themeColors: meta.themeColors }, 'city')).not.toHaveProperty(
+      'worldLayout',
+    );
+  });
 });

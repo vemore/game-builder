@@ -4,10 +4,29 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadSkyChoice } from './sky.js';
+import { readDecorSlots } from './decor-slots.js';
 
-const loader = new GLTFLoader();
+/**
+ * Two Quaternius megakits ship their glTF files with textures named relative to the model but
+ * stored in the `Textures/` folder of the pack: the browser asks for a file that is not there
+ * (404 without CORS headers, a console error, an untextured model). Ask for the right one.
+ */
+const TEXTURE_PACKS = ['quaternius-fantasy-props-megakit', 'quaternius-modular-scifi-megakit'];
+export function fixTextureUrl(url) {
+  const m = /^(.*\/assets\/([^/]+))\/(?:[^?#]*\/)?([^/?#]+\.(?:png|jpe?g))(\?.*)?$/i.exec(url);
+  if (!m || !TEXTURE_PACKS.includes(m[2]) || /\/Textures\//.test(url)) return url;
+  return `${m[1]}/Textures/${m[3]}`;
+}
 
-/** Load one model and scale it so its height is `targetHeight`. Resolves to null on any failure. */
+const manager = new THREE.LoadingManager();
+manager.setURLModifier(fixTextureUrl);
+const loader = new GLTFLoader(manager);
+
+/**
+ * Load one model and scale it so its height is `targetHeight`. Resolves to null on any failure.
+ * The result is a group standing on y = 0, centred on x/z, with `userData.footprint` = { w, d }
+ * (size on the ground after scaling) and `userData.height`.
+ */
 export async function loadModel(url, targetHeight) {
   if (!url || !/\.(glb|gltf)(\?.*)?$/i.test(url)) return null;
   try {
@@ -23,6 +42,9 @@ export async function loadModel(url, targetHeight) {
     root.position.set(-center.x, -box.min.y, -center.z);
     const holder = new THREE.Group();
     holder.add(root);
+    const fit = box.getSize(new THREE.Vector3());
+    holder.userData.footprint = { w: fit.x, d: fit.z };
+    holder.userData.height = fit.y;
     // Animation clips of the model (idle, walk...), played by the Hero.
     holder.userData.clips = gltf.animations ?? [];
     holder.traverse((o) => {
@@ -38,13 +60,28 @@ export async function loadModel(url, targetHeight) {
   }
 }
 
-/** Load the models named by the asset slots ({ hero, tree }). Missing slots resolve to null. */
+/**
+ * Load the models named by the asset slots. `hero` is the character; `decor` the scenery of
+ * GB-117: { landmark: Object3D[], prop: Object3D[], border: Object3D|null }. A model that cannot
+ * be loaded is left out (the world draws a primitive shape in its place).
+ */
 export async function loadSlotModels(slots) {
-  const [hero, tree] = await Promise.all([
+  const wanted = readDecorSlots(slots);
+  const load = async (item) => {
+    const model = await loadModel(item.url, item.height);
+    if (model) model.userData.water = item.water;
+    return model;
+  };
+  const [hero, landmark, prop, border] = await Promise.all([
     loadModel(slots?.hero?.url, 1.7),
-    loadModel(slots?.tree?.url, 3.5),
+    Promise.all(wanted.landmark.map(load)),
+    Promise.all(wanted.prop.map(load)),
+    wanted.border ? load(wanted.border) : null,
   ]);
-  return { hero, tree };
+  return {
+    hero,
+    decor: { landmark: landmark.filter(Boolean), prop: prop.filter(Boolean), border },
+  };
 }
 
 /**

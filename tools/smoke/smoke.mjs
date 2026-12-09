@@ -33,20 +33,17 @@
 //      top-down view lists adventure, arcade and other idea only (skipped when apps/web/dist is stale).
 //   5c. the theme panel (GB-098): Régler > Changer de thème > another card repaints the game, the
 //      iframe reloads, assets.json has the new theme and the enemy still animates (skipped like 4).
+//   6. 3D (GB-117, GB-118): a space explore-3d game is a plain with theme models as scenery, a
+//      city race drives round a generated circuit in a closed loop (checkpoints, on track), and
+//      changing the theme of an island game changes its world shape (space -> town: streets).
 // Exit code 1 and the list of failures on any problem. Never touches the deployed data.
-import {
-  appendFileSync,
-  copyFileSync,
-  existsSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { api, startStudio as startStudioServer } from './server.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
@@ -74,28 +71,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Controls the scripted AI turn of the chat reattach scenario. */
 const chatScript = { armed: false, gate: Promise.resolve(), open: () => undefined };
 
+/** The studio of this run; its runner follows `chatScript`, the rest comes from server.mjs. */
 async function startStudio(dataDir) {
-  const { buildApp } = await import('../../apps/server/src/app.ts');
-  const { loadServerConfig } = await import('../../apps/server/src/config.ts');
-  const { DEFAULT_QUOTA_CONFIG, QuotaGuard } = await import('@game-builder/quota');
-  const config = loadServerConfig({
-    ...process.env,
-    DATA_DIR: dataDir,
-    HOST: '127.0.0.1',
-    GB_TEST_HOOK: '1',
-    GB_PACK_VISION: 'off',
-    LOG_LEVEL: 'silent',
-  });
-  if (visionFile) {
-    await mkdir(config.stateDir, { recursive: true });
-    copyFileSync(visionFile, join(config.stateDir, 'pack-vision.json'));
-  }
-  config.assetsDir = assetsDir; // the library is only read
-  const guard = new QuotaGuard({
-    config: DEFAULT_QUOTA_CONFIG,
-    providers: [],
-    logger: { warn: () => undefined },
-  });
   // No AI in the smoke test, except for the scripted turn of the chat reattach scenario (GB-116).
   const runner = {
     run: async (input) => {
@@ -116,19 +93,7 @@ async function startStudio(dataDir) {
       return { outcome: 'success', sessionId: 'smoke', finalText: "J'ai changé ton jeu." };
     },
   };
-  const { app } = await buildApp({ config, guard, runner });
-  await app.listen({ port: 0, host: '127.0.0.1' });
-  return { app, config, base: `http://127.0.0.1:${app.server.address().port}` };
-}
-
-async function api(base, method, path, body) {
-  const res = await fetch(`${base}${path}`, {
-    method,
-    headers: body ? { 'content-type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) throw new Error(`${method} ${path}: HTTP ${res.status} ${await res.text()}`);
-  return res.json();
+  return startStudioServer({ dataDir, assetsDir, visionFile, runner });
 }
 
 /** Genres played by the test: wizard answer, config values, keys held, animated slots expected. */
@@ -171,6 +136,23 @@ const GAMES = {
     /** Distance of the hero from the spawn point (0, 0), whichever way the camera looks. */
     pos: (state) => Math.hypot(state.game.player.x, state.game.player.z),
     sky: true,
+    // GB-117: the space theme is a plain with scenery models (the world shape follows the theme).
+    world: 'plain',
+  },
+  // GB-118: a race on a generated circuit, driven in a closed loop (the hook says where to steer).
+  race3d: {
+    dimension: '3d',
+    genre: 'race-3d',
+    style: 'cartoon-3d',
+    theme: 'city',
+    values: { useTimer: false, laps: 3 },
+    keys: ['up'],
+    held: ['ArrowUp'],
+    animations: [],
+    minMove: 0.02 * 100, // progress points (lapsDone + progress, times 100)
+    pos: (state) => (state.game.race.lapsDone + state.game.race.progress) * 100,
+    sky: true,
+    race: true,
   },
 };
 /**
@@ -414,6 +396,57 @@ function checkSky(state, slots, game) {
   check(state.game.skyPicture === true, 'the game shows the sky picture as its background');
 }
 
+/** GB-117: the world shape of the theme and the scenery models actually placed. */
+function checkWorld(state, game) {
+  if (!game.world) return;
+  const world = state.game.world;
+  check(world?.layout === game.world, `theme ${game.theme}: world shape ${world?.layout}`);
+  check(
+    (world?.decorModels ?? 0) > 0,
+    `the scenery uses glTF models of the theme (${world?.decorModels} models, ${world?.decorPrimitives} primitives)`,
+  );
+}
+
+/**
+ * GB-118: drives the race in a closed loop. The hook reports `steer` (positive: hold left); the
+ * car must stay on the circuit, pass its checkpoints and complete a lap, with no error.
+ */
+async function checkRaceDrive(page, game) {
+  if (!game.race) return;
+  const read = () => page.evaluate(() => window.__gbtest.state());
+  let state = await read();
+  const deadline = Date.now() + 90000;
+  let offTrack = 0;
+  let samples = 0;
+  let best = 0;
+  let sawMiddle = false;
+  while (Date.now() < deadline) {
+    const race = state.game.race;
+    best = Math.max(best, race.lapsDone + race.progress);
+    if (race.checkpoint >= 3 && race.lapsDone === 0) sawMiddle = true;
+    if (race.lapsDone >= 1) break;
+    samples++;
+    if (!race.onTrack) offTrack++;
+    const keys = ['up'];
+    if (race.steer > 0.15) keys.push('left');
+    else if (race.steer < -0.15) keys.push('right');
+    await page.evaluate((k) => window.__gbtest.setKeys(k), keys);
+    await sleep(120);
+    state = await read();
+  }
+  await page.evaluate(() => window.__gbtest.release());
+  const race = state.game.race;
+  check(
+    race.lapsDone >= 1 && race.bestLap > 0,
+    `a full lap of the circuit is counted (lap ${race.lap}/${race.laps}, best ${race.bestLap} s)`,
+  );
+  check(sawMiddle, 'the checkpoints were passed on the way, before the lap was counted');
+  check(
+    offTrack <= samples * 0.15,
+    `the car stayed on the circuit (${offTrack}/${samples} samples off track)`,
+  );
+}
+
 /**
  * GB-103: stomping an enemy of a themed game swaps it to the squashed picture of the theme
  * (`art_enemy_hurt`, GB-068). Only for platformers whose theme has one (hurtUrl in assets.json).
@@ -460,6 +493,7 @@ async function playDirect(browser, base, id, slots, game) {
   }
 
   checkSky(first, slots, game);
+  checkWorld(first, game);
   const x0 = positionOf(game, first);
   const held = await holdUntilMoved(page, read, x0, game);
   check(
@@ -473,6 +507,7 @@ async function playDirect(browser, base, id, slots, game) {
     `the held keys moved the hero (${x0} -> ${positionOf(game, held)})`,
   );
   await page.evaluate(() => window.__gbtest.release());
+  await checkRaceDrive(page, game);
   const released = await read();
   check(released.held.length === 0, 'release() lets go of every key');
   check(
@@ -763,6 +798,7 @@ async function checkThemePanel(browser, base, dataDir) {
     { name: 'platformer', dimension: '2d', genre: 'platformer', style: 'pixel-art' },
     { name: 'topdown', dimension: '2d', genre: 'topdown-adventure', style: 'pixel-art' },
     { name: 'explore3d', dimension: '3d', genre: 'explore-3d', style: 'cartoon-3d' },
+    { name: 'race3d', dimension: '3d', genre: 'race-3d', style: 'cartoon-3d' },
   ];
   for (const game of cases) {
     const query = new URLSearchParams({
@@ -838,6 +874,31 @@ async function checkThemePanel(browser, base, dataDir) {
   return problems;
 }
 
+/** GB-117: changing the theme of an island game gives the world shape of the new theme. */
+async function checkWorldFollowsTheme(base, dataDir) {
+  console.log('== the world shape follows the theme (GB-117) ==');
+  const query = new URLSearchParams({ dimension: '3d', genre: 'explore-3d', style: 'cartoon-3d' });
+  const ids = (await api(base, 'GET', `/api/themes?${query}`)).themes.map((t) => t.id);
+  const from = ids.find((id) => id === 'space') ?? null;
+  const to = ids.find((id) => id === 'town' || id === 'city') ?? null;
+  if (!from || !to) {
+    console.log('  skipped: no space and town/city 3D themes in this library');
+    return;
+  }
+  const id = await createThemedGame(
+    base,
+    { dimension: '3d', genre: 'explore-3d', style: 'cartoon-3d', theme: from, values: {} },
+    dataDir,
+  );
+  const layout = () =>
+    JSON.parse(
+      readFileSync(join(dataDir, 'projects', id, 'game', 'game.config.json'), 'utf8'),
+    ).params.find((p) => p.key === 'worldLayout')?.value;
+  check(layout() === 'plain', `${from}: worldLayout is plain (${layout()})`);
+  await api(base, 'POST', `/api/projects/${id}/wizard`, { stepId: 'theme', value: to });
+  check(layout() === 'streets', `${to}: worldLayout is streets after the change (${layout()})`);
+}
+
 async function checkThemeSwitches(base, dataDir) {
   console.log('== theme changed after generation ==');
   const seen = { rects: 0, hurt: 0, sky: 0, ground: 0 };
@@ -854,6 +915,8 @@ async function checkThemeSwitches(base, dataDir) {
     ['2d', 'platformer', 'hand-drawn'],
     ['2d', 'topdown-adventure', 'hand-drawn'],
     ['3d', 'explore-3d', 'cartoon-3d'],
+    ['3d', 'explore-3d', 'low-poly'],
+    ['3d', 'race-3d', 'cartoon-3d'],
   ]) {
     const query = new URLSearchParams({ dimension, genre, style });
     const ids = (await api(base, 'GET', `/api/themes?${query}`)).themes.map((t) => t.id);
@@ -900,6 +963,7 @@ try {
   const only = process.env.GB_SMOKE_ONLY; // 'chat': only the chat reattach scenario, 'ui': only the studio pages of GB-110 / GB-098 (dev aid)
   if (!only) await checkThemeSwitches(studio.base, dataDir);
   if (!only) await checkThemeViews(studio.base);
+  if (!only) await checkWorldFollowsTheme(studio.base, dataDir);
 
   // Headless needs no display; a stale DISPLAY makes the GPU process hang. Software WebGL.
   const { DISPLAY: _display, ...env } = process.env;

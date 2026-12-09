@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "id": "race-3d",
+  "engine": "three",
+  "dimension": "3d",
+  "genres": ["race-3d"],
+  "nameKey": "templates:race-3d.name",
+  "descriptionKey": "templates:race-3d.description",
+  "preview": "thumbnail.svg",
+  "entry": "game/index.html",
+  "assetSlots": [
+    {
+      "key": "hero",
+      "labelKey": "templates:race-3d.slots.hero",
+      "kinds": ["model"]
+    },
+    {
+      "key": "landmark",
+      "labelKey": "templates:race-3d.slots.landmark",
+      "kinds": ["model"]
+    },
+    {
+      "key": "landmark2",
+      "labelKey": "templates:race-3d.slots.landmark2",
+      "kinds": ["model"]
+    },
+    {
+      "key": "landmark3",
+      "labelKey": "templates:race-3d.slots.landmark3",
+      "kinds": ["model"]
+    },
+    {
+      "key": "prop",
+      "labelKey": "templates:race-3d.slots.prop",
+      "kinds": ["model"]
+    },
+    {
+      "key": "prop2",
+      "labelKey": "templates:race-3d.slots.prop2",
+      "kinds": ["model"]
+    },
+    {
+      "key": "prop3",
+      "labelKey": "templates:race-3d.slots.prop3",
+      "kinds": ["model"]
+    },
+    {
+      "key": "border",
+      "labelKey": "templates:race-3d.slots.border",
+      "kinds": ["model"]
+    },
+    {
+      "key": "sky",
+      "labelKey": "templates:race-3d.slots.sky",
+      "kinds": []
+    }
+  ],
+  "themeColors": {
+    "sky": "skyColor",
+    "ground": "groundColor"
+  },
+  "wizardMapping": [
+    {
+      "when": {
+        "step": "style",
+        "choice": "low-poly"
+      },
+      "set": {
+        "visualStyle": "low-poly"
+      }
+    },
+    {
+      "when": {
+        "step": "style",
+        "choice": "cartoon-3d"
+      },
+      "set": {
+        "visualStyle": "cartoon-3d"
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "score"
+      },
+      "set": {
+        "showScore": true
+      },
+      "otherwise": {
+        "showScore": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "timer"
+      },
+      "set": {
+        "useTimer": true
+      },
+      "otherwise": {
+        "useTimer": false
+      }
+    }
+  ]
+}

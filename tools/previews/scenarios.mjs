@@ -70,7 +70,7 @@ const explore = (id, values, play, extra = {}) => ({
   id,
   template: 'explore-3d',
   dimension: '3d',
-  genre: values.heroMode === 'vehicle' ? 'race-3d' : 'explore-3d',
+  genre: 'explore-3d',
   style: values.visualStyle ?? 'low-poly',
   values,
   durationMs: 4000,
@@ -79,10 +79,42 @@ const explore = (id, values, play, extra = {}) => ({
   ...extra,
 });
 
+/** The race (GB-118): its own template, the generated circuit of the default settings. */
+const race = (id, values, extra = {}) => ({
+  id,
+  template: 'race-3d',
+  dimension: '3d',
+  genre: 'race-3d',
+  style: values.visualStyle ?? 'low-poly',
+  values,
+  durationMs: 4000,
+  warmupMs: 1500,
+  play: RACE_3D,
+  ...extra,
+});
+
+/**
+ * Follows the first bends of the default circuit (twisty, length 300, seed 7) from the start line:
+ * steering decisions of a pursuit driver simulated with the physics of the car (see
+ * a throw-away script over templates/race-3d/game/src/track.js: simulate it again when the track or the car change).
+ */
 const RACE_3D = route([
-  [['KeyW'], 2000],
-  [['KeyW', 'KeyD'], 1000],
-  [['KeyW', 'KeyA'], 1000],
+  [['KeyW', 'KeyD'], 300],
+  [['KeyW'], 500],
+  [['KeyW', 'KeyD'], 100],
+  [['KeyW'], 700],
+  [['KeyW', 'KeyA'], 100],
+  [['KeyW'], 900],
+  [['KeyW', 'KeyA'], 100],
+  [['KeyW'], 300],
+  [['KeyW', 'KeyA'], 100],
+  [['KeyW'], 200],
+  [['KeyW', 'KeyA'], 100],
+  [['KeyW'], 200],
+  [['KeyW', 'KeyA'], 100],
+  [['KeyW'], 100],
+  [['KeyW', 'KeyA'], 100],
+  [['KeyW'], 100],
 ]);
 const HERO_RUN = runRight();
 
@@ -211,8 +243,8 @@ export const SCENARIOS = [
   platformer('genre-platformer', {}, HERO_RUN),
   topdown('genre-topdown', 'cartoon', { values: {} }),
   arcade('genre-arcade', 'pixel-art'),
-  explore('genre-race-3d', { heroMode: 'vehicle' }, RACE_3D),
-  explore('genre-explore-3d', { heroMode: 'character' }, WALK_3D),
+  race('genre-race-3d', {}),
+  explore('genre-explore-3d', {}, WALK_3D),
 
   // ---- Styles: each style on the scene of the genre the child chose (GB-017), with the heroes
   // and the theme of its own asset packs (GB-019). The rendering of the style comes from
@@ -226,9 +258,9 @@ export const SCENARIOS = [
     arcade(`style-${style}-arcade`, style, STYLE_ART[style].arcade),
   ]),
   explore('style-low-poly-explore-3d', { visualStyle: 'low-poly' }, WALK_3D),
-  explore('style-low-poly-race-3d', { visualStyle: 'low-poly', heroMode: 'vehicle' }, RACE_3D),
+  race('style-low-poly-race-3d', { visualStyle: 'low-poly' }),
   explore('style-cartoon-3d-explore-3d', { visualStyle: 'cartoon-3d' }, WALK_3D),
-  explore('style-cartoon-3d-race-3d', { visualStyle: 'cartoon-3d', heroMode: 'vehicle' }, RACE_3D),
+  race('style-cartoon-3d-race-3d', { visualStyle: 'cartoon-3d' }),
 
   // ---- Rules (GB-036): each rule on the scene of the genre, with only that rule on.
   // Platformer
@@ -282,7 +314,8 @@ export const SCENARIOS = [
   arcadeRule('lives', { useLives: true, livesCount: 3 }),
   arcadeRule('timer', { useTimer: true, timeLimit: 60 }),
 
-  // 3D island, then the same rules with the cartoon-3d outline (GB-077)
+  // 3D island, then the same rules with the cartoon-3d outline (GB-077); the race has the score
+  // (laps and best time) and the timer (GB-118).
   ...[undefined, 'cartoon-3d'].flatMap((style) => {
     const suffix = style ? `-${style}` : '';
     const look = style ? { visualStyle: style } : {};
@@ -294,6 +327,8 @@ export const SCENARIOS = [
       rule3d('score', { showScore: true, collectCoins: true, coinCount: 40 }),
       rule3d('lives', { useLives: true }),
       rule3d('timer', { useTimer: true, timeLimit: 60 }),
+      race(`rule-score-race-3d${suffix}`, { showScore: true, ...look }),
+      race(`rule-timer-race-3d${suffix}`, { useTimer: true, timeLimit: 60, ...look }),
     ];
   }),
 ];

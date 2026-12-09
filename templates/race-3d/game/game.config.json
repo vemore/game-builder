@@ -1,0 +1,303 @@
+{
+  "schemaVersion": 1,
+  "params": [
+    {
+      "key": "heroColor",
+      "type": "color",
+      "group": "hero",
+      "labelKey": "params:race-3d.heroColor.label",
+      "explainKey": "params:race-3d.heroColor.explain",
+      "default": "#ff4a3d",
+      "value": "#ff4a3d"
+    },
+    {
+      "key": "moveSpeed",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:race-3d.moveSpeed.label",
+      "explainKey": "params:race-3d.moveSpeed.explain",
+      "min": 6,
+      "max": 30,
+      "step": 1,
+      "default": 16,
+      "value": 16
+    },
+    {
+      "key": "acceleration",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:race-3d.acceleration.label",
+      "explainKey": "params:race-3d.acceleration.explain",
+      "min": 4,
+      "max": 40,
+      "step": 1,
+      "default": 18,
+      "value": 18
+    },
+    {
+      "key": "turnRate",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:race-3d.turnRate.label",
+      "explainKey": "params:race-3d.turnRate.explain",
+      "min": 1,
+      "max": 4,
+      "step": 0.1,
+      "default": 2,
+      "value": 2
+    },
+    {
+      "key": "laps",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:race-3d.laps.label",
+      "explainKey": "params:race-3d.laps.explain",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "trackShape",
+      "type": "select",
+      "group": "world",
+      "labelKey": "params:race-3d.trackShape.label",
+      "explainKey": "params:race-3d.trackShape.explain",
+      "options": [
+        {
+          "value": "oval",
+          "labelKey": "params:race-3d.trackShape.options.oval"
+        },
+        {
+          "value": "bean",
+          "labelKey": "params:race-3d.trackShape.options.bean"
+        },
+        {
+          "value": "twisty",
+          "labelKey": "params:race-3d.trackShape.options.twisty"
+        },
+        {
+          "value": "random",
+          "labelKey": "params:race-3d.trackShape.options.random"
+        }
+      ],
+      "default": "twisty",
+      "value": "twisty"
+    },
+    {
+      "key": "trackLength",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:race-3d.trackLength.label",
+      "explainKey": "params:race-3d.trackLength.explain",
+      "min": 150,
+      "max": 600,
+      "step": 25,
+      "default": 300,
+      "value": 300
+    },
+    {
+      "key": "trackWidth",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:race-3d.trackWidth.label",
+      "explainKey": "params:race-3d.trackWidth.explain",
+      "min": 7,
+      "max": 16,
+      "step": 1,
+      "default": 10,
+      "value": 10
+    },
+    {
+      "key": "trackSeed",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:race-3d.trackSeed.label",
+      "explainKey": "params:race-3d.trackSeed.explain",
+      "min": 1,
+      "max": 99,
+      "step": 1,
+      "default": 7,
+      "value": 7
+    },
+    {
+      "key": "decorCount",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:race-3d.decorCount.label",
+      "explainKey": "params:race-3d.decorCount.explain",
+      "min": 0,
+      "max": 80,
+      "step": 2,
+      "default": 40,
+      "value": 40
+    },
+    {
+      "key": "showScore",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:race-3d.showScore.label",
+      "explainKey": "params:race-3d.showScore.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "useTimer",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:race-3d.useTimer.label",
+      "explainKey": "params:race-3d.useTimer.explain",
+      "default": false,
+      "value": false
+    },
+    {
+      "key": "timeLimit",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:race-3d.timeLimit.label",
+      "explainKey": "params:race-3d.timeLimit.explain",
+      "min": 30,
+      "max": 300,
+      "step": 5,
+      "default": 120,
+      "value": 120
+    },
+    {
+      "key": "visualStyle",
+      "type": "select",
+      "group": "look",
+      "labelKey": "params:race-3d.visualStyle.label",
+      "explainKey": "params:race-3d.visualStyle.explain",
+      "options": [
+        {
+          "value": "low-poly",
+          "labelKey": "params:race-3d.visualStyle.options.low-poly"
+        },
+        {
+          "value": "cartoon-3d",
+          "labelKey": "params:race-3d.visualStyle.options.cartoon-3d"
+        }
+      ],
+      "default": "low-poly",
+      "value": "low-poly"
+    },
+    {
+      "key": "skyColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:race-3d.skyColor.label",
+      "explainKey": "params:race-3d.skyColor.explain",
+      "default": "#8fd3ff",
+      "value": "#8fd3ff"
+    },
+    {
+      "key": "sky",
+      "type": "select",
+      "group": "look",
+      "labelKey": "params:race-3d.sky.label",
+      "explainKey": "params:race-3d.sky.explain",
+      "options": [
+        {
+          "value": "auto",
+          "labelKey": "params:race-3d.sky.options.auto",
+          "swatch": ["#8fd3ff", "#ffffff"]
+        },
+        {
+          "value": "day",
+          "labelKey": "params:race-3d.sky.options.day",
+          "swatch": ["#3f95e0", "#bfe4ff"]
+        },
+        {
+          "value": "sunset",
+          "labelKey": "params:race-3d.sky.options.sunset",
+          "swatch": ["#4b3a85", "#ff9a5c"]
+        },
+        {
+          "value": "night",
+          "labelKey": "params:race-3d.sky.options.night",
+          "swatch": ["#050a22", "#2a3a78"]
+        },
+        {
+          "value": "space",
+          "labelKey": "params:race-3d.sky.options.space",
+          "swatch": ["#02020a", "#1b1440"]
+        }
+      ],
+      "default": "auto",
+      "value": "auto"
+    },
+    {
+      "key": "useSkyImage",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:race-3d.useSkyImage.label",
+      "explainKey": "params:race-3d.useSkyImage.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "groundColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:race-3d.groundColor.label",
+      "explainKey": "params:race-3d.groundColor.explain",
+      "default": "#6bbf59",
+      "value": "#6bbf59"
+    },
+    {
+      "key": "fogAmount",
+      "type": "number",
+      "group": "look",
+      "labelKey": "params:race-3d.fogAmount.label",
+      "explainKey": "params:race-3d.fogAmount.explain",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.3,
+      "value": 0.3
+    },
+    {
+      "key": "shadows",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:race-3d.shadows.label",
+      "explainKey": "params:race-3d.shadows.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "trackColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:race-3d.trackColor.label",
+      "explainKey": "params:race-3d.trackColor.explain",
+      "default": "#4a4d55",
+      "value": "#4a4d55"
+    },
+    {
+      "key": "cameraDistance",
+      "type": "number",
+      "group": "look",
+      "labelKey": "params:race-3d.cameraDistance.label",
+      "explainKey": "params:race-3d.cameraDistance.explain",
+      "min": 4,
+      "max": 16,
+      "step": 0.5,
+      "default": 8,
+      "value": 8
+    },
+    {
+      "key": "cameraHeight",
+      "type": "number",
+      "group": "look",
+      "labelKey": "params:race-3d.cameraHeight.label",
+      "explainKey": "params:race-3d.cameraHeight.explain",
+      "min": 2,
+      "max": 10,
+      "step": 0.5,
+      "default": 4,
+      "value": 4
+    }
+  ]
+}

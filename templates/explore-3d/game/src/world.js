@@ -1,35 +1,42 @@
-// The world: sky, lights, sea, island, trees and rocks. Also decides where coins and the goal go.
-// Everything here is rebuilt when a "world" parameter changes (see REBUILD_KEYS in game.js).
+// The world: sky, lights, terrain and the scenery of the theme (GB-117). Its shape follows the
+// `worldLayout` parameter: island (sea, beaches), streets (city blocks), plain, walled yard.
+// Also decides where coins and the goal go. Everything here is rebuilt when a "world" parameter
+// changes (see REBUILD_KEYS in game.js).
 import * as THREE from 'three';
 import { createRng, disposeTree } from './utils.js';
 import { createTerrain, SEA_LEVEL } from './terrain.js';
 import { makeMaterial } from './materials.js';
-import { applyCartoonLook } from './toon.js';
+import { createDecorKit } from './decor.js';
+import { buildIsland } from './layouts/island.js';
+import { buildStreets } from './layouts/streets.js';
+import { buildPlain } from './layouts/plain.js';
+import { buildWalled } from './layouts/walled.js';
 
-/** Cheap shared geometries for the primitive trees and rocks. */
-const GEO = {
-  trunk: new THREE.CylinderGeometry(0.18, 0.26, 1.2, 6),
-  crown: new THREE.ConeGeometry(1.1, 2.2, 7),
-  rock: new THREE.DodecahedronGeometry(1, 0),
+const BUILDERS = {
+  island: buildIsland,
+  streets: buildStreets,
+  plain: buildPlain,
+  walled: buildWalled,
 };
-for (const g of Object.values(GEO)) g.userData.shared = true;
 
 /**
  * Build the world and add it to `scene`.
  * @param {THREE.Scene} scene
  * @param {object} values   current flat config values
- * @param {{tree: THREE.Object3D|null}} models optional glTF models
+ * @param {{decor: {landmark: THREE.Object3D[], prop: THREE.Object3D[], border: THREE.Object3D|null}}} models optional glTF models
  * @param {{texture: THREE.Texture, fogColor: THREE.Color, light: number}|null} [sky] optional sky picture
  */
 export function createWorld(scene, values, models, sky = null) {
   const root = new THREE.Group();
   scene.add(root);
 
-  const radius = values.islandSize;
+  const layout = Object.hasOwn(BUILDERS, values.worldLayout) ? values.worldLayout : 'island';
+  const radius = values.worldSize;
   const rng = createRng(values.terrainSeed * 31 + 5);
 
   // --- Terrain and sea -----------------------------------------------------------------
   const terrain = createTerrain({
+    layout,
     radius,
     hilliness: values.hilliness,
     seed: values.terrainSeed,
@@ -39,34 +46,23 @@ export function createWorld(scene, values, models, sky = null) {
   root.add(terrain.mesh);
   const heightAt = terrain.heightAt;
 
-  // Spawn point: the dry spot closest to the island centre.
-  const HERO_SPAWN = { x: 0, z: 0 };
-  search: for (let r = 0; r < radius; r += 1) {
-    for (let a = 0; a < 12; a++) {
-      const x = Math.cos((a / 12) * Math.PI * 2) * r;
-      const z = Math.sin((a / 12) * Math.PI * 2) * r;
-      if (heightAt(x, z) > 1) {
-        HERO_SPAWN.x = x;
-        HERO_SPAWN.z = z;
-        break search;
-      }
-    }
-  }
-
   const cartoon = values.visualStyle === 'cartoon-3d';
-  const waterMaterial = cartoon
-    ? makeMaterial('cartoon-3d', { color: values.waterColor, transparent: true, opacity: 0.85 })
-    : new THREE.MeshStandardMaterial({
-        color: values.waterColor,
-        transparent: true,
-        opacity: 0.82,
-        roughness: 0.25,
-        metalness: 0.1,
-      });
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(radius * 12, radius * 12), waterMaterial);
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = SEA_LEVEL - 0.05;
-  root.add(water);
+  let waterMaterial = null;
+  if (layout === 'island') {
+    waterMaterial = cartoon
+      ? makeMaterial('cartoon-3d', { color: values.waterColor, transparent: true, opacity: 0.85 })
+      : new THREE.MeshStandardMaterial({
+          color: values.waterColor,
+          transparent: true,
+          opacity: 0.82,
+          roughness: 0.25,
+          metalness: 0.1,
+        });
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(radius * 12, radius * 12), waterMaterial);
+    water.rotation.x = -Math.PI / 2;
+    water.position.y = SEA_LEVEL - 0.05;
+    root.add(water);
+  }
 
   // --- Lights --------------------------------------------------------------------------
   // Toon bands come from the sun: less flat ambient light lets the bands read on the ground.
@@ -91,102 +87,54 @@ export function createWorld(scene, values, models, sky = null) {
   cam.far = 140;
   root.add(hemi, sun, sun.target);
 
-  // --- Obstacles (trees, rocks) --------------------------------------------------------
-  /** Circles the hero cannot walk through: { x, z, r }. */
+  // --- Scenery, collectibles and goal -------------------------------------------------
+  /** Things the hero cannot walk through: circles { x, z, r } and boxes { x, z, hw, hd, r }. */
   const obstacles = [];
-
-  /** Random point on land inside the island, away from the spawn point and other obstacles. */
-  const findLandSpot = (minHeight, clearance, spawnClear = 5, random = rng) => {
-    for (let attempt = 0; attempt < 60; attempt++) {
-      const angle = random() * Math.PI * 2;
-      const dist = Math.sqrt(random()) * radius * 0.86;
-      const x = Math.cos(angle) * dist;
-      const z = Math.sin(angle) * dist;
-      const h = heightAt(x, z);
-      if (h < minHeight || h > 4.2) continue;
-      if (Math.hypot(x - HERO_SPAWN.x, z - HERO_SPAWN.z) < spawnClear) continue;
-      if (obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + clearance)) continue;
-      return { x, z, y: h };
-    }
-    return null;
-  };
-
-  const treeMaterials = [
-    makeMaterial(values.visualStyle, { color: '#5b3d2a' }),
-    makeMaterial(values.visualStyle, { color: '#2e8b4a' }),
-  ];
-  // The glTF tree gets its cartoon look once; the clones share the toon materials and outlines.
-  const treeModel =
-    models.tree && cartoon ? applyCartoonLook(models.tree.clone(), { unlit: true }) : models.tree;
-  for (let i = 0; i < values.treeCount; i++) {
-    const spot = findLandSpot(0.7, 1.3);
-    if (!spot) continue;
-    const scale = 0.8 + rng() * 0.7;
-    let tree;
-    if (treeModel) {
-      tree = treeModel.clone();
-    } else {
-      tree = new THREE.Group();
-      const trunk = new THREE.Mesh(GEO.trunk, treeMaterials[0]);
-      trunk.position.y = 0.6;
-      const crown = new THREE.Mesh(GEO.crown, treeMaterials[1]);
-      crown.position.y = 2.2;
-      trunk.castShadow = crown.castShadow = true;
-      tree.add(trunk, crown);
-      if (cartoon) applyCartoonLook(tree);
-    }
-    tree.position.set(spot.x, spot.y - 0.05, spot.z);
-    tree.scale.multiplyScalar(scale);
-    tree.rotation.y = rng() * Math.PI * 2;
-    root.add(tree);
-    obstacles.push({ x: spot.x, z: spot.z, r: 0.55 * scale });
-  }
-
-  const rockMaterial = makeMaterial(values.visualStyle, { color: '#8a8f98' });
-  const rockCount = Math.round(values.treeCount / 3);
-  for (let i = 0; i < rockCount; i++) {
-    const spot = findLandSpot(0.5, 1.2);
-    if (!spot) continue;
-    const scale = 0.6 + rng() * 0.9;
-    const rock = new THREE.Mesh(GEO.rock, rockMaterial);
-    rock.scale.set(scale, scale * 0.75, scale);
-    rock.position.set(spot.x, spot.y + scale * 0.25, spot.z);
-    rock.rotation.set(rng() * 3, rng() * 3, rng() * 3);
-    rock.castShadow = rock.receiveShadow = true;
-    if (cartoon) applyCartoonLook(rock);
-    root.add(rock);
-    obstacles.push({ x: spot.x, z: spot.z, r: scale * 0.85 });
-  }
-
-  // --- Placement of collectibles and goal ---------------------------------------------
-  const coinSpots = [];
-  for (let i = 0; i < values.coinCount; i++) {
-    const spot = findLandSpot(0.6, 1.2, 6);
-    if (!spot) continue;
-    coinSpots.push(spot);
-    // Reserve the spot so two coins do not overlap (not an obstacle for the hero: r = 0 check only).
-    obstacles.push({ x: spot.x, z: spot.z, r: 0, coin: true });
-  }
-  // Coins are not solid: take them out of the obstacle list now that spacing is decided.
-  for (let i = obstacles.length - 1; i >= 0; i--) if (obstacles[i].coin) obstacles.splice(i, 1);
-
-  // Goal: the candidate land spot farthest from the spawn point.
-  let goalSpot = null;
-  for (let i = 0; i < 30; i++) {
-    const spot = findLandSpot(0.8, 1.5, 12);
-    if (spot && (!goalSpot || Math.hypot(spot.x, spot.z) > Math.hypot(goalSpot.x, goalSpot.z)))
-      goalSpot = spot;
-  }
-  goalSpot ??= { x: radius * 0.4, z: 0, y: heightAt(radius * 0.4, 0) };
+  const kit = createDecorKit(values, models.decor, layout);
+  const placed = BUILDERS[layout]({ root, values, radius, rng, heightAt, kit, obstacles, layout });
+  const { spawn, coinSpots, goalSpot, bounds } = placed;
 
   return {
     root,
     radius,
+    layout,
     heightAt,
     obstacles,
     coinSpots,
     goalSpot,
-    spawn: { x: HERO_SPAWN.x, z: HERO_SPAWN.z },
+    spawn: { x: spawn.x, z: spawn.z },
+    /** Height of the sea, or null when the world has none (nothing to fall into). */
+    waterLevel: placed.waterLevel,
+    /** What the scenery is made of (test hook): glTF models and primitive shapes. */
+    decorStats: { ...kit.stats },
+    /** Keep a hero inside the walls / limits of the world (a circle or a square), if any. */
+    contain(hero) {
+      if (!bounds) return;
+      if (bounds.kind === 'circle') {
+        const d = Math.hypot(hero.x, hero.z);
+        if (d <= bounds.r) return;
+        const nx = hero.x / d;
+        const nz = hero.z / d;
+        hero.x = nx * bounds.r;
+        hero.z = nz * bounds.r;
+        const out = hero.vx * nx + hero.vz * nz;
+        if (out > 0) {
+          hero.vx -= out * nx;
+          hero.vz -= out * nz;
+        }
+        hero.speed *= 0.9;
+        return;
+      }
+      const h = bounds.half;
+      const cx = Math.max(-h, Math.min(h, hero.x));
+      const cz = Math.max(-h, Math.min(h, hero.z));
+      if (cx !== hero.x || cz !== hero.z) {
+        hero.x = cx;
+        hero.z = cz;
+        hero.vx = hero.vz = 0;
+        hero.speed *= 0.9;
+      }
+    },
     /** True while the sky picture is the background (test hook). */
     skyPicture: false,
     /** Swap the sky picture (GB-114: the child picked another sky); call applyLook after. */
@@ -197,7 +145,7 @@ export function createWorld(scene, values, models, sky = null) {
     /** Apply look parameters without rebuilding anything. */
     applyLook(v) {
       terrain.recolor(v.groundColor);
-      waterMaterial.color.set(v.waterColor);
+      waterMaterial?.color.set(v.waterColor);
       sun.castShadow = v.shadows;
       // The sky picture (GB-062) replaces the plain colour unless the child turned it off.
       const picture = sky && v.useSkyImage !== false ? sky : null;
@@ -224,8 +172,8 @@ export function createWorld(scene, values, models, sky = null) {
     dispose() {
       scene.remove(root);
       disposeTree(root);
-      for (const m of treeMaterials) m.dispose();
-      rockMaterial.dispose();
+      kit.dispose();
+      placed.dispose?.();
     },
   };
 }

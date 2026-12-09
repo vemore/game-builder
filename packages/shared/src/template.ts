@@ -4,6 +4,7 @@ import { GameConfigSchema, GameConfigValuesSchema, type GameConfigValues } from 
 import { AssetKindSchema } from './assets';
 import { answerIds, type WizardAnswers } from './wizard';
 import { themePalette } from './theme-palettes';
+import { themeWorld3d } from './theme-worlds';
 import { KeyColorSchema, SheetRectSchema } from './heroes';
 
 /** Engine used by a template. Libraries are served locally by the server (no CDN). */
@@ -13,7 +14,13 @@ export type Engine = z.infer<typeof EngineSchema>;
 /**
  * Ids of the game templates shipped with the MVP (folder names under templates/).
  */
-export const TEMPLATE_IDS = ['platformer-2d', 'topdown-2d', 'explore-3d', 'arcade-canvas'] as const;
+export const TEMPLATE_IDS = [
+  'platformer-2d',
+  'topdown-2d',
+  'explore-3d',
+  'race-3d',
+  'arcade-canvas',
+] as const;
 export const TemplateIdSchema = z.enum(TEMPLATE_IDS);
 export type TemplateId = z.infer<typeof TemplateIdSchema>;
 
@@ -80,6 +87,11 @@ export const TemplateMetaSchema = z.object({
    */
   themeColors: z.object({ sky: z.string().optional(), ground: z.string().optional() }).optional(),
   /**
+   * 3D world shape the theme sets (GB-117): the key of the `select` parameter that takes the
+   * `layout` of the theme (`THEME_WORLDS_3D`: island, streets, plain, walled).
+   */
+  themeWorld: z.object({ layout: z.string().optional() }).optional(),
+  /**
    * How wizard answers translate into game.config.json values when the project is generated.
    * Rules whose `when` matches are merged in order (later wins); `otherwise` applies when the
    * rule does not match (e.g. rules:enemies not ticked -> enemies = false).
@@ -110,17 +122,20 @@ export function computeWizardValues(
   return values;
 }
 
-/** Config values that give a game the palette of its theme (empty without theme or mapping). */
+/** Config values that give a game the palette and the world shape of its theme (empty without theme or mapping). */
 export function computeThemeValues(
-  meta: Pick<TemplateMeta, 'themeColors'>,
+  meta: Pick<TemplateMeta, 'themeColors'> & Partial<Pick<TemplateMeta, 'themeWorld'>>,
   themeId: string | undefined,
 ): GameConfigValues {
+  const values: GameConfigValues = {};
   const palette = themePalette(themeId);
   const map = meta.themeColors;
-  if (!palette || !map) return {};
-  const values: GameConfigValues = {};
-  if (map.sky) values[map.sky] = palette.sky;
-  if (map.ground) values[map.ground] = palette.ground;
+  if (palette && map) {
+    if (map.sky) values[map.sky] = palette.sky;
+    if (map.ground) values[map.ground] = palette.ground;
+  }
+  const world = themeWorld3d(themeId);
+  if (world && meta.themeWorld?.layout) values[meta.themeWorld.layout] = world.layout;
   return values;
 }
 
@@ -147,6 +162,10 @@ export const AssetSlotsFileSchema = z.object({
       hurtUrl: z.string().optional(),
       /** Still picture of the hero, for the studio (the model of a 3D hero has none). */
       preview: z.string().optional(),
+      /** 3D scenery model (GB-117): target height in world units. */
+      modelHeight: z.number().positive().max(40).optional(),
+      /** 3D scenery model of the `island` layout: stands on the sea near the coast (boats). */
+      water: z.boolean().optional(),
       /** Rectangle of `preview` when it is a sheet (GB-064). */
       previewRect: SheetRectSchema.optional(),
       /** 2D animation frames as URLs: `idle`, `walk`, `jump`, `hurt`. */

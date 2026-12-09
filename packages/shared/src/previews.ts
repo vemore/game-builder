@@ -38,7 +38,7 @@ export const PREVIEW_CLIP_IDS = [
   'style-cartoon-3d-explore-3d',
   'style-cartoon-3d-race-3d',
   // Rules: each rule is shown on the scene of the genre (GB-036). Top-down has all six; arcade has
-  // no coins and no finish line; 3D has no enemies.
+  // no coins and no finish line; 3D has no enemies; the 3D race has the score and the timer only.
   'rule-collect-coins-platformer',
   'rule-reach-the-end-platformer',
   'rule-enemies-platformer',
@@ -66,6 +66,11 @@ export const PREVIEW_CLIP_IDS = [
   'rule-score-3d-cartoon-3d',
   'rule-lives-3d-cartoon-3d',
   'rule-timer-3d-cartoon-3d',
+  // The race has its own scene (circuit, laps): only the score and the timer apply (GB-118).
+  'rule-score-race-3d',
+  'rule-timer-race-3d',
+  'rule-score-race-3d-cartoon-3d',
+  'rule-timer-race-3d-cartoon-3d',
 ] as const;
 export type PreviewClipId = (typeof PREVIEW_CLIP_IDS)[number];
 
@@ -105,8 +110,8 @@ function sceneOf(
 ): string {
   const scene = genre ? STYLE_SCENES[genre] : undefined;
   if (scene) {
-    // The rule clips share one island scene between the two 3D genres.
-    return scene3d === '3d' && (scene === 'race-3d' || scene === 'explore-3d') ? '3d' : scene;
+    // The rule clips of the island ('3d') are those of explore-3d; the race has its own.
+    return scene3d === '3d' && scene === 'explore-3d' ? '3d' : scene;
   }
   if (dimension === '3d') return scene3d;
   // "Autre idée" in 2D: the scene of the view the child chose (GB-110).

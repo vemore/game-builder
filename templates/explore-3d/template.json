@@ -3,7 +3,7 @@
   "id": "explore-3d",
   "engine": "three",
   "dimension": "3d",
-  "genres": ["explore-3d", "race-3d"],
+  "genres": ["explore-3d"],
   "nameKey": "templates:explore-3d.name",
   "descriptionKey": "templates:explore-3d.description",
   "preview": "thumbnail.svg",
@@ -15,8 +15,38 @@
       "kinds": ["model"]
     },
     {
-      "key": "tree",
-      "labelKey": "templates:explore-3d.slots.tree",
+      "key": "landmark",
+      "labelKey": "templates:explore-3d.slots.landmark",
+      "kinds": ["model"]
+    },
+    {
+      "key": "landmark2",
+      "labelKey": "templates:explore-3d.slots.landmark2",
+      "kinds": ["model"]
+    },
+    {
+      "key": "landmark3",
+      "labelKey": "templates:explore-3d.slots.landmark3",
+      "kinds": ["model"]
+    },
+    {
+      "key": "prop",
+      "labelKey": "templates:explore-3d.slots.prop",
+      "kinds": ["model"]
+    },
+    {
+      "key": "prop2",
+      "labelKey": "templates:explore-3d.slots.prop2",
+      "kinds": ["model"]
+    },
+    {
+      "key": "prop3",
+      "labelKey": "templates:explore-3d.slots.prop3",
+      "kinds": ["model"]
+    },
+    {
+      "key": "border",
+      "labelKey": "templates:explore-3d.slots.border",
       "kinds": ["model"]
     },
     {
@@ -26,22 +56,6 @@
     }
   ],
   "wizardMapping": [
-    {
-      "when": {
-        "step": "genre",
-        "choice": "race-3d"
-      },
-      "set": {
-        "heroMode": "vehicle",
-        "moveSpeed": 15,
-        "acceleration": 20
-      },
-      "otherwise": {
-        "heroMode": "character",
-        "moveSpeed": 9,
-        "acceleration": 14
-      }
-    },
     {
       "when": {
         "step": "style",
@@ -120,5 +134,12 @@
         "useTimer": false
       }
     }
-  ]
+  ],
+  "themeColors": {
+    "sky": "skyColor",
+    "ground": "groundColor"
+  },
+  "themeWorld": {
+    "layout": "worldLayout"
+  }
 }

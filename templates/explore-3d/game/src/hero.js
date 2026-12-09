@@ -234,8 +234,21 @@ export class Hero {
       this.grounded = false;
     }
 
-    // Push the hero out of trees and rocks.
+    // Push the hero out of trees, rocks and buildings (boxes have a half width `hw` and depth `hd`).
     for (const o of world.obstacles) {
+      if (o.hw !== undefined) {
+        const bx = this.x - o.x;
+        const bz = this.z - o.z;
+        const px = o.hw + this.radius - Math.abs(bx);
+        const pz = o.hd + this.radius - Math.abs(bz);
+        if (px > 0 && pz > 0) {
+          if (px < pz) this.x += (bx < 0 ? -1 : 1) * px;
+          else this.z += (bz < 0 ? -1 : 1) * pz;
+          this.speed *= 0.6;
+          events.hitObstacle = true;
+        }
+        continue;
+      }
       const dx = this.x - o.x;
       const dz = this.z - o.z;
       const min = o.r + this.radius;
@@ -248,6 +261,8 @@ export class Hero {
         events.hitObstacle = true;
       }
     }
+
+    world.contain?.(this); // walls and limits of the world
 
     this.animate(dt, world);
     this.apply();
@@ -289,7 +304,7 @@ export class Hero {
     else this.speed = damp(this.speed, 0, 1.2, dt); // engine brake
     this.speed = clamp(this.speed, -max * 0.4, max);
     const grip = clamp(Math.abs(this.speed) / (max * 0.35), 0, 1);
-    this.yaw -= input.x * 2.0 * grip * Math.sign(this.speed || 1) * dt;
+    this.yaw -= input.x * (v.turnRate ?? 2.0) * grip * Math.sign(this.speed || 1) * dt;
     const f = this.forward;
     this.vx = f.x * this.speed;
     this.vz = f.z * this.speed;

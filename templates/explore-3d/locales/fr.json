@@ -29,21 +29,31 @@
         "label": "Gravité",
         "explain": "Plus la gravité est forte, plus tu retombes vite, comme sur une grosse planète. Faible, tu flottes comme sur la Lune."
       },
-      "islandSize": {
-        "label": "Taille de l’île",
-        "explain": "Une grande île a plus de place pour explorer, une petite île te fait tomber à l’eau plus vite."
+      "worldLayout": {
+        "label": "Forme du monde",
+        "explain": "Le thème choisit la forme du monde : des rues pour la ville, une île pour la forêt, un enclos pour le château… Tu peux en prendre une autre.",
+        "options": {
+          "island": "Île",
+          "streets": "Rues de ville",
+          "plain": "Grande plaine",
+          "walled": "Enclos"
+        }
+      },
+      "worldSize": {
+        "label": "Taille du monde",
+        "explain": "Un grand monde a plus de place pour explorer ; sur une île, un petit monde te fait tomber à l’eau plus vite."
       },
       "hilliness": {
         "label": "Hauteur des collines",
-        "explain": "À zéro, l’île est plate comme une crêpe. Au maximum, ce sont des montagnes à grimper."
+        "explain": "À zéro, le terrain est plat comme une crêpe. Au maximum, ce sont des montagnes à grimper. Sans effet dans les rues d’une ville."
       },
       "terrainSeed": {
-        "label": "Forme de l’île",
-        "explain": "Chaque numéro dessine une île différente : essaie-les pour trouver ta préférée."
+        "label": "Forme du terrain",
+        "explain": "Chaque numéro dessine un terrain différent : essaie-les pour trouver ton préféré."
       },
-      "treeCount": {
-        "label": "Nombre d’arbres",
-        "explain": "Plus il y a d’arbres, plus l’île ressemble à une forêt, mais attention de ne pas te cogner !"
+      "decorCount": {
+        "label": "Quantité de décor",
+        "explain": "Combien d’objets du thème sont posés dans le monde : arbres, immeubles, rochers… À 0, le monde est vide."
       },
       "coinCount": {
         "label": "Nombre de pièces",
@@ -110,7 +120,7 @@
       },
       "waterColor": {
         "label": "Couleur de la mer",
-        "explain": "Bleu pour la mer, vert pour un marais, rose pour de la limonade géante."
+        "explain": "Bleu pour la mer, vert pour un marais, rose pour de la limonade géante. Visible seulement sur une île."
       },
       "fogAmount": {
         "label": "Brouillard",
@@ -127,16 +137,30 @@
       "cameraHeight": {
         "label": "Hauteur de la caméra",
         "explain": "En hauteur, tu regardes le jeu d’en haut comme un oiseau."
+      },
+      "islandSize": {
+        "label": "Taille de l’île",
+        "explain": "Une grande île a plus de place pour explorer, une petite île te fait tomber à l’eau plus vite."
+      },
+      "treeCount": {
+        "label": "Nombre d’arbres",
+        "explain": "Plus il y a d’arbres, plus l’île ressemble à une forêt, mais attention de ne pas te cogner !"
       }
     }
   },
   "templates": {
     "explore-3d": {
       "name": "Exploration 3D",
-      "description": "Explore une île en 3D à pied ou en véhicule, ramasse des pièces et atteins le drapeau avant la fin du temps.",
+      "description": "Explore un monde en 3D à pied ou en véhicule, ramasse des pièces et atteins le drapeau avant la fin du temps.",
       "slots": {
         "hero": "Héros (modèle 3D)",
-        "tree": "Arbre (modèle 3D)",
+        "landmark": "Grand décor 1 (modèle 3D)",
+        "landmark2": "Grand décor 2 (modèle 3D)",
+        "landmark3": "Grand décor 3 (modèle 3D)",
+        "prop": "Petit décor 1 (modèle 3D)",
+        "prop2": "Petit décor 2 (modèle 3D)",
+        "prop3": "Petit décor 3 (modèle 3D)",
+        "border": "Bordure (modèle 3D)",
         "sky": "Ciel (image)"
       }
     }

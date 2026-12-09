@@ -11,6 +11,7 @@ import {
   ThemeListResponseSchema,
   buildPackIndex,
   type PackEntry,
+  type ThemeId,
   type Project,
 } from '@game-builder/shared';
 import type { AgentCompletionInput, AgentCompletionResult, AgentRunner } from '../src/agent/types';
@@ -72,6 +73,29 @@ function pack(over: Partial<PackEntry> & { id: string }): PackEntry {
   };
 }
 
+const model3d = (id: string, themes: ThemeId[]) =>
+  pack({
+    id,
+    kind: 'model',
+    dimension: '3d',
+    styles: ['cartoon-3d'],
+    themes,
+    views: ['3d'],
+    resolution: null,
+    contents: ['props'],
+  });
+
+const model = (library: string, path: string) => ({
+  id: `${library}/${path.toLowerCase().replace(/\.glb$/, '')}`,
+  library,
+  path: `${library}/${path}`,
+  kind: 'model',
+  tags: ['3d'],
+  license: 'CC0',
+  source: 'https://opengameart.org/content/x',
+  author: 'Kenney',
+});
+
 const entry = (library: string, path: string, tags: string[], size = 16) => ({
   id: `${library}/${path.toLowerCase().replace(/\.png$/, '')}`,
   library,
@@ -102,6 +126,10 @@ function writeFixtures(assetsDir: string): void {
         themes: ['space', 'grassland'],
         views: ['3d'],
       }),
+      // 3D kits with the real names of the hand-picked models (GB-117).
+      model3d('kenney-city-kit-commercial', ['city']),
+      model3d('kenney-city-kit-roads', ['city']),
+      model3d('kenney-nature-kit', ['forest']),
       pack({
         id: 'px-dungeon',
         themes: ['dungeon'],
@@ -143,6 +171,14 @@ function writeFixtures(assetsDir: string): void {
         entry('px-sand', 'Tiles/sand.png', ['tiles', 'platformer']),
         entry('px-sand', 'Enemies/crab.png', ['enemies']),
         entry('px-sand', 'Items/coinSilver.png', ['items']),
+        model('kenney-city-kit-commercial', 'Models/GLB format/building-skyscraper-a.glb'),
+        model('kenney-city-kit-commercial', 'Models/GLB format/building-a.glb'),
+        model('kenney-city-kit-roads', 'Models/GLB format/road-straight.glb'),
+        model('kenney-city-kit-roads', 'Models/GLB format/traffic-light.glb'),
+        model('kenney-city-kit-roads', 'Models/GLB format/construction-fence.glb'),
+        model('kenney-nature-kit', 'Models/GLTF format/tree_default.glb'),
+        model('kenney-nature-kit', 'Models/GLTF format/rock_largeA.glb'),
+        model('kenney-nature-kit', 'Models/GLTF format/fence_simple.glb'),
       ],
     }),
   );
@@ -760,6 +796,106 @@ describe('changing the theme after generation (GB-070)', () => {
     expect(slotsOf(id).slots.sky).toBeUndefined();
     await answer(id, { stepId: 'theme', value: 'space' });
     expect(slotsOf(id).slots.sky?.url).toBe(galaxy);
+  });
+
+  describe('3D scenery and world shape (GB-117)', () => {
+    const exploreGame = async (theme: string, genre = 'explore-3d'): Promise<string> => {
+      for (const t of ['explore-3d', 'race-3d'])
+        cpSync(
+          fileURLToPath(new URL(`../../../templates/${t}`, import.meta.url)),
+          join(env.root, 'templates', t),
+          { recursive: true },
+        );
+      const id = await newProject();
+      await answer(id, { stepId: 'view', value: '3d' });
+      await answer(id, { stepId: 'genre', value: genre });
+      await answer(id, { stepId: 'style', value: 'cartoon-3d' });
+      await answer(id, { stepId: 'theme', value: theme });
+      const gen = await post(`/api/projects/${id}/generate`);
+      expect(gen.statusCode, gen.body).toBe(200);
+      return id;
+    };
+
+    it('writes the models of the theme, its palette and its world shape at generation', async () => {
+      const id = await exploreGame('city');
+      const { slots } = slotsOf(id);
+      // The hand-picked models first, with their height; a model serves one slot only.
+      expect(slots.landmark?.url).toContain('/assets/kenney-city-kit-commercial/');
+      expect(slots.landmark?.modelHeight).toBe(16);
+      expect(slots.landmark?.from).toBe('theme');
+      expect(slots.landmark2?.url).not.toBe(slots.landmark?.url);
+      expect(slots.prop?.url).toContain('traffic-light');
+      expect(slots.border?.url).toContain('construction-fence');
+      // The road is no scenery.
+      const urls = Object.values(slots).map((s) => s.url);
+      expect(urls.some((u) => u.includes('road-straight'))).toBe(false);
+      expect(param(id, 'worldLayout')).toBe('streets');
+      expect(param(id, 'groundColor')).toBe(THEME_PALETTES.city.ground);
+      expect(param(id, 'skyColor')).toBe(THEME_PALETTES.city.sky);
+    });
+
+    it('follows a theme change: new models, new world shape', async () => {
+      const id = await exploreGame('city');
+      await answer(id, { stepId: 'theme', value: 'forest' });
+      const { slots } = slotsOf(id);
+      expect(slots.landmark?.url).toContain('tree_default');
+      expect(slots.landmark?.from).toBe('theme');
+      expect(slots.border?.url).toContain('fence_simple');
+      expect(param(id, 'worldLayout')).toBe('island');
+      expect(param(id, 'groundColor')).toBe(THEME_PALETTES.forest.ground);
+    });
+
+    it('keeps the world shape and the models the child chose', async () => {
+      const id = await exploreGame('city');
+      await patch(id, { worldLayout: 'plain' });
+      const mine = await put(id, 'landmark', {
+        assetId: 'kenney-city-kit-commercial/models/glb format/building-a',
+      });
+      expect(mine.statusCode, mine.body).toBe(200);
+      await answer(id, { stepId: 'theme', value: 'forest' });
+      expect(param(id, 'worldLayout')).toBe('plain');
+      expect(slotsOf(id).slots.landmark?.url).toContain('building-a');
+      expect(slotsOf(id).slots.landmark?.from).toBeUndefined();
+      expect(slotsOf(id).slots.prop?.url).toContain('rock_largeA');
+    });
+
+    it('gives a theme without 3D models no scenery slot, and the invented theme neither', async () => {
+      const id = await exploreGame('space');
+      expect(slotsOf(id).slots.landmark).toBeUndefined();
+      expect(slotsOf(id).slots.prop).toBeUndefined();
+      expect(param(id, 'worldLayout')).toBe('plain');
+      await answer(id, { stepId: 'theme', value: 'invented' });
+      expect(param(id, 'worldLayout')).toBe('island');
+    });
+
+    it('makes a race with its own template, and keeps the template of an older game', async () => {
+      const id = await exploreGame('forest', 'race-3d');
+      const project = JSON.parse(
+        readFileSync(join(env.config.projectsDir, id, 'project.json'), 'utf8'),
+      ) as Project;
+      expect(project.templateId).toBe('race-3d');
+      expect(param(id, 'trackShape')).toBe('twisty');
+      expect(slotsOf(id).slots.landmark?.url).toContain('tree_default');
+      await answer(id, { stepId: 'theme', value: 'city' });
+      expect(slotsOf(id).slots.landmark?.url).toContain('kenney-city-kit-commercial');
+      const after = JSON.parse(
+        readFileSync(join(env.config.projectsDir, id, 'project.json'), 'utf8'),
+      ) as Project;
+      expect(after.templateId).toBe('race-3d');
+      // The course keeps its circuit: no world shape for a race.
+      expect(readConfig(id).params.some((p) => p.key === 'worldLayout')).toBe(false);
+    });
+
+    it('keeps the island and the template of a "race" made before GB-118', async () => {
+      const id = await exploreGame('forest');
+      const file = join(env.config.projectsDir, id, 'project.json');
+      const old = JSON.parse(readFileSync(file, 'utf8'));
+      writeFileSync(file, JSON.stringify({ ...old, genre: 'race-3d' }));
+      await answer(id, { stepId: 'theme', value: 'city' });
+      const after = JSON.parse(readFileSync(file, 'utf8')) as Project;
+      expect(after.templateId).toBe('explore-3d');
+      expect(param(id, 'worldLayout')).toBe('streets');
+    });
   });
 
   it('never rewrites the files of an "Autre idée" game', async () => {

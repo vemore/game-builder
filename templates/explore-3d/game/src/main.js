@@ -57,6 +57,11 @@ async function boot() {
     coins: game.collectibles.collected,
     totalCoins: game.collectibles.total,
     skyPicture: game.world.skyPicture,
+    world: {
+      layout: game.world.layout,
+      decorModels: game.world.decorStats.models,
+      decorPrimitives: game.world.decorStats.primitives,
+    },
   }));
 
   onConfigUpdate((changed) => game.applyConfig(changed));

@@ -173,7 +173,7 @@ export const WIZARD_STEPS: readonly WizardStep[] = [
       choice('genre', 'race-3d', '🏎️', {
         dimensions: ['3d'],
         views: ['3d'],
-        templates: ['explore-3d'],
+        templates: ['race-3d'],
       }),
       choice('genre', 'explore-3d', '🏝️', {
         dimensions: ['3d'],
@@ -248,7 +248,9 @@ export const WIZARD_STEPS: readonly WizardStep[] = [
         templates: ['platformer-2d', 'topdown-2d', 'arcade-canvas'],
       }),
       choice('rules', 'score', '⭐'),
-      choice('rules', 'lives', '❤️'),
+      choice('rules', 'lives', '❤️', {
+        templates: ['platformer-2d', 'topdown-2d', 'explore-3d', 'arcade-canvas'],
+      }),
       choice('rules', 'timer', '⏱️'),
     ],
   },

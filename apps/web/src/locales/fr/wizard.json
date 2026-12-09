@@ -35,11 +35,11 @@
       },
       "race-3d": {
         "label": "Course 3D",
-        "explain": "Tu pilotes un véhicule sur une piste et tu essaies de battre le chrono."
+        "explain": "Tu pilotes une voiture sur un circuit, tu comptes tes tours et tu essaies de battre ton meilleur chrono."
       },
       "explore-3d": {
         "label": "Exploration 3D",
-        "explain": "Tu te promènes sur une île et tu ramasses des trésors cachés."
+        "explain": "Tu te promènes dans un monde qui change avec ton thème et tu ramasses des trésors cachés."
       },
       "custom": {
         "label": "Autre idée",

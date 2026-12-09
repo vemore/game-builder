@@ -35,11 +35,11 @@
       },
       "race-3d": {
         "label": "3D race",
-        "explain": "You drive a vehicle on a track and try to beat the clock."
+        "explain": "You drive a car round a circuit, count your laps and try to beat your best time."
       },
       "explore-3d": {
         "label": "3D exploration",
-        "explain": "You walk around an island and collect hidden treasures."
+        "explain": "You walk around a world that follows your theme and collect hidden treasures."
       },
       "custom": {
         "label": "Another idea",
