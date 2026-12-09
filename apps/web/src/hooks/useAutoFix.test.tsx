@@ -18,6 +18,7 @@ function fakeChat(overrides: Partial<ChatController> = {}): ChatController {
     advanced: false,
     setAdvanced: vi.fn(),
     streaming: false,
+    connection: 'live',
     activity: IDLE_ACTIVITY,
     quotaPause: null,
     send: vi.fn(),

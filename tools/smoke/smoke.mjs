@@ -21,11 +21,22 @@
 //   4. the same works from the studio page: /play/<id>?gbtest=1 holds keys in the cross-origin
 //      iframe through the studio side of the hook (skipped with a notice when apps/web/dist is
 //      older than the hook: run `npm run build`).
+//   4b. the companion's turn survives the page (GB-116): a scripted AI turn is started from the
+//      studio chat, the page is reloaded during the turn (with the first reattachment refused, to
+//      show the "connection lost" banner), and once the turn ends the answer, the reloaded game and
+//      the new step are there. Uses a controllable runner, only for this case.
 //   5. a game whose theme changes after generation (GB-070) ends up with the very slots and colours
 //      of a game generated with that theme, for every theme of the library (sheet rectangles,
 //      squashed enemies, borrowed coins, ground tiles, skies). No browser needed.
 // Exit code 1 and the list of failures on any problem. Never touches the deployed data.
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -55,6 +66,9 @@ const check = (ok, message) => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Controls the scripted AI turn of the chat reattach scenario. */
+const chatScript = { armed: false, gate: Promise.resolve(), open: () => undefined };
+
 async function startStudio(dataDir) {
   const { buildApp } = await import('../../apps/server/src/app.ts');
   const { loadServerConfig } = await import('../../apps/server/src/config.ts');
@@ -77,7 +91,26 @@ async function startStudio(dataDir) {
     providers: [],
     logger: { warn: () => undefined },
   });
-  const runner = { run: async () => ({ outcome: 'error', error: 'no AI in the smoke test' }) };
+  // No AI in the smoke test, except for the scripted turn of the chat reattach scenario (GB-116).
+  const runner = {
+    run: async (input) => {
+      if (!chatScript.armed) return { outcome: 'error', error: 'no AI in the smoke test' };
+      chatScript.armed = false;
+      input.onEvent({ type: 'tool', name: 'Read', phase: 'start', path: 'src/main.js' });
+      input.onEvent({ type: 'text', delta: 'Je regarde ton jeu. ' });
+      await Promise.race([
+        chatScript.gate,
+        new Promise((resolve) => input.signal.addEventListener('abort', resolve, { once: true })),
+      ]);
+      if (input.signal.aborted) return { outcome: 'aborted', sessionId: null, finalText: '' };
+      input.onEvent({ type: 'text', delta: "J'ai changé ton jeu." });
+      // A harmless change so that the turn commits a step and the game reloads.
+      const srcDir = join(input.gameDir, 'src');
+      const file = readdirSync(srcDir).find((f) => f.endsWith('.js'));
+      appendFileSync(join(srcDir, file), '\n// changed by the reattach smoke test\n');
+      return { outcome: 'success', sessionId: 'smoke', finalText: "J'ai changé ton jeu." };
+    },
+  };
   const { app } = await buildApp({ config, guard, runner });
   await app.listen({ port: 0, host: '127.0.0.1' });
   return { app, config, base: `http://127.0.0.1:${app.server.address().port}` };
@@ -554,6 +587,99 @@ async function playArcadeKeyedHero(
 }
 
 /** GB-070: going through every theme gives, at each step, what a new game of that theme gets. */
+/**
+ * GB-116: the companion's turn does not depend on the page. A scripted turn waits on a gate; the
+ * page is reloaded meanwhile (first reattachment refused), then the gate opens.
+ */
+async function checkChatReattach(browser, base, dataDir) {
+  console.log('== chat reattach (GB-116) ==');
+  const problems = [];
+  const id = await createThemedGame(base, GAMES.topdown, dataDir);
+  // The studio shows the chat only once the wizard is complete.
+  for (const [stepId, value] of [
+    ['hero', 'library'],
+    ['rules', 'reach-the-end'],
+  ])
+    await api(base, 'POST', `/api/projects/${id}/wizard`, { stepId, value });
+  chatScript.gate = new Promise((resolve) => (chatScript.open = resolve));
+  chatScript.armed = true;
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    locale: 'fr-FR',
+  });
+  const page = await context.newPage();
+  const noise = /ERR_FAILED|\/chat\/stream/;
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !noise.test(m.text()))
+      problems.push(`reattach console: ${m.text()}`);
+  });
+  page.on('pageerror', (e) => problems.push(`reattach page error: ${e.message}`));
+  const shots = process.env.GB_SMOKE_SHOTS;
+  const shot = (name) =>
+    shots ? page.screenshot({ path: join(shots, `chat-reattach-${name}.png`) }) : undefined;
+  const frameSrc = () => page.locator('iframe').first().getAttribute('src');
+  try {
+    await page.goto(`${base}/studio/${id}`);
+    const box = page.getByLabel('Ton message');
+    await box.waitFor({ timeout: 20000 });
+    await box.fill('Change un petit truc');
+    await page.getByRole('button', { name: 'Envoyer' }).click();
+    const progress = page.locator('.progress');
+    await progress.waitFor({ timeout: 10000 });
+    check(true, 'the progress shows while the turn runs');
+    await shot('1-running');
+
+    // Reload during the turn; the first reattachment is refused (connection lost).
+    const srcBefore = await frameSrc();
+    let refused = 0;
+    await page.route('**/chat/stream**', (route) => {
+      if (refused++ === 0) return route.abort();
+      return route.continue();
+    });
+    await page.reload();
+    await page.locator('.chat__connection').waitFor({ timeout: 10000 });
+    check(true, 'the "connection lost" banner shows while reconnecting');
+    await shot('2-reconnecting');
+    await progress.waitFor({ timeout: 15000 });
+    await page.locator('.chat__connection').waitFor({ state: 'detached', timeout: 15000 });
+    check(true, 'the studio reattached to the running turn and the progress is back');
+    await page.unroute('**/chat/stream**');
+    await shot('3-reattached');
+    const bubble = page.getByText('Je regarde ton jeu.');
+    check((await bubble.count()) > 0, 'the answer bubble is rebuilt from the replay');
+
+    chatScript.open();
+    await page
+      .locator('.bubble', { hasText: "J'ai changé ton jeu." })
+      .first()
+      .waitFor({ timeout: 20000 });
+    check(true, 'the final answer appears after the gate opens');
+    await progress.waitFor({ state: 'detached', timeout: 10000 });
+    await page.waitForFunction(
+      (before) => document.querySelector('iframe')?.getAttribute('src') !== before,
+      srcBefore ?? '',
+      { timeout: 10000 },
+    );
+    check(true, 'the game iframe reloaded after the turn');
+    await shot('4-done');
+    const history = await api(base, 'GET', `/api/projects/${id}/history`);
+    check(
+      history.steps.some((step) => step.kind === 'ai'),
+      'the history has the AI step of the turn',
+    );
+    const turn = await api(base, 'GET', `/api/projects/${id}/chat/turn`);
+    check(turn.turn?.state === 'ended', 'the server reports the turn as ended');
+  } catch (e) {
+    await shot('fail');
+    throw e;
+  } finally {
+    chatScript.armed = false;
+    chatScript.open();
+    await context.close();
+  }
+  return problems;
+}
+
 async function checkThemeSwitches(base, dataDir) {
   console.log('== theme changed after generation ==');
   const seen = { rects: 0, hurt: 0, sky: 0, ground: 0 };
@@ -613,7 +739,8 @@ try {
   if (!themes.some((t) => t.id === THEME))
     throw new Error(`theme "${THEME}" is not in the asset index of ${assetsDir}`);
 
-  await checkThemeSwitches(studio.base, dataDir);
+  const only = process.env.GB_SMOKE_ONLY; // 'chat': only the chat reattach scenario (dev aid)
+  if (!only) await checkThemeSwitches(studio.base, dataDir);
 
   // Headless needs no display; a stale DISPLAY makes the GPU process hang. Software WebGL.
   const { DISPLAY: _display, ...env } = process.env;
@@ -628,7 +755,7 @@ try {
     ],
   });
   const problems = [];
-  for (const [name, game] of Object.entries(GAMES)) {
+  for (const [name, game] of only ? [] : Object.entries(GAMES)) {
     console.log(`== ${name} ==`);
     const id = await createThemedGame(studio.base, game, dataDir);
     const slots = JSON.parse(
@@ -637,8 +764,11 @@ try {
     problems.push(...(await playDirect(browser, studio.base, id, slots, game)));
     problems.push(...(await playFromStudio(browser, studio.base, id, slots, game)));
   }
-  problems.push(...(await playArcadeKeyedHero(browser, studio.base)));
-  problems.push(...(await playArcadeKeyedHero(browser, studio.base, 'kenney-pixel-shmup/0004')));
+  problems.push(...(await checkChatReattach(browser, studio.base, dataDir)));
+  if (!only) {
+    problems.push(...(await playArcadeKeyedHero(browser, studio.base)));
+    problems.push(...(await playArcadeKeyedHero(browser, studio.base, 'kenney-pixel-shmup/0004')));
+  }
   check(
     problems.length === 0,
     `no console error, page error or failed request${problems.length ? `:\n      ${problems.join('\n      ')}` : ''}`,

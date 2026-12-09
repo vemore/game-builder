@@ -39,7 +39,8 @@
       "title": "Rien n'a été enregistré : ton jeu est comme avant.",
       "showAnswer": "Voir ce que le compagnon a répondu (rien n'a été fait)",
       "retry": "Réessayer"
-    }
+    },
+    "connectionLost": "La connexion avec le compagnon a été coupée, il continue ton jeu… Je me reconnecte."
   },
   "game": {
     "title": "Ton jeu",

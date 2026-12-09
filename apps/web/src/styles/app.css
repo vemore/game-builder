@@ -2940,6 +2940,14 @@ button {
 }
 
 /* Generation progress (GB-004) */
+.chat__connection {
+  margin: 0;
+  padding: 8px 14px;
+  background: var(--paper-2);
+  border-top: var(--border);
+  font-size: 0.9rem;
+}
+
 .progress {
   display: grid;
   gap: 8px;

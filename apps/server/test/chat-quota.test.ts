@@ -338,7 +338,7 @@ describe('ChatService + QuotaGuard', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(chat.cancel(projectId)).toBe(true);
     await running;
-    expect(events.at(-1)).toEqual({ type: 'done', step: null, reloadGame: false });
+    expect(events.at(-1)).toEqual({ type: 'done', step: null, reloadGame: false, cancelled: true });
     expect(runner.calls).toHaveLength(0);
   });
 });

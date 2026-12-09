@@ -35,6 +35,7 @@ const chat: ChatController = {
   advanced: false,
   setAdvanced: vi.fn(),
   streaming: false,
+  connection: 'live',
   activity: IDLE_ACTIVITY,
   quotaPause: null,
   send: vi.fn(),
@@ -149,6 +150,24 @@ describe.each(['fr', 'en'] as const)('no unlinked glossary word on screen (%s)',
     );
     expect(unlinkedGlossaryWords(withMessages.container, lng)).toEqual([]);
     expect(withMessages.container.querySelectorAll('button.gloss').length).toBeGreaterThan(4);
+  });
+
+  it('chat: connection lost banner and the new errors', async () => {
+    await setLanguage(lng);
+    const lost: ChatController = {
+      ...chat,
+      streaming: true,
+      connection: 'reconnecting',
+      messages: [
+        { id: 1, role: 'user', text: 'Ajoute un ennemi', action: 'message' },
+        { id: 2, role: 'assistant', text: '', errorKey: 'errors:server_restarted' },
+      ],
+    };
+    const { container } = renderApp(
+      <ChatPanel projectId="my-game" chat={lost} quotaPaused={false} onHeroSet={vi.fn()} />,
+    );
+    expect(container.querySelector('.chat__connection')).not.toBeNull();
+    expect(unlinkedGlossaryWords(container, lng)).toEqual([]);
   });
 
   it('chat in advanced mode: plan, answers, marks and files', async () => {

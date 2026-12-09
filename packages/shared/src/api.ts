@@ -36,6 +36,10 @@ export const API = {
   codeEdit: (id: string) => `/api/projects/${id}/code/edit`,
   chat: (id: string) => `/api/projects/${id}/chat`,
   chatCancel: (id: string) => `/api/projects/${id}/chat/cancel`,
+  /** GET: state of the current (or last, kept 10 min) AI turn, GB-116. */
+  chatTurn: (id: string) => `/api/projects/${id}/chat/turn`,
+  /** GET (SSE): reattach to the current or last AI turn, replay then live events, GB-116. */
+  chatStream: (id: string) => `/api/projects/${id}/chat/stream`,
   conversation: (id: string) => `/api/projects/${id}/conversation`,
   conversationMode: (id: string) => `/api/projects/${id}/conversation/mode`,
   diff: (id: string) => `/api/projects/${id}/diff`,
@@ -404,6 +408,7 @@ export const ChatEventTypeSchema = z.enum([
   'error',
   'quota_paused',
   'quota_resumed',
+  'turn',
 ]);
 export type ChatEventType = z.infer<typeof ChatEventTypeSchema>;
 
@@ -468,6 +473,8 @@ export const DoneEventSchema = z.object({
   reloadGame: z.boolean(),
   /** Id of the assistant message recorded in the conversation (absent when nothing was recorded). */
   messageId: z.string().optional(),
+  /** True when the turn ended because of the Stop button (nothing was changed). */
+  cancelled: z.boolean().optional(),
 });
 
 export const ErrorEventSchema = z.object({
@@ -488,7 +495,24 @@ export const QuotaPausedEventSchema = z.object({
 
 export const QuotaResumedEventSchema = z.object({ type: z.literal('quota_resumed') });
 
+/**
+ * First frame of every chat stream (POST and GET, GB-116). Never stored: built when a client
+ * subscribes, so `elapsedMs` is computed by the server and the client needs no synchronized clock.
+ */
+export const TurnEventSchema = z.object({
+  type: z.literal('turn'),
+  turnId: z.string().uuid(),
+  /** Milliseconds since the turn started. */
+  elapsedMs: z.number().int().nonnegative(),
+  /** Automatic request the child did not type (no user bubble). */
+  hidden: z.boolean(),
+  /** "Autre idée" generation turn. */
+  generate: z.boolean(),
+});
+export type TurnEvent = z.infer<typeof TurnEventSchema>;
+
 export const ChatEventSchema = z.discriminatedUnion('type', [
+  TurnEventSchema,
   TextEventSchema,
   ToolEventSchema,
   StatusEventSchema,
@@ -502,7 +526,36 @@ export const ChatEventSchema = z.discriminatedUnion('type', [
 ]);
 export type ChatEvent = z.infer<typeof ChatEventSchema>;
 
-/** POST /api/projects/:id/chat/cancel : abort the running AI turn (204). */
+/**
+ * POST /api/projects/:id/chat/cancel : abort the running AI turn (204). The Stop button, the
+ * deletion of the project and the shutdown of the server are the only things that abort a turn:
+ * a client that goes away does not (GB-116).
+ */
+
+/** GET /api/projects/:id/chat/turn : what is known of the current or last AI turn. */
+export const ChatTurnInfoSchema = z.object({
+  turnId: z.string().uuid(),
+  state: z.enum(['waiting', 'running', 'ended']),
+  elapsedMs: z.number().int().nonnegative(),
+  hidden: z.boolean(),
+  generate: z.boolean(),
+  /** Only when the turn has ended. */
+  result: z
+    .object({
+      outcome: z.enum(['done', 'error']),
+      reloadGame: z.boolean(),
+      stepId: z.string().optional(),
+      messageKey: z.string().optional(),
+    })
+    .optional(),
+});
+export type ChatTurnInfo = z.infer<typeof ChatTurnInfoSchema>;
+export const ChatTurnResponseSchema = z.object({ turn: ChatTurnInfoSchema.nullable() });
+export type ChatTurnResponse = z.infer<typeof ChatTurnResponseSchema>;
+
+/** GET /api/projects/:id/chat/stream */
+export const ChatStreamQuerySchema = z.object({ turnId: z.string().uuid().optional() });
+export type ChatStreamQuery = z.infer<typeof ChatStreamQuerySchema>;
 
 // ---------------------------------------------------------------------------------------------
 // Conversation (GB-005): recorded per project, shown again when the project is reopened

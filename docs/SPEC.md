@@ -87,6 +87,7 @@ data/state/                   état du quota, journal des sessions IA
 - Le répertoire de travail est **limité à `data/projects/<id>/game/`**. Les assets sont accessibles en lecture seule.
 - Outils autorisés : Read, Write, Edit, Glob, Grep, et un outil d'assets personnalisé qui recherche dans le manifest. **Pas de Bash ni d'accès réseau** (le jeu doit rester sain et sous contrôle).
 - Le streaming de la réponse vers le panneau gauche passe par SSE. À la fin, le serveur valide le jeu (le fichier se charge sans erreur, via un contrôle headless si c'est possible) puis fait un commit avec un message lisible par l'enfant.
+- Le tour du compagnon continue si la page est fermée, mise en veille ou rechargée ; au retour, le studio se rattache au tour en cours ou relit son résultat et recharge le jeu si une étape a été enregistrée. Seuls « Arrêter », la suppression du projet et l'arrêt du serveur interrompent un tour (GB-116).
 - Une session de conversation par projet est conservée (reprise de contexte).
 - La conversation (messages de l'enfant et du compagnon) est aussi **enregistrée par projet** (`data/state/conversations/<id>.json`) et réaffichée à la réouverture, dans les deux modes (voir section 10).
 
@@ -144,7 +145,7 @@ L'application explique les concepts du jeu vidéo et de la programmation. Contra
 - **Le code expliqué** : le code modifié par la dernière étape de l'IA, avec une explication par ligne (notes de l'IA, sinon règles simples) ; l'enfant peut changer un nombre, une couleur ou un vrai/faux. Le changement est une étape de l'historique (type `code`) et s'annule comme n'importe quelle étape.
 - **« Le sais-tu ? »** : faits contextuels selon l'activité du compagnon (lecture, écriture, réflexion, vérification) et selon l'étape de l'assistant, avec une petite API réutilisable (GB-004).
 
-**Progression de la génération (GB-004)** : pendant un tour d'IA, le panneau de gauche affiche une barre par phases (Comprendre, Imaginer, Écrire, Vérifier, Enregistrer, sans faux pourcentage), le temps écoulé, la dernière action en langage d'enfant, un journal d'activité dépliable, un « Le sais-tu ? » et un bouton « Arrêter » bien visible. Le jeu reste jouable et se recharge à la fin. Le serveur écrit une ligne de journal structurée par tour (durée, outils, issue, tokens). Voir CONTRACTS.md, A.1.1.
+**Progression de la génération (GB-004)** : pendant un tour d'IA, le panneau de gauche affiche une barre par phases (Comprendre, Imaginer, Écrire, Vérifier, Enregistrer, sans faux pourcentage), le temps écoulé, la dernière action en langage d'enfant, un journal d'activité dépliable, un « Le sais-tu ? » et un bouton « Arrêter » bien visible. Le jeu reste jouable et se recharge à la fin. Le tour du compagnon continue si la page est fermée, mise en veille ou rechargée ; au retour, le studio se rattache au tour en cours (bandeau « connexion coupée » pendant la reconnexion) ou relit son résultat et recharge le jeu si une étape a été enregistrée. Seuls « Arrêter », la suppression du projet et l'arrêt du serveur interrompent un tour. Le serveur écrit une ligne de journal structurée par tour (durée, outils, issue, tokens). Voir CONTRACTS.md, A.1.1.
 
 ## 10. Mode avancé : un vrai dialogue (GB-005)
 

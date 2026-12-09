@@ -144,7 +144,23 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
   const chat = useChat({
     projectId: id,
     locale,
-    onDone: ({ step, reloadGame: mustReload, text }) => {
+    onResync: async () => {
+      // The turn's final event was missed: read what it left behind (GB-116).
+      const before = studio.steps[0]?.id;
+      const [fresh] = await Promise.all([
+        studio.refreshSteps(),
+        studio.refreshConfig(),
+        api
+          .getProject(id)
+          .then(studio.setProject)
+          .catch(() => undefined),
+      ]);
+      if (fresh && fresh[0]?.id !== before) {
+        reloadGame();
+        scheduleCapture(1500);
+      }
+    },
+    onDone: ({ step, reloadGame: mustReload, text, hidden }) => {
       if (step) {
         void afterChange();
         // A custom game may just have been built: its technology is in the project (GB-003).
@@ -156,7 +172,8 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
         for (const concept of extractConcepts(text)) record({ type: 'concept', text: concept });
       }
       if (mustReload) reloadGame();
-      turnDone.current(mustReload);
+      // An automatic repair turn never arms another one (even when read after a reconnection).
+      turnDone.current(mustReload && !hidden);
     },
   });
 
