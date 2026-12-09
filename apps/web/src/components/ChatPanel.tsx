@@ -244,6 +244,12 @@ export function ChatPanel({
         })}
       </div>
 
+      {chat.streaming && chat.connection === 'reconnecting' && (
+        <p className="chat__connection" role="status">
+          <GlossaryText text={t('studio:chat.connectionLost')} />
+        </p>
+      )}
+
       {chat.streaming && (
         <GenerationProgress
           activity={chat.activity}
@@ -357,6 +363,8 @@ const RETRYABLE_ERRORS = new Set([
   'network',
   'unknown',
   'conflict',
+  'server_restarted',
+  'turn_lost',
 ]);
 
 /**

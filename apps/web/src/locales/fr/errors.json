@@ -21,5 +21,8 @@
   "download_limit": "Tu as récupéré assez d'images pour aujourd'hui. Reviens demain, ou choisis dans la bibliothèque.",
   "online_not_cc0": "Cette image n'est pas libre de droits : je ne peux pas l'utiliser dans ton jeu.",
   "online_unsupported": "Je n'ai pas réussi à utiliser cette image comme héros. Essaie-en une autre.",
-  "theme_unavailable": "Ce thème n'est pas disponible pour ce style : choisis-en un autre."
+  "theme_unavailable": "Ce thème n'est pas disponible pour ce style : choisis-en un autre.",
+  "server_restarted": "Le serveur a redémarré pendant que le compagnon travaillait. Ton jeu n'a pas changé : réessaie !",
+  "turn_lost": "Je n'ai pas pu savoir comment s'est terminée ta demande. Regarde ton jeu, ou réessaie !",
+  "turn_not_found": "Le compagnon ne travaille plus sur cette demande."
 }

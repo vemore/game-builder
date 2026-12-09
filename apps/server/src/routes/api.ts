@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { QuotaGuard } from '@game-builder/quota';
 import {
@@ -23,6 +23,8 @@ import {
   SetConversationModeRequestSchema,
   StepDiffQuerySchema,
   ChatRequestSchema,
+  ChatStreamQuerySchema,
+  type ChatTurnResponse,
   IdeaRequestSchema,
   type IdeaQuestionsResponse,
   type IdeaRulesResponse,
@@ -33,7 +35,6 @@ import {
   UpdateProjectRequestSchema,
   UPLOAD_MAX_BYTES,
   WizardAnswerRequestSchema,
-  type ChatEvent,
   type CodeEditResponse,
   type CodeViewResponse,
   type ConversationResponse,
@@ -73,7 +74,7 @@ import { t } from '../i18n';
 import { HttpError, invalid } from '../errors';
 import type { ProjectStore } from '../store/project-store';
 import type { TemplateRegistry } from '../templates/template-registry';
-import { openSse } from './sse';
+import { openSse, type SseStream } from './sse';
 
 export interface ApiDeps {
   version: string;
@@ -127,9 +128,50 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
   /** Long-lived quota streams, closed when the server shuts down. */
   const openStreams = new Set<() => void>();
   app.addHook('preClose', async () => {
-    for (const stop of [...openStreams]) stop();
+    // Turns first: their clients get `error server_restarted` before the sockets close (GB-116).
     chat.cancelAll();
+    await chat.drain(8_000);
+    for (const stop of [...openStreams]) stop();
   });
+
+  /**
+   * Send a turn to a client: the replay, then the live events, until the turn ends or the client
+   * leaves. The turn itself never depends on the client (GB-116).
+   */
+  const pipeTurn = (
+    sse: SseStream,
+    feed: NonNullable<ReturnType<ChatService['findFeed']>>,
+    log: FastifyBaseLogger,
+    projectId: string,
+  ): Promise<void> =>
+    new Promise<void>((resolve) => {
+      let stopped = false;
+      let unsubscribe = () => {};
+      const stop = () => {
+        if (stopped) return;
+        stopped = true;
+        unsubscribe();
+        openStreams.delete(stop);
+        sse.close();
+        resolve();
+      };
+      const sub = feed.subscribe((event) => {
+        sse.send(event.type, event);
+        if (event.type === 'done' || event.type === 'error') stop();
+      }, stop);
+      unsubscribe = sub.unsubscribe;
+      for (const event of sub.replay) sse.send(event.type, event);
+      const last = sub.replay[sub.replay.length - 1];
+      if (sub.ended || last?.type === 'done' || last?.type === 'error') return stop();
+      openStreams.add(stop);
+      sse.onClientClose(() => {
+        log.info(
+          { event: 'chat_client_left', projectId, turnId: feed.turnId },
+          'chat stream closed by the client, the turn goes on',
+        );
+        stop();
+      });
+    });
 
   /** Validate the id, check the project exists and refuse while the AI edits it. */
   const mutable = async (id: string) => {
@@ -167,11 +209,14 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
 
   app.delete<IdParams>('/api/projects/:id', async (req, reply) => {
     store.checkId(req.params.id);
-    chat.cancel(req.params.id);
+    // Let a running turn end (it writes the conversation and the project files) before deleting.
+    chat.cancel(req.params.id, 'deleted');
+    await chat.settle(req.params.id, 10_000);
     await store.delete(req.params.id);
     await sessions.reset(req.params.id);
     await conversations.delete(req.params.id);
     await thumbnails.delete(req.params.id);
+    chat.forget(req.params.id);
     return reply.code(204).send();
   });
 
@@ -364,14 +409,27 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
     const id = req.params.id;
     const body = parse(ChatRequestSchema, req.body);
     await store.get(id);
-    const controller = chat.begin(id); // 409 busy before the stream opens
+    const feed = chat.start(id, body); // 409 busy before the stream opens
     const sse = openSse(reply);
-    sse.onClientClose(() => controller.abort(new Error('client closed')));
-    try {
-      await chat.run(id, body, controller, (event: ChatEvent) => sse.send(event.type, event));
-    } finally {
-      sse.close();
+    await pipeTurn(sse, feed, req.log, id);
+  });
+
+  // Reattach to the current (or last, kept 10 min) turn after a lost connection or a reload.
+  app.get<IdParams>('/api/projects/:id/chat/turn', async (req): Promise<ChatTurnResponse> => {
+    await store.get(req.params.id);
+    return { turn: chat.turnInfo(req.params.id) };
+  });
+
+  app.get<IdParams>('/api/projects/:id/chat/stream', async (req, reply) => {
+    const id = req.params.id;
+    const query = parse(ChatStreamQuerySchema, req.query ?? {});
+    await store.get(id);
+    const feed = chat.findFeed(id, query.turnId);
+    if (!feed) {
+      throw new HttpError('not_found', 'no such turn', { messageKey: 'errors:turn_not_found' });
     }
+    const sse = openSse(reply);
+    await pipeTurn(sse, feed, req.log, id);
   });
 
   app.post<IdParams>('/api/projects/:id/chat/cancel', async (req, reply) => {

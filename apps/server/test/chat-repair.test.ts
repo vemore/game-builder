@@ -393,7 +393,12 @@ describe('GB-085: the AI repairs an invalid game in the same turn', () => {
     const chat = (chatRef = new ChatService({ store, runner, guard, sessions }));
     const events = await runTurn(chat);
     expect(runner.calls).toHaveLength(2);
-    expect(lastEvent(events)).toEqual({ type: 'done', step: null, reloadGame: false });
+    expect(lastEvent(events)).toEqual({
+      type: 'done',
+      step: null,
+      reloadGame: false,
+      cancelled: true,
+    });
     expect(readFileSync(gameFile('src/main.js'), 'utf8')).toContain('ready()');
     expect((await sessions.getDiscard(projectId))?.reason).toBe('aborted');
   });

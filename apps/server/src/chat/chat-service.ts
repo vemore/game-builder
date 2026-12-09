@@ -5,6 +5,7 @@ import {
   isCustomBuild,
   type ChatEvent,
   type ChatRequest,
+  type ChatTurnInfo,
   type ConversationPlan,
   type PlanReportItem,
   type ProjectBuild,
@@ -25,6 +26,14 @@ import type {
 } from '../agent/types';
 import { formatProblems, validateGame, type ValidationResult } from '../agent/validate-game';
 import { HttpError } from '../errors';
+import {
+  abortReasonOf,
+  TurnAbort,
+  TurnFeed,
+  type AbortReason,
+  type FeedEvent,
+  type FeedListener,
+} from './turn-feed';
 import type { ProjectStore } from '../store/project-store';
 import type { ConversationStore } from './conversation-store';
 
@@ -49,13 +58,24 @@ export interface ChatServiceOptions {
   /** How many times the AI may fix an invalid game inside the same turn (GB-085), default 2. */
   maxRepairs?: number;
   logger?: ChatServiceLogger;
+  /** How long an ended turn stays available for a client that comes back (GB-116), default 10 min. */
+  recentTurnTtlMs?: number;
+  /** Cap of the events kept per turn for a replay (GB-116), default 2000. */
+  maxFeedEvents?: number;
 }
+
+/** Default for ChatServiceOptions.recentTurnTtlMs. */
+export const RECENT_TURN_TTL_MS = 10 * 60 * 1000;
 
 type TurnState = 'waiting' | 'running';
 
 interface Turn {
   controller: AbortController;
   state: TurnState;
+  feed: TurnFeed;
+  /** Resolves when `run` is over (nothing written any more). */
+  settled: Promise<void>;
+  markSettled: () => void;
 }
 
 /** Outcome of a whole AI turn, as written in the structured server log. */
@@ -82,6 +102,10 @@ interface TurnStats {
   outcome: TurnOutcome;
   stepId?: string;
   detail?: string;
+  /** Why the turn was aborted on purpose (Stop, project deleted, shutdown). */
+  abortReason?: AbortReason;
+  /** Times the turn was restarted because the quota limit was crossed while it ran. */
+  quotaRestarts: number;
 }
 
 /** What the AI said during the turn, as it is recorded in the conversation. */
@@ -147,6 +171,46 @@ function addUsage(
 /** Default for ChatServiceOptions.maxRepairs. */
 const DEFAULT_MAX_REPAIRS = 2;
 
+function raceTimeout(promise: Promise<unknown>, timeoutMs: number): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, timeoutMs);
+    timer.unref();
+    void promise.then(
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+    );
+  });
+}
+
+function abortedForDeletion(signal: AbortSignal): boolean {
+  return signal.aborted && abortReasonOf(signal) === 'deleted';
+}
+
+/**
+ * How an aborted turn ends. The server shutting down is an error the child can retry; the Stop
+ * button (or a deletion) ends the turn quietly with `cancelled`.
+ */
+function abortedEvent(
+  signal: AbortSignal,
+  stats: TurnStats,
+): Extract<ChatEvent, { type: 'done' | 'error' }> {
+  const reason = abortReasonOf(signal);
+  if (reason !== 'unknown') {
+    stats.abortReason = reason;
+    stats.detail = reason;
+  }
+  if (reason === 'shutdown') {
+    return { type: 'error', messageKey: 'errors:server_restarted', detail: 'server shutdown' };
+  }
+  return { type: 'done', step: null, reloadGame: false, cancelled: true };
+}
+
 const silent: ChatServiceLogger = { info: () => {}, warn: () => {}, error: () => {} };
 
 /**
@@ -157,6 +221,10 @@ const silent: ChatServiceLogger = { info: () => {}, warn: () => {}, error: () =>
  */
 export class ChatService {
   private readonly turns = new Map<string, Turn>();
+  /** The last ended turn of each project, kept for a while so that a client can read it (GB-116). */
+  private readonly recent = new Map<string, { feed: TurnFeed; timer: NodeJS.Timeout }>();
+  private readonly recentTtlMs: number;
+  private readonly maxFeedEvents: number | undefined;
   private readonly store: ProjectStore;
   private readonly runner: AgentRunner;
   private readonly guard: QuotaGuard;
@@ -179,6 +247,8 @@ export class ChatService {
     this.maxRetries = options.maxRateLimitRetries ?? 3;
     this.maxRepairs = options.maxRepairs ?? DEFAULT_MAX_REPAIRS;
     this.logger = options.logger ?? silent;
+    this.recentTtlMs = options.recentTurnTtlMs ?? RECENT_TURN_TTL_MS;
+    this.maxFeedEvents = options.maxFeedEvents;
   }
 
   /** False when the AI runner has no credentials. */
@@ -207,28 +277,103 @@ export class ChatService {
   }
 
   /** Reserve the project for a new turn; 409 busy when one is already queued or running. */
-  begin(projectId: string): AbortController {
+  begin(
+    projectId: string,
+    meta: { hidden: boolean; generate: boolean } = { hidden: false, generate: false },
+  ): AbortController {
     if (this.turns.has(projectId)) throw new HttpError('busy', 'an AI turn is already running');
     const controller = new AbortController();
-    this.turns.set(projectId, { controller, state: 'waiting' });
+    let markSettled = () => {};
+    const settled = new Promise<void>((resolve) => {
+      markSettled = resolve;
+    });
+    const feed = new TurnFeed(meta, this.maxFeedEvents);
+    this.turns.set(projectId, { controller, state: 'waiting', feed, settled, markSettled });
     return controller;
   }
 
-  cancel(projectId: string): boolean {
+  /**
+   * Start a turn that lives on its own (GB-116): nobody has to stay connected for it to finish.
+   * Clients attach to the returned feed with `subscribe`. 409 busy when a turn already exists.
+   */
+  start(projectId: string, request: ChatRequest): TurnFeed {
+    const controller = this.begin(projectId, {
+      hidden: !!request.hidden,
+      generate: !!request.generate,
+    });
+    const feed = this.turns.get(projectId)?.feed;
+    if (!feed) throw new Error('turn not reserved');
+    this.run(projectId, request, controller, () => {}).catch((err: unknown) =>
+      this.logger.error({ err, projectId }, 'chat turn crashed'),
+    );
+    return feed;
+  }
+
+  /** The feed of the live turn, else of the last ended one; `turnId` must match when given. */
+  findFeed(projectId: string, turnId?: string): TurnFeed | null {
+    const feed = this.turns.get(projectId)?.feed ?? this.recent.get(projectId)?.feed ?? null;
+    if (!feed || (turnId !== undefined && feed.turnId !== turnId)) return null;
+    return feed;
+  }
+
+  /** Attach to a turn (see `findFeed`): the replay so far, then the live events. */
+  subscribe(
+    projectId: string,
+    turnId: string | undefined,
+    listener: FeedListener,
+    onEnd?: () => void,
+  ): ReturnType<TurnFeed['subscribe']> | null {
+    return this.findFeed(projectId, turnId)?.subscribe(listener, onEnd) ?? null;
+  }
+
+  /** State of the live turn, else of the last ended one (kept for a while). */
+  turnInfo(projectId: string): ChatTurnInfo | null {
+    return this.findFeed(projectId)?.info() ?? null;
+  }
+
+  /** Forget the ended turn of a project (the project is deleted). */
+  forget(projectId: string): void {
+    const entry = this.recent.get(projectId);
+    if (entry) clearTimeout(entry.timer);
+    this.recent.delete(projectId);
+  }
+
+  cancel(projectId: string, reason: AbortReason = 'cancelled'): boolean {
     const turn = this.turns.get(projectId);
     if (!turn) return false;
-    turn.controller.abort(new Error('cancelled'));
+    turn.controller.abort(new TurnAbort(reason));
     return true;
   }
 
   /** Abort every turn (server shutdown). */
   cancelAll(): void {
-    for (const turn of this.turns.values()) turn.controller.abort(new Error('shutdown'));
+    for (const turn of this.turns.values()) turn.controller.abort(new TurnAbort('shutdown'));
+  }
+
+  /** Wait until the turn of the project is over (nothing written any more), at most `timeoutMs`. */
+  async settle(projectId: string, timeoutMs: number): Promise<void> {
+    const turn = this.turns.get(projectId);
+    if (turn) await raceTimeout(turn.settled, timeoutMs);
+  }
+
+  /** Wait until every turn is over, at most `timeoutMs`. */
+  async drain(timeoutMs: number): Promise<void> {
+    const all = [...this.turns.values()].map((t) => t.settled);
+    if (all.length) await raceTimeout(Promise.all(all), timeoutMs);
+  }
+
+  private remember(projectId: string, feed: TurnFeed): void {
+    this.forget(projectId);
+    const timer = setTimeout(() => {
+      if (this.recent.get(projectId)?.feed === feed) this.recent.delete(projectId);
+    }, this.recentTtlMs);
+    timer.unref();
+    this.recent.set(projectId, { feed, timer });
   }
 
   /**
-   * Run a turn reserved with `begin()`. Emits ChatEvents; always ends with `done` or `error`
-   * unless the client went away (signal aborted by a disconnect).
+   * Run a turn reserved with `begin()`. Emits ChatEvents; always ends with `done` or `error`.
+   * The turn does not depend on the client (GB-116): only `cancel` and `cancelAll` abort it.
    */
   async run(
     projectId: string,
@@ -239,8 +384,20 @@ export class ChatService {
     const signal = controller.signal;
     const turn = this.turns.get(projectId);
     const startedAt = Date.now();
-    const stats: TurnStats = { attempts: 0, repairs: 0, agentMs: 0, tools: {}, outcome: 'error' };
-    const rawEmit = emit;
+    const stats: TurnStats = {
+      attempts: 0,
+      repairs: 0,
+      agentMs: 0,
+      tools: {},
+      outcome: 'error',
+      quotaRestarts: 0,
+    };
+    const forward = emit;
+    // Every event goes to the feed first (replay for clients that attach later), then to `emit`.
+    const rawEmit = (event: ChatEvent): void => {
+      if (event.type !== 'turn') turn?.feed.publish(event as FeedEvent);
+      forward(event);
+    };
     const capture: TurnCapture = { text: '' };
     emit = (event) => {
       if (event.type === 'tool' && event.phase === 'start') {
@@ -414,6 +571,7 @@ export class ChatService {
         signal.throwIfAborted();
         emit({ type: 'status', phase: 'thinking' });
         turn.state = 'running';
+        turn.feed.state = 'running';
 
         const attemptStart = Date.now();
         stats.attempts++;
@@ -422,11 +580,13 @@ export class ChatService {
         );
         stats.agentMs += Date.now() - attemptStart;
         turn.state = 'waiting';
+        turn.feed.state = 'waiting';
 
         if (outcome.kind === 'quota_exceeded') {
           // The turn crossed the configured limit while running: its work was discarded, the loop
           // pauses at the top (waitForQuota) and starts it again once usage allows.
           this.logger.warn({ projectId }, 'quota limit crossed during the turn, pausing');
+          stats.quotaRestarts++;
           continue;
         }
         if (outcome.kind === 'rate_limited') {
@@ -444,9 +604,9 @@ export class ChatService {
           continue;
         }
         if (outcome.kind === 'aborted') {
-          // Cancelled: the game is back to how it was (ignored by the stream if the client left).
+          // Aborted on purpose (Stop, project deleted, shutdown): the game is back to how it was.
           stats.outcome = 'aborted';
-          await finish({ type: 'done', step: null, reloadGame: false });
+          await finish(abortedEvent(signal, stats));
           return;
         }
         if (outcome.kind === 'error') {
@@ -485,7 +645,7 @@ export class ChatService {
             .withLock(projectId, () => this.discardChanges(projectId, 'error'))
             .catch(() => undefined);
         }
-        await finish({ type: 'done', step: null, reloadGame: false });
+        await finish(abortedEvent(signal, stats));
         return;
       }
       stats.outcome = 'error';
@@ -503,8 +663,15 @@ export class ChatService {
         detail: err instanceof Error ? err.message : String(err),
       });
     } finally {
-      if (this.turns.get(projectId)?.controller === controller) this.turns.delete(projectId);
-      this.logTurn(projectId, startedAt, stats);
+      const feed = turn?.feed;
+      const watchersAtEnd = feed?.watchers ?? 0;
+      feed?.end();
+      if (this.turns.get(projectId)?.controller === controller) {
+        this.turns.delete(projectId);
+        if (feed && !abortedForDeletion(signal)) this.remember(projectId, feed);
+      }
+      this.logTurn(projectId, startedAt, stats, feed, watchersAtEnd);
+      turn?.markSettled();
     }
   }
 
@@ -522,12 +689,19 @@ export class ChatService {
   }
 
   /** One structured line per AI turn: duration, tools used, outcome, tokens when known. */
-  private logTurn(projectId: string, startedAt: number, stats: TurnStats): void {
+  private logTurn(
+    projectId: string,
+    startedAt: number,
+    stats: TurnStats,
+    feed?: TurnFeed,
+    watchersAtEnd = 0,
+  ): void {
     const toolCalls = Object.values(stats.tools).reduce((a, b) => a + b, 0);
     this.logger.info(
       {
         event: 'ai_turn',
         projectId,
+        ...(feed && { turnId: feed.turnId }),
         outcome: stats.outcome,
         durationMs: Date.now() - startedAt,
         agentMs: stats.agentMs,
@@ -538,6 +712,11 @@ export class ChatService {
         ...(stats.stepId && { stepId: stats.stepId }),
         ...(stats.usage && { usage: stats.usage }),
         ...(stats.detail && { detail: stats.detail }),
+        ...(stats.abortReason && { abortReason: stats.abortReason }),
+        ...(stats.quotaRestarts > 0 && { quotaRestarts: stats.quotaRestarts }),
+        clientsLeft: feed?.stats.clientsLeft ?? 0,
+        reattached: feed?.stats.reattached ?? 0,
+        watchersAtEnd,
       },
       `ai turn ${stats.outcome} in ${Math.round((Date.now() - startedAt) / 100) / 10}s`,
     );

@@ -12,6 +12,7 @@ const idleChat = (overrides: Partial<ChatController> = {}): ChatController => ({
   advanced: false,
   setAdvanced: vi.fn(),
   streaming: false,
+  connection: 'live',
   activity: IDLE_ACTIVITY,
   quotaPause: null,
   send: vi.fn(),
@@ -373,6 +374,31 @@ describe('ChatPanel', () => {
       show(chat);
       fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
       expect(chat.send).toHaveBeenCalledWith('Ajoute un curseur');
+    });
+
+    it.each(['errors:server_restarted', 'errors:turn_lost'])('offers Retry for %s', (key) => {
+      const chat = failedChat(key);
+      show(chat);
+      fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+      expect(chat.send).toHaveBeenCalledWith('Ajoute un curseur');
+    });
+
+    it('shows a calm banner while the link to the running turn is being restored', () => {
+      const chat = idleChat({ streaming: true, connection: 'reconnecting' });
+      show(chat);
+      const banner = screen.getByText(/La connexion avec le compagnon/);
+      expect(banner).toHaveAttribute('role', 'status');
+      expect(banner).toHaveTextContent('La connexion avec le compagnon a été coupée');
+      // Stop stays available while the companion keeps working.
+      const stop = screen.getByRole('button', { name: /Arrêter/ });
+      expect(stop).toBeEnabled();
+      fireEvent.click(stop);
+      expect(chat.cancel).toHaveBeenCalled();
+    });
+
+    it('shows no banner when the link is live', () => {
+      show(idleChat({ streaming: true }));
+      expect(screen.queryByText(/connexion avec le compagnon/)).toBeNull();
     });
 
     it('disables Retry while streaming', () => {

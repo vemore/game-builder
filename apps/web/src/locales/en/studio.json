@@ -39,7 +39,8 @@
       "title": "Nothing was saved: your game is just as it was before.",
       "showAnswer": "See what the companion answered (nothing was done)",
       "retry": "Try again"
-    }
+    },
+    "connectionLost": "The connection with your companion was cut, it keeps working on your game… Reconnecting."
   },
   "game": {
     "title": "Your game",

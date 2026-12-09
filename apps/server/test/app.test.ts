@@ -203,6 +203,7 @@ describe('HTTP API', () => {
         return { event: eventLine!.slice(7), data: JSON.parse(dataLine!.slice(6)) };
       });
     expect(frames.map((f) => f.event)).toEqual([
+      'turn',
       'status',
       'status',
       'tool',

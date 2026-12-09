@@ -3,6 +3,7 @@ import {
   ApiErrorSchema,
   AssetSearchResponseSchema,
   ChatEventSchema,
+  ChatTurnResponseSchema,
   CreditsResponseSchema,
   HeroSearchResponseSchema,
   OnlineDownloadResponseSchema,
@@ -49,7 +50,7 @@ import {
   type WizardAnswerRequest,
 } from '@game-builder/shared';
 import type { z } from 'zod';
-import { ApiClientError } from './errors';
+import { ApiClientError, StreamCutError } from './errors';
 import { SseParser } from './sse';
 
 type Schema = z.ZodType;
@@ -263,6 +264,7 @@ export const api = {
   getQuota: () => request('GET', API.quota, QuotaStatusSchema),
 
   cancelChat: (id: string) => requestNoContent('POST', API.chatCancel(id)),
+  chatTurn: (id: string) => request('GET', API.chatTurn(id), ChatTurnResponseSchema),
 };
 
 /**
@@ -270,27 +272,17 @@ export const api = {
  * resolves when the stream ends. Throws ApiClientError for HTTP errors (e.g. 409 busy) and the
  * native AbortError when `signal` aborts.
  */
-export async function streamChat(
-  id: string,
-  body: ChatRequest,
+/**
+ * Read an SSE response to its end, passing each valid chat event on. `onBytes` is called for every
+ * chunk, pings included (the caller's watchdog). A read error (connection lost, device asleep)
+ * becomes a StreamCutError; an abort stays an AbortError.
+ */
+export async function readSseBody(
+  res: Response,
   onEvent: (event: ChatEvent) => void,
-  signal?: AbortSignal,
+  onBytes?: () => void,
 ): Promise<void> {
-  let res: Response;
-  try {
-    res = await fetch(API.chat(id), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify(body),
-      signal,
-    });
-  } catch (e) {
-    if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new ApiClientError('internal', 'errors:network');
-  }
-  if (!res.ok) throw await toError(res);
   if (!res.body) throw new ApiClientError('internal', 'errors:internal', res.status);
-
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   const parser = new SseParser();
@@ -305,9 +297,61 @@ export async function streamChat(
     }
   };
   for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    dispatch(decoder.decode(value, { stream: true }));
+    let chunk: ReadableStreamReadResult<Uint8Array>;
+    try {
+      chunk = await reader.read();
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') throw e;
+      throw new StreamCutError(e);
+    }
+    if (chunk.done) break;
+    onBytes?.();
+    dispatch(decoder.decode(chunk.value, { stream: true }));
   }
   dispatch(decoder.decode());
+}
+
+async function openStream(url: string, init: RequestInit): Promise<Response> {
+  let res: Response;
+  try {
+    res = await fetch(url, init);
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') throw e;
+    throw new ApiClientError('internal', 'errors:network');
+  }
+  if (!res.ok) throw await toError(res);
+  return res;
+}
+
+/** POST /chat: ask the companion and read its turn. The turn goes on if this stream breaks. */
+export async function streamChat(
+  id: string,
+  body: ChatRequest,
+  onEvent: (event: ChatEvent) => void,
+  signal?: AbortSignal,
+  onBytes?: () => void,
+): Promise<void> {
+  const res = await openStream(API.chat(id), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    body: JSON.stringify(body),
+    signal,
+  });
+  await readSseBody(res, onEvent, onBytes);
+}
+
+/** GET /chat/stream: attach to the current or last turn (replay, then live events). */
+export async function attachChat(
+  id: string,
+  turnId: string | undefined,
+  onEvent: (event: ChatEvent) => void,
+  signal?: AbortSignal,
+  onBytes?: () => void,
+): Promise<void> {
+  const query = turnId ? `?turnId=${encodeURIComponent(turnId)}` : '';
+  const res = await openStream(`${API.chatStream(id)}${query}`, {
+    headers: { Accept: 'text/event-stream' },
+    signal,
+  });
+  await readSseBody(res, onEvent, onBytes);
 }

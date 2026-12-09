@@ -21,7 +21,8 @@ export interface StudioData {
   setConfig: (config: GameConfig | null) => void;
   /** Optimistic local update of slider values. */
   patchValues: (values: GameConfigValues) => void;
-  refreshSteps: () => Promise<void>;
+  /** Reload the timeline; returns the fresh list (undefined when it could not be loaded). */
+  refreshSteps: () => Promise<Step[] | undefined>;
   refreshConfig: () => Promise<GameConfig | null>;
   reload: () => void;
 }
@@ -72,11 +73,14 @@ export function useStudio(projectId: string | undefined): StudioData {
   }, [projectId, attempt]);
 
   const refreshSteps = useCallback(async () => {
-    if (!projectId) return;
+    if (!projectId) return undefined;
     try {
-      setSteps(await api.history(projectId));
+      const fresh = await api.history(projectId);
+      setSteps(fresh);
+      return fresh;
     } catch {
       // Keep the previous timeline.
+      return undefined;
     }
   }, [projectId]);
 

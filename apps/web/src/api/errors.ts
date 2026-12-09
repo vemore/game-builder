@@ -19,6 +19,19 @@ export function isApiError(e: unknown): e is ApiClientError {
   return e instanceof ApiClientError;
 }
 
+/** The SSE stream of a chat turn broke while it was being read (GB-116): reattach, do not fail. */
+export class StreamCutError extends Error {
+  constructor(cause?: unknown) {
+    super('stream cut', { cause });
+    this.name = 'StreamCutError';
+  }
+}
+
+/** The server could not be reached (no response at all). */
+export function isNetworkError(e: unknown): boolean {
+  return isApiError(e) && e.messageKey === 'errors:network';
+}
+
 /** i18n key to show for any thrown value. */
 export function errorKeyOf(e: unknown): string {
   return isApiError(e) ? e.messageKey : 'errors:internal';
