@@ -378,3 +378,26 @@ test('pickupScale (GB-104): a round pickup keeps its nominal size, an elongated 
   assert.equal(anim.pickupScale(0, 0, size), 1);
   assert.equal(anim.pickupScale(10, 0, size), size / 10);
 });
+
+test('fitPickupBody (GB-121): the body follows the visible pixels, with a forgiving minimum', () => {
+  const calls = {};
+  const sprite = {
+    width: 64,
+    height: 64,
+    body: {
+      setSize: (w, h, c) => Object.assign(calls, { w, h, c }),
+      setOffset: (x, y) => Object.assign(calls, { x, y }),
+    },
+  };
+  // A 16 x 16 coin in the middle of a 64 x 64 tile, scale 1.5 (24 px on screen).
+  anim.fitPickupBody(sprite, { x: 24, y: 24, w: 16, h: 16 }, 24, 1.5);
+  assert.deepEqual(calls, { w: 16, h: 16, c: false, x: 24, y: 24 });
+  // A tiny drawing: the body keeps a minimum side (0.8 * size on screen), centred on the drawing.
+  anim.fitPickupBody(sprite, { x: 30, y: 30, w: 4, h: 4 }, 24, 1);
+  assert.ok(Math.abs(calls.w - 19.2) < 1e-9);
+  assert.ok(Math.abs(calls.x - (32 - 9.6)) < 1e-9);
+  // Never bigger than the frame; no body or no box leaves things alone.
+  anim.fitPickupBody(sprite, { x: 0, y: 0, w: 64, h: 64 }, 24, 0.2);
+  assert.equal(calls.w, 64);
+  assert.doesNotThrow(() => anim.fitPickupBody({ width: 1, height: 1 }, null, 24, 1));
+});

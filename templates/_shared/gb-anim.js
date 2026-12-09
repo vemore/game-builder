@@ -390,7 +390,25 @@ export function fitPickup(scene, sprite, size, animKey) {
     ? pickupScale(box.w, box.h, size)
     : size / Math.max(sprite.width, sprite.height);
   sprite.setScale(scale);
+  fitPickupBody(sprite, box, size, scale);
   return scale;
+}
+
+/** Smallest side of a pickup body, as a fraction of its nominal size (stays forgiving). */
+const PICKUP_BODY_MIN = 0.8;
+
+/**
+ * GB-121: the arcade body of a pickup follows what the picture shows (`box`, in frame pixels),
+ * not the whole frame, with a minimum side so a tiny drawing stays easy to catch.
+ */
+export function fitPickupBody(sprite, box, size, scale) {
+  const body = sprite.body;
+  if (!box || !body || !(scale > 0)) return;
+  const min = (PICKUP_BODY_MIN * size) / scale;
+  const w = Math.min(sprite.width, Math.max(box.w, min));
+  const h = Math.min(sprite.height, Math.max(box.h, min));
+  body.setSize(w, h, false);
+  body.setOffset(box.x + box.w / 2 - w / 2, box.y + box.h / 2 - h / 2);
 }
 
 // ---------------------------------------------------------------------------------------------

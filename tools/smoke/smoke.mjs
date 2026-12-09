@@ -288,6 +288,9 @@ async function holdUntilMoved(page, read, x0, game) {
   let state = await read();
   while (positionOf(game, state) <= x0 + (game.minMove ?? MIN_MOVE) && Date.now() < deadline) {
     await sleep(250);
+    // GB-142: the studio hook sends the keys once by postMessage; a message that reached the
+    // iframe before the game listened is lost, so hold again (idempotent) while polling.
+    await page.evaluate((k) => window.__gbtest.hold(...k), game.keys);
     state = await read();
   }
   return state;
