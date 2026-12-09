@@ -208,7 +208,8 @@ function curated(
   extra?: PackRoleItems,
 ): Candidate[] {
   const out: Candidate[] = [];
-  // Composed elements first; `n` keeps counting so the ids of the hand-picked items do not move.
+  // Composed elements first: `n` counts them too, so the ids of the hand-picked items shift by
+  // their number (ids are only used inside one pack/role list, built fresh for each new project).
   const items = [...(extra?.[role] ?? []), ...(PACK_ROLE_ITEMS[packId]?.[role] ?? [])];
   for (const [n, item] of items.entries()) {
     if (item.frames.length >= 2 !== animated) continue;

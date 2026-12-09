@@ -249,13 +249,39 @@ describe('PackComposeJob', () => {
 
     // A reviewed description wins: the agent leaves the pack alone.
     mkdirSync(curatedDir, { recursive: true });
-    writeFileSync(join(curatedDir, 'other.json'), '{}');
+    const reviewed = { ...description(), pack: 'other', source: 'curated' as const };
+    writeFileSync(join(curatedDir, 'other.json'), JSON.stringify(reviewed));
     writePacks(['other']);
     const k = job({ stateDir: join(env.root, 'state2') }, ['other']);
     expect(await k.step()).toEqual({ kind: 'done' });
     expect(runner.calls).toHaveLength(1);
     await k.runUntilDone({ force: true });
     expect(runner.calls).toHaveLength(2);
+  });
+
+  it('takes over a pack whose reviewed description is stale or invalid (GB-100)', async () => {
+    writePacks(['city']);
+    await job().runUntilDone({});
+    const good = { ...description(), source: 'curated' as const };
+    mkdirSync(curatedDir, { recursive: true });
+    const stale = { ...good, pack: 'other', sheet: { ...good.sheet, sha256: 'f'.repeat(64) } };
+    writeFileSync(join(curatedDir, 'other.json'), JSON.stringify(stale));
+    writePacks(['other']);
+    const j = job({ stateDir: join(env.root, 'state3') }, ['other']);
+    expect((await j.step()).kind).toBe('processed');
+    expect(runner.calls).toHaveLength(2);
+    writeFileSync(join(curatedDir, 'other.json'), '{}');
+    const k = job({ stateDir: join(env.root, 'state4') }, ['other']);
+    expect((await k.step()).kind).toBe('processed');
+  });
+
+  it('drops a trailing dash left by cutting a long group at 40 characters', async () => {
+    writePacks(['city']);
+    const group = `${'a'.repeat(39)} ${'b'.repeat(10)}`;
+    runner.answers.push(answer({}).replace('Car Green', group));
+    const j = job();
+    expect(await j.step()).toEqual({ kind: 'processed', packId: 'city', outcome: 'ok' });
+    expect(description().elements[0]!.group).toBe('a'.repeat(39));
   });
 
   it('serves the cache until the pack or the prompt changes', async () => {

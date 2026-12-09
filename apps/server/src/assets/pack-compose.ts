@@ -190,7 +190,12 @@ const ElementAnswerSchema = z.object({
   group: z
     .string()
     .optional()
-    .transform((g) => slug(g ?? '').slice(0, 40) || undefined),
+    .transform(
+      (g) =>
+        slug(g ?? '')
+          .slice(0, 40)
+          .replace(/-+$/, '') || undefined,
+    ),
   direction: z.enum(COMPOSITE_DIRECTIONS).optional(),
   roles: z.array(z.enum(COMPOSITE_ROLES)).min(1),
   tags: TagsSchema.default([]),
@@ -521,6 +526,23 @@ export class PackComposeJob {
     });
   }
 
+  /**
+   * True when a reviewed description exists and was drawn on the installed sheet. A stale one is
+   * ignored by the indexer, so the agent must take over (GB-100).
+   */
+  private curatedIsCurrent(packId: string, sheetFile: string): boolean {
+    const file = join(this.o.curatedDir, `${packId}.json`);
+    if (!existsSync(file)) return false;
+    try {
+      const parsed = CompositeFileSchema.safeParse(JSON.parse(readFileSync(file, 'utf8')));
+      if (!parsed.success) return false;
+      const sha = createHash('sha256').update(readFileSync(sheetFile)).digest('hex');
+      return parsed.data.sheet.sha256 === sha;
+    } catch {
+      return false;
+    }
+  }
+
   /** The packs the job looks at: installed, with a checksum, not reviewed by hand (unless forced). */
   private candidates(
     packs: readonly PackEntry[],
@@ -533,7 +555,11 @@ export class PackComposeJob {
       if (!pack || !pack.checksum) continue;
       if (only?.length && !only.includes(pack.id)) continue;
       if (!existsSync(join(this.o.assetsDir, pack.id, source.sheet.path))) continue;
-      if (!force && existsSync(join(this.o.curatedDir, `${pack.id}.json`))) continue;
+      if (
+        !force &&
+        this.curatedIsCurrent(pack.id, join(this.o.assetsDir, pack.id, source.sheet.path))
+      )
+        continue;
       out.push({ pack, source });
     }
     return out;
@@ -726,11 +752,16 @@ export class PackComposeJob {
         elements: parsed.elements,
         ...(parsed.notes ? { notes: parsed.notes } : {}),
       };
-      CompositeFileSchema.parse(file);
-      await writeJson(this.descriptionPath(pack.id), file);
-      this.wroteNew = true;
-      await store({ ...base, at: at(), status: 'ok', attempts: 0 });
-      return { kind: 'processed', packId: pack.id, outcome: 'ok' };
+      try {
+        const checked = CompositeFileSchema.safeParse(file);
+        if (!checked.success) throw new Error(checked.error.issues[0]?.message ?? 'invalid file');
+        await writeJson(this.descriptionPath(pack.id), file);
+        this.wroteNew = true;
+        await store({ ...base, at: at(), status: 'ok', attempts: 0 });
+        return { kind: 'processed', packId: pack.id, outcome: 'ok' };
+      } catch (err) {
+        failure = `cannot write the description: ${(err as Error).message.slice(0, 200)}`;
+      }
     }
 
     if (this.gate.recordFailure()) {

@@ -301,3 +301,14 @@ test('an element with a rectangle outside the sheet is left out with a warning, 
   assert.deepEqual(fs.readdirSync(path.join(t.root, PACK, '_composed')), ['car-green-right.png']);
   fs.rmSync(t.data, { recursive: true, force: true });
 });
+
+test('AGENT_MIN_CONFIDENCE is the same in the indexer and in the agent job', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { AGENT_MIN_CONFIDENCE } = await import('../src/lib/composites.mjs');
+  const src = readFileSync(
+    new URL('../../apps/server/src/assets/pack-compose.ts', import.meta.url),
+    'utf8',
+  );
+  const m = /export const AGENT_MIN_CONFIDENCE = ([\d.]+);/.exec(src);
+  assert.equal(Number(m?.[1]), AGENT_MIN_CONFIDENCE);
+});
