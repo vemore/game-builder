@@ -11,7 +11,6 @@ GB-117 remplace le slot `tree` par `landmark`/`prop`/`border`. Pour les projets 
 
 Migrer `tree` vers `landmark` à l'ouverture du projet (comme GB-122 pour le ciel), ou documenter l'abandon dans CONTRACTS.
 
-
 ## Réalisation
 
 `migrateTreeSlot` (`game-refresh.ts`) déplace `tree` vers `landmark` (un `landmark` existant gagne) pour les jeux explore-3d, dans la même passe de rafraîchissement ; documenté dans CONTRACTS. Test : `game-refresh.test.ts`. Limite : la migration a lieu au démarrage du serveur / à la restauration, pas à chaque ouverture. Vérifié : `npm run test`, `typecheck`, `lint`, `format:check` verts.

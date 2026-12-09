@@ -11,7 +11,6 @@
 
 Valider les vues du héros contre `viewsFor(project)` dans `setSlot` et répondre 400 (clé d'erreur dédiée, FR/EN) ; ajouter un test dans `apps/server/test/`.
 
-
 ## Réalisation
 
 `setSlot` valide le héros avec `heroFitsProject` (genre, dimension, vue du projet) et répond 400 avec la clé `errors:hero_wrong_view` (FR/EN dans `apps/web/src/locales`). Test dans `apps/server/test/heroes.test.ts`. Vérifié : `npm run test`, `typecheck`, `lint`, `format:check` verts.

@@ -11,7 +11,6 @@
 
 Étendre le mécanisme de rafraîchissement (`apps/server/src/store/game-refresh.ts`) pour ajouter les paramètres manquants du gabarit aux jeux existants, ou accepter que seuls les nouveaux jeux l'aient (données de test).
 
-
 ## Réalisation
 
 Ajout des paramètres manquants du gabarit (`addMissingParams` dans `game-refresh.ts`) à `game.config.json` des jeux existants, au démarrage du serveur et à la restauration d'une étape (appelé par `ProjectStore.refreshOne`). Test : `apps/server/test/game-refresh.test.ts`. Vérifié : `npm run test`, `typecheck`, `lint`, `format:check` verts.

@@ -11,7 +11,6 @@
 
 Documenter `setKeys` dans CONTRACTS J et garder le crochet côté studio (postMessage) à la même surface.
 
-
 ## Réalisation
 
 `setKeys` documenté dans CONTRACTS section J (hold ajoute, setKeys remplace) ; le crochet du studio (`apps/web/src/utils/test-hook.ts`) avait déjà la même surface, inchangé. Vérifié : `npm run test`, `typecheck`, `lint`, `format:check` verts.
