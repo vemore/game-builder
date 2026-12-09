@@ -22,3 +22,23 @@ Décision du 2026-12-09 :
 1. **Le tour continue quand le client part** : `sse.onClientClose` n'annule plus le tour (seuls le bouton Arrêter, la suppression du projet et l'arrêt du serveur l'annulent). Le serveur garde les événements du tour en cours ; au retour, le client se rattache au flux (ou relit l'historique de conversation et l'état du tour) et recharge le jeu si une étape a été commitée.
 2. **Message clair** : coupure réseau côté client → clé i18n dédiée (« La connexion avec le compagnon a été coupée, il continue ton jeu… ») au lieu de `errors:internal`, avec le bouton « Réessayer » quand le tour a vraiment échoué.
 3. **Logs** : la raison de l'annulation (`signal.reason` : cancelled, shutdown, quota) et le détail des erreurs vont dans l'événement `ai_turn` ; pas de détail technique dans l'interface.
+
+## Réalisation
+
+Fait le 2026-12-09 (commits 99e74cd et 8ccbb82, branche `wf/gb-116` fusionnée dans `main`).
+
+- **Tour détaché** : `POST /chat` n'annule plus à la fermeture du client. Le tour publie dans un `TurnFeed` (`apps/server/src/chat/turn-feed.ts`, texte fusionné, plafond de 2000 événements) gardé 10 min après la fin ; nouvelles routes `GET /chat/turn` et `GET /chat/stream` (rattachement avec relecture). Seuls Stop (`done.cancelled`), la suppression du projet et l'arrêt du serveur (`errors:server_restarted`) annulent.
+- **Client** : `useChat` se rattache automatiquement (backoff 1/2/4/8/15 s, 10 échecs max, watchdog 45 s, reprise sur `visibilitychange`/`online`/`pageshow`), reprend un tour en cours au chargement, se rattache sur 409 `busy`, relit la conversation (`errors:turn_lost`) en conservant les notices locales. Bandeau `chat__connection`, clés FR/EN dédiées, rechargement du jeu à la fin d'un tour rattaché.
+- **Logs** : `ai_turn` contient `turnId`, `abortReason`, `quotaRestarts`, `clientsLeft`, `reattached`, `watchersAtEnd` ; ligne `chat_client_left`.
+- **Tests** : 919 tests verts, scénario « chat reattach » dans `npm run smoke` ; docs CONTRACTS.md et SPEC.md mises à jour.
+
+### Écarts
+
+- `TurnFeed.subscribe(onEvent, onEnd?)` prend un `onEnd` en plus du plan.
+- Un tour supprimé n'est pas gardé en `recent`.
+- Pas de test dédié « tour caché attaché n'arme pas l'auto-fix » (logique dans `StudioPage`, pas de test de page).
+- Non corrigé : une erreur réseau du POST alors qu'un ancien tour est vivant dans un autre onglet (très rare, demanderait un changement de protocole).
+
+### À voir dans le vrai Chrome
+
+Voir la sous-section GB-116 de [GB-115](GB-115-tests-chrome-manquants.md).

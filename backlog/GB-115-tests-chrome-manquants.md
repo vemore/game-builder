@@ -42,6 +42,16 @@ L'extension Chrome était déconnectée : aucun des 21 tickets du workflow n'a �
 - [ ] **GB-112** : compagnon en français, le texte entre les appels d'outil reste en français.
 - [ ] **Aperçus ré-enregistrés (GB-101)** : cartes d'aperçu pixel art top-down et plateforme.
 
+- [ ] **GB-116, tour du compagnon détaché** (http://192.168.1.147:8098, après redéploiement) :
+  - Une petite vraie demande, recharger la page en plein tour : la progression et la bulle reviennent, le jeu se recharge à la fin, l'étape apparaît dans l'historique.
+  - Veille de l'appareil ou onglet en arrière-plan pendant un tour : au retour, reconnexion automatique avec le bandeau, sans message « Oups ».
+  - Stop pendant une reconnexion, et Stop normal : le tour s'arrête et le plan repasse en `pending` en mode avancé.
+  - Deux onglets sur le même projet : le second envoi donne 409 et s'attache au tour en cours.
+  - `docker compose restart` pendant un tour : le message `server_restarted` apparaît avec « Réessayer ».
+  - Logs `ai_turn` : `turnId`, `abortReason`, `clientsLeft`, `reattached`, `watchersAtEnd`.
+  - Tour en pause quota avec la page fermée : il repart seul, au retour le bandeau « se repose » s'affiche.
+  - Mise en page : le bandeau de connexion avec la progression sur un petit écran.
+
 ## Méthode
 
 - Le crochet de test est coupé sur l'instance déployée. Pour maintenir des touches ou provoquer un échec, lancer un serveur de test à part avec `GB_TEST_HOOK=1` et un dossier de données temporaire.
