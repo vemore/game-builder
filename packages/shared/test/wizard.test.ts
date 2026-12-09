@@ -49,7 +49,8 @@ describe('wizard catalogue', () => {
     expect(resolveTemplateId({})).toBeNull();
     expect(resolveTemplateId({ dimension: '2d', genre: 'platformer' })).toBe('platformer-2d');
     expect(resolveTemplateId({ dimension: '2d', genre: 'topdown-adventure' })).toBe('topdown-2d');
-    expect(resolveTemplateId({ dimension: '3d', genre: 'race-3d' })).toBe('explore-3d');
+    expect(resolveTemplateId({ dimension: '3d', genre: 'race-3d' })).toBe('race-3d');
+    expect(resolveTemplateId({ dimension: '3d', genre: 'explore-3d' })).toBe('explore-3d');
     // "Autre idée" never falls back to a genre template: the neutral base (GB-003).
     expect(resolveTemplateId({ dimension: '2d', genre: 'custom' })).toBe(CUSTOM_BASE_TEMPLATE);
     expect(resolveTemplateId({ dimension: '3d', genre: 'custom' })).toBe(CUSTOM_BASE_TEMPLATE);
@@ -121,6 +122,12 @@ describe('wizard catalogue', () => {
     const arcade = visibleChoices(rules, { dimension: '2d', genre: 'arcade' }).map((c) => c.id);
     expect(arcade).not.toContain('collect-coins');
     expect(arcade).toContain('enemies');
+    // GB-118: a race has a score and a timer only; the island keeps the lives.
+    const ids = (genre: string) =>
+      visibleChoices(rules, { dimension: '3d', genre, view: '3d' }).map((c) => c.id);
+    expect(ids('race-3d')).toEqual(['score', 'timer']);
+    expect(ids('explore-3d')).toContain('lives');
+    expect(ids('explore-3d')).toContain('collect-coins');
   });
 
   it('starts with the view step and its three cards (GB-110)', () => {

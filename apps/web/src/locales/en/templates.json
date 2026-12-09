@@ -10,10 +10,16 @@
   },
   "explore-3d": {
     "name": "3D Exploration",
-    "description": "Explore a 3D island on foot or by vehicle, collect coins and reach the flag before time runs out.",
+    "description": "Explore a 3D world on foot or by vehicle, collect coins and reach the flag before time runs out.",
     "slots": {
       "hero": "Hero (3D model)",
-      "tree": "Tree (3D model)",
+      "landmark": "Big scenery 1 (3D model)",
+      "landmark2": "Big scenery 2 (3D model)",
+      "landmark3": "Big scenery 3 (3D model)",
+      "prop": "Small scenery 1 (3D model)",
+      "prop2": "Small scenery 2 (3D model)",
+      "prop3": "Small scenery 3 (3D model)",
+      "border": "Border (3D model)",
       "sky": "Sky (picture)"
     }
   },
@@ -27,6 +33,21 @@
       "decor": "Scenery (image)",
       "decor2": "Scenery 2 (image)",
       "decor3": "Scenery 3 (image)"
+    }
+  },
+  "race-3d": {
+    "name": "3D race",
+    "description": "A real circuit: laps, a stopwatch and a best time, with the scenery of your theme.",
+    "slots": {
+      "hero": "Hero (3D model)",
+      "landmark": "Big scenery 1 (3D model)",
+      "landmark2": "Big scenery 2 (3D model)",
+      "landmark3": "Big scenery 3 (3D model)",
+      "prop": "Small scenery 1 (3D model)",
+      "prop2": "Small scenery 2 (3D model)",
+      "prop3": "Small scenery 3 (3D model)",
+      "border": "Border (3D model)",
+      "sky": "Sky (picture)"
     }
   },
   "topdown-2d": {

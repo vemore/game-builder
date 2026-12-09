@@ -133,9 +133,19 @@
       "label": "Gravity",
       "explain": "The stronger the gravity, the faster you fall, like on a huge planet. Weak, you float like on the Moon."
     },
-    "islandSize": {
-      "label": "Island size",
-      "explain": "A big island has more room to explore, a small island makes you fall in the water sooner."
+    "worldLayout": {
+      "label": "World shape",
+      "explain": "The theme picks the shape of the world: streets for the city, an island for the forest, a yard for the castle… You can pick another one.",
+      "options": {
+        "island": "Island",
+        "streets": "City streets",
+        "plain": "Wide plain",
+        "walled": "Walled yard"
+      }
+    },
+    "worldSize": {
+      "label": "World size",
+      "explain": "A big world has more room to explore; on an island, a small world makes you fall in the water sooner."
     },
     "hilliness": {
       "label": "Hill height",
@@ -145,9 +155,9 @@
       "label": "Island shape",
       "explain": "Each number draws a different island: try them to find your favourite."
     },
-    "treeCount": {
-      "label": "Number of trees",
-      "explain": "More trees make the island look like a forest, but watch out not to bump into them!"
+    "decorCount": {
+      "label": "Amount of scenery",
+      "explain": "How many objects of the theme are put in the world: trees, buildings, rocks… At 0 the world is empty."
     },
     "coinCount": {
       "label": "Number of coins",
@@ -334,6 +344,117 @@
     "sound": {
       "label": "Sounds",
       "explain": "Turns on sound effects: jump, coin, victory. Turn them off to play in silence."
+    }
+  },
+  "race-3d": {
+    "heroColor": {
+      "label": "Car colour",
+      "explain": "The colour of the body of your car."
+    },
+    "moveSpeed": {
+      "label": "Top speed",
+      "explain": "The higher the top speed, the faster you go on the straights."
+    },
+    "acceleration": {
+      "label": "Acceleration",
+      "explain": "With a strong acceleration your car reaches its top speed right away, like a race car."
+    },
+    "turnRate": {
+      "label": "Handling",
+      "explain": "How fast the car turns. Too high and it zigzags; too low and it misses the bends."
+    },
+    "laps": {
+      "label": "Number of laps",
+      "explain": "How many times you must cross the finish line to end the race. With 3 you drive three laps."
+    },
+    "trackShape": {
+      "label": "Track shape",
+      "explain": "The track seen from the sky: a plain oval, or a circuit full of bends.",
+      "options": {
+        "oval": "Oval",
+        "bean": "Bean",
+        "twisty": "Twisty",
+        "random": "Surprise"
+      }
+    },
+    "trackLength": {
+      "label": "Track length",
+      "explain": "The longer the track, the longer a lap takes. At 150 a lap is over in a few seconds."
+    },
+    "trackWidth": {
+      "label": "Track width",
+      "explain": "A wide track forgives mistakes; a narrow one asks you to take the bends well."
+    },
+    "trackSeed": {
+      "label": "Surprise track number",
+      "explain": "Change this number to get another circuit when the shape is “Surprise”."
+    },
+    "decorCount": {
+      "label": "Amount of scenery",
+      "explain": "How many objects of the theme are put along the track: trees, buildings, rocks… At 0 the track side is empty."
+    },
+    "showScore": {
+      "label": "Show the score",
+      "explain": "When on, you earn points at each checkpoint and each lap."
+    },
+    "useTimer": {
+      "label": "Time trial",
+      "explain": "When on, you must finish every lap before time runs out."
+    },
+    "timeLimit": {
+      "label": "Time limit",
+      "explain": "How much time you have to finish the race when the timer is on."
+    },
+    "visualStyle": {
+      "label": "Visual style",
+      "explain": "Low-poly has faceted shapes like origami. Cartoon is round and colourful, with a black outline and shadows in bands, like an animated film.",
+      "options": {
+        "low-poly": "Low-poly",
+        "cartoon-3d": "Cartoon 3D"
+      }
+    },
+    "skyColor": {
+      "label": "Sky colour",
+      "explain": "Blue for a sunny day, orange for a sunset, purple for an unknown planet. While “Sky picture” is on, the picture is shown instead: turn it off to see this colour."
+    },
+    "sky": {
+      "label": "Sky",
+      "explain": "Pick the sky of your race: bright day, sunset, starry night or outer space. “My theme” keeps the sky that goes with your game’s theme. The light and the fog match the sky you choose.",
+      "options": {
+        "auto": "My theme",
+        "day": "Day",
+        "sunset": "Sunset",
+        "night": "Night",
+        "space": "Space"
+      }
+    },
+    "useSkyImage": {
+      "label": "Sky picture",
+      "explain": "Shows the chosen sky (day, night, space...). Turn it off to use the sky colour instead."
+    },
+    "groundColor": {
+      "label": "Grass colour",
+      "explain": "The colour of the ground around the track: grass, sand, snow…"
+    },
+    "fogAmount": {
+      "label": "Fog",
+      "explain": "At zero you see very far. With lots of fog the circuit becomes mysterious."
+    },
+    "shadows": {
+      "label": "Shadows",
+      "explain": "Shadows make the game prettier. Turn them off if your device slows down."
+    },
+    "trackColor": {
+      "label": "Track colour",
+      "explain": "The colour of the tarmac."
+    },
+    "cameraDistance": {
+      "label": "Camera distance",
+      "explain": "Far away you see the whole landscape. Close up you stick to your hero like in a movie."
+    },
+    "cameraHeight": {
+      "label": "Camera height",
+      "explain": "From high up you look down on the game like a bird."
     }
   },
   "topdown-2d": {

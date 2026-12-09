@@ -46,7 +46,8 @@ describe('wizard previews (GB-001)', () => {
     );
     expect(previewFor('rules', 'enemies', '2d')?.id).toBe('rule-enemies-platformer');
     expect(previewFor('rules', 'timer', '3d')?.id).toBe('rule-timer-3d');
-    expect(previewFor('rules', 'timer', '3d', 'race-3d')?.id).toBe('rule-timer-3d');
+    // The race has its own scene (GB-118).
+    expect(previewFor('rules', 'timer', '3d', 'race-3d')?.id).toBe('rule-timer-race-3d');
     // No 3D clip for a rule the island does not have, and none for AI-written rules.
     expect(previewFor('rules', 'enemies', '3d')).toBeNull();
     expect(previewFor('rules', 'r1', '2d')).toBeNull();
@@ -71,13 +72,21 @@ describe('wizard previews (GB-001)', () => {
   });
 
   it('shows the 3D rules with the outline when cartoon-3d is chosen (GB-077)', () => {
-    for (const genre of ['explore-3d', 'race-3d', 'custom']) {
+    for (const genre of ['explore-3d', 'custom']) {
       expect(previewFor('rules', 'timer', '3d', genre, 'cartoon-3d')).toEqual({
         id: 'rule-timer-3d-cartoon-3d',
         kind: 'clip',
       });
       expect(previewFor('rules', 'timer', '3d', genre, 'low-poly')?.id).toBe('rule-timer-3d');
     }
+    // GB-118: the race shows the score and the timer on its own circuit, also with the outline.
+    expect(previewFor('rules', 'score', '3d', 'race-3d', 'cartoon-3d')?.id).toBe(
+      'rule-score-race-3d-cartoon-3d',
+    );
+    expect(previewFor('rules', 'timer', '3d', 'race-3d', 'low-poly')?.id).toBe(
+      'rule-timer-race-3d',
+    );
+    expect(previewFor('rules', 'lives', '3d', 'race-3d')).toBeNull();
     expect(previewFor('rules', 'timer', '3d', 'explore-3d')?.id).toBe('rule-timer-3d');
     // No variant for 2D, and none for a rule the island does not have.
     expect(previewFor('rules', 'timer', '2d', 'platformer', 'cartoon-3d')?.id).toBe(

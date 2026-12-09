@@ -66,6 +66,7 @@ import { pickTagSlots } from '../assets/tag-slots';
 import { pickGroundSlot } from '../assets/ground-tiles';
 import { pickSkySlot } from '../assets/sky-slots';
 import { pickThemeSlots } from '../assets/theme-slots';
+import { pickThemeModelSlots } from '../assets/theme-models';
 import { HeroIndex } from '../assets/hero-index';
 import { buildCodeView, buildStepDiff, listGameFiles, readGameFile } from '../code/code-view';
 import { applyEdit, planCodeEdit, revertEdit } from '../code/code-edit';
@@ -1050,6 +1051,11 @@ export class ProjectStore {
       animations: await this.animations.animations(),
       views: viewsFor(wizard.genre, '2d', viewOf(wizard)),
     };
+    // 3D games get the scenery of the theme from its glTF models (GB-117).
+    if (theme.dimension === '3d') {
+      Object.assign(picks, pickThemeModelSlots({ ...source, animations: [] }, wanted));
+      return picks;
+    }
     Object.assign(picks, pickThemeSlots(source, wanted));
     // Top-down games walk on the ground tile of the theme (GB-057), when the template has one.
     if (wanted.includes('ground')) {

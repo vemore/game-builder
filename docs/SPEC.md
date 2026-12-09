@@ -55,7 +55,7 @@ Les gabarits retenus :
 
 1. **Plateforme 2D** (Phaser) : gravité, vitesse, hauteur de saut, ennemis, pièces, drapeau d'arrivée.
 2. **Aventure vue de dessus 2D** (Phaser) : déplacement 8 directions, objets à collecter, PNJ, portes.
-3. **Course ou exploration 3D** (Three.js) : véhicule ou personnage, piste ou île, collectibles, chronomètre.
+3. **Course ou exploration 3D** (Three.js), deux gabarits (GB-117, GB-118) : **exploration** (`explore-3d`) : un personnage dans un monde dont la forme suit le thème (île, rues, plaine, enceinte), décoré de vrais modèles glTF du thème, collectibles, chronomètre ; **course** (`race-3d`) : une voiture sur un vrai circuit fermé généré (forme, longueur, largeur, graine), tours, points de passage, compte à rebours, chrono et meilleur temps, sortie de piste ralentie, décor du thème le long de la piste. À l'étape 6 (règles), les règles proposées dépendent du gabarit (la course n'a pas de pièces ni de vies : tours et chrono).
 4. **Arcade minimal** (Canvas) : type casse-briques ou esquive, pour des idées simples.
 
 Les curseurs modifient `game.config.json`. Le jeu relit sa configuration à chaud (`postMessage` depuis le studio), donc sans appel IA.

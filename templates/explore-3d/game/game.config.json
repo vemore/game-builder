@@ -78,11 +78,38 @@
       "value": 24
     },
     {
-      "key": "islandSize",
+      "key": "worldLayout",
+      "type": "select",
+      "group": "world",
+      "labelKey": "params:explore-3d.worldLayout.label",
+      "explainKey": "params:explore-3d.worldLayout.explain",
+      "options": [
+        {
+          "value": "island",
+          "labelKey": "params:explore-3d.worldLayout.options.island"
+        },
+        {
+          "value": "streets",
+          "labelKey": "params:explore-3d.worldLayout.options.streets"
+        },
+        {
+          "value": "plain",
+          "labelKey": "params:explore-3d.worldLayout.options.plain"
+        },
+        {
+          "value": "walled",
+          "labelKey": "params:explore-3d.worldLayout.options.walled"
+        }
+      ],
+      "default": "island",
+      "value": "island"
+    },
+    {
+      "key": "worldSize",
       "type": "number",
       "group": "world",
-      "labelKey": "params:explore-3d.islandSize.label",
-      "explainKey": "params:explore-3d.islandSize.explain",
+      "labelKey": "params:explore-3d.worldSize.label",
+      "explainKey": "params:explore-3d.worldSize.explain",
       "min": 20,
       "max": 60,
       "step": 2,
@@ -114,11 +141,11 @@
       "value": 7
     },
     {
-      "key": "treeCount",
+      "key": "decorCount",
       "type": "number",
       "group": "world",
-      "labelKey": "params:explore-3d.treeCount.label",
-      "explainKey": "params:explore-3d.treeCount.explain",
+      "labelKey": "params:explore-3d.decorCount.label",
+      "explainKey": "params:explore-3d.decorCount.explain",
       "min": 0,
       "max": 80,
       "step": 2,

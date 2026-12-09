@@ -29,9 +29,19 @@
         "label": "Gravity",
         "explain": "The stronger the gravity, the faster you fall, like on a huge planet. Weak, you float like on the Moon."
       },
-      "islandSize": {
-        "label": "Island size",
-        "explain": "A big island has more room to explore, a small island makes you fall in the water sooner."
+      "worldLayout": {
+        "label": "World shape",
+        "explain": "The theme picks the shape of the world: streets for the city, an island for the forest, a yard for the castle… You can pick another one.",
+        "options": {
+          "island": "Island",
+          "streets": "City streets",
+          "plain": "Wide plain",
+          "walled": "Walled yard"
+        }
+      },
+      "worldSize": {
+        "label": "World size",
+        "explain": "A big world has more room to explore; on an island, a small world makes you fall in the water sooner."
       },
       "hilliness": {
         "label": "Hill height",
@@ -41,9 +51,9 @@
         "label": "Island shape",
         "explain": "Each number draws a different island: try them to find your favourite."
       },
-      "treeCount": {
-        "label": "Number of trees",
-        "explain": "More trees make the island look like a forest, but watch out not to bump into them!"
+      "decorCount": {
+        "label": "Amount of scenery",
+        "explain": "How many objects of the theme are put in the world: trees, buildings, rocks… At 0 the world is empty."
       },
       "coinCount": {
         "label": "Number of coins",
@@ -133,10 +143,16 @@
   "templates": {
     "explore-3d": {
       "name": "3D Exploration",
-      "description": "Explore a 3D island on foot or by vehicle, collect coins and reach the flag before time runs out.",
+      "description": "Explore a 3D world on foot or by vehicle, collect coins and reach the flag before time runs out.",
       "slots": {
         "hero": "Hero (3D model)",
-        "tree": "Tree (3D model)",
+        "landmark": "Big scenery 1 (3D model)",
+        "landmark2": "Big scenery 2 (3D model)",
+        "landmark3": "Big scenery 3 (3D model)",
+        "prop": "Small scenery 1 (3D model)",
+        "prop2": "Small scenery 2 (3D model)",
+        "prop3": "Small scenery 3 (3D model)",
+        "border": "Border (3D model)",
         "sky": "Sky (picture)"
       }
     }

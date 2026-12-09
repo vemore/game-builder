@@ -133,9 +133,19 @@
       "label": "Gravité",
       "explain": "Plus la gravité est forte, plus tu retombes vite, comme sur une grosse planète. Faible, tu flottes comme sur la Lune."
     },
-    "islandSize": {
-      "label": "Taille de l’île",
-      "explain": "Une grande île a plus de place pour explorer, une petite île te fait tomber à l’eau plus vite."
+    "worldLayout": {
+      "label": "Forme du monde",
+      "explain": "Le thème choisit la forme du monde : des rues pour la ville, une île pour la forêt, un enclos pour le château… Tu peux en prendre une autre.",
+      "options": {
+        "island": "Île",
+        "streets": "Rues de ville",
+        "plain": "Grande plaine",
+        "walled": "Enclos"
+      }
+    },
+    "worldSize": {
+      "label": "Taille du monde",
+      "explain": "Un grand monde a plus de place pour explorer ; sur une île, un petit monde te fait tomber à l’eau plus vite."
     },
     "hilliness": {
       "label": "Hauteur des collines",
@@ -145,9 +155,9 @@
       "label": "Forme de l’île",
       "explain": "Chaque numéro dessine une île différente : essaie-les pour trouver ta préférée."
     },
-    "treeCount": {
-      "label": "Nombre d’arbres",
-      "explain": "Plus il y a d’arbres, plus l’île ressemble à une forêt, mais attention de ne pas te cogner !"
+    "decorCount": {
+      "label": "Quantité de décor",
+      "explain": "Combien d’objets du thème sont posés dans le monde : arbres, immeubles, rochers… À 0, le monde est vide."
     },
     "coinCount": {
       "label": "Nombre de pièces",
@@ -334,6 +344,117 @@
     "sound": {
       "label": "Sons",
       "explain": "Active les bruitages : saut, pièce, victoire. Coupe-les si tu veux jouer en silence."
+    }
+  },
+  "race-3d": {
+    "heroColor": {
+      "label": "Couleur de la voiture",
+      "explain": "C’est la couleur de la carrosserie de ta voiture."
+    },
+    "moveSpeed": {
+      "label": "Vitesse max",
+      "explain": "Plus la vitesse max est grande, plus tu files vite sur les lignes droites."
+    },
+    "acceleration": {
+      "label": "Accélération",
+      "explain": "Avec une forte accélération, ta voiture atteint tout de suite sa vitesse max, comme une voiture de course."
+    },
+    "turnRate": {
+      "label": "Maniabilité",
+      "explain": "À quelle vitesse la voiture tourne. Trop fort, elle zigzague ; trop faible, elle rate les virages."
+    },
+    "laps": {
+      "label": "Nombre de tours",
+      "explain": "Combien de fois il faut passer la ligne d’arrivée pour finir la course. Avec 3, tu fais trois tours."
+    },
+    "trackShape": {
+      "label": "Forme du circuit",
+      "explain": "La piste vue du ciel : un ovale tout simple, ou un circuit plein de virages.",
+      "options": {
+        "oval": "Ovale",
+        "bean": "Haricot",
+        "twisty": "Sinueux",
+        "random": "Surprise"
+      }
+    },
+    "trackLength": {
+      "label": "Longueur du circuit",
+      "explain": "Plus le circuit est long, plus un tour dure. À 150, un tour se fait en quelques secondes."
+    },
+    "trackWidth": {
+      "label": "Largeur de la piste",
+      "explain": "Une piste large pardonne les erreurs ; une piste étroite demande de bien prendre les virages."
+    },
+    "trackSeed": {
+      "label": "Numéro du circuit surprise",
+      "explain": "Change ce numéro pour obtenir un autre circuit quand la forme est « Surprise »."
+    },
+    "decorCount": {
+      "label": "Quantité de décor",
+      "explain": "Combien d’objets du thème sont posés le long de la piste : arbres, immeubles, rochers… À 0, le bord de piste est vide."
+    },
+    "showScore": {
+      "label": "Afficher le score",
+      "explain": "Si c’est activé, tu gagnes des points à chaque point de passage et à chaque tour."
+    },
+    "useTimer": {
+      "label": "Course contre la montre",
+      "explain": "Si c’est activé, tu dois finir tous les tours avant la fin du temps."
+    },
+    "timeLimit": {
+      "label": "Temps limite",
+      "explain": "Le temps que tu as pour finir la course quand le chronomètre est activé."
+    },
+    "visualStyle": {
+      "label": "Style visuel",
+      "explain": "Le low-poly a des formes en facettes comme un origami. Le cartoon est rond et coloré, avec un contour noir et des ombres en bandes, comme un dessin animé.",
+      "options": {
+        "low-poly": "Low-poly",
+        "cartoon-3d": "Cartoon 3D"
+      }
+    },
+    "skyColor": {
+      "label": "Couleur du ciel",
+      "explain": "Bleu pour une belle journée, orange pour un coucher de soleil, violet pour une planète inconnue. Tant que « Ciel en image » est allumé, c’est l’image qui s’affiche : éteins-le pour voir cette couleur."
+    },
+    "sky": {
+      "label": "Ciel",
+      "explain": "Choisis le ciel de ta course : plein jour, coucher de soleil, nuit étoilée ou espace. « Mon thème » garde le ciel qui va avec le thème de ton jeu. La lumière et le brouillard s’accordent au ciel choisi.",
+      "options": {
+        "auto": "Mon thème",
+        "day": "Jour",
+        "sunset": "Coucher de soleil",
+        "night": "Nuit",
+        "space": "Espace"
+      }
+    },
+    "useSkyImage": {
+      "label": "Ciel en image",
+      "explain": "Affiche le ciel choisi (jour, nuit, espace...). Éteins-le pour utiliser la couleur du ciel à la place."
+    },
+    "groundColor": {
+      "label": "Couleur de l’herbe",
+      "explain": "La couleur du sol autour de la piste : herbe, sable, neige…"
+    },
+    "fogAmount": {
+      "label": "Brouillard",
+      "explain": "À zéro, tu vois très loin. Avec beaucoup de brouillard, le circuit devient mystérieux."
+    },
+    "shadows": {
+      "label": "Ombres",
+      "explain": "Les ombres rendent le jeu plus joli. Désactive-les si ton appareil ralentit."
+    },
+    "trackColor": {
+      "label": "Couleur de la piste",
+      "explain": "La couleur du bitume."
+    },
+    "cameraDistance": {
+      "label": "Distance de la caméra",
+      "explain": "Loin, tu vois tout le paysage. Près, tu es collé à ton héros comme dans un film."
+    },
+    "cameraHeight": {
+      "label": "Hauteur de la caméra",
+      "explain": "En hauteur, tu regardes le jeu d’en haut comme un oiseau."
     }
   },
   "topdown-2d": {

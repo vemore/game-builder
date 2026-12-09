@@ -7,6 +7,8 @@ import path from 'node:path';
 import { REPO_ROOT } from '../src/lib/paths.mjs';
 
 const GAME = path.join(REPO_ROOT, 'templates/explore-3d/game');
+// GB-118: the race has the same sky parameter, label and previews as the island.
+const TEMPLATES = ['explore-3d', 'race-3d'];
 const { averageColor, lightFactor, skyPictureUrls, skyGradientKind, SKY_KINDS, SKY_GRADIENTS } =
   await import(path.join(GAME, 'src/sky.js'));
 
@@ -31,23 +33,22 @@ test('lightFactor dims the lights under a dark sky, never below the readable min
   assert.ok(lightFactor(-1) >= 0.5);
 });
 
-test('the sky slot is declared, translated and switchable (GB-062)', () => {
-  const meta = JSON.parse(
-    fs.readFileSync(path.join(REPO_ROOT, 'templates/explore-3d/template.json'), 'utf8'),
-  );
-  assert.ok(meta.assetSlots.some((s) => s.key === 'sky'));
-  const cfg = JSON.parse(fs.readFileSync(path.join(GAME, 'game.config.json'), 'utf8'));
-  const param = cfg.params.find((p) => p.key === 'useSkyImage');
-  assert.equal(param?.type, 'boolean');
-  assert.equal(param?.value, true);
-  for (const lng of ['fr', 'en']) {
-    const loc = JSON.parse(
-      fs.readFileSync(path.join(REPO_ROOT, `templates/explore-3d/locales/${lng}.json`), 'utf8'),
-    );
-    assert.ok(loc.templates['explore-3d'].slots.sky, `${lng} slot label`);
-    assert.ok(loc.params['explore-3d'].useSkyImage.label, `${lng} param label`);
-  }
-});
+for (const id of TEMPLATES) {
+  test(`${id}: the sky slot is declared, translated and switchable (GB-062)`, () => {
+    const dir = path.join(REPO_ROOT, 'templates', id);
+    const meta = JSON.parse(fs.readFileSync(path.join(dir, 'template.json'), 'utf8'));
+    assert.ok(meta.assetSlots.some((s) => s.key === 'sky'));
+    const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'game/game.config.json'), 'utf8'));
+    const param = cfg.params.find((p) => p.key === 'useSkyImage');
+    assert.equal(param?.type, 'boolean');
+    assert.equal(param?.value, true);
+    for (const lng of ['fr', 'en']) {
+      const loc = JSON.parse(fs.readFileSync(path.join(dir, `locales/${lng}.json`), 'utf8'));
+      assert.ok(loc.templates[id].slots.sky, `${lng} slot label`);
+      assert.ok(loc.params[id].useSkyImage.label, `${lng} param label`);
+    }
+  });
+}
 
 test('GB-114: each value of the sky parameter names a skybox of the library and has a gradient', () => {
   assert.deepEqual(SKY_KINDS, ['day', 'sunset', 'night', 'space']);
@@ -71,21 +72,25 @@ test('GB-114: auto (or an unknown value) keeps the sky of the theme, else the pl
   }
 });
 
-test('GB-114: the sky parameter has a label, an explanation and a preview per value, FR and EN', () => {
-  const config = JSON.parse(fs.readFileSync(path.join(GAME, 'game.config.json'), 'utf8'));
-  const param = config.params.find((p) => p.key === 'sky');
-  assert.equal(param.type, 'select');
-  assert.equal(param.default, 'auto');
-  assert.deepEqual(
-    param.options.map((o) => o.value),
-    ['auto', ...SKY_KINDS],
-  );
-  for (const lang of ['fr', 'en']) {
-    const file = path.join(REPO_ROOT, `templates/explore-3d/locales/${lang}.json`);
-    const texts = JSON.parse(fs.readFileSync(file, 'utf8')).params['explore-3d'].sky;
-    assert.ok(texts.label && texts.explain);
-    for (const option of param.options)
-      assert.ok(texts.options[option.value], `${lang} ${option.value}`);
-  }
-  for (const option of param.options) assert.ok(option.swatch?.length >= 2, option.value);
-});
+for (const id of TEMPLATES) {
+  test(`GB-114: ${id}: the sky parameter has a label, an explanation and a preview per value, FR and EN`, () => {
+    const config = JSON.parse(
+      fs.readFileSync(path.join(REPO_ROOT, 'templates', id, 'game/game.config.json'), 'utf8'),
+    );
+    const param = config.params.find((p) => p.key === 'sky');
+    assert.equal(param.type, 'select');
+    assert.equal(param.default, 'auto');
+    assert.deepEqual(
+      param.options.map((o) => o.value),
+      ['auto', ...SKY_KINDS],
+    );
+    for (const lang of ['fr', 'en']) {
+      const file = path.join(REPO_ROOT, `templates/${id}/locales/${lang}.json`);
+      const texts = JSON.parse(fs.readFileSync(file, 'utf8')).params[id].sky;
+      assert.ok(texts.label && texts.explain);
+      for (const option of param.options)
+        assert.ok(texts.options[option.value], `${lang} ${option.value}`);
+    }
+    for (const option of param.options) assert.ok(option.swatch?.length >= 2, option.value);
+  });
+}
