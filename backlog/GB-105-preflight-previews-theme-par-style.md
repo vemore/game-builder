@@ -1,6 +1,6 @@
 # GB-105 — Le preflight de `previews:record` ne vérifie pas le thème par style
 
-- **Type** : Dette · **Priorité** : Basse · **Statut** : prêt
+- **Type** : Dette · **Priorité** : Basse · **Statut** : fait
 - **Origine** : workflow 2026-12-08
 
 ## Constat
@@ -10,3 +10,8 @@
 ## Piste de correction
 
 Tester (style, thème, vue) de chaque scénario contre les packs de l'index dans le preflight.
+
+## Réalisation
+
+- Le preflight de `previews:record` interroge `/api/themes?dimension&genre&style` par scénario (avec cache) et signale un thème indisponible avant tout enregistrement.
+- Reste à voir dans le vrai Chrome : Le cas d'échec (bibliothèque réduite) n'a pas été exercé.

@@ -33,6 +33,15 @@ L'extension Chrome était déconnectée : aucun des 21 tickets du workflow n'a �
 
 - [ ] Parcours complet de l'assistant au studio, en FR et en EN, sans erreur dans la console (404 connues : GB-102). Couvre aussi GB-050, GB-051, GB-066 et GB-074, déjà vus sans affichage.
 
+### Remontés par les agents du workflow du 2026-12-09
+
+- [ ] **GB-092, GB-106, GB-107, sols en vue du dessus** : cartes de l'étape Thème (Espace, Pirates, Grande ville, Donjon, cartoon et dessin à la main) et jeux correspondants, une fois `packs.json` régénéré. Pirates : avec une police emoji.
+- [ ] **GB-104, objets à ramasser** : clé du Désert et pièces (Pixel Platformer notamment, environ 1,5 fois plus grande) à l'échelle réelle.
+- [ ] **GB-114, ciel 3D** : pastilles de couleur dans le panneau des réglages, changement de ciel en direct dans l'iframe du studio (ciel, lumière, brouillard) sur un vrai GPU.
+- [ ] **GB-102** : ouvrir un nouveau projet dans le studio et sur l'accueil, aucune 404 `config` ou miniature dans la console.
+- [ ] **GB-112** : compagnon en français, le texte entre les appels d'outil reste en français.
+- [ ] **Aperçus ré-enregistrés (GB-101)** : cartes d'aperçu pixel art top-down et plateforme.
+
 ## Méthode
 
 - Le crochet de test est coupé sur l'instance déployée. Pour maintenir des touches ou provoquer un échec, lancer un serveur de test à part avec `GB_TEST_HOOK=1` et un dossier de données temporaire.
