@@ -709,10 +709,10 @@ async function playArcadeKeyedHero(
     emoji: '🧪',
   });
   for (const [stepId, value] of [
-    ['view', 'side'],
+    ['view', ship ? 'topdown' : 'side'],
     ['genre', 'arcade'],
     ['style', 'pixel-art'],
-    ['theme', THEME],
+    ['theme', ship ? 'space' : THEME],
   ])
     await api(base, 'POST', `/api/projects/${project.id}/wizard`, { stepId, value });
   await api(base, 'POST', `/api/projects/${project.id}/generate`);
