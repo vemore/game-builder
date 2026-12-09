@@ -1,3 +1,8 @@
 #!/bin/sh
 # Installed with: npm run hooks:install
-exec node tools/scan-secrets.mjs
+node tools/scan-secrets.mjs || exit 1
+# GB-093: a commit that touches templates/ must leave the wizard previews in sync
+# (re-record them, or `npm run previews:record -- --rehash` when the render does not change).
+if git diff --cached --name-only | grep -q '^templates/'; then
+  npm run --silent previews:check || exit 1
+fi
