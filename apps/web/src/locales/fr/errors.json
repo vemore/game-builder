@@ -26,5 +26,6 @@
   "server_restarted": "Le serveur a redémarré pendant que le compagnon travaillait. Ton jeu n'a pas changé : réessaie !",
   "turn_expired": "Le compagnon s'est reposé trop longtemps sans que personne ne le suive : il a laissé tomber ta demande. Ton jeu n'a pas changé, redemande-moi !",
   "turn_lost": "Je n'ai pas pu savoir comment s'est terminée ta demande. Regarde ton jeu, ou réessaie !",
-  "turn_not_found": "Le compagnon ne travaille plus sur cette demande."
+  "turn_not_found": "Le compagnon ne travaille plus sur cette demande.",
+  "hero_wrong_view": "Ce héros ne convient pas à la vue de ce jeu (de côté, du dessus...). Choisis-en un autre."
 }

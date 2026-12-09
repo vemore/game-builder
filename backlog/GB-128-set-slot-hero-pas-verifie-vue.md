@@ -1,6 +1,6 @@
 # GB-128 — `PUT /slots/hero` accepte un héros d'une autre vue que celle du jeu
 
-- **Type** : Bug · **Priorité** : Basse · **Statut** : prêt
+- **Type** : Bug · **Priorité** : Basse · **Statut** : fait
 - **Origine** : workflow 2026-12-09 (GB-110)
 
 ## Constat
@@ -10,3 +10,7 @@
 ## Piste de correction
 
 Valider les vues du héros contre `viewsFor(project)` dans `setSlot` et répondre 400 (clé d'erreur dédiée, FR/EN) ; ajouter un test dans `apps/server/test/`.
+
+## Réalisation
+
+`setSlot` valide le héros avec `heroFitsProject` (genre, dimension, vue du projet) et répond 400 avec la clé `errors:hero_wrong_view` (FR/EN dans `apps/web/src/locales`). Test dans `apps/server/test/heroes.test.ts`. Vérifié : `npm run test`, `typecheck`, `lint`, `format:check` verts.

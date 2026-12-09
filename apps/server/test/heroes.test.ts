@@ -407,6 +407,14 @@ describe('heroes API and online downloads', () => {
       payload: { heroId: 'kenney-test/cat3d' },
     });
     expect(bad.statusCode).toBe(400);
+    // GB-128: a top-down hero does not fit a side-view game.
+    const wrongView = await ctx.app.inject({
+      method: 'PUT',
+      url: `/api/projects/${id}/slots/hero`,
+      payload: { heroId: 'kenney-test/robot' },
+    });
+    expect(wrongView.statusCode).toBe(400);
+    expect(wrongView.json().error.messageKey).toBe('errors:hero_wrong_view');
   });
 
   it('searches online, downloads a CC0 picture, records its source and counts the quota', async () => {
