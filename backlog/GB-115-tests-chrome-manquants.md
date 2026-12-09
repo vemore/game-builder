@@ -86,6 +86,17 @@ L'extension Chrome était déconnectée : aucun des 21 tickets du workflow n'a �
 
 Non testés faute de temps ou de moyen (cases laissées vides) : GB-070, GB-073, GB-064 (vignettes au survol), GB-065, GB-067, GB-078 et GB-079, GB-104, aperçus GB-101, GB-100 (voitures Roguelike, il faut `npm run assets:index` pour `_composed/`), points de GB-117 et GB-118 hors la course, et ce qui est noté « non testé » ci-dessus. Défauts trouvés : GB-143 et GB-144. Les projets « QA … » créés sur l'instance déployée (`QA Compagnon`) sont à supprimer à la main ; ceux du serveur de test ont disparu avec son dossier temporaire.
 
+## Deuxième passe Chrome du 2026-12-09 (orchestrateur)
+
+Projets créés par l'API puis vus dans le vrai Chrome (WebGL réel), console sans erreur de l'application :
+
+- [x] **GB-092 / GB-106 / GB-107, jeux** : Espace, Pirates et Grande ville en pixel art vue du dessus ont un sol propre (plus de jaune rayé ni de bandes). Cartes de thème vue du dessus relues : Pirates uni lavande, Donjon sans murs. Mais la carte du monde est la même pour tous les thèmes : voir **GB-145**.
+- [x] **GB-104, pièces** : plateforme Prairie pixel art, pièces lisibles et de taille raisonnable (clé du Désert non revue).
+- [x] **GB-100, voitures** : recherche « voiture » à l'étape Héros (Grande ville, pixel art, vue du dessus) : voitures grise, orange et verte entières sous « Héros de ton thème », sans marge ni magenta ; la voiture orange choisie comme héros s'affiche entière dans le jeu, taille plausible. Décor composé non aperçu à l'écran.
+- [x] **GB-098, vue du dessus** : Régler > L'ambiance > Changer de thème, Grande ville → Désert : le jeu est repeint et rechargé, le héros voiture est gardé. Le curseur s'appelle encore « Couleur de l'herbe » en Désert (mineur).
+- [x] **GB-118, course en ville** : décor de ville reconnaissable (immeubles, maisons, feux, glissières) ; accélérer tout droit sort de la piste et « Retour sur la piste ! » replace la voiture. Les bâtiments au bord de l'écran penchent (perspective de la caméra inclinée, pas un défaut).
+- [x] **GB-117, Village cartoon-3d** : maisons, moulin, chariot ; Forêt → Village par l'API redonne bien un village. GB-143 ne se reproduit donc pas en cartoon-3d (voir le ticket). Îlots vides : GB-134 confirmé.
+
 ## Méthode
 
 - Le crochet de test est coupé sur l'instance déployée. Pour maintenir des touches ou provoquer un échec, lancer un serveur de test à part avec `GB_TEST_HOOK=1` et un dossier de données temporaire.
