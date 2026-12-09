@@ -78,7 +78,7 @@ import { isInside, readJson, writeJson } from '../util/fs';
 import { cleanSize, sniffImage } from '../util/image';
 import { KeyedMutex } from '../util/keyed-mutex';
 import { newProjectId, sanitizeFileBase } from '../util/names';
-import { refreshGameFiles } from './game-refresh';
+import { addMissingParams, migrateTreeSlot, refreshGameFiles } from './game-refresh';
 import { GitRepo } from './git-repo';
 
 export interface ProjectStoreOptions {
@@ -565,7 +565,7 @@ export class ProjectStore {
         const repo = this.repo(project.id);
         // Leftover settings of the child are not mine to mix into the fix.
         if (await repo.hasChanges()) return;
-        const files = await refreshGameFiles(this.gameDir(project.id));
+        const files = await this.refreshOne(project);
         if (!files.length) return;
         await repo.commit({
           kind: 'code',
@@ -575,6 +575,21 @@ export class ProjectStore {
       });
     }
     return fixed;
+  }
+
+  /**
+   * Refresh one generated project: literal file fixes, template params added since the game was
+   * made (GB-122) and the old explore-3d `tree` slot moved to `landmark` (GB-133).
+   */
+  private async refreshOne(project: Project): Promise<string[]> {
+    const gameDir = this.gameDir(project.id);
+    const files = await refreshGameFiles(gameDir);
+    if (project.templateId) {
+      const source = this.templates.gameDir(project.templateId);
+      if (await addMissingParams(gameDir, source)) files.push('game.config.json');
+    }
+    if (await migrateTreeSlot(gameDir)) files.push('assets.json');
+    return files;
   }
 
   async history(id: string): Promise<Step[]> {
@@ -610,7 +625,7 @@ export class ProjectStore {
       });
       await this.writeProject(next);
       // An old step brings back the old copy of the template files: fix them again (GB-073).
-      if (this.isGenerated(id)) await refreshGameFiles(this.gameDir(id));
+      if (this.isGenerated(id)) await this.refreshOne(next);
       const step = await repo.commit(
         {
           kind: 'restore',
@@ -768,6 +783,19 @@ export class ProjectStore {
       if (req.heroId !== undefined) {
         const hero = await this.heroes.get(req.heroId);
         if (!hero) throw notFound(`hero ${req.heroId}`);
+        if (
+          slot === 'hero' &&
+          !heroFitsProject(
+            hero,
+            project.wizard.genre,
+            project.wizard.dimension as Dimension | undefined,
+            viewOf(project.wizard),
+          )
+        ) {
+          throw new HttpError('invalid_request', `hero ${hero.id} does not fit the game view`, {
+            messageKey: 'errors:hero_wrong_view',
+          });
+        }
         const slotMeta = meta?.assetSlots.find((s) => s.key === slot);
         const heroKind = hero.dimension === '3d' ? 'model' : 'sprite';
         if (slotMeta && slotMeta.kinds.length && !slotMeta.kinds.includes(heroKind)) {
