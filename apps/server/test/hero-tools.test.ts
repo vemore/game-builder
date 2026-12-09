@@ -243,6 +243,22 @@ describe('search_heroes (GB-088)', () => {
   });
 });
 
+describe('set_hero code check (GB-095)', () => {
+  it('warns when src/ never reads the hero slot, and not when it does', async () => {
+    mkdirSync(join(gameDir, 'src'), { recursive: true });
+    writeFileSync(join(gameDir, 'index.html'), '<html></html>');
+    writeFileSync(join(gameDir, 'src', 'main.js'), 'ctx.fillRect(0, 0, 10, 10);');
+    const warned = await setHero(makeDeps(), 'cartoon-pack/knight');
+    expect(warned.note).toMatch(/WARNING: nothing in src\/ mentions readHero/);
+    writeFileSync(
+      join(gameDir, 'src', 'main.js'),
+      "import { readHero } from '/vendor/gb-hero.js';",
+    );
+    const ok = await setHero(makeDeps(), 'cartoon-pack/knight');
+    expect(ok.note).not.toMatch(/WARNING/);
+  });
+});
+
 describe('set_hero (GB-088)', () => {
   it('writes the very slot value of the studio and keeps the other slots', async () => {
     const r = await setHero(makeDeps(), 'cartoon-pack/knight');

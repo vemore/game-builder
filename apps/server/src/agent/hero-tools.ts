@@ -1,3 +1,4 @@
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   AssetSlotsFileSchema,
@@ -109,6 +110,45 @@ async function readSlots(gameDir: string): Promise<AssetSlotsFile> {
   }
 }
 
+/**
+ * GB-095: does the game code read its hero from the slot? Looks for `readHero` or `slots.hero` in
+ * src/ and index.html. Unreadable or missing code counts as "reads it" (nothing to warn about).
+ */
+export async function gameReadsHeroSlot(gameDir: string): Promise<boolean> {
+  const pattern = /readHero|slots\??\.hero|slots\[['"]hero['"]\]/;
+  const files: string[] = [join(gameDir, 'index.html')];
+  const walk = async (dir: string, depth: number): Promise<void> => {
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      if (e.isDirectory()) {
+        if (depth < 4) await walk(join(dir, e.name), depth + 1);
+      } else if (/\.(m?js|html)$/.test(e.name)) files.push(join(dir, e.name));
+    }
+  };
+  await walk(join(gameDir, 'src'), 0);
+  let readAny = false;
+  for (const f of files) {
+    try {
+      const code = await readFile(f, 'utf8');
+      readAny = true;
+      if (pattern.test(code)) return true;
+    } catch {
+      // missing file
+    }
+  }
+  return !readAny;
+}
+
+const NO_HERO_SLOT_NOTE =
+  'WARNING: nothing in src/ mentions readHero or slots.hero, so this game draws its hero itself ' +
+  'and the change will not show on screen. Edit the code so the hero comes from slots.hero ' +
+  '(readHero / loadHeroTextures of /vendor/gb-hero.js) before telling the child it is done. ';
+
 const NO_ANIMATED_NOTE =
   'No animated hero in the style of this game. Do not take a hero of another style: keep the ' +
   'current hero or pick one of the right style (a still one is fine), animate its walk in code ' +
@@ -203,6 +243,7 @@ export async function setHero(deps: HeroToolDeps, heroId: string) {
       walkNote(hero) +
       (isSheetHero(hero) ? SHEET_NOTE : '') +
       (hero.facing === 'rotate-up' ? ROTATE_UP_NOTE : '') +
+      (!(await gameReadsHeroSlot(deps.gameDir)) ? NO_HERO_SLOT_NOTE : '') +
       'assets.json is updated; check that the game code takes its hero from slots.hero ' +
       '(readHero of /vendor/gb-hero.js) and not from a picture or a drawing of its own. ' +
       'The child can undo this change from the step history.',

@@ -181,6 +181,11 @@ export const AssetSlotsFileSchema = z.object({
             .min(1),
         })
         .optional(),
+      /**
+       * Written by the wizard from the theme (or the tags): a theme change may repaint it (GB-108).
+       * A slot without it was chosen by the child or the companion and is never repainted.
+       */
+      from: z.literal('theme').optional(),
       /** Where the picture comes from (also written to game/credits.json). */
       credit: z.object({ source: z.string(), author: z.string().optional() }).optional(),
     }),
