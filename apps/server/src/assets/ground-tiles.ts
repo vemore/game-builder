@@ -11,7 +11,7 @@ const MAX_TILE_SIDE = 160;
 
 /** Names of ground tiles first, decor and edges last. */
 const GROUND_WORDS = /grass|dirt|ground|stone|floor|brick|sand|snow|ice|wall|path|road|water|lava/i;
-const CENTER_WORDS = /mid|center|centre|fill|plain|0000|_a$/i;
+const CENTER_WORDS = /mid|center|centre|fill|plain|_a$/i;
 const DECOR_WORDS =
   /cliff|slope|hill|corner|half|left|right|edge|ramp|spike|door|window|chest|sign|bridge|ladder|plant|tree|bush|rock|flower|fence|cloud|lock|key|switch|torch/i;
 /** Ground that a character cannot simply walk on (the game draws water and walls itself). */

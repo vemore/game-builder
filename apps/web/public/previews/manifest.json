@@ -4,7 +4,7 @@
   "clips": {
     "genre-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "e9282d500057",
+      "templateHash": "4cd4f001e0e3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -28,7 +28,7 @@
     },
     "genre-maze": {
       "template": "maze-2d",
-      "templateHash": "c7507c15ad0c",
+      "templateHash": "3f8feaf413ec",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -40,7 +40,7 @@
     },
     "genre-platformer": {
       "template": "platformer-2d",
-      "templateHash": "cbeff9bfad8d",
+      "templateHash": "c94f2118ba9b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -52,7 +52,7 @@
     },
     "genre-race-2d": {
       "template": "race-2d",
-      "templateHash": "92701903cee6",
+      "templateHash": "89201db2023b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -76,7 +76,7 @@
     },
     "genre-shooter": {
       "template": "shooter-2d",
-      "templateHash": "3626f02fff15",
+      "templateHash": "3b7ddf1837a8",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -88,7 +88,7 @@
     },
     "genre-topdown": {
       "template": "topdown-2d",
-      "templateHash": "b0c2af3b1841",
+      "templateHash": "7fc498dad7ac",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -124,7 +124,7 @@
     },
     "rule-collect-coins-maze": {
       "template": "maze-2d",
-      "templateHash": "c7507c15ad0c",
+      "templateHash": "3f8feaf413ec",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -136,7 +136,7 @@
     },
     "rule-collect-coins-platformer": {
       "template": "platformer-2d",
-      "templateHash": "cbeff9bfad8d",
+      "templateHash": "c94f2118ba9b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -148,7 +148,7 @@
     },
     "rule-collect-coins-race-2d": {
       "template": "race-2d",
-      "templateHash": "92701903cee6",
+      "templateHash": "89201db2023b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -160,7 +160,7 @@
     },
     "rule-collect-coins-shooter": {
       "template": "shooter-2d",
-      "templateHash": "3626f02fff15",
+      "templateHash": "3b7ddf1837a8",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -172,7 +172,7 @@
     },
     "rule-collect-coins-topdown": {
       "template": "topdown-2d",
-      "templateHash": "b0c2af3b1841",
+      "templateHash": "7fc498dad7ac",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -184,7 +184,7 @@
     },
     "rule-enemies-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "e9282d500057",
+      "templateHash": "4cd4f001e0e3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -196,7 +196,7 @@
     },
     "rule-enemies-maze": {
       "template": "maze-2d",
-      "templateHash": "c7507c15ad0c",
+      "templateHash": "3f8feaf413ec",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -208,7 +208,7 @@
     },
     "rule-enemies-platformer": {
       "template": "platformer-2d",
-      "templateHash": "cbeff9bfad8d",
+      "templateHash": "c94f2118ba9b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -220,7 +220,7 @@
     },
     "rule-enemies-race-2d": {
       "template": "race-2d",
-      "templateHash": "92701903cee6",
+      "templateHash": "89201db2023b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -232,7 +232,7 @@
     },
     "rule-enemies-shooter": {
       "template": "shooter-2d",
-      "templateHash": "3626f02fff15",
+      "templateHash": "3b7ddf1837a8",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -244,7 +244,7 @@
     },
     "rule-enemies-topdown": {
       "template": "topdown-2d",
-      "templateHash": "b0c2af3b1841",
+      "templateHash": "7fc498dad7ac",
       "width": 640,
       "height": 360,
       "durationMs": 5000,
@@ -280,7 +280,7 @@
     },
     "rule-lives-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "e9282d500057",
+      "templateHash": "4cd4f001e0e3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -292,7 +292,7 @@
     },
     "rule-lives-maze": {
       "template": "maze-2d",
-      "templateHash": "c7507c15ad0c",
+      "templateHash": "3f8feaf413ec",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -304,7 +304,7 @@
     },
     "rule-lives-platformer": {
       "template": "platformer-2d",
-      "templateHash": "cbeff9bfad8d",
+      "templateHash": "c94f2118ba9b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -316,7 +316,7 @@
     },
     "rule-lives-race-2d": {
       "template": "race-2d",
-      "templateHash": "92701903cee6",
+      "templateHash": "89201db2023b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -328,7 +328,7 @@
     },
     "rule-lives-shooter": {
       "template": "shooter-2d",
-      "templateHash": "3626f02fff15",
+      "templateHash": "3b7ddf1837a8",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -340,7 +340,7 @@
     },
     "rule-lives-topdown": {
       "template": "topdown-2d",
-      "templateHash": "b0c2af3b1841",
+      "templateHash": "7fc498dad7ac",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -376,7 +376,7 @@
     },
     "rule-reach-the-end-maze": {
       "template": "maze-2d",
-      "templateHash": "c7507c15ad0c",
+      "templateHash": "3f8feaf413ec",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -388,7 +388,7 @@
     },
     "rule-reach-the-end-platformer": {
       "template": "platformer-2d",
-      "templateHash": "cbeff9bfad8d",
+      "templateHash": "c94f2118ba9b",
       "width": 640,
       "height": 360,
       "durationMs": 5000,
@@ -400,7 +400,7 @@
     },
     "rule-reach-the-end-shooter": {
       "template": "shooter-2d",
-      "templateHash": "3626f02fff15",
+      "templateHash": "3b7ddf1837a8",
       "width": 640,
       "height": 360,
       "durationMs": 5000,
@@ -412,7 +412,7 @@
     },
     "rule-reach-the-end-topdown": {
       "template": "topdown-2d",
-      "templateHash": "b0c2af3b1841",
+      "templateHash": "7fc498dad7ac",
       "width": 640,
       "height": 360,
       "durationMs": 5000,
@@ -448,7 +448,7 @@
     },
     "rule-score-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "e9282d500057",
+      "templateHash": "4cd4f001e0e3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -460,7 +460,7 @@
     },
     "rule-score-maze": {
       "template": "maze-2d",
-      "templateHash": "c7507c15ad0c",
+      "templateHash": "3f8feaf413ec",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -472,7 +472,7 @@
     },
     "rule-score-platformer": {
       "template": "platformer-2d",
-      "templateHash": "cbeff9bfad8d",
+      "templateHash": "c94f2118ba9b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -484,7 +484,7 @@
     },
     "rule-score-race-2d": {
       "template": "race-2d",
-      "templateHash": "92701903cee6",
+      "templateHash": "89201db2023b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -520,7 +520,7 @@
     },
     "rule-score-shooter": {
       "template": "shooter-2d",
-      "templateHash": "3626f02fff15",
+      "templateHash": "3b7ddf1837a8",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -532,7 +532,7 @@
     },
     "rule-score-topdown": {
       "template": "topdown-2d",
-      "templateHash": "b0c2af3b1841",
+      "templateHash": "7fc498dad7ac",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -568,7 +568,7 @@
     },
     "rule-timer-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "e9282d500057",
+      "templateHash": "4cd4f001e0e3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -580,7 +580,7 @@
     },
     "rule-timer-maze": {
       "template": "maze-2d",
-      "templateHash": "c7507c15ad0c",
+      "templateHash": "3f8feaf413ec",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -592,7 +592,7 @@
     },
     "rule-timer-platformer": {
       "template": "platformer-2d",
-      "templateHash": "cbeff9bfad8d",
+      "templateHash": "c94f2118ba9b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -604,7 +604,7 @@
     },
     "rule-timer-race-2d": {
       "template": "race-2d",
-      "templateHash": "92701903cee6",
+      "templateHash": "89201db2023b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -640,7 +640,7 @@
     },
     "rule-timer-shooter": {
       "template": "shooter-2d",
-      "templateHash": "3626f02fff15",
+      "templateHash": "3b7ddf1837a8",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -652,7 +652,7 @@
     },
     "rule-timer-topdown": {
       "template": "topdown-2d",
-      "templateHash": "b0c2af3b1841",
+      "templateHash": "7fc498dad7ac",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -688,7 +688,7 @@
     },
     "style-cartoon-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "e9282d500057",
+      "templateHash": "4cd4f001e0e3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -700,7 +700,7 @@
     },
     "style-cartoon-maze": {
       "template": "maze-2d",
-      "templateHash": "c7507c15ad0c",
+      "templateHash": "3f8feaf413ec",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -712,7 +712,7 @@
     },
     "style-cartoon-platformer": {
       "template": "platformer-2d",
-      "templateHash": "cbeff9bfad8d",
+      "templateHash": "c94f2118ba9b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -724,7 +724,7 @@
     },
     "style-cartoon-race-2d": {
       "template": "race-2d",
-      "templateHash": "92701903cee6",
+      "templateHash": "89201db2023b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -736,7 +736,7 @@
     },
     "style-cartoon-shooter": {
       "template": "shooter-2d",
-      "templateHash": "3626f02fff15",
+      "templateHash": "3b7ddf1837a8",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -748,7 +748,7 @@
     },
     "style-cartoon-topdown": {
       "template": "topdown-2d",
-      "templateHash": "b0c2af3b1841",
+      "templateHash": "7fc498dad7ac",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -760,7 +760,7 @@
     },
     "style-hand-drawn-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "e9282d500057",
+      "templateHash": "4cd4f001e0e3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -772,7 +772,7 @@
     },
     "style-hand-drawn-maze": {
       "template": "maze-2d",
-      "templateHash": "c7507c15ad0c",
+      "templateHash": "3f8feaf413ec",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -784,7 +784,7 @@
     },
     "style-hand-drawn-platformer": {
       "template": "platformer-2d",
-      "templateHash": "cbeff9bfad8d",
+      "templateHash": "c94f2118ba9b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -796,7 +796,7 @@
     },
     "style-hand-drawn-race-2d": {
       "template": "race-2d",
-      "templateHash": "92701903cee6",
+      "templateHash": "89201db2023b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -808,7 +808,7 @@
     },
     "style-hand-drawn-shooter": {
       "template": "shooter-2d",
-      "templateHash": "3626f02fff15",
+      "templateHash": "3b7ddf1837a8",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -820,7 +820,7 @@
     },
     "style-hand-drawn-topdown": {
       "template": "topdown-2d",
-      "templateHash": "b0c2af3b1841",
+      "templateHash": "7fc498dad7ac",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -856,7 +856,7 @@
     },
     "style-pixel-art-arcade": {
       "template": "arcade-canvas",
-      "templateHash": "e9282d500057",
+      "templateHash": "4cd4f001e0e3",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -868,7 +868,7 @@
     },
     "style-pixel-art-maze": {
       "template": "maze-2d",
-      "templateHash": "c7507c15ad0c",
+      "templateHash": "3f8feaf413ec",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -880,7 +880,7 @@
     },
     "style-pixel-art-platformer": {
       "template": "platformer-2d",
-      "templateHash": "cbeff9bfad8d",
+      "templateHash": "c94f2118ba9b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -892,7 +892,7 @@
     },
     "style-pixel-art-race-2d": {
       "template": "race-2d",
-      "templateHash": "92701903cee6",
+      "templateHash": "89201db2023b",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -904,7 +904,7 @@
     },
     "style-pixel-art-shooter": {
       "template": "shooter-2d",
-      "templateHash": "3626f02fff15",
+      "templateHash": "3b7ddf1837a8",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -916,7 +916,7 @@
     },
     "style-pixel-art-topdown": {
       "template": "topdown-2d",
-      "templateHash": "b0c2af3b1841",
+      "templateHash": "7fc498dad7ac",
       "width": 640,
       "height": 360,
       "durationMs": 4000,

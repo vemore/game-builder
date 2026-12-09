@@ -554,6 +554,17 @@ describe('buildThemePreview', () => {
     expect(preview.actor).toBeUndefined();
   });
 
+  it('does not favour tile_0000 over other tiles of a pack (GB-119)', () => {
+    const tile = (n: string) => ({
+      ...sprite('main', `Tiles/tile_${n}`, ['tiles', 'tile'], 16),
+      path: `main/Tiles/tile_${n}.png`,
+    });
+    const entriesByLibrary = new Map([['main', [tile('0000'), tile('fill')]]]);
+    const preview = buildThemePreview({ ...base, theme: theme(), entriesByLibrary });
+    // tile_0000 may be a bullet: a tile named like a fill comes first.
+    expect(preview.ground[0]).toBe('main/Tiles/tile_fill.png');
+  });
+
   it('never draws characters or interface as ground, and prefers the pack ground tiles (GB-027)', () => {
     const numbered = (folder: string, tag: string) => ({
       ...sprite('main', `${folder}/tile_0000`, ['tiles', 'tile', tag], 16),
