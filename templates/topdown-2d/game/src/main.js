@@ -21,6 +21,7 @@ import { t } from './strings.js';
 // Changing one of these needs a new map: the scene restarts (debounced, so dragging a slider is fine).
 // Every other parameter is read every frame or redrawn live.
 const STRUCTURAL_KEYS = new Set([
+  'mapLayout',
   'worldSize',
   'obstacleCount',
   'pondCount',
@@ -119,6 +120,8 @@ async function boot() {
       gemsTaken: scene.gemsTaken,
       totalGems: scene.totalGems,
       animatedSlots: Object.keys(ctx.artAnims).filter((k) => ctx.artAnims[k].frames.length >= 2),
+      // GB-145: the shape of the map and what it is made of.
+      map: scene.mapSummary?.() ?? null,
     };
   }, game);
 

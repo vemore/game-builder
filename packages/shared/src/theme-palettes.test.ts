@@ -48,4 +48,14 @@ describe('theme palettes (GB-055, GB-057)', () => {
       'worldLayout',
     );
   });
+
+  it('also gives the top-down 2D map shape of the theme (GB-145)', () => {
+    const meta = { themeColors: { ground: 'grassColor' }, themeWorld: { map: 'mapLayout' } };
+    expect(computeThemeValues(meta, 'city')).toEqual({
+      grassColor: THEME_PALETTES.city.ground,
+      mapLayout: 'streets',
+    });
+    expect(computeThemeValues(meta, 'forest')).toMatchObject({ mapLayout: 'meadow' });
+    expect(computeThemeValues(meta, 'invented')).toEqual({});
+  });
 });

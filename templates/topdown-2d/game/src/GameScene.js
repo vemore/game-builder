@@ -6,6 +6,7 @@ import { ctx, TILE } from './context.js';
 import { buildLevel } from './level.js';
 import { buildTextures } from './textures.js';
 import { averageColor } from './palette.js';
+import { shade } from './draw.js';
 import { emit } from '/vendor/gb-bridge.js';
 import {
   aliasStillPicture,
@@ -22,6 +23,24 @@ import { applyPhaserStyle, isPreview } from '/vendor/gb-style.js';
 
 /** Art slots holding scenery of the theme (see template.json). */
 const DECOR_SLOTS = ['decor', 'decor2', 'decor3'];
+/** Texture of each drawn terrain kind (GB-145); `ground` is the floor layer itself. */
+const TERRAIN_TEXTURES = { road: 'road', water: 'water', deck: 'deck', wall: 'wall', roof: 'roof' };
+/** Solid part (w x h px, at the feet) of each prop kind; theme pictures use `art`. */
+const PROP_FEET = {
+  tree: [18, 14],
+  rock: [26, 18],
+  palm: [16, 14],
+  cactus: [18, 14],
+  boulder: [26, 18],
+  asteroid: [26, 18],
+  crate: [26, 18],
+  block: [28, 20],
+  pillar: [22, 16],
+  lamp: [12, 10],
+  art: [22, 14],
+};
+/** Picture of the ring along the edge of the map, by `level.border`. */
+const BORDER_SCALE = { tree: 0.8, boulder: 1, asteroid: 1, block: 0.95 };
 const ATTACK_COOLDOWN = 0.32; // seconds between two sword swings
 const HURT_TIME = 0.25; // seconds the hero is knocked back (no control)
 const INVULNERABLE_TIME = 1.3; // seconds of blinking protection after a hit
@@ -127,9 +146,22 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Colour around the map: the sea for islands, the dark sky of the drawn space floor, else the
+   * ground (GB-145).
+   */
+  backdropColor() {
+    const s = ctx.settings;
+    const layout = this.level?.layout;
+    if (layout === 'islands') return s.waterColor;
+    const tile = s.useLibraryArt && this.textures.exists('art_ground');
+    if (layout === 'space' && !tile) return shade(s.grassColor, -0.55);
+    return this.groundColor();
+  }
+
   /** Camera background and the page bars (letterbox) in the colour of the ground. */
   paintBackdrop() {
-    const ground = this.groundColor();
+    const ground = this.backdropColor();
     this.cameras.main.setBackgroundColor(ground);
     this.game.canvas.parentElement.style.background = ground;
   }
@@ -138,23 +170,38 @@ export class GameScene extends Phaser.Scene {
     const L = this.level;
     const s = ctx.settings;
     this.tiled = []; // every TileSprite with its texture key (they keep a private copy, refreshed in applyLive)
+    this.waters = [];
+    this.solids = this.physics.add.staticGroup();
     this.paintBackdrop();
-    // The ground tile of the theme (sand for a desert), else the drawn grass in the colour of the theme.
+    // The ground tile of the theme (sand for a desert), else the drawn floor in the colour of the theme.
     const tile = s.useLibraryArt && this.textures.exists('art_ground');
-    const ground = this.addTiled(0, 0, L.width, L.height, tile ? 'art_ground' : 'grass');
-    ground.setDepth(-100);
-    if (tile) {
+    const floorKey = tile ? 'art_ground' : 'grass';
+    const floorScale = (ts) => {
+      if (!tile) return ts;
       const side = this.textures.get('art_ground').getSourceImage().width || TILE;
-      ground.setTileScale(TILE / side, TILE / side); // one picture = one map cell
+      return ts.setTileScale(TILE / side, TILE / side); // one picture = one map cell
+    };
+    if (L.layout === 'islands') {
+      // The sea under everything; the land of the islands is laid on it by buildTerrain.
+      this.waters.push(this.addTiled(0, 0, L.width, L.height, 'water').setDepth(-100));
+    } else {
+      floorScale(this.addTiled(0, 0, L.width, L.height, floorKey)).setDepth(-100);
     }
-    const scenery = DECOR_SLOTS.filter((k) => s.useLibraryArt && this.textures.exists(`art_${k}`));
+    this.buildTerrain(floorKey, floorScale);
+    this.buildBlocks();
+    for (const d of L.dunes) {
+      this.add
+        .image(d.x, d.y, 'dune')
+        .setOrigin(0, 1)
+        .setScale((d.w * TILE) / 96, 1)
+        .setDepth(-94);
+    }
+    const scenery = this.sceneryKeys();
     L.decor.forEach((d, i) => {
       // Every fourth flower spot shows scenery of the theme instead (when the theme has some).
       if (scenery.length && i % 4 === 0) {
         const slot = scenery[(i / 4) % scenery.length];
-        const img = this.anims.exists(`anim_${slot}`)
-          ? this.add.sprite(d.x, d.y, `art_${slot}`).play(`anim_${slot}`)
-          : this.add.image(d.x, d.y, `art_${slot}`);
+        const img = this.sceneryPicture(d.x, d.y, slot);
         img.setOrigin(0.5, 1).setDepth(d.y);
         img.setScale(Math.min(30 / img.height, 36 / img.width));
       } else {
@@ -163,8 +210,6 @@ export class GameScene extends Phaser.Scene {
     });
 
     // Ponds: a sand border, the water itself and a physics zone covering the whole pond.
-    this.solids = this.physics.add.staticGroup();
-    this.waters = [];
     for (const p of L.ponds) {
       const x = p.c * TILE;
       const y = p.r * TILE;
@@ -177,38 +222,144 @@ export class GameScene extends Phaser.Scene {
         .setDepth(-78);
       this.solids.add(this.add.zone(x, y, p.w * TILE, p.h * TILE).setOrigin(0, 0));
     }
+    // Solid terrain (the sea of the islands, walls): one zone per run of a row.
+    for (const run of L.solid) {
+      this.solids.add(
+        this.add.zone(run.c * TILE, run.r * TILE, run.w * TILE, run.h * TILE).setOrigin(0, 0),
+      );
+    }
+  }
+
+  /** Art slots of the theme's scenery that loaded (empty when the library art is off). */
+  sceneryKeys() {
+    const s = ctx.settings;
+    return DECOR_SLOTS.filter((k) => s.useLibraryArt && this.textures.exists(`art_${k}`));
+  }
+
+  /** A scenery picture of the theme (animated when the slot has an animation). */
+  sceneryPicture(x, y, slot) {
+    return this.anims.exists(`anim_${slot}`)
+      ? this.add.sprite(x, y, `art_${slot}`).play(`anim_${slot}`)
+      : this.add.image(x, y, `art_${slot}`);
+  }
+
+  /**
+   * Terrain other than the floor (GB-145): roads, pontoons, walls, buildings along the edge and the
+   * land of the islands, drawn as one tiled strip per run of a row. A wall shows its bricks when the
+   * floor is below it; walls and roofs are sorted with the characters by their bottom edge.
+   */
+  buildTerrain(floorKey, floorScale) {
+    const L = this.level;
+    const keyOf = (c, r) => {
+      const t = L.terrain[r][c];
+      if (t === 'ground') return L.layout === 'islands' ? floorKey : null;
+      if (t === 'water') return null; // the sea layer (islands) is already there
+      if (t === 'wall') {
+        const below = L.terrain[r + 1]?.[c];
+        return below && below !== 'wall' ? 'wallface' : 'wall';
+      }
+      return TERRAIN_TEXTURES[t] ?? null;
+    };
+    for (let r = 0; r < L.rows; r++) {
+      let start = 0;
+      let key = keyOf(0, r);
+      for (let c = 1; c <= L.cols; c++) {
+        const next = c < L.cols ? keyOf(c, r) : undefined;
+        if (next === key) continue;
+        if (key) {
+          const ts = this.addTiled(start * TILE, r * TILE, (c - start) * TILE, TILE, key);
+          if (key === floorKey) floorScale(ts);
+          const raised = key === 'wall' || key === 'wallface' || key === 'roof';
+          ts.setDepth(raised ? (r + 1) * TILE - 1 : key === floorKey ? -99 : -96);
+        }
+        start = c;
+        key = next;
+      }
+    }
+  }
+
+  /** Buildings of a city and space stations: a roof (or panels) and a front, solid. */
+  buildBlocks() {
+    for (const b of this.level.blocks) {
+      const x = b.c * TILE;
+      const y = b.r * TILE;
+      const w = b.w * TILE;
+      const h = b.h * TILE;
+      const bottom = y + h;
+      const top = this.addTiled(x, y, w, h, b.kind === 'station' ? 'station' : 'roof');
+      top.setDepth(bottom - 1);
+      if (b.kind === 'building') {
+        this.addTiled(x, bottom - 14, w, 14, 'facade').setDepth(bottom - 1);
+      }
+      this.add
+        .rectangle(x, y, w, h)
+        .setOrigin(0)
+        .setStrokeStyle(3, 0x2b2233, 0.7)
+        .setDepth(bottom - 1);
+      this.solids.add(this.add.zone(x, y, w, h).setOrigin(0, 0));
+    }
   }
 
   buildProps() {
     const L = this.level;
-    // Border ring of bushes (visual only).
-    const bush = (c, r) => {
+    // Ring along the edge (visual only: the world bounds stop the hero): bushes in a meadow,
+    // boulders in the desert, asteroids in space, blocks on open ground (GB-145).
+    const ringKey = BORDER_SCALE[L.border] ? L.border : null;
+    const edge = (c, r) => {
       const x = c * TILE + TILE / 2;
       const y = (r + 1) * TILE;
-      this.add.image(x, y, 'tree').setOrigin(0.5, 1).setScale(0.8).setDepth(y);
+      this.add.image(x, y, ringKey).setOrigin(0.5, 1).setScale(BORDER_SCALE[ringKey]).setDepth(y);
     };
-    for (let c = 0; c < L.cols; c++) {
-      bush(c, 0);
-      bush(c, L.rows - 1);
+    if (ringKey) {
+      for (let c = 0; c < L.cols; c++) {
+        edge(c, 0);
+        edge(c, L.rows - 1);
+      }
+      for (let r = 1; r < L.rows - 1; r++) {
+        edge(0, r);
+        edge(L.cols - 1, r);
+      }
     }
-    for (let r = 1; r < L.rows - 1; r++) {
-      bush(0, r);
-      bush(L.cols - 1, r);
-    }
-    // Trees and rocks: a solid zone covers the trunk / the rock only, so the hero can walk "behind" the leaves.
+    // Props: a solid zone covers their foot only, so the hero can walk "behind" the leaves.
+    // Some show a scenery picture of the theme (barrels, chests, cacti...) when it has one.
+    const scenery = this.sceneryKeys();
     for (const p of L.props) {
       const x = p.c * TILE + TILE / 2;
       const y = (p.r + 1) * TILE - 2;
+      const art = p.art !== undefined && scenery.length ? scenery[p.art % scenery.length] : null;
       this.add
         .image(x, y - 1, 'shadow')
         .setScale(p.kind === 'tree' ? 1.1 : 1)
         .setAlpha(0.8)
         .setDepth(-70);
-      this.add.image(x, y, p.kind).setOrigin(0.5, 1).setDepth(y);
-      const w = p.kind === 'tree' ? 18 : 26;
-      const h = p.kind === 'tree' ? 14 : 18;
+      if (art) {
+        const img = this.sceneryPicture(x, y, art).setOrigin(0.5, 1).setDepth(y);
+        img.setScale(Math.min(34 / img.height, 34 / img.width));
+      } else {
+        this.add.image(x, y, p.kind).setOrigin(0.5, 1).setDepth(y);
+      }
+      const [w, h] = PROP_FEET[art ? 'art' : p.kind] ?? PROP_FEET.art;
       this.solids.add(this.add.zone(x - w / 2, y - h, w, h).setOrigin(0, 0));
     }
+  }
+
+  /** What the map is made of, for the test hook (GB-145). */
+  mapSummary() {
+    const L = this.level;
+    const count = (list, keyOf) => {
+      const out = {};
+      for (const item of list) out[keyOf(item)] = (out[keyOf(item)] ?? 0) + 1;
+      return out;
+    };
+    const scenery = this.sceneryKeys();
+    return {
+      layout: L.layout,
+      border: L.border,
+      terrain: count(L.terrain.flat(), (t) => t),
+      props: count(L.props, (p) => (p.art !== undefined && scenery.length ? 'art' : p.kind)),
+      blocks: count(L.blocks, (b) => b.kind),
+      ponds: L.ponds.length,
+    };
   }
 
   buildGems() {

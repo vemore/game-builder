@@ -757,12 +757,20 @@ describe('changing the theme after generation (GB-070)', () => {
     await post(`/api/projects/${id}/generate`);
     expect(slotsOf(id).slots.ground?.url).toBe('/assets/px-dungeon/Tiles/tile_0000.png');
     expect(param(id, 'grassColor')).toBe(THEME_PALETTES.dungeon.ground);
+    // GB-145: the map shape follows the theme too (rooms for a dungeon, the meadow without theme).
+    expect(param(id, 'mapLayout')).toBe('rooms');
     await answer(id, { stepId: 'theme', value: 'invented' });
     expect(slotsOf(id).slots.ground).toBeUndefined();
     expect(param(id, 'grassColor')).not.toBe(THEME_PALETTES.dungeon.ground);
+    expect(param(id, 'mapLayout')).toBe('meadow');
     await answer(id, { stepId: 'theme', value: 'dungeon' });
     expect(slotsOf(id).slots.ground?.url).toBe('/assets/px-dungeon/Tiles/tile_0000.png');
     expect(param(id, 'grassColor')).toBe(THEME_PALETTES.dungeon.ground);
+    expect(param(id, 'mapLayout')).toBe('rooms');
+    // A shape the child chose is kept through a theme change.
+    await patch(id, { mapLayout: 'islands' });
+    await answer(id, { stepId: 'theme', value: 'invented' });
+    expect(param(id, 'mapLayout')).toBe('islands');
   });
 
   it('swaps the sky of a 3D game with its theme, keeps the sky setting (GB-062)', async () => {

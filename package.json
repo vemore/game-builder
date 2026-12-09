@@ -35,6 +35,7 @@
     "smoke": "node --import tsx tools/smoke/smoke.mjs",
     "smoke:composites": "node --import tsx tools/smoke/composite-shots.mjs",
     "smoke:3d-themes": "node --import tsx tools/smoke/theme-shots.mjs",
+    "smoke:topdown-themes": "node --import tsx tools/smoke/topdown-shots.mjs",
     "sheets:check": "node --import tsx tools/sheet-poses-check.mjs"
   },
   "devDependencies": {

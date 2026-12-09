@@ -1,5 +1,7 @@
 import {
+  themeMap2d,
   themePalette,
+  type MapLayout2d,
   type ThemeChoice,
   type ThemeLayout,
   type ThemePreview,
@@ -168,6 +170,131 @@ function drawArcadeScene(
   }
 }
 
+/** Rows of the top-down scene kept for the map shape (the actor walks in between). */
+const MAP_TOP = 24;
+const MAP_BOTTOM = 140;
+
+/** Same light and dark shades as the games (`amount` -1..1). */
+function shadeHex(hex: string, amount: number): string {
+  const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
+  const to = amount >= 0 ? 255 : 0;
+  const t = Math.abs(amount);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (to - v) * t));
+  return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function disc(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string): void {
+  g.fillStyle = color;
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.fill();
+}
+
+/** Roofs of a row of buildings, from x = 0 to the right edge, between `top` and `top + h`. */
+function buildingRow(g: CanvasRenderingContext2D, top: number, h: number): void {
+  for (let x = 6, i = 0; x < SCENE_WIDTH; x += 78, i++) {
+    g.fillStyle = '#2b2233';
+    g.fillRect(x - 2, top - 2, 68, h + 4);
+    g.fillStyle = i % 2 ? '#a65a48' : '#8d6e63';
+    g.fillRect(x, top, 64, h);
+    g.fillStyle = '#d8c8a8';
+    g.fillRect(x, top + h - 6, 64, 6);
+  }
+}
+
+/**
+ * Shape of the map of a top-down theme over its floor (GB-145), as the game draws it: roads and
+ * buildings for a city, rooms between walls for a dungeon, islands in the sea joined by a pontoon,
+ * a starry plain with asteroids for space, dune ridges for the desert, trees for a meadow.
+ * Only `fillRect` and discs, kept out of the middle band where the characters walk.
+ */
+export function drawTopdownMap(
+  g: CanvasRenderingContext2D,
+  layout: MapLayout2d,
+  floor: string,
+): void {
+  const W = SCENE_WIDTH;
+  const H = SCENE_HEIGHT;
+  if (layout === 'streets') {
+    g.fillStyle = '#4b4f58';
+    g.fillRect(0, MAP_TOP + 30, W, 70);
+    g.fillStyle = '#f2f2f2';
+    for (let x = 8; x < W; x += 40) g.fillRect(x, MAP_TOP + 63, 20, 4);
+    buildingRow(g, 0, MAP_TOP + 14);
+    buildingRow(g, MAP_BOTTOM - 6, H - MAP_BOTTOM + 6);
+  } else if (layout === 'rooms') {
+    const wall = shadeHex(floor, -0.5);
+    g.fillStyle = wall;
+    g.fillRect(0, 0, W, MAP_TOP - 6);
+    g.fillRect(0, MAP_BOTTOM + 6, W, H - MAP_BOTTOM - 6);
+    g.fillStyle = shadeHex(floor, -0.25);
+    for (let x = 0, row = 0; x < W; x += 24, row++) {
+      g.fillRect(x + 1, MAP_TOP - 14, 22, 7);
+      g.fillRect(x + (row % 2 ? 12 : 1), MAP_TOP - 6, 22, 6);
+    }
+    g.fillStyle = shadeHex(floor, -0.65);
+    g.fillRect(150, MAP_BOTTOM + 6, 50, H - MAP_BOTTOM - 6);
+  } else if (layout === 'islands') {
+    g.fillStyle = '#3fa7e6';
+    g.fillRect(0, 0, W, MAP_TOP);
+    g.fillRect(0, MAP_BOTTOM, W, H - MAP_BOTTOM);
+    g.fillRect(130, MAP_TOP, 60, MAP_BOTTOM - MAP_TOP - 60);
+    g.fillStyle = '#a8743f';
+    g.fillRect(126, MAP_BOTTOM - 62, 68, 22);
+    g.fillStyle = '#7d522a';
+    for (let x = 130; x < 194; x += 9) g.fillRect(x, MAP_BOTTOM - 62, 2, 22);
+    g.fillStyle = '#8fd0f5';
+    for (let x = 10; x < W; x += 46) {
+      g.fillRect(x, 10, 16, 3);
+      g.fillRect(x + 20, MAP_BOTTOM + 20, 16, 3);
+    }
+  } else if (layout === 'space') {
+    g.fillStyle = shadeHex(floor, -0.55);
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#ffffff';
+    for (let i = 0; i < 40; i++) g.fillRect((i * 97) % W, (i * 53) % H, i % 5 ? 1 : 2, 1);
+    for (const [x, y, r] of [
+      [40, 12, 10],
+      [250, 16, 13],
+      [120, 160, 12],
+      [300, 158, 9],
+    ] as const) {
+      disc(g, x, y, r, '#8c7f78');
+      disc(g, x - r / 3, y - r / 4, r / 3, '#6f625c');
+    }
+    g.fillStyle = '#a7b0c2';
+    g.fillRect(190, MAP_BOTTOM + 8, 70, 28);
+    g.fillStyle = '#5be0ff';
+    for (let x = 198; x < 256; x += 16) g.fillRect(x, MAP_BOTTOM + 18, 6, 6);
+  } else if (layout === 'dunes') {
+    for (const [x, y] of [
+      [20, 14],
+      [180, 8],
+      [90, 156],
+      [250, 164],
+    ] as const) {
+      g.fillStyle = shadeHex(floor, 0.22);
+      g.fillRect(x, y, 70, 3);
+      g.fillStyle = shadeHex(floor, -0.16);
+      g.fillRect(x + 6, y + 3, 58, 3);
+    }
+    disc(g, 300, 20, 10, '#4f9e57');
+    disc(g, 30, 160, 9, shadeHex(floor, -0.3));
+  } else if (layout === 'meadow') {
+    for (const [x, y] of [
+      [24, 10],
+      [70, 4],
+      [280, 12],
+      [40, 168],
+      [230, 172],
+      [300, 162],
+    ] as const) {
+      disc(g, x, y, 15, '#2e8b4a');
+      disc(g, x - 4, y - 4, 7, '#45a85e');
+    }
+  }
+}
+
 /**
  * Paints the scene of a 2D theme at `timeMs` (pure drawing, no timers): background, ground (a
  * strip for side views, the whole floor for top-down views, a wall of bricks for arcade), scenery standing on the ground, the
@@ -225,6 +352,7 @@ export function drawThemeScene(
       g.fillStyle = floorColor;
       g.fillRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
     }
+    drawTopdownMap(g, themeMap2d(choice.id)?.layout ?? 'meadow', floorColor);
     baseline = SCENE_HEIGHT / 2 + ACTOR_H / 2;
   }
   const phase = still ? 0.35 : (timeMs % SCENE_LOOP_MS) / SCENE_LOOP_MS;
