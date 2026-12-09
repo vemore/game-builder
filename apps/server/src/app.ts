@@ -104,6 +104,12 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
       animations,
       packs,
       heroes,
+      themes: {
+        list: (q) => themeCatalog.list(q),
+        availability: (style, id, views) => themeCatalog.availability(style, id, views),
+        apply: (id, themeId, customText) =>
+          store.applyThemeInTurn(id, { themeId, ...(customText && { customText }) }),
+      },
       templates,
       stateDir: config.stateDir,
       model: config.agentModel,

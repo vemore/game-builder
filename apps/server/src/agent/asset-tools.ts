@@ -19,6 +19,7 @@ import type { AssetIndex } from '../assets/asset-index';
 import { isInside } from '../util/fs';
 import { slugify } from '../util/names';
 import { searchHeroes, setHero, type HeroToolDeps } from './hero-tools';
+import { listThemes, setTheme, type ThemeToolDeps, type ThemeToolState } from './theme-tools';
 import { INVENTED_THEME, type ThemeContext } from './theme-context';
 
 export const ASSET_MCP_SERVER = 'assets';
@@ -28,6 +29,8 @@ export const GET_ANIMATION_TOOL = `mcp__${ASSET_MCP_SERVER}__get_animation`;
 export const THEME_INFO_TOOL = `mcp__${ASSET_MCP_SERVER}__theme_info`;
 export const SEARCH_HEROES_TOOL = `mcp__${ASSET_MCP_SERVER}__search_heroes`;
 export const SET_HERO_TOOL = `mcp__${ASSET_MCP_SERVER}__set_hero`;
+export const LIST_THEMES_TOOL = `mcp__${ASSET_MCP_SERVER}__list_themes`;
+export const SET_THEME_TOOL = `mcp__${ASSET_MCP_SERVER}__set_theme`;
 
 const text = (value: unknown) => ({
   content: [
@@ -55,6 +58,11 @@ export interface AssetToolDeps {
    * `gameDir` is shared with the other asset tools.
    */
   hero?: Omit<HeroToolDeps, 'gameDir'>;
+  /**
+   * The theme tools (GB-098: `list_themes`, `set_theme`); absent = the server has no theme
+   * tools. Changing the theme updates the theme the search tools and the hero tools read.
+   */
+  theme?: ThemeToolDeps;
 }
 
 export interface SearchArgs {
@@ -330,11 +338,18 @@ export async function themeInfo(deps: AssetToolDeps) {
  *  - theme_info: the project's theme, its main pack and compatible packs;
  *  - copy_asset: copy one asset into game/assets/ when the game needs a local copy;
  *  - search_heroes / set_hero (GB-088): the playable characters of the hero index, and the
- *    replacement of the `hero` slot of assets.json.
+ *    replacement of the `hero` slot of assets.json;
+ *  - list_themes / set_theme (GB-098): the themes the game can take, and the change of theme.
  * The AI never gets direct access to data/assets/.
  */
 export function createAssetMcpServer(options: AssetToolDeps) {
   const { assets, gameDir } = options;
+  // What a theme change (set_theme) updates for the tools called after it, in the same turn.
+  const state: ThemeToolState | null = options.theme
+    ? { project: options.theme.project, themeContext: options.themeContext ?? null }
+    : null;
+  const deps = (): AssetToolDeps =>
+    state ? { ...options, themeContext: state.themeContext } : options;
 
   const search = tool(
     'search_assets',
@@ -364,7 +379,7 @@ export function createAssetMcpServer(options: AssetToolDeps) {
       animated: z.boolean().optional().describe('Only pictures that are part of an animation'),
       limit: z.number().int().min(1).max(50).optional(),
     },
-    async (args) => text(await searchAssets(options, args)),
+    async (args) => text(await searchAssets(deps(), args)),
     { annotations: { readOnlyHint: true } },
   );
 
@@ -374,7 +389,7 @@ export function createAssetMcpServer(options: AssetToolDeps) {
       '/vendor/gb-anim.js (Phaser and Canvas).',
     { id: z.string().min(1).describe('Animation id returned by search_assets') },
     async (args) => {
-      const result = await getAnimation(options, args.id);
+      const result = await getAnimation(deps(), args.id);
       return 'error' in result ? { ...text(result.error), isError: true } : text(result);
     },
     { annotations: { readOnlyHint: true } },
@@ -385,7 +400,7 @@ export function createAssetMcpServer(options: AssetToolDeps) {
     'The theme of this game: its name, style, main image pack and compatible packs with what they ' +
       'contain. Use it to plan which pictures the game can take from the library.',
     {},
-    async () => text(await themeInfo(options)),
+    async () => text(await themeInfo(deps())),
     { annotations: { readOnlyHint: true } },
   );
 
@@ -416,8 +431,12 @@ export function createAssetMcpServer(options: AssetToolDeps) {
     },
   );
 
-  const heroDeps: HeroToolDeps | null = options.hero ? { ...options.hero, gameDir } : null;
-  const heroTools = heroDeps
+  // The hero tools read the project of the moment: a theme change updates it.
+  const heroDeps = (): HeroToolDeps | null =>
+    options.hero
+      ? { ...options.hero, project: state?.project ?? options.hero.project, gameDir }
+      : null;
+  const heroTools = options.hero
     ? [
         tool(
           'search_heroes',
@@ -438,7 +457,7 @@ export function createAssetMcpServer(options: AssetToolDeps) {
               .describe('style = the style of the game (default); all = every style, to look only'),
             limit: z.number().int().min(1).max(50).optional(),
           },
-          async (args) => text(await searchHeroes(heroDeps, args)),
+          async (args) => text(await searchHeroes(heroDeps()!, args)),
           { annotations: { readOnlyHint: true } },
         ),
         tool(
@@ -449,16 +468,52 @@ export function createAssetMcpServer(options: AssetToolDeps) {
             'its hero from that slot, and tell the child what you changed.',
           { heroId: z.string().min(1).describe('Hero id returned by search_heroes') },
           async (args) => {
-            const result = await setHero(heroDeps, args.heroId);
+            const result = await setHero(heroDeps()!, args.heroId);
             return 'error' in result ? { ...text(result.error), isError: true } : text(result);
           },
         ),
       ]
     : [];
 
+  const themeTools =
+    options.theme && state
+      ? [
+          tool(
+            'list_themes',
+            'The themes this game can take: those of its visual style that have pictures in its view ' +
+              '(side, top-down, 3D), with the current one. Use it when the child wants another ' +
+              'theme, then call set_theme with an id of the list. "invented" (no image pack) is ' +
+              'always possible: you then draw everything in code.',
+            {},
+            async () => text(await listThemes(options.theme!, state)),
+            { annotations: { readOnlyHint: true } },
+          ),
+          tool(
+            'set_theme',
+            'Change the theme of the game (id from list_themes), exactly like the theme card of ' +
+              'the studio: colours, ground, enemies, items and scenery follow the new theme, except ' +
+              'what the child changed. Never edit the theme of assets.json by hand. The answer ' +
+              'says what to do next (for a game you wrote yourself: replace its pictures). The ' +
+              'child can undo it from the step history. Tell the child what you changed.',
+            {
+              themeId: z.string().min(1).describe('Theme id returned by list_themes'),
+              description: z
+                .string()
+                .max(300)
+                .optional()
+                .describe('Only for the "invented" theme: what the scenery looks like'),
+            },
+            async (args) => {
+              const result = await setTheme(options.theme!, state, args);
+              return 'error' in result ? { ...text(result.error), isError: true } : text(result);
+            },
+          ),
+        ]
+      : [];
+
   return createSdkMcpServer({
     name: ASSET_MCP_SERVER,
-    version: '1.2.0',
-    tools: [search, animation, info, copy, ...heroTools],
+    version: '1.3.0',
+    tools: [search, animation, info, copy, ...heroTools, ...themeTools],
   });
 }

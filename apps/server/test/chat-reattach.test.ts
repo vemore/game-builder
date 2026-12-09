@@ -106,7 +106,7 @@ beforeEach(async () => {
   };
   const { project } = await store.create({ name: 'Reattach game', emoji: '🔌' });
   projectId = project.id;
-  await store.answerWizard(projectId, { stepId: 'dimension', value: '2d' });
+  await store.answerWizard(projectId, { stepId: 'view', value: 'side' });
   await store.answerWizard(projectId, { stepId: 'genre', value: 'platformer' });
   await store.generate(projectId);
 });

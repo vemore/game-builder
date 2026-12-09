@@ -3,6 +3,7 @@ import {
   type CodeEditResponse,
   type GameConfig,
   type GameConfigValues,
+  type Project,
   type Step,
 } from '@game-builder/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -236,6 +237,29 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
     [id, studio, chat, reloadGame, toast, t],
   );
 
+  // The theme was changed from Régler (GB-098): the colours and the pictures changed on disk.
+  const onThemeChanged = useCallback(
+    async (changed: Project, _step: Step | null) => {
+      // An invented theme with a description: the companion draws the scenery in code (the flag
+      // is read by the effect below once the project is updated).
+      if (changed.theme === 'invented' && changed.wizard['theme.customText']?.trim()) {
+        autoTheme.current = true;
+      }
+      studio.setProject(changed);
+      await Promise.all([studio.refreshConfig(), studio.refreshSteps()]);
+      reloadGame();
+      toast.show(
+        t('studio:theme.changed', {
+          theme: t(`wizard:theme.choices.${changed.theme}.label`, {
+            defaultValue: changed.theme ?? '',
+          }),
+        }),
+        'success',
+      );
+    },
+    [studio, reloadGame, toast, t],
+  );
+
   const onHeroSet = useCallback(() => {
     toast.show(t('studio:upload.heroSet'), 'success');
     reloadGame();
@@ -316,6 +340,7 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
       onHeroSet={onHeroSet}
       onCodeEdited={onCodeEdited}
       onCodeUndo={onCodeUndo}
+      onThemeChanged={onThemeChanged}
       buildPending={buildPending}
       onBuild={startBuild}
     />

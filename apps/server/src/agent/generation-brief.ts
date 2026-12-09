@@ -6,6 +6,7 @@ import {
   type Project,
 } from '@game-builder/shared';
 import { t } from '../i18n';
+import { viewLabel } from '../util/view-label';
 import { readJson } from '../util/fs';
 import { describeIdeaAnswers, describeRules } from './system-prompt';
 import { describeTheme, resolveThemeContext } from './theme-context';
@@ -65,7 +66,7 @@ export async function buildGenerationBrief(
   );
   return {
     idea: project.wizard['genre.customText'] ?? '-',
-    dimension: project.dimension === '3d' ? '3D' : '2D',
+    dimension: viewLabel(project, locale),
     answers: answers || t(locale, 'server:brief.noAnswers'),
     rules: rules.length ? rules.map((r) => `- ${r}`).join('\n') : t(locale, 'server:brief.noRules'),
     style: project.style

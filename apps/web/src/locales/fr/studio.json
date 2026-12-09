@@ -234,6 +234,17 @@
     "generateRequest": "Dessine mon héros avec du code, dans le style du jeu, avec une petite animation, et utilise-le comme personnage du joueur : {{text}}"
   },
   "theme": {
+    "title": "Le thème",
+    "current": "Thème actuel",
+    "change": "Changer de thème",
+    "busy": "Attends que le compagnon ait fini.",
+    "changed": "Nouveau thème : {{theme}}. Tu peux revenir en arrière dans l'historique.",
+    "changeRequest": "Change le thème de mon jeu pour « {{theme}} » : remplace les images du jeu par celles de ce thème.",
+    "changeRequestInvented": "Change le thème de mon jeu pour un thème inventé : {{text}}. Dessine le décor, les ennemis et les objets avec du code, dans le style du jeu.",
+    "currentUnavailable": "Le thème actuel ne va plus avec la vue de ton jeu : choisis-en un nouveau.",
+    "customNote": "Le compagnon redessinera le décor avec du code.",
+    "none": "Aucun thème pour ce style et cette vue.",
+    "close": "Fermer la liste",
     "generateRequest": "Dessine le thème « {{text}} » avec du code, dans le style du jeu : le décor, les ennemis et les objets, pour que tout ressemble à ce thème."
   }
 }

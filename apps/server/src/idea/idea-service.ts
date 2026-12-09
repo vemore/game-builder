@@ -11,6 +11,7 @@ import {
   readIdeaAnswers,
   readIdeaQuestions,
   readThemeSuggestion,
+  viewOf,
   type CustomRule,
   type IdeaQuestion,
   type Locale,
@@ -23,6 +24,7 @@ import type { AgentRunner } from '../agent/types';
 import type { ThemeCatalog } from '../assets/theme-catalog';
 import { HttpError, conflict } from '../errors';
 import { t } from '../i18n';
+import { viewLabel } from '../util/view-label';
 import type { ProjectStore } from '../store/project-store';
 
 export interface IdeaServiceOptions {
@@ -161,7 +163,7 @@ export class IdeaService {
       const text = await this.ask(
         id,
         locale,
-        renderPrompt('idea-questions', locale, { idea, dimension: dimensionOf(project) }),
+        renderPrompt('idea-questions', locale, { idea, dimension: dimensionOf(project, locale) }),
       );
       const questions = this.parse(id, () => parseQuestions(text));
       const next = await this.options.store.setIdeaData(id, IDEA_KEYS.questions, questions, idea);
@@ -186,7 +188,7 @@ export class IdeaService {
         locale,
         renderPrompt('idea-rules', locale, {
           idea,
-          dimension: dimensionOf(project),
+          dimension: dimensionOf(project, locale),
           answers: answers.map((a) => `- ${a.question} -> ${a.answer}`).join('\n'),
         }),
       );
@@ -213,7 +215,12 @@ export class IdeaService {
     return this.once(`${id}:theme`, async () => {
       const idea = project.wizard['genre.customText'];
       const available = this.options.themes
-        ? await this.options.themes.list({ dimension: project.dimension!, style, genre: 'custom' })
+        ? await this.options.themes.list({
+            dimension: project.dimension!,
+            style,
+            genre: 'custom',
+            view: viewOf(project.wizard),
+          })
         : [];
       const answers = readIdeaAnswers(project.wizard);
       const text = await this.ask(
@@ -221,7 +228,7 @@ export class IdeaService {
         locale,
         renderPrompt('idea-theme', locale, {
           idea,
-          dimension: dimensionOf(project),
+          dimension: dimensionOf(project, locale),
           style: t(locale, `wizard:style.choices.${style}.label`, {}, style),
           answers: answers.length
             ? answers.map((a) => `- ${a.question} -> ${a.answer}`).join('\n')
@@ -326,6 +333,6 @@ export class IdeaService {
   }
 }
 
-function dimensionOf(project: Project): string {
-  return project.dimension === '3d' ? '3D' : '2D';
+function dimensionOf(project: Project, locale: Locale): string {
+  return viewLabel(project, locale);
 }

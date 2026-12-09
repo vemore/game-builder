@@ -101,13 +101,16 @@ function sceneOf(
   genre: string | null | undefined,
   dimension: Dimension | null | undefined,
   scene3d: string,
+  view?: string | null,
 ): string {
   const scene = genre ? STYLE_SCENES[genre] : undefined;
   if (scene) {
     // The rule clips share one island scene between the two 3D genres.
     return scene3d === '3d' && (scene === 'race-3d' || scene === 'explore-3d') ? '3d' : scene;
   }
-  return dimension === '3d' ? scene3d : 'platformer';
+  if (dimension === '3d') return scene3d;
+  // "Autre idée" in 2D: the scene of the view the child chose (GB-110).
+  return view === 'topdown' ? 'topdown' : 'platformer';
 }
 
 const GENRE_CLIPS: Record<string, string> = {
@@ -121,7 +124,7 @@ const GENRE_CLIPS: Record<string, string> = {
 
 /**
  * Preview of a wizard choice, or null when it has none (custom rules written by the AI).
- * The dimension step shows the first genre of each dimension. The styles and the rules are shown
+ * The view step shows the first genre of each view. The styles and the rules are shown
  * on the scene of the chosen `genre` (platformer, top-down, arcade, 3D island or race); "Autre
  * idée" and an unknown genre use the default scene of the `dimension`.
  */
@@ -131,18 +134,26 @@ export function previewFor(
   dimension?: Dimension | null,
   genre?: string | null,
   style?: string | null,
+  view?: string | null,
 ): PreviewRef | null {
   let id: string | undefined;
   switch (stepId) {
-    case 'dimension':
+    case 'view':
+      // One clip per view: the first genre of each (GB-110).
       id =
-        choiceId === '3d' ? 'genre-explore-3d' : choiceId === '2d' ? 'genre-platformer' : undefined;
+        choiceId === '3d'
+          ? 'genre-explore-3d'
+          : choiceId === 'topdown'
+            ? 'genre-topdown'
+            : choiceId === 'side'
+              ? 'genre-platformer'
+              : undefined;
       break;
     case 'genre':
       id = GENRE_CLIPS[choiceId];
       break;
     case 'style':
-      id = `style-${choiceId}-${sceneOf(genre, dimension, 'explore-3d')}`;
+      id = `style-${choiceId}-${sceneOf(genre, dimension, 'explore-3d', view)}`;
       break;
     case 'hero':
       id = `hero-${choiceId}`;
@@ -153,7 +164,7 @@ export function previewFor(
       else return THEME_ID_SET.has(choiceId) ? { id: `theme-${choiceId}`, kind: 'scene' } : null;
       break;
     case 'rules':
-      id = `rule-${choiceId as RuleId}-${sceneOf(genre, dimension, '3d')}`;
+      id = `rule-${choiceId as RuleId}-${sceneOf(genre, dimension, '3d', view)}`;
       // The island rule clips also exist with the outline of cartoon-3d (GB-077); low-poly keeps
       // the plain ones, and the 2D styles have no variant.
       if (id.endsWith('-3d') && style === 'cartoon-3d') id += '-cartoon-3d';

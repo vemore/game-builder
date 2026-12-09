@@ -15,6 +15,18 @@ import {
 } from '@game-builder/shared';
 import type { AgentCompletionInput, AgentCompletionResult, AgentRunner } from '../src/agent/types';
 import { buildApp, type AppContext } from '../src/app';
+import { LIST_THEMES_TOOL, SET_THEME_TOOL } from '../src/agent/asset-tools';
+import { BASE_ALLOWED_TOOLS, MODIFYING_TOOLS } from '../src/agent/path-guard';
+import { resolveThemeContext } from '../src/agent/theme-context';
+import {
+  listThemes,
+  setTheme,
+  type ThemeToolDeps,
+  type ThemeToolState,
+} from '../src/agent/theme-tools';
+import { AssetIndex } from '../src/assets/asset-index';
+import { HeroIndex } from '../src/assets/hero-index';
+import { ThemeCatalog } from '../src/assets/theme-catalog';
 import { parseThemeSuggestion } from '../src/idea/idea-service';
 import { makeTempRoot } from './helpers';
 
@@ -266,7 +278,7 @@ const readConfig = (id: string) =>
 
 async function platformerProject(style = 'pixel-art'): Promise<string> {
   const id = await newProject();
-  await answer(id, { stepId: 'dimension', value: '2d' });
+  await answer(id, { stepId: 'view', value: 'side' });
   await answer(id, { stepId: 'genre', value: 'platformer' });
   await answer(id, { stepId: 'style', value: style });
   return id;
@@ -384,9 +396,9 @@ describe('heroes ordered by theme', () => {
 });
 
 describe('POST /idea/theme', () => {
-  async function ideaProject(): Promise<string> {
+  async function ideaProject(view = 'side'): Promise<string> {
     const id = await newProject();
-    await answer(id, { stepId: 'dimension', value: '2d' });
+    await answer(id, { stepId: 'view', value: view });
     await answer(id, {
       stepId: 'genre',
       value: 'custom',
@@ -399,14 +411,15 @@ describe('POST /idea/theme', () => {
     post(`/api/projects/${id}/idea/theme`, { locale: 'fr', refresh });
 
   it('proposes an available theme, keeps it in the project and does not ask twice', async () => {
-    const id = await ideaProject();
+    const id = await ideaProject('topdown');
     answers.push(say({ theme: 'dungeon', description: '', reason: 'Une cabane sombre.' }));
     const res = await suggest(id);
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json()).toMatchObject({ themeId: 'dungeon', reason: 'Une cabane sombre.' });
     // The prompt lists the themes of the style with their French names.
     expect(completions[0]!.prompt).toContain('- dungeon : Donjon');
-    expect(completions[0]!.prompt).toContain('- grassland : Prairie');
+    // GB-110: only the themes that exist in the view of the game (grassland is side only).
+    expect(completions[0]!.prompt).not.toContain('grassland');
     expect(completions[0]!.prompt).not.toContain('forest'); // cartoon only
     const again = await suggest(id);
     expect(again.json().themeId).toBe('dungeon');
@@ -447,7 +460,7 @@ describe('POST /idea/theme', () => {
     expect(completions).toHaveLength(0);
 
     const bare = await newProject();
-    await answer(bare, { stepId: 'dimension', value: '2d' });
+    await answer(bare, { stepId: 'view', value: 'side' });
     await answer(bare, { stepId: 'genre', value: 'custom', customText: 'Un jeu' });
     expect((await suggest(bare)).statusCode).toBe(409);
   });
@@ -521,7 +534,7 @@ describe('generation with a theme', () => {
 
   it('walks a top-down game on the ground tile and the colour of the theme (GB-057)', async () => {
     const id = await newProject();
-    await answer(id, { stepId: 'dimension', value: '2d' });
+    await answer(id, { stepId: 'view', value: 'topdown' });
     await answer(id, { stepId: 'genre', value: 'topdown-adventure' });
     await answer(id, { stepId: 'style', value: 'pixel-art' });
     await answer(id, { stepId: 'theme', value: 'dungeon' });
@@ -701,7 +714,7 @@ describe('changing the theme after generation (GB-070)', () => {
 
   it('swaps the ground tile of a top-down game with its theme', async () => {
     const id = await newProject();
-    await answer(id, { stepId: 'dimension', value: '2d' });
+    await answer(id, { stepId: 'view', value: 'topdown' });
     await answer(id, { stepId: 'genre', value: 'topdown-adventure' });
     await answer(id, { stepId: 'style', value: 'pixel-art' });
     await answer(id, { stepId: 'theme', value: 'dungeon' });
@@ -730,7 +743,7 @@ describe('changing the theme after generation (GB-070)', () => {
       { recursive: true },
     );
     const id = await newProject();
-    await answer(id, { stepId: 'dimension', value: '3d' });
+    await answer(id, { stepId: 'view', value: '3d' });
     await answer(id, { stepId: 'genre', value: 'explore-3d' });
     await answer(id, { stepId: 'style', value: 'cartoon-3d' });
     await answer(id, { stepId: 'theme', value: 'space' });
@@ -756,7 +769,7 @@ describe('changing the theme after generation (GB-070)', () => {
       { recursive: true },
     );
     const id = await newProject();
-    await answer(id, { stepId: 'dimension', value: '2d' });
+    await answer(id, { stepId: 'view', value: 'side' });
     await answer(id, { stepId: 'genre', value: 'custom', customText: 'Un chat qui vole' });
     await answer(id, { stepId: 'style', value: 'pixel-art' });
     await answer(id, { stepId: 'theme', value: 'grassland' });
@@ -774,5 +787,278 @@ describe('changing the theme after generation (GB-070)', () => {
     );
     expect(readFileSync(gameFile(id, 'src-ai.js'), 'utf8')).toBe('export const sky = "#123456";\n');
     expect(readFileSync(gameFile(id, 'game.config.json'), 'utf8')).toBe(config);
+  });
+});
+
+describe('views of the game (GB-110)', () => {
+  const ids = (res: { json(): { themes: { id: string }[] } }) =>
+    res
+      .json()
+      .themes.map((t) => t.id)
+      .sort();
+  const projectFile = (id: string) => join(env.config.projectsDir, id, 'project.json');
+
+  async function customProject(view: string): Promise<string> {
+    const id = await newProject();
+    await answer(id, { stepId: 'view', value: view });
+    await answer(id, { stepId: 'genre', value: 'custom', customText: 'Un jeu' });
+    await answer(id, { stepId: 'style', value: 'pixel-art' });
+    return id;
+  }
+
+  it('lists the themes that exist in the view asked for', async () => {
+    const side = await ctx.app.inject({
+      url: '/api/themes?dimension=2d&style=pixel-art&genre=custom&view=side',
+    });
+    expect(ids(side)).toEqual(['desert', 'grassland']);
+    const top = await ctx.app.inject({
+      url: '/api/themes?dimension=2d&style=pixel-art&genre=custom&view=topdown',
+    });
+    expect(ids(top)).toEqual(['dungeon']);
+    // "Autre idée" in the top-down view is drawn on the top-down scene (GB-110).
+    expect(top.json().themes[0].preview.layout).toBe('topdown');
+  });
+
+  it('writes the dimension with the view, and keeps it consistent', async () => {
+    const id = await newProject();
+    const res = await answer(id, { stepId: 'view', value: 'topdown' });
+    expect(res.body.project.dimension).toBe('2d');
+    expect(res.body.project.wizard).toMatchObject({ view: 'topdown', dimension: '2d' });
+    const three = await answer(id, { stepId: 'view', value: '3d' });
+    expect(three.body.project.dimension).toBe('3d');
+  });
+
+  it('refuses a theme that has no picture for the view, with its own message', async () => {
+    const id = await platformerProject();
+    const res = await post(`/api/projects/${id}/wizard`, { stepId: 'theme', value: 'dungeon' });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.messageKey).toBe('errors:theme_view_mismatch');
+    // A theme the style does not have keeps the older message.
+    const unknown = await post(`/api/projects/${id}/wizard`, { stepId: 'theme', value: 'forest' });
+    expect(unknown.statusCode).toBe(400);
+    expect(unknown.json().error.messageKey).toBe('errors:theme_unavailable');
+  });
+
+  it('drops the theme when the view changes, and refuses a genre of another view', async () => {
+    const id = await customProject('side');
+    await answer(id, { stepId: 'theme', value: 'desert' });
+    const top = await answer(id, { stepId: 'view', value: 'topdown' });
+    expect(top.body.project.theme).toBeNull();
+    expect(top.body.project.wizard.theme).toBeUndefined();
+    expect(top.body.project.genre).toBe('custom');
+    const plat = await platformerProject();
+    const res = await answer(plat, { stepId: 'view', value: 'topdown' });
+    // The platformer disappears with the side view; the style stays.
+    expect(res.body.project.genre).toBeNull();
+    expect(res.body.project.style).toBe('pixel-art');
+    const refused = await answer(plat, { stepId: 'genre', value: 'platformer' });
+    expect(refused.status).toBe(400);
+  });
+
+  it('keeps the arcade genre in both 2D views', async () => {
+    const id = await newProject();
+    await answer(id, { stepId: 'view', value: 'topdown' });
+    expect((await answer(id, { stepId: 'genre', value: 'arcade' })).status).toBe(200);
+  });
+
+  it('drops a hero picked for another view', async () => {
+    const id = await customProject('side');
+    const put = await ctx.app.inject({
+      method: 'PUT',
+      url: `/api/projects/${id}/slots/hero`,
+      payload: { heroId: 'ccc-theme' },
+    });
+    expect(put.statusCode, put.body).toBe(200);
+    expect((await ctx.store.get(id)).wizard['slot.hero']).toBeDefined();
+    const res = await answer(id, { stepId: 'view', value: 'topdown' });
+    expect(res.body.project.wizard['slot.hero']).toBeUndefined();
+  });
+
+  it('refuses another view once the game is generated, but keeps the same one', async () => {
+    const id = await platformerProject();
+    await post(`/api/projects/${id}/generate`);
+    const res = await post(`/api/projects/${id}/wizard`, { stepId: 'view', value: 'topdown' });
+    expect(res.statusCode).toBe(409);
+    expect((await answer(id, { stepId: 'view', value: 'side' })).status).toBe(200);
+  });
+
+  it('follows the rule by deduction for a project made before the view existed', async () => {
+    const id = await platformerProject();
+    const old = JSON.parse(readFileSync(projectFile(id), 'utf8'));
+    delete old.wizard.view;
+    old.wizard.theme = 'dungeon'; // a top-down theme on a platformer: the old bug
+    old.theme = 'dungeon';
+    writeFileSync(projectFile(id), JSON.stringify(old));
+    // Answers that are not about the theme still work and write the deduced view.
+    const rules = await answer(id, { stepId: 'rules', value: 'score' });
+    expect(rules.status).toBe(200);
+    expect(rules.body.project.wizard.view).toBe('side');
+    const res = await post(`/api/projects/${id}/wizard`, { stepId: 'theme', value: 'dungeon' });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.messageKey).toBe('errors:theme_view_mismatch');
+    expect((await answer(id, { stepId: 'theme', value: 'desert' })).status).toBe(200);
+  });
+
+  it('an older arcade project without a view keeps both 2D views', async () => {
+    const id = await newProject();
+    await answer(id, { stepId: 'view', value: 'side' });
+    await answer(id, { stepId: 'genre', value: 'arcade' });
+    await answer(id, { stepId: 'style', value: 'pixel-art' });
+    const old = JSON.parse(readFileSync(projectFile(id), 'utf8'));
+    delete old.wizard.view;
+    writeFileSync(projectFile(id), JSON.stringify(old));
+    const res = await ctx.app.inject({
+      url: '/api/themes?dimension=2d&style=pixel-art&genre=arcade',
+    });
+    expect(ids(res)).toEqual(['desert', 'dungeon', 'grassland']);
+    expect((await answer(id, { stepId: 'theme', value: 'dungeon' })).status).toBe(200);
+  });
+
+  it('applyThemeInTurn repaints the game without committing a step', async () => {
+    const id = await platformerProject();
+    await answer(id, { stepId: 'theme', value: 'grassland' });
+    await post(`/api/projects/${id}/generate`);
+    const before = (await ctx.store.history(id)).length;
+    const project = await ctx.store.applyThemeInTurn(id, { themeId: 'desert' });
+    expect(project.theme).toBe('desert');
+    expect(await ctx.store.hasChanges(id)).toBe(true);
+    expect(await ctx.store.history(id)).toHaveLength(before);
+    expect(
+      AssetSlotsFileSchema.parse(
+        JSON.parse(readFileSync(join(env.config.projectsDir, id, 'game', 'assets.json'), 'utf8')),
+      ).theme,
+    ).toBe('desert');
+    // A cancelled turn restores project.json as well as the game.
+    await ctx.store.discardChanges(id);
+    expect(JSON.parse(readFileSync(projectFile(id), 'utf8')).theme).toBe('grassland');
+    expect((await ctx.store.get(id)).wizard.theme).toBe('grassland');
+    // The wrong view is refused the same way as the route does.
+    await expect(ctx.store.applyThemeInTurn(id, { themeId: 'dungeon' })).rejects.toMatchObject({
+      code: 'invalid_request',
+    });
+  });
+});
+
+describe('theme tools of the companion (GB-098)', () => {
+  const catalog = () =>
+    new ThemeCatalog({
+      packs: ctx.packs,
+      assets: new AssetIndex(env.config.assetsDir),
+      animations: ctx.animations,
+      heroes: new HeroIndex(env.config.assetsDir),
+    });
+
+  /** Deps like the runner builds them: the same store and catalogue as the routes. */
+  function toolsFor(project: Project) {
+    const themes = catalog();
+    const deps: ThemeToolDeps = {
+      project,
+      locale: 'fr',
+      list: (q) => themes.list(q),
+      availability: (style, id, views) => themes.availability(style, id, views),
+      apply: (themeId, text) =>
+        ctx.store.applyThemeInTurn(project.id, { themeId, ...(text && { customText: text }) }),
+      context: (p) => resolveThemeContext(p, ctx.packs, 'fr'),
+    };
+    const state: ThemeToolState = { project, themeContext: null };
+    return { deps, state };
+  }
+
+  async function generatedPlatformer(theme: string): Promise<Project> {
+    const id = await platformerProject();
+    await answer(id, { stepId: 'theme', value: theme });
+    await post(`/api/projects/${id}/generate`);
+    return ctx.store.get(id);
+  }
+  const slotsOf = (id: string) =>
+    AssetSlotsFileSchema.parse(
+      JSON.parse(readFileSync(join(env.config.projectsDir, id, 'game', 'assets.json'), 'utf8')),
+    );
+
+  it('are part of the tools the hook can refuse in advanced mode', () => {
+    expect(MODIFYING_TOOLS.has(SET_THEME_TOOL)).toBe(true);
+    expect(MODIFYING_TOOLS.has(LIST_THEMES_TOOL)).toBe(false);
+    expect(BASE_ALLOWED_TOOLS).toContain(SET_THEME_TOOL);
+    expect(BASE_ALLOWED_TOOLS).toContain(LIST_THEMES_TOOL);
+  });
+
+  it('list_themes lists the themes of the style in the view of the game, with names', async () => {
+    const project = await generatedPlatformer('grassland');
+    const { deps, state } = toolsFor(project);
+    const res = await listThemes(deps, state);
+    expect(res.current).toEqual({ id: 'grassland', name: 'Prairie' });
+    // Side view: the top-down dungeon is not offered.
+    expect(res.themes.map((t) => t.id).sort()).toEqual(['desert', 'grassland']);
+    expect(res.themes.every((t) => t.name && t.mainPack)).toBe(true);
+    expect(res.themes[0]).not.toHaveProperty('preview');
+    expect(res.invented.id).toBe('invented');
+  });
+
+  it('set_theme repaints a catalogue game like the panel, and the tools follow', async () => {
+    const project = await generatedPlatformer('grassland');
+    const { deps, state } = toolsFor(project);
+    const res = await setTheme(deps, state, { themeId: 'desert' });
+    expect(res).toMatchObject({
+      ok: true,
+      kind: 'catalogue',
+      previousTheme: 'grassland',
+      theme: { id: 'desert' },
+    });
+    expect('note' in res && res.note).toContain('undo');
+    expect(slotsOf(project.id).theme).toBe('desert');
+    expect(slotsOf(project.id).slots.enemy?.url).toBe('/assets/px-sand/Enemies/crab.png');
+    // The search tools and the hero tools now read the new theme.
+    expect(state.project.theme).toBe('desert');
+    expect(state.themeContext?.themeId).toBe('desert');
+    expect(state.themeContext?.themePacks).toContain('px-sand');
+    // Nothing was committed: the end of the turn does it.
+    expect(await ctx.store.hasChanges(project.id)).toBe(true);
+  });
+
+  it('set_theme accepts the invented theme with its description', async () => {
+    const project = await generatedPlatformer('grassland');
+    const { deps, state } = toolsFor(project);
+    const res = await setTheme(deps, state, { themeId: 'invented', description: ' Un ciel rose ' });
+    expect(res).toMatchObject({ ok: true, description: 'Un ciel rose' });
+    expect('note' in res && res.note).toContain('Draw');
+    expect((await ctx.store.get(project.id)).wizard['theme.customText']).toBe('Un ciel rose');
+    expect(state.themeContext?.description).toBe('Un ciel rose');
+  });
+
+  it('set_theme on an "Autre idée" game only changes the theme of the project and says so', async () => {
+    cpSync(
+      fileURLToPath(new URL('../../../templates/_base', import.meta.url)),
+      join(env.root, 'templates', '_base'),
+      { recursive: true },
+    );
+    const id = await newProject();
+    await answer(id, { stepId: 'view', value: 'side' });
+    await answer(id, { stepId: 'genre', value: 'custom', customText: 'Un chat qui vole' });
+    await answer(id, { stepId: 'style', value: 'pixel-art' });
+    await answer(id, { stepId: 'theme', value: 'grassland' });
+    await post(`/api/projects/${id}/generate`);
+    writeFileSync(
+      join(env.config.projectsDir, id, 'game', 'assets.json'),
+      JSON.stringify({ schemaVersion: 1, slots: {} }),
+    );
+    const { deps, state } = toolsFor(await ctx.store.get(id));
+    const res = await setTheme(deps, state, { themeId: 'desert' });
+    expect(res).toMatchObject({ ok: true, kind: 'custom' });
+    expect('note' in res && res.note).toContain('search_assets');
+    expect(slotsOf(id)).toEqual({ schemaVersion: 1, slots: {} });
+    expect((await ctx.store.get(id)).theme).toBe('desert');
+  });
+
+  it('set_theme refuses a theme of another view or style, and an unknown one', async () => {
+    const project = await generatedPlatformer('grassland');
+    const { deps, state } = toolsFor(project);
+    const wrongView = await setTheme(deps, state, { themeId: 'dungeon' });
+    expect('error' in wrongView && wrongView.error).toContain('view');
+    const wrongStyle = await setTheme(deps, state, { themeId: 'forest' });
+    expect('error' in wrongStyle && wrongStyle.error).toContain('style');
+    const unknown = await setTheme(deps, state, { themeId: 'lava-castle' });
+    expect('error' in unknown && unknown.error).toContain('list_themes');
+    expect(state.project.theme).toBe('grassland');
+    expect(await ctx.store.hasChanges(project.id)).toBe(false);
   });
 });

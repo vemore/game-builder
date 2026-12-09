@@ -1,11 +1,15 @@
 {
-  "dimension": {
-    "title": "Will your game be 2D or 3D?",
-    "explain": "Choose how the world of your game is drawn.",
+  "view": {
+    "title": "How will your game be seen?",
+    "explain": "Choose how the world of your game is drawn and viewed.",
     "choices": {
-      "2d": {
-        "label": "2D",
-        "explain": "In 2D, your hero moves on a flat plane, like in a picture book."
+      "side": {
+        "label": "2D from the side",
+        "explain": "You see your hero from the side: it runs and jumps, like Mario."
+      },
+      "topdown": {
+        "label": "2D seen from above",
+        "explain": "You look at the world from above, like a map: you move in every direction, like in Zelda."
       },
       "3d": {
         "label": "3D",

@@ -234,6 +234,17 @@
     "generateRequest": "Draw my hero with code, in the style of the game, with a small animation, and use it as the player's character: {{text}}"
   },
   "theme": {
+    "title": "The theme",
+    "current": "Current theme",
+    "change": "Change theme",
+    "busy": "Wait until the companion has finished.",
+    "changed": "New theme: {{theme}}. You can go back in the history.",
+    "changeRequest": "Change the theme of my game to \"{{theme}}\": replace the images of the game with those of this theme.",
+    "changeRequestInvented": "Change the theme of my game to an invented theme: {{text}}. Draw the scenery, the enemies and the items with code, in the style of the game.",
+    "currentUnavailable": "The current theme no longer fits the view of your game: please choose a new one.",
+    "customNote": "The companion will redraw the scenery with code.",
+    "none": "No theme for this style and view.",
+    "close": "Close the list",
     "generateRequest": "Draw the theme \"{{text}}\" with code, in the style of the game: the scenery, the enemies and the items, so that everything looks like this theme."
   }
 }

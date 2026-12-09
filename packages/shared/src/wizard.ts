@@ -2,6 +2,7 @@ import type { Dimension } from './project';
 import type { TemplateId } from './template';
 import { readCustomRules } from './idea';
 import { INVENTED_THEME_ID, THEME_IDS } from './themes';
+import { GAME_VIEWS, type GameView } from './views';
 
 /**
  * Wizard step catalogue. Pure data: ids, i18n keys and which templates match. The UI renders it
@@ -15,7 +16,7 @@ import { INVENTED_THEME_ID, THEME_IDS } from './themes';
  */
 
 export const WIZARD_STEP_IDS = [
-  'dimension',
+  'view',
   'genre',
   'idea',
   'style',
@@ -55,8 +56,11 @@ export const RULE_IDS = [
 ] as const;
 export type RuleId = (typeof RULE_IDS)[number];
 
-/** Answers collected so far, keyed by wizard step id. Multi-choice values are joined by ','. */
-export type WizardAnswers = Partial<Record<WizardStepId, string>>;
+/**
+ * Answers collected so far, keyed by wizard step id. Multi-choice values are joined by ','.
+ * `dimension` is not a step: the server writes it whenever `view` is answered (GB-110).
+ */
+export type WizardAnswers = Partial<Record<WizardStepId | 'dimension', string>>;
 
 /**
  * The whole wizard record of a project (`project.wizard`): step answers plus extra keys such as
@@ -72,6 +76,8 @@ export interface WizardChoice {
   emoji: string;
   /** Show this choice only when the project has this dimension (any if omitted). */
   dimensions?: readonly Dimension[];
+  /** Show this choice only when the project has this view (any if omitted; used by genres). */
+  views?: readonly GameView[];
   /** Show this choice only when the genre answer is one of these (any if omitted). */
   genres?: readonly GenreId[];
   /**
@@ -131,11 +137,15 @@ const choice = (
 
 export const WIZARD_STEPS: readonly WizardStep[] = [
   {
-    id: 'dimension',
+    id: 'view',
     kind: 'single',
-    titleKey: 'wizard:dimension.title',
-    explainKey: 'wizard:dimension.explain',
-    choices: [choice('dimension', '2d', '🟦'), choice('dimension', '3d', '🧊')],
+    titleKey: 'wizard:view.title',
+    explainKey: 'wizard:view.explain',
+    choices: [
+      choice('view', 'side', '➡️'),
+      choice('view', 'topdown', '🗺️'),
+      choice('view', '3d', '🧊'),
+    ],
   },
   {
     id: 'genre',
@@ -144,11 +154,32 @@ export const WIZARD_STEPS: readonly WizardStep[] = [
     explainKey: 'wizard:genre.explain',
     allowCustomText: true,
     choices: [
-      choice('genre', 'platformer', '🏃', { dimensions: ['2d'], templates: ['platformer-2d'] }),
-      choice('genre', 'topdown-adventure', '🗺️', { dimensions: ['2d'], templates: ['topdown-2d'] }),
-      choice('genre', 'arcade', '🕹️', { dimensions: ['2d'], templates: ['arcade-canvas'] }),
-      choice('genre', 'race-3d', '🏎️', { dimensions: ['3d'], templates: ['explore-3d'] }),
-      choice('genre', 'explore-3d', '🏝️', { dimensions: ['3d'], templates: ['explore-3d'] }),
+      choice('genre', 'platformer', '🏃', {
+        dimensions: ['2d'],
+        views: ['side'],
+        templates: ['platformer-2d'],
+      }),
+      choice('genre', 'topdown-adventure', '🗺️', {
+        dimensions: ['2d'],
+        views: ['topdown'],
+        templates: ['topdown-2d'],
+      }),
+      // The arcade games (brick breaker, dodge) are neither side nor top-down: both 2D views.
+      choice('genre', 'arcade', '🕹️', {
+        dimensions: ['2d'],
+        views: ['side', 'topdown'],
+        templates: ['arcade-canvas'],
+      }),
+      choice('genre', 'race-3d', '🏎️', {
+        dimensions: ['3d'],
+        views: ['3d'],
+        templates: ['explore-3d'],
+      }),
+      choice('genre', 'explore-3d', '🏝️', {
+        dimensions: ['3d'],
+        views: ['3d'],
+        templates: ['explore-3d'],
+      }),
       choice('genre', 'custom', '💡'),
     ],
   },
@@ -272,10 +303,12 @@ export function wizardStepsFor(answers: WizardRecord): WizardStep[] {
  */
 export function visibleChoices(step: WizardStep, answers: WizardRecord): WizardChoice[] {
   const dimension = answers.dimension as Dimension | undefined;
+  const view = answers.view as GameView | undefined;
   const genre = answers.genre as GenreId | undefined;
   const templateId = resolveTemplateId(answers);
   return step.choices.filter((c) => {
     if (c.dimensions && dimension && !c.dimensions.includes(dimension)) return false;
+    if (c.views && view && !c.views.includes(view)) return false;
     if (c.genres && genre && !c.genres.includes(genre)) return false;
     if (
       c.templates &&
@@ -299,6 +332,7 @@ export function validChoiceIds(step: WizardStep, answers: WizardRecord): string[
   }
   // Pack themes depend on the packs installed: the server checks that one exists for the style.
   if (step.id === 'theme') return [...THEME_IDS, INVENTED_THEME_ID];
+  if (step.id === 'view') return [...GAME_VIEWS];
   return visibleChoices(step, answers).map((c) => c.id);
 }
 

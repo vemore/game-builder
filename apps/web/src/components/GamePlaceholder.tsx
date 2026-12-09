@@ -1,5 +1,5 @@
 import type { Project } from '@game-builder/shared';
-import { WIZARD_STEPS, previewFor } from '@game-builder/shared';
+import { WIZARD_STEPS, previewFor, viewOf } from '@game-builder/shared';
 import { useTranslation } from 'react-i18next';
 import { PreviewMedia } from './PreviewMedia';
 import { ThemeScene } from './ThemeScene';
@@ -53,7 +53,14 @@ export function GamePlaceholder({
     .map(({ step, choice }) => ({
       step,
       choice,
-      preview: previewFor(step.id, choice.id, project.dimension, project.genre, project.style),
+      preview: previewFor(
+        step.id,
+        choice.id,
+        project.dimension,
+        project.genre,
+        project.style,
+        viewOf({ ...project.wizard, genre: project.genre, dimension: project.dimension }),
+      ),
     }))
     // A theme scene needs the data of its card: only a hovered card can show it.
     .find((p) => p.preview !== null && p.preview.kind !== 'scene');

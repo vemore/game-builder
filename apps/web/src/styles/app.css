@@ -3411,6 +3411,26 @@ button {
   margin: 0;
 }
 
+/* Theme of a game that exists (GB-098): the current one, then the cards in the narrow panel. */
+.theme-picker {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.theme-picker__current {
+  margin: 0;
+}
+
+.theme-picker .wizard-choices {
+  width: 100%;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+}
+
+.theme-picker .wizard__custom {
+  width: 100%;
+}
+
 .hero-group-title {
   margin: 8px 4px 0;
   font-size: 1.1rem;

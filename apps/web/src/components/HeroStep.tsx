@@ -3,6 +3,7 @@ import {
   heroTagLabel,
   type AssetSlotsFile,
   type Dimension,
+  type GameView,
   type HeroEntry,
   type HeroResult,
   type OnlineAssetResult,
@@ -214,6 +215,8 @@ interface HeroStepProps {
   /** Chosen way: library | online | generate | upload (null: none yet). */
   mode: string | null;
   dimension: Dimension | undefined;
+  /** View of the game (GB-110): only the heroes that play in it are listed. */
+  view?: GameView | undefined;
   genre: string | undefined;
   /** Theme and style of the project: the heroes of the theme's packs come first (GB-022). */
   theme?: string | undefined;
@@ -357,7 +360,7 @@ function OtherWays({ props, query }: { props: HeroStepProps; query: string }) {
 function HeroLibrary(props: HeroStepProps & { onPicked: () => void }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language.startsWith('en') ? 'en' : 'fr';
-  const { query: q, onQuery: setQ, dimension, genre, theme, style } = props;
+  const { query: q, onQuery: setQ, dimension, view, genre, theme, style } = props;
   const [heroes, setHeroes] = useState<HeroResult[] | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -367,7 +370,7 @@ function HeroLibrary(props: HeroStepProps & { onPicked: () => void }) {
     const timer = window.setTimeout(() => {
       api
         .heroes(
-          { q: q.trim(), genre, dimension, theme, style, lng: locale, limit: 60 },
+          { q: q.trim(), genre, dimension, view, theme, style, lng: locale, limit: 60 },
           controller.signal,
         )
         .then((res) => {
@@ -383,7 +386,7 @@ function HeroLibrary(props: HeroStepProps & { onPicked: () => void }) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [q, genre, dimension, theme, style, locale]);
+  }, [q, genre, dimension, view, theme, style, locale]);
 
   const pick = async (hero: HeroEntry) => {
     setSaving(true);

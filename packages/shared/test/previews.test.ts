@@ -30,8 +30,9 @@ describe('wizard previews (GB-001)', () => {
   });
 
   it('maps the dimension and the genre to the recorded scenes', () => {
-    expect(previewFor('dimension', '2d')).toEqual({ id: 'genre-platformer', kind: 'clip' });
-    expect(previewFor('dimension', '3d')).toEqual({ id: 'genre-explore-3d', kind: 'clip' });
+    expect(previewFor('view', 'side')).toEqual({ id: 'genre-platformer', kind: 'clip' });
+    expect(previewFor('view', 'topdown')).toEqual({ id: 'genre-topdown', kind: 'clip' });
+    expect(previewFor('view', '3d')).toEqual({ id: 'genre-explore-3d', kind: 'clip' });
     expect(previewFor('genre', 'topdown-adventure')).toEqual({ id: 'genre-topdown', kind: 'clip' });
     expect(previewFor('genre', 'custom')).toEqual({ id: 'genre-custom', kind: 'art' });
   });
@@ -100,6 +101,16 @@ describe('wizard previews (GB-001)', () => {
     );
     expect(previewFor('style', 'low-poly', '3d', 'custom')?.id).toBe('style-low-poly-explore-3d');
     expect(previewFor('style', 'pixel-art', '2d')?.id).toBe('style-pixel-art-platformer');
+    // GB-110: "Autre idée" in the top-down view is shown on the top-down scene.
+    expect(previewFor('style', 'hand-drawn', '2d', 'custom', null, 'topdown')?.id).toBe(
+      'style-hand-drawn-topdown',
+    );
+    expect(previewFor('rules', 'score', '2d', 'custom', null, 'topdown')?.id).toBe(
+      'rule-score-topdown',
+    );
+    expect(previewFor('style', 'cartoon', '2d', 'custom', null, 'side')?.id).toBe(
+      'style-cartoon-platformer',
+    );
   });
 
   it('builds the urls of clips (webm, gif, poster) and of illustrations', () => {

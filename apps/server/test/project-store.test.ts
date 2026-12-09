@@ -30,7 +30,7 @@ const readConfig = (id: string) =>
 
 async function generatedProject() {
   const { project } = await store.create({ name: 'Mon Super Jeu', emoji: '🚀' });
-  await store.answerWizard(project.id, { stepId: 'dimension', value: '2d' });
+  await store.answerWizard(project.id, { stepId: 'view', value: 'side' });
   await store.answerWizard(project.id, { stepId: 'genre', value: 'platformer' });
   await store.answerWizard(project.id, { stepId: 'style', value: 'pixel-art' });
   await store.answerWizard(project.id, { stepId: 'rules', value: 'collect-coins,score' });
@@ -66,11 +66,11 @@ describe('ProjectStore', () => {
   it('validates wizard answers, derives the template and drops answers made invalid', async () => {
     const { project } = await store.create({ name: 'Wizard', emoji: '🧙' });
     await expect(
-      store.answerWizard(project.id, { stepId: 'dimension', value: '4d' }),
+      store.answerWizard(project.id, { stepId: 'view', value: '4d' }),
     ).rejects.toMatchObject({
       code: 'invalid_request',
     });
-    await store.answerWizard(project.id, { stepId: 'dimension', value: '2d' });
+    await store.answerWizard(project.id, { stepId: 'view', value: 'side' });
     const { project: p2, step } = await store.answerWizard(project.id, {
       stepId: 'genre',
       value: 'platformer',
@@ -85,7 +85,7 @@ describe('ProjectStore', () => {
     });
     // Switching to 3D drops the 2D genre.
     const { project: p3 } = await store.answerWizard(project.id, {
-      stepId: 'dimension',
+      stepId: 'view',
       value: '3d',
     });
     expect(p3.genre).toBeNull();
@@ -108,9 +108,7 @@ describe('ProjectStore', () => {
     expect(values).toEqual({ gravity: 800, enemies: false, visualStyle: 'pixel-art' });
     await expect(store.generate(id)).rejects.toMatchObject({ code: 'conflict' });
     // Dimension cannot change after generation.
-    await expect(
-      store.answerWizard(id, { stepId: 'dimension', value: '3d' }),
-    ).rejects.toMatchObject({
+    await expect(store.answerWizard(id, { stepId: 'view', value: '3d' })).rejects.toMatchObject({
       code: 'conflict',
     });
     // Rules answered after generation are applied to the live config.
@@ -192,7 +190,7 @@ describe('ProjectStore', () => {
   it('fills asset slots from the library or from uploads, also before generation', async () => {
     const { project } = await store.create({ name: 'Slots', emoji: '🦸' });
     const id = project.id;
-    await store.answerWizard(id, { stepId: 'dimension', value: '2d' });
+    await store.answerWizard(id, { stepId: 'view', value: 'side' });
     await store.answerWizard(id, { stepId: 'genre', value: 'platformer' });
     const step = await store.setSlot(id, 'hero', { assetId: 'kenney-test/knight' });
     expect(step.kind).toBe('wizard');
@@ -274,7 +272,7 @@ describe('ProjectStore', () => {
 
   it('names the slot from the template and the asset in friendly words', async () => {
     const { project } = await store.create({ name: 'Slots', emoji: '🦸' });
-    await store.answerWizard(project.id, { stepId: 'dimension', value: '2d' });
+    await store.answerWizard(project.id, { stepId: 'view', value: 'side' });
     await store.answerWizard(project.id, { stepId: 'genre', value: 'platformer' });
     const step = await store.setSlot(project.id, 'hero', { assetId: 'kenney-test/knight' });
     expect(step.title.text).toContain('Héros');

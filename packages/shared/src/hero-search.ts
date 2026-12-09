@@ -1,34 +1,29 @@
 import { expandSearchTerm, foldText, translateWord } from './asset-labels';
 import type { HeroEntry, HeroView } from './heroes';
 import type { Locale } from './project';
+import { viewsFor, type GameView } from './views';
 
-/** Views a game genre can use. "Autre idée" (custom) accepts every view of its dimension. */
-export function heroViewsFor(genre: string | undefined, dimension: '2d' | '3d' | undefined) {
-  switch (genre) {
-    case 'platformer':
-      return ['side'] as HeroView[];
-    case 'topdown-adventure':
-      return ['topdown'] as HeroView[];
-    case 'arcade':
-      return ['side', 'topdown'] as HeroView[];
-    case 'race-3d':
-    case 'explore-3d':
-      return ['3d'] as HeroView[];
-    default:
-      if (dimension === '3d') return ['3d'] as HeroView[];
-      if (dimension === '2d') return ['side', 'topdown'] as HeroView[];
-      return ['side', 'topdown', '3d'] as HeroView[];
-  }
+/**
+ * Views a game can use: the project view when known (GB-110), otherwise the views of its genre.
+ * "Autre idée" without a view accepts every view of its dimension.
+ */
+export function heroViewsFor(
+  genre: string | undefined,
+  dimension: '2d' | '3d' | undefined,
+  view?: GameView,
+): HeroView[] {
+  return viewsFor(genre, dimension, view);
 }
 
-/** True when `hero` can play in a project of this genre / dimension. */
+/** True when `hero` can play in a project of this genre / dimension / view. */
 export function heroFitsProject(
   hero: Pick<HeroEntry, 'views' | 'dimension'>,
   genre: string | undefined,
   dimension: '2d' | '3d' | undefined,
+  view?: GameView,
 ): boolean {
   if (dimension && hero.dimension !== dimension) return false;
-  const wanted = heroViewsFor(genre, dimension);
+  const wanted = heroViewsFor(genre, dimension, view);
   return hero.views.some((v) => wanted.includes(v));
 }
 

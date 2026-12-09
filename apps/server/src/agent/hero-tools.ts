@@ -7,6 +7,7 @@ import {
   heroFitsProject,
   heroName,
   heroSlotValue,
+  viewOf,
   type AssetSlotsFile,
   type HeroEntry,
   type HeroResult,
@@ -37,7 +38,8 @@ export interface HeroToolDeps {
   packs?: { index(): Promise<PackIndex> };
   gameDir: string;
   /** The project: its genre, dimension, style and theme decide which heroes suit the game. */
-  project: Pick<Project, 'genre' | 'dimension' | 'style' | 'theme'>;
+  project: Pick<Project, 'genre' | 'dimension' | 'style' | 'theme'> &
+    Partial<Pick<Project, 'wizard'>>;
   locale: Locale;
   /** Kinds the template's `hero` slot accepts (`sprite`, `model`); empty = anything. */
   heroSlotKinds?: readonly string[];
@@ -177,6 +179,7 @@ export async function searchHeroes(deps: HeroToolDeps, args: SearchHeroesArgs) {
         q,
         genre: project.genre ?? undefined,
         dimension: project.dimension ?? undefined,
+        view: viewOf({ ...project.wizard, genre: project.genre, dimension: project.dimension }),
         lng: locale,
         limit: 200,
         offset: 0,
@@ -218,7 +221,8 @@ export async function setHero(deps: HeroToolDeps, heroId: string) {
   const hero = await deps.heroes.get(heroId);
   if (!hero) return { error: `Unknown hero id: ${heroId}. Use search_heroes to find one.` };
   const { project, locale } = deps;
-  if (!heroFitsProject(hero, project.genre ?? undefined, project.dimension ?? undefined)) {
+  const view = viewOf({ ...project.wizard, genre: project.genre, dimension: project.dimension });
+  if (!heroFitsProject(hero, project.genre ?? undefined, project.dimension ?? undefined, view)) {
     return {
       error: `Hero ${heroId} does not suit this game (${hero.dimension}, view ${hero.views.join('/')}): use search_heroes, which only lists heroes that fit.`,
     };

@@ -7,12 +7,14 @@ import {
   type SDKMessage,
   type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk';
+import type { Project } from '@game-builder/shared';
 import type { AssetIndex } from '../assets/asset-index';
 import type { TemplateRegistry } from '../templates/template-registry';
 import type { AnimationIndex } from '../assets/animation-index';
 import type { HeroIndex } from '../assets/hero-index';
 import type { PackIndexStore } from '../assets/pack-index';
 import { createAssetMcpServer, ASSET_MCP_SERVER } from './asset-tools';
+import type { ThemeToolDeps } from './theme-tools';
 import { describeTheme, resolveThemeContext, type ThemeContext } from './theme-context';
 import {
   alignPlanReport,
@@ -47,6 +49,12 @@ export interface ClaudeAgentRunnerOptions {
   packs?: PackIndexStore;
   /** Hero index (GB-088): without it the companion has no hero tools. */
   heroes?: HeroIndex;
+  /** Theme tools (GB-098): without them the companion cannot change the theme of the game. */
+  themes?: {
+    list: ThemeToolDeps['list'];
+    availability: ThemeToolDeps['availability'];
+    apply(projectId: string, themeId: string, customText?: string): Promise<Project>;
+  };
   templates: TemplateRegistry;
   /** data/state: the Claude Code config dir (sessions) lives in data/state/claude. */
   stateDir: string;
@@ -283,6 +291,17 @@ export class ClaudeAgentRunner implements AgentRunner {
           packs: this.options.packs,
           gameDir,
           themeContext,
+          ...(this.options.themes && {
+            theme: {
+              project,
+              locale,
+              list: this.options.themes.list,
+              availability: this.options.themes.availability,
+              apply: (themeId: string, customText?: string) =>
+                this.options.themes!.apply(project.id, themeId, customText),
+              context: (p: Project) => resolveThemeContext(p, this.options.packs, locale),
+            },
+          }),
           ...(this.options.heroes && {
             hero: {
               heroes: this.options.heroes,

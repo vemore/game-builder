@@ -52,7 +52,7 @@ const atStyle: Project = {
   genre: 'platformer',
   style: 'pixel-art',
   templateId: 'platformer-2d',
-  wizard: { dimension: '2d', genre: 'platformer', style: 'pixel-art' },
+  wizard: { view: 'side', dimension: '2d', genre: 'platformer', style: 'pixel-art' },
 };
 
 function Harness({
@@ -317,7 +317,7 @@ describe('theme step of the wizard', () => {
     expect(screen.getByRole('radio', { name: /Donjon/ })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Thème inventé/ })).toBeInTheDocument();
     expect(themes).toHaveBeenCalledWith(
-      { dimension: '2d', style: 'pixel-art', genre: 'platformer' },
+      { dimension: '2d', style: 'pixel-art', genre: 'platformer', view: 'side' },
       expect.anything(),
     );
     expect(container.querySelectorAll('canvas.theme-scene__canvas')).toHaveLength(2);
@@ -404,6 +404,7 @@ describe('theme proposal for "Autre idée"', () => {
     genre: 'custom',
     templateId: '_base',
     wizard: {
+      view: 'side',
       dimension: '2d',
       genre: 'custom',
       'genre.customText': 'Une crêperie',

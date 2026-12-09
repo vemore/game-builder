@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AssetKindSchema, AssetManifestEntrySchema } from './assets';
 import { HeroEntrySchema } from './heroes';
+import { GameViewSchema } from './views';
 import { PackEntrySchema, ThemeChoiceSchema, ThemeEntrySchema } from './themes';
 import { GameConfigSchema, GameConfigValuesSchema } from './game-config';
 import {
@@ -209,6 +210,8 @@ export const ThemeListQuerySchema = z.object({
   dimension: z.enum(['2d', '3d']).optional(),
   style: z.string().optional(),
   genre: z.string().optional(),
+  /** View of the game (GB-110): only the themes that have this view. */
+  view: GameViewSchema.optional(),
 });
 export type ThemeListQuery = z.infer<typeof ThemeListQuerySchema>;
 
@@ -757,6 +760,8 @@ export const HeroSearchQuerySchema = z.object({
   q: z.string().optional(),
   genre: z.string().optional(),
   dimension: z.enum(['2d', '3d']).optional(),
+  /** View of the game (GB-110): only heroes that play in this view. */
+  view: GameViewSchema.optional(),
   /** Theme id (GB-022): heroes of the theme packs come first, then those of compatible packs. */
   theme: z.string().optional(),
   /** Style id, used with `theme` to find the packs of the theme. */

@@ -227,7 +227,7 @@ async function generated(): Promise<string> {
   });
   const id = res.json().project.id as string;
   for (const [stepId, value] of [
-    ['dimension', '2d'],
+    ['view', 'side'],
     ['genre', 'platformer'],
   ]) {
     await ctx.app.inject({
@@ -364,7 +364,7 @@ describe('ProjectStore.editCode', () => {
       validate: async () => ({ ok: false, problems: ['boom'] }),
     });
     const { project } = await store.create({ name: 'Jeu revert', emoji: '🎮' });
-    await store.answerWizard(project.id, { stepId: 'dimension', value: '2d' });
+    await store.answerWizard(project.id, { stepId: 'view', value: 'side' });
     await store.answerWizard(project.id, { stepId: 'genre', value: 'platformer' });
     await store.generate(project.id);
     writeFileSync(join(store.gameDir(project.id), 'src', 'bat.js'), BAT_JS);

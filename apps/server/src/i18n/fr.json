@@ -14,6 +14,11 @@
   "slot": {
     "hero": "le héros"
   },
+  "view": {
+    "side": "2D, vue de côté",
+    "topdown": "2D, vue du dessus",
+    "3d": "3D"
+  },
   "base": {
     "name": "aucun : socle neutre, tu construis tout le jeu",
     "engine": "à choisir par toi"

@@ -84,7 +84,7 @@ describe('Wizard cards with previews (GB-001)', () => {
     const cards = screen
       .getAllByRole('radio')
       .map((radio) => radio.closest('.choice') as HTMLElement);
-    expect(cards).toHaveLength(2);
+    expect(cards).toHaveLength(3);
     for (const card of cards) {
       expect(card.querySelector('.choice__art img, .choice__art video')).not.toBeNull();
       // No emoji standing in for the preview.
@@ -93,11 +93,11 @@ describe('Wizard cards with previews (GB-001)', () => {
     expect(container.querySelector('.choice__explain')).not.toBeNull();
 
     // Pointer already over the card on mount: only a pointermove arrives.
-    fireEvent.pointerMove(cards[1]!);
+    fireEvent.pointerMove(cards[2]!);
     expect(onPreview).toHaveBeenLastCalledWith(
       expect.objectContaining({ preview: { id: 'genre-explore-3d', kind: 'clip' }, label: '3D' }),
     );
-    fireEvent.pointerLeave(cards[1]!);
+    fireEvent.pointerLeave(cards[2]!);
     expect(onPreview).toHaveBeenLastCalledWith(null);
     fireEvent.focus(cards[0]!);
     expect(onPreview).toHaveBeenLastCalledWith(
@@ -112,7 +112,7 @@ describe('Wizard cards with previews (GB-001)', () => {
       dimension: '2d',
       genre: 'platformer',
       templateId: 'platformer-2d',
-      wizard: { dimension: '2d', genre: 'platformer' },
+      wizard: { view: 'side', dimension: '2d', genre: 'platformer' },
     };
     renderApp(
       <Wizard project={project} onProjectChange={noop} onGenerated={noop} onGenerating={noop} />,
@@ -138,7 +138,7 @@ describe('style clips follow the chosen genre (GB-017)', () => {
           ...sampleProject,
           dimension: '2d',
           genre: 'topdown-adventure',
-          wizard: { dimension: '2d', genre: 'topdown-adventure' },
+          wizard: { view: 'topdown', dimension: '2d', genre: 'topdown-adventure' },
         },
         ['style-pixel-art-topdown', 'style-cartoon-topdown', 'style-hand-drawn-topdown'],
       ],
@@ -147,7 +147,7 @@ describe('style clips follow the chosen genre (GB-017)', () => {
           ...sampleProject,
           dimension: '2d',
           genre: 'arcade',
-          wizard: { dimension: '2d', genre: 'arcade' },
+          wizard: { view: 'side', dimension: '2d', genre: 'arcade' },
         },
         ['style-pixel-art-arcade', 'style-cartoon-arcade', 'style-hand-drawn-arcade'],
       ],
@@ -156,7 +156,7 @@ describe('style clips follow the chosen genre (GB-017)', () => {
           ...sampleProject,
           dimension: '3d',
           genre: 'race-3d',
-          wizard: { dimension: '3d', genre: 'race-3d' },
+          wizard: { view: '3d', dimension: '3d', genre: 'race-3d' },
         },
         ['style-low-poly-race-3d', 'style-cartoon-3d-race-3d'],
       ],
@@ -180,7 +180,7 @@ describe('GamePlaceholder (right panel of the wizard)', () => {
     const project: Project = {
       ...sampleProject,
       dimension: '2d',
-      wizard: { dimension: '2d', genre: 'arcade' },
+      wizard: { view: 'side', dimension: '2d', genre: 'arcade' },
     };
     const { container, rerender } = renderApp(<GamePlaceholder project={project} />);
     // Last choice with a preview: the genre.
