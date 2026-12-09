@@ -214,7 +214,7 @@ describe('ThemeScene', () => {
       drawThemeScene(g as unknown as CanvasRenderingContext2D, new Map(), choice, 0, true);
       return fills[1];
     };
-    const bare = (id: string): ThemeChoice => ({
+    const bare = (id: ThemeChoice['id']): ThemeChoice => ({
       ...scene(id, { actor: undefined, enemy: undefined, items: [], decor: [], ground: [] }),
       views: ['topdown'],
     });

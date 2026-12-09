@@ -249,13 +249,15 @@ describe('set_hero code check (GB-095)', () => {
     writeFileSync(join(gameDir, 'index.html'), '<html></html>');
     writeFileSync(join(gameDir, 'src', 'main.js'), 'ctx.fillRect(0, 0, 10, 10);');
     const warned = await setHero(makeDeps(), 'cartoon-pack/knight');
-    expect(warned.note).toMatch(/WARNING: nothing in src\/ mentions readHero/);
+    expect('note' in warned ? warned.note : '').toMatch(
+      /WARNING: nothing in src\/ mentions readHero/,
+    );
     writeFileSync(
       join(gameDir, 'src', 'main.js'),
       "import { readHero } from '/vendor/gb-hero.js';",
     );
     const ok = await setHero(makeDeps(), 'cartoon-pack/knight');
-    expect(ok.note).not.toMatch(/WARNING/);
+    expect('note' in ok ? ok.note : '').not.toMatch(/WARNING/);
   });
 });
 
