@@ -275,8 +275,11 @@ for (const lib of libs) {
       source: pack.page,
       ...(pack.author ? { author: pack.author } : {}),
     };
-    if (made)
+    if (made) {
+      // An assembled element is a lone sprite, whatever the kind of the pack.
+      entry.kind = 'sprite';
       entry.tags = [...new Set(['composed', ...made.element.tags, ...entry.tags])].slice(0, 24);
+    }
 
     if (IMAGE_EXT.has(ext)) {
       const size = imageSize(f.abs);

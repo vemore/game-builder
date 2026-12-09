@@ -287,3 +287,86 @@ test('Pixel Shmup ships become top-view heroes whose nose points up (GB-065)', (
     assert.ok(!/[_.]|\d/.test(h.name.fr + h.name.en));
   }
 });
+
+test('composed elements become heroes: right-facing, one per group, best variant (GB-100)', () => {
+  const lib = 'fake-city';
+  const made = (id, element, size = [36, 24]) => ({
+    element: {
+      id,
+      name: { fr: 'Voiture', en: 'Car' },
+      tags: ['car', 'vehicle'],
+      roles: ['hero', 'decor'],
+      origin: 'curated',
+      ...element,
+    },
+    path: `${lib}/_composed/${id}.png`,
+    width: size[0],
+    height: size[1],
+  });
+  const elements = [
+    made('car-left', { group: 'car', direction: 'left' }),
+    made('car-front', { group: 'car', direction: 'front' }),
+    made('car-right', { group: 'car', direction: 'right' }),
+    made('plane-top', { group: 'plane', direction: 'top', name: { fr: 'Avion', en: 'Plane' } }),
+    made('bus-left', { group: 'bus', direction: 'left', name: { fr: 'Bus', en: 'Bus' } }),
+    made('bus-flipped', {
+      group: 'bus2',
+      direction: 'left',
+      flipX: true,
+      name: { fr: 'Bus 2', en: 'Bus 2' },
+    }),
+    made('tree', { roles: ['decor'], name: { fr: 'Arbre', en: 'Tree' } }),
+  ];
+  const entries = elements.map((m) =>
+    entry(lib, `_composed/${m.element.id}.png`, { width: 36, height: 24 }),
+  );
+  const heroes = buildHeroes(entries, () => false, [{ pack: lib, pixelArt: true, elements }]);
+  assert.deepEqual(
+    heroes.map((h) => [h.id, h.facing]),
+    [
+      ['fake-city/bus-flipped', 'side'],
+      ['fake-city/car-right', 'side'],
+      ['fake-city/plane-top', 'rotate'],
+    ],
+  );
+  const car = heroes.find((h) => h.id === 'fake-city/car-right');
+  assert.equal(car.pixelArt, true);
+  assert.equal(car.composite, 'fake-city/car-right');
+  assert.deepEqual(car.views, ['topdown']);
+  assert.deepEqual(car.frames, { idle: ['fake-city/_composed/car-right.png'] });
+  assert.equal(car.image, 'fake-city/_composed/car-right.png');
+  assert.equal(car.imageRect, undefined);
+  assert.equal(car.keyColor, undefined);
+  assert.equal(car.source, 'https://opengameart.org/content/x');
+  assert.equal(car.author, 'Kenney');
+  assert.deepEqual([car.width, car.height], [36, 24]);
+  assert.ok(car.tags.includes('2d') && car.tags.includes('vehicle'));
+  // Not pixel art: the flag is left out.
+  const plain = buildHeroes(entries, () => false, [{ pack: lib, pixelArt: false, elements }]);
+  assert.equal(plain[0].pixelArt, undefined);
+});
+
+test('two composed heroes with the same name are numbered (GB-100)', () => {
+  const lib = 'fake-city';
+  const made = (id) => ({
+    element: {
+      id,
+      name: { fr: 'Voiture', en: 'Car' },
+      tags: [],
+      roles: ['hero'],
+      direction: 'right',
+      group: id,
+      origin: 'curated',
+    },
+    path: `${lib}/_composed/${id}.png`,
+    width: 36,
+    height: 24,
+  });
+  const elements = [made('a'), made('b')];
+  const entries = elements.map((m) => entry(lib, `_composed/${m.element.id}.png`));
+  const heroes = buildHeroes(entries, () => false, [{ pack: lib, pixelArt: true, elements }]);
+  assert.deepEqual(
+    heroes.map((h) => h.name.en),
+    ['Car', 'Car 2'],
+  );
+});
