@@ -1,6 +1,12 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
-import type { HeroResult, Project, ThemeChoice, ThemeLayout } from '@game-builder/shared';
+import {
+  themePalette,
+  type HeroResult,
+  type Project,
+  type ThemeChoice,
+  type ThemeLayout,
+} from '@game-builder/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import { ApiClientError } from '../api/errors';
@@ -191,6 +197,31 @@ describe('ThemeScene', () => {
     const [, , , w, h] = drawn[0]!;
     expect(h).toBe(58);
     expect(w).toBeCloseTo((17 / 21) * 58);
+  });
+
+  it('fills a floor without tile with the colour of its theme (GB-092, GB-107)', () => {
+    const floorOf = (choice: ThemeChoice) => {
+      const { g } = fakeContext();
+      const fills: unknown[] = [];
+      let style: unknown = '';
+      Object.defineProperty(g, 'fillStyle', {
+        get: () => style,
+        set: (v) => {
+          style = v;
+        },
+      });
+      (g as unknown as { fillRect: () => void }).fillRect = () => fills.push(style);
+      drawThemeScene(g as unknown as CanvasRenderingContext2D, new Map(), choice, 0, true);
+      return fills[1];
+    };
+    const bare = (id: string): ThemeChoice => ({
+      ...scene(id, { actor: undefined, enemy: undefined, items: [], decor: [], ground: [] }),
+      views: ['topdown'],
+    });
+    // fills[0] is the sky, fills[1] the floor.
+    expect(floorOf(bare('space'))).toBe(themePalette('space')!.ground);
+    expect(floorOf(bare('desert'))).toBe(themePalette('desert')!.ground);
+    expect(floorOf(bare('desert'))).not.toBe(floorOf(bare('space')));
   });
 
   it('draws the layout of the preview, not the views of the theme (GB-054)', () => {

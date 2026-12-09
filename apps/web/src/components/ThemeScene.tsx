@@ -1,4 +1,10 @@
-import type { ThemeChoice, ThemeLayout, ThemePreview, ThemeSprite } from '@game-builder/shared';
+import {
+  themePalette,
+  type ThemeChoice,
+  type ThemeLayout,
+  type ThemePreview,
+  type ThemeSprite,
+} from '@game-builder/shared';
 import { useEffect, useRef, useState } from 'react';
 import { cutSheet, type SheetRect } from '../utils/sheet-cut';
 import { usePrefersReducedMotion } from './PreviewMedia';
@@ -9,6 +15,8 @@ export const SCENE_HEIGHT = 180;
 /** One walk across the scene takes this long, then it starts again. */
 export const SCENE_LOOP_MS = 4000;
 const TILE = 36;
+/** Floor colour of a theme that has no palette. */
+const DEFAULT_FLOOR = '#9bd36b';
 const ACTOR_H = 58;
 const EXTRA_H = 40;
 const DECOR_H = 34;
@@ -169,11 +177,13 @@ function drawArcadeScene(
 export function drawThemeScene(
   g: CanvasRenderingContext2D,
   images: Images,
-  choice: Pick<ThemeChoice, 'views' | 'preview'>,
+  choice: Pick<ThemeChoice, 'views' | 'preview'> & Partial<Pick<ThemeChoice, 'id'>>,
   timeMs: number,
   still: boolean,
 ): void {
   const { preview } = choice;
+  // A theme without ground tile is drawn in its own colour, as the game does (GB-092, GB-107).
+  const floorColor = themePalette(choice.id)?.ground ?? DEFAULT_FLOOR;
   const layout = sceneLayout(choice);
   const side = layout === 'side';
   g.imageSmoothingEnabled = !preview.pixelated;
@@ -201,7 +211,7 @@ export function drawThemeScene(
         g.drawImage(ground[i % ground.length]!, x, SCENE_HEIGHT - TILE, TILE, TILE);
       }
     } else {
-      g.fillStyle = '#9bd36b';
+      g.fillStyle = floorColor;
       g.fillRect(0, SCENE_HEIGHT - TILE, SCENE_WIDTH, TILE);
     }
   } else {
@@ -212,7 +222,7 @@ export function drawThemeScene(
         }
       }
     } else {
-      g.fillStyle = '#9bd36b';
+      g.fillStyle = floorColor;
       g.fillRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
     }
     baseline = SCENE_HEIGHT / 2 + ACTOR_H / 2;
@@ -284,7 +294,7 @@ function useVisible(ref: React.RefObject<Element | null>): boolean {
 }
 
 interface ThemeSceneProps {
-  choice: Pick<ThemeChoice, 'views' | 'preview'>;
+  choice: Pick<ThemeChoice, 'views' | 'preview'> & Partial<Pick<ThemeChoice, 'id'>>;
   className?: string;
 }
 
@@ -318,7 +328,7 @@ function ThemeCanvas({
   active,
   reduced,
 }: {
-  choice: Pick<ThemeChoice, 'views' | 'preview'>;
+  choice: Pick<ThemeChoice, 'views' | 'preview'> & Partial<Pick<ThemeChoice, 'id'>>;
   active: boolean;
   reduced: boolean;
 }) {
