@@ -108,6 +108,7 @@ export function makeTempRoot(): { root: string; config: ServerConfig; cleanup: (
     agentMaxTurns: 10,
     allowedHosts: [],
     onlineDailyLimit: 5,
+    orphanTurnMaxWaitMinutes: 360,
     packVision: { enabled: true, model: undefined, intervalSeconds: 0, dailyMax: 150 },
     packCompose: { enabled: true, dailyMax: 20 },
     testHook: false,

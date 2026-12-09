@@ -22,6 +22,8 @@ import {
   FileContentQuerySchema,
   SetConversationModeRequestSchema,
   StepDiffQuerySchema,
+  AddNoticeRequestSchema,
+  type AddNoticeResponse,
   ChatRequestSchema,
   ChatStreamQuerySchema,
   type ChatTurnResponse,
@@ -294,6 +296,7 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
           role: 'assistant',
           text: undoNotice,
           mode: advanced ? 'advanced' : 'guided',
+          notice: true,
         });
       }
       // Restoring a step from before the generation leaves no game: empty parameter list.
@@ -347,6 +350,24 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
     async (req): Promise<ConversationResponse> => {
       await store.get(req.params.id);
       return conversations.get(req.params.id);
+    },
+  );
+
+  // A companion notice written by the web (auto-fix started, step restored), kept with the
+  // conversation so that it survives a reload (GB-125).
+  app.post<IdParams>(
+    '/api/projects/:id/conversation/notice',
+    async (req): Promise<AddNoticeResponse> => {
+      await store.get(req.params.id);
+      const { text } = parse(AddNoticeRequestSchema, req.body);
+      const advanced = (await conversations.get(req.params.id)).advanced;
+      const message = await conversations.append(req.params.id, {
+        role: 'assistant',
+        text,
+        mode: advanced ? 'advanced' : 'guided',
+        notice: true,
+      });
+      return { message };
     },
   );
 

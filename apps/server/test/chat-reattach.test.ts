@@ -152,6 +152,37 @@ describe('TurnFeed', () => {
     expect(live).toEqual([{ type: 'text', delta: 'd' }]);
   });
 
+  it('restart drops the text, plan and choices stored and goes to the live subscribers', () => {
+    const feed = new TurnFeed({ hidden: false, generate: false });
+    feed.publish({ type: 'status', phase: 'queued' });
+    feed.publish({ type: 'text', delta: 'a' });
+    feed.publish({ type: 'plan', items: ['one'] });
+    feed.publish({ type: 'choices', choices: ['x'] });
+    feed.publish({ type: 'tool', name: 'Read', phase: 'start' });
+    const live: ChatEvent[] = [];
+    feed.subscribe((e) => live.push(e));
+    feed.publish({ type: 'restart' });
+    feed.publish({ type: 'text', delta: 'b' });
+    expect(live.map((e) => e.type)).toEqual(['restart', 'text']);
+    expect(feed.subscribe(() => {}).replay.map((e) => e.type)).toEqual([
+      'turn',
+      'status',
+      'tool',
+      'text',
+    ]);
+  });
+
+  it('reports the number of watchers when it changes', () => {
+    const feed = new TurnFeed({ hidden: false, generate: false });
+    const seen: number[] = [];
+    feed.onWatchersChange = (n) => seen.push(n);
+    const a = feed.subscribe(() => {});
+    const b = feed.subscribe(() => {});
+    a.unsubscribe();
+    b.unsubscribe(false);
+    expect(seen).toEqual([1, 2, 1, 0]);
+  });
+
   it('drops the oldest tool events first past the cap and keeps the rest', () => {
     const feed = new TurnFeed({ hidden: false, generate: false }, 5);
     feed.publish({ type: 'status', phase: 'queued' });
@@ -320,6 +351,160 @@ describe('ChatService detached turns (GB-116)', () => {
     await untilEnded(chat);
     expect(chat.turnInfo(projectId)?.result).toMatchObject({ outcome: 'done', reloadGame: true });
     expect(existsSync(join(store.gameDir(projectId), 'src', 'coin.js'))).toBe(true);
+  });
+
+  describe('detached turn waiting for the quota (GB-124, GB-126)', () => {
+    /** A guard that stays paused until `release()`; its sleep ends when the signal aborts. */
+    function pausedGuard() {
+      provider.utilization = 80;
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const g = new QuotaGuard({
+        config: DEFAULT_QUOTA_CONFIG,
+        providers: [provider],
+        now: clock.now,
+        logger: { warn: () => {} },
+        sleep: async (_ms, signal) => {
+          await new Promise<void>((resolve, reject) => {
+            void gate.then(resolve);
+            signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+          });
+          provider.utilization = 10;
+        },
+      });
+      return { guard: g, release };
+    }
+
+    it('does not block the background jobs while nobody watches a quota-queued turn', async () => {
+      const { guard: g, release } = pausedGuard();
+      const runner = new GatedRunner();
+      runner.open();
+      const chat = makeChat(runner, { guard: g });
+      expect(chat.blocksBackgroundJobs()).toBe(false);
+      const feed = chat.start(projectId, request);
+      // A client is attached (the POST stream): the turn counts.
+      const sub = feed.subscribe(() => {});
+      await tick(50);
+      expect(chat.hasAnyTurn()).toBe(true);
+      expect(chat.blocksBackgroundJobs()).toBe(true);
+      // The client leaves: the queued turn no longer holds the jobs back.
+      sub.unsubscribe();
+      expect(chat.blocksBackgroundJobs()).toBe(false);
+      expect(chat.hasAnyTurn()).toBe(true);
+      // A client comes back, then the quota opens: the turn runs, and a running turn blocks.
+      feed.subscribe(() => {});
+      expect(chat.blocksBackgroundJobs()).toBe(true);
+      release();
+      await untilEnded(chat);
+      expect(chat.blocksBackgroundJobs()).toBe(false);
+    });
+
+    it('blocks the jobs while a client-less turn is running', async () => {
+      const runner = new GatedRunner();
+      const chat = makeChat(runner);
+      chat.start(projectId, request);
+      await untilRunning(runner);
+      expect(chat.blocksBackgroundJobs()).toBe(true);
+      runner.open();
+      await untilEnded(chat);
+    });
+
+    it('gives up a turn that waited for the quota with nobody watching for too long', async () => {
+      const { guard: g } = pausedGuard();
+      const runner = new GatedRunner();
+      runner.open();
+      const chat = makeChat(runner, { guard: g, orphanQuotaWaitMs: 60 });
+      const feed = chat.start(projectId, request);
+      await untilEnded(chat);
+      expect(feed.info().result).toMatchObject({
+        outcome: 'error',
+        messageKey: 'errors:turn_expired',
+      });
+      expect(runner.calls).toHaveLength(0);
+      expect(aiTurnLog()).toMatchObject({ outcome: 'aborted', abortReason: 'expired' });
+      // The child finds the reason in the conversation when they come back.
+      const conv = await conversations.get(projectId);
+      expect(conv.messages.at(-1)).toMatchObject({
+        role: 'assistant',
+        errorKey: 'errors:turn_expired',
+      });
+      expect(chat.hasTurn(projectId)).toBe(false);
+    });
+
+    it('does not expire a watched turn, and restarts the clock when the last client leaves', async () => {
+      const { guard: g, release } = pausedGuard();
+      const runner = new GatedRunner();
+      runner.open();
+      const chat = makeChat(runner, { guard: g, orphanQuotaWaitMs: 120 });
+      const feed = chat.start(projectId, request);
+      const sub = feed.subscribe(() => {});
+      await tick(200);
+      expect(chat.hasTurn(projectId)).toBe(true);
+      sub.unsubscribe();
+      await tick(60);
+      // Still within the 120 ms counted from the departure.
+      expect(chat.hasTurn(projectId)).toBe(true);
+      const again = feed.subscribe(() => {});
+      await tick(200);
+      expect(chat.hasTurn(projectId)).toBe(true);
+      again.unsubscribe(false);
+      release();
+      await untilEnded(chat);
+      expect(feed.info().result).toMatchObject({ outcome: 'done' });
+    });
+
+    it('never expires with a limit of 0', async () => {
+      const { guard: g, release } = pausedGuard();
+      const runner = new GatedRunner();
+      runner.open();
+      const chat = makeChat(runner, { guard: g, orphanQuotaWaitMs: 0 });
+      chat.start(projectId, request);
+      await tick(150);
+      expect(chat.hasTurn(projectId)).toBe(true);
+      release();
+      await untilEnded(chat);
+      expect(chat.turnInfo(projectId)?.result).toMatchObject({ outcome: 'done' });
+    });
+  });
+
+  it('drops the text of a retried attempt from the replay and tells the clients (GB-123)', async () => {
+    let calls = 0;
+    const runner: AgentRunner = {
+      async run(input) {
+        calls++;
+        input.onEvent({ type: 'text', delta: calls === 1 ? 'Premier essai. ' : 'Second essai. ' });
+        input.onEvent({ type: 'tool', name: 'Read', phase: 'start', path: 'src/main.js' });
+        if (calls === 1) {
+          return {
+            outcome: 'rate_limited',
+            sessionId: null,
+            finalText: '',
+            error: 'usage limit',
+          };
+        }
+        writeFileSync(join(input.gameDir, 'src', 'coin.js'), 'export const coin = 1;\n');
+        return { outcome: 'success', sessionId: 's1', finalText: 'Second essai.' };
+      },
+    };
+    const chat = makeChat(runner);
+    const feed = chat.start(projectId, request);
+    const live: ChatEvent[] = [];
+    feed.subscribe((e) => live.push(e));
+    await untilEnded(chat);
+    expect(calls).toBe(2);
+    // Live clients are told to start the bubble over...
+    const types = live.map((e) => e.type);
+    expect(types).toContain('restart');
+    const text = (events: ChatEvent[]) =>
+      events.map((e) => (e.type === 'text' ? e.delta : '')).join('');
+    const afterRestart = live.slice(types.indexOf('restart') + 1);
+    expect(text(afterRestart)).toBe('Second essai. ');
+    // ...and a client that attaches later only gets the last attempt.
+    const late = chat.subscribe(projectId, feed.turnId, () => {})!;
+    expect(late.replay.map((e) => e.type)).not.toContain('restart');
+    expect(text(late.replay)).toBe('Second essai. ');
+    // What is recorded is the last attempt too.
+    expect((await conversations.get(projectId)).messages.at(-1)?.text).toBe('Second essai. ');
   });
 
   it('returns null for an unknown turn id or a project without turn', async () => {

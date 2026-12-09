@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   streamChat: vi.fn(),
   attachChat: vi.fn(),
   chatTurn: vi.fn(),
+  addNotice: vi.fn(),
 }));
 
 vi.mock('../api/client', () => ({
@@ -19,6 +20,7 @@ vi.mock('../api/client', () => ({
     setConversationMode: mocks.setConversationMode,
     cancelChat: mocks.cancelChat,
     chatTurn: mocks.chatTurn,
+    addNotice: mocks.addNotice,
   },
   streamChat: mocks.streamChat,
   attachChat: mocks.attachChat,
@@ -71,6 +73,14 @@ beforeEach(() => {
   mocks.setConversationMode.mockResolvedValue(true);
   mocks.cancelChat.mockResolvedValue(undefined);
   mocks.chatTurn.mockResolvedValue({ turn: null });
+  mocks.addNotice.mockImplementation(async (_id: string, text: string) => ({
+    id: 'n1',
+    role: 'assistant',
+    text,
+    createdAt: STEP.createdAt,
+    mode: 'guided',
+    notice: true,
+  }));
 });
 
 describe('useChat', () => {
@@ -336,6 +346,43 @@ describe('useChat: the turn survives a lost connection (GB-116)', () => {
     await advance(1000);
     await waitFor(() => expect(result.current.messages.at(-1)?.text).toBe('Abcdef'));
     expect(result.current.connection).toBe('live');
+  });
+
+  it('starts the bubble over when the turn restarts its answer (GB-123)', async () => {
+    const { result } = await mountLoaded();
+    script([
+      turn(),
+      { type: 'text', delta: 'Premier essai. ' },
+      { type: 'plan', items: ['Un'] },
+      { type: 'restart' },
+      { type: 'text', delta: 'Second essai.' },
+      { type: 'done', step: null, reloadGame: false },
+    ]);
+    await act(async () => result.current.send('Salut'));
+    const last = result.current.messages.at(-1);
+    expect(last?.text).toBe('Second essai.');
+    expect(last?.plan).toBeUndefined();
+  });
+
+  it('records a notice on the server and links it to the recorded message (GB-125)', async () => {
+    const { result } = await mountLoaded();
+    act(() => result.current.notice('Je corrige.'));
+    expect(result.current.messages.at(-1)).toMatchObject({ text: 'Je corrige.', local: true });
+    await waitFor(() => expect(result.current.messages.at(-1)?.serverId).toBe('n1'));
+    expect(result.current.messages.at(-1)?.local).toBeUndefined();
+    expect(mocks.addNotice).toHaveBeenCalledWith('my-game', 'Je corrige.');
+  });
+
+  it('keeps a notice local when the server cannot record it, and skips a recorded one', async () => {
+    const { result } = await mountLoaded();
+    mocks.addNotice.mockRejectedValueOnce(new Error('offline'));
+    act(() => result.current.notice('Hors ligne.'));
+    await act(async () => undefined);
+    expect(result.current.messages.at(-1)).toMatchObject({ text: 'Hors ligne.', local: true });
+    mocks.addNotice.mockClear();
+    act(() => result.current.notice('Déjà enregistré.', { recorded: true }));
+    expect(mocks.addNotice).not.toHaveBeenCalled();
+    expect(result.current.messages.at(-1)?.local).toBeUndefined();
   });
 
   it('reads the result when the turn is unknown to the server, and flags a lost request', async () => {

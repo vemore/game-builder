@@ -62,10 +62,18 @@ export interface ChatServiceOptions {
   recentTurnTtlMs?: number;
   /** Cap of the events kept per turn for a replay (GB-116), default 2000. */
   maxFeedEvents?: number;
+  /**
+   * How long a turn may wait for the quota with nobody watching it before it is given up (GB-126),
+   * default 6 h (longer than one 5 h usage window). 0 = no limit.
+   */
+  orphanQuotaWaitMs?: number;
 }
 
 /** Default for ChatServiceOptions.recentTurnTtlMs. */
 export const RECENT_TURN_TTL_MS = 10 * 60 * 1000;
+
+/** Default for ChatServiceOptions.orphanQuotaWaitMs (GB-126). */
+export const ORPHAN_QUOTA_WAIT_MS = 6 * 60 * 60 * 1000;
 
 type TurnState = 'waiting' | 'running';
 
@@ -76,6 +84,10 @@ interface Turn {
   /** Resolves when `run` is over (nothing written any more). */
   settled: Promise<void>;
   markSettled: () => void;
+  /** The turn is paused by the quota guard (GB-124, GB-126). */
+  quotaWaiting: boolean;
+  /** Armed while the turn waits for the quota and nobody watches it (GB-126). */
+  orphanTimer?: NodeJS.Timeout;
 }
 
 /** Outcome of a whole AI turn, as written in the structured server log. */
@@ -206,6 +218,13 @@ function abortedEvent(
   if (reason === 'shutdown') {
     return { type: 'error', messageKey: 'errors:server_restarted', detail: 'server shutdown' };
   }
+  if (reason === 'expired') {
+    return {
+      type: 'error',
+      messageKey: 'errors:turn_expired',
+      detail: 'waited for the quota with nobody watching',
+    };
+  }
   return { type: 'done', step: null, reloadGame: false, cancelled: true };
 }
 
@@ -223,6 +242,7 @@ export class ChatService {
   private readonly recent = new Map<string, { feed: TurnFeed; timer: NodeJS.Timeout }>();
   private readonly recentTtlMs: number;
   private readonly maxFeedEvents: number | undefined;
+  private readonly orphanWaitMs: number;
   private readonly store: ProjectStore;
   private readonly runner: AgentRunner;
   private readonly guard: QuotaGuard;
@@ -247,6 +267,7 @@ export class ChatService {
     this.logger = options.logger ?? silent;
     this.recentTtlMs = options.recentTurnTtlMs ?? RECENT_TURN_TTL_MS;
     this.maxFeedEvents = options.maxFeedEvents;
+    this.orphanWaitMs = options.orphanQuotaWaitMs ?? ORPHAN_QUOTA_WAIT_MS;
   }
 
   /** False when the AI runner has no credentials. */
@@ -262,6 +283,18 @@ export class ChatService {
   /** True while any project has an AI turn (waiting for quota or running). */
   hasAnyTurn(): boolean {
     return this.turns.size > 0;
+  }
+
+  /**
+   * True while a turn should make the background jobs (pack vision, pose labelling...) wait
+   * (GB-124): every turn except one that waits for the quota with nobody watching it. That one
+   * does nothing until the guard allows it, and the jobs wait for the same guard.
+   */
+  blocksBackgroundJobs(): boolean {
+    for (const turn of this.turns.values()) {
+      if (!(turn.quotaWaiting && turn.feed.watchers === 0)) return true;
+    }
+    return false;
   }
 
   /** True while the agent is actually editing the project files. */
@@ -286,7 +319,16 @@ export class ChatService {
       markSettled = resolve;
     });
     const feed = new TurnFeed(meta, this.maxFeedEvents);
-    this.turns.set(projectId, { controller, state: 'waiting', feed, settled, markSettled });
+    const turn: Turn = {
+      controller,
+      state: 'waiting',
+      feed,
+      settled,
+      markSettled,
+      quotaWaiting: false,
+    };
+    feed.onWatchersChange = () => this.syncOrphanTimer(turn);
+    this.turns.set(projectId, turn);
     return controller;
   }
 
@@ -358,6 +400,29 @@ export class ChatService {
   async drain(timeoutMs: number): Promise<void> {
     const all = [...this.turns.values()].map((t) => t.settled);
     if (all.length) await raceTimeout(Promise.all(all), timeoutMs);
+  }
+
+  /**
+   * GB-126: a turn that waits for the quota with nobody watching it is given up after
+   * `orphanWaitMs` of continuous absence (the clock restarts each time the last client leaves).
+   * The project is not locked during the wait, so the game may have changed meanwhile: better to
+   * tell the child and let them ask again than to run a stale request hours later.
+   */
+  private syncOrphanTimer(turn: Turn): void {
+    const orphan = turn.quotaWaiting && turn.feed.watchers === 0 && !turn.controller.signal.aborted;
+    if (!orphan || this.orphanWaitMs <= 0) {
+      if (turn.orphanTimer) clearTimeout(turn.orphanTimer);
+      delete turn.orphanTimer;
+      return;
+    }
+    if (turn.orphanTimer) return;
+    turn.orphanTimer = setTimeout(() => {
+      delete turn.orphanTimer;
+      if (turn.quotaWaiting && turn.feed.watchers === 0) {
+        turn.controller.abort(new TurnAbort('expired'));
+      }
+    }, this.orphanWaitMs);
+    turn.orphanTimer.unref();
   }
 
   private remember(projectId: string, feed: TurnFeed): void {
@@ -565,7 +630,7 @@ export class ChatService {
       emit({ type: 'status', phase: 'queued' });
 
       for (let attempt = 0; ; attempt++) {
-        await this.waitForQuota(emit, signal);
+        await this.waitForQuota(turn, emit, signal);
         signal.throwIfAborted();
         emit({ type: 'status', phase: 'thinking' });
         turn.state = 'running';
@@ -663,6 +728,7 @@ export class ChatService {
     } finally {
       const feed = turn?.feed;
       const watchersAtEnd = feed?.watchers ?? 0;
+      if (turn?.orphanTimer) clearTimeout(turn.orphanTimer);
       feed?.end();
       if (this.turns.get(projectId)?.controller === controller) {
         this.turns.delete(projectId);
@@ -720,7 +786,11 @@ export class ChatService {
     );
   }
 
-  private async waitForQuota(emit: (e: ChatEvent) => void, signal: AbortSignal): Promise<void> {
+  private async waitForQuota(
+    turn: Turn,
+    emit: (e: ChatEvent) => void,
+    signal: AbortSignal,
+  ): Promise<void> {
     const decision = await this.guard.check(signal);
     if (decision.go) return;
     emit({
@@ -728,7 +798,14 @@ export class ChatService {
       resumeAt: decision.resumeAt?.toISOString() ?? null,
       reason: decision.reason,
     });
-    await this.guard.waitUntilAvailable(signal);
+    turn.quotaWaiting = true;
+    this.syncOrphanTimer(turn);
+    try {
+      await this.guard.waitUntilAvailable(signal);
+    } finally {
+      turn.quotaWaiting = false;
+      this.syncOrphanTimer(turn);
+    }
     emit({ type: 'quota_resumed' });
     emit({ type: 'status', phase: 'queued' });
   }
@@ -769,7 +846,11 @@ export class ChatService {
     // Slider values saved without a step become a step first, so a failed turn can go back to
     // exactly what the child had.
     await this.store.commitPending(projectId, request.locale);
-    // A retried attempt starts the answer again.
+    // A retried attempt starts the answer again: tell the clients (and the replay buffer) to drop
+    // what the first attempt said (GB-123).
+    if (capture.text || capture.plan || capture.choices || capture.planReport) {
+      emit({ type: 'restart' });
+    }
     capture.text = '';
     delete capture.plan;
     delete capture.choices;

@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { ChatEvent, ChatTurnInfo, TurnEvent } from '@game-builder/shared';
 
-/** Why a turn was aborted on purpose (GB-116): a client that goes away never aborts a turn. */
-export type AbortReason = 'cancelled' | 'deleted' | 'shutdown';
+/**
+ * Why a turn was aborted on purpose (GB-116): a client that goes away never aborts a turn.
+ * `expired` (GB-126): the turn waited for the quota with nobody watching for too long.
+ */
+export type AbortReason = 'cancelled' | 'deleted' | 'shutdown' | 'expired';
 
 /** The `reason` of the AbortSignal of a turn. */
 export class TurnAbort extends Error {
@@ -36,6 +39,8 @@ interface Listener {
  *
  * Buffer rules: consecutive `text` events are merged; past the cap the oldest `tool` events are
  * dropped first; every other event (status, quota, plan, choices, plan_report, done, error) is kept.
+ * A `restart` (the answer starts again after a retry, GB-123) goes to the live subscribers and
+ * drops the text, plan and choices already stored, so a replay never shows the first attempt.
  */
 export class TurnFeed {
   readonly turnId = randomUUID();
@@ -46,6 +51,8 @@ export class TurnFeed {
   private buffer: FeedEvent[] = [];
   private readonly listeners = new Set<Listener>();
   private subscriptions = 0;
+  /** Called each time the number of subscribers changes (GB-126: nobody watching a queued turn). */
+  onWatchersChange: ((watchers: number) => void) | undefined;
 
   constructor(
     readonly meta: { hidden: boolean; generate: boolean },
@@ -54,6 +61,13 @@ export class TurnFeed {
 
   /** Store the event, then pass it on to the subscribers (synchronously). */
   publish(event: FeedEvent): void {
+    if (event.type === 'restart') {
+      this.buffer = this.buffer.filter(
+        (e) => e.type !== 'text' && e.type !== 'plan' && e.type !== 'choices',
+      );
+      for (const listener of [...this.listeners]) listener.onEvent(event);
+      return;
+    }
     const last = this.buffer[this.buffer.length - 1];
     if (event.type === 'text' && last?.type === 'text') {
       this.buffer[this.buffer.length - 1] = { type: 'text', delta: last.delta + event.delta };
@@ -101,6 +115,7 @@ export class TurnFeed {
     const listener: Listener = { onEvent, ...(onEnd && { onEnd }) };
     this.listeners.add(listener);
     this.stats.subscribers++;
+    this.onWatchersChange?.(this.listeners.size);
     return {
       replay,
       ended: false,
@@ -108,6 +123,7 @@ export class TurnFeed {
         if (!this.listeners.delete(listener)) return;
         this.stats.subscribers--;
         if (left) this.stats.clientsLeft++;
+        this.onWatchersChange?.(this.listeners.size);
       },
     };
   }
@@ -120,6 +136,7 @@ export class TurnFeed {
   /** The turn is over: the result is read from the last `done` or `error` event. */
   end(): void {
     this.state = 'ended';
+    this.onWatchersChange = undefined;
     for (let i = this.buffer.length - 1; i >= 0; i--) {
       const e = this.buffer[i];
       if (e?.type === 'done') {

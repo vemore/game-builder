@@ -152,6 +152,27 @@ describe('HTTP API', () => {
       text: undo.json().undoNotice,
     });
 
+    expect(convo.messages.at(-1).notice).toBe(true);
+    // A notice of the web is recorded too, so that it comes back after a reload (GB-125).
+    const noticed = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${id}/conversation/notice`,
+      payload: { text: 'Je corrige un petit souci.' },
+    });
+    expect(noticed.statusCode).toBe(200);
+    expect(noticed.json().message).toMatchObject({ role: 'assistant', notice: true });
+    const again = (await ctx.app.inject(`/api/projects/${id}/conversation`)).json();
+    expect(again.messages.at(-1)).toMatchObject({
+      text: 'Je corrige un petit souci.',
+      notice: true,
+    });
+    const emptyNotice = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/projects/${id}/conversation/notice`,
+      payload: { text: '  ' },
+    });
+    expect(emptyNotice.statusCode).toBe(400);
+
     const up = await ctx.app.inject({
       method: 'POST',
       url: `/api/projects/${id}/uploads`,

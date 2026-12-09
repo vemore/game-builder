@@ -134,8 +134,11 @@ export interface ChatController {
    * child did not type). `planAction` answers a plan of the AI (advanced mode).
    */
   send: (text: string, options?: ChatSendOptions) => void;
-  /** Add a local companion message (no AI call). */
-  notice: (text: string) => void;
+  /**
+   * Add a companion message (no AI call). It is recorded in the conversation (GB-125) so that it
+   * survives a reload, unless the server already recorded it (`recorded`).
+   */
+  notice: (text: string, options?: { recorded?: boolean }) => void;
   cancel: () => void;
   clear: () => void;
 }
@@ -314,6 +317,11 @@ export function useChat({ projectId, locale, onDone, onResync }: UseChatOptions)
           case 'text':
             ctx.answer += event.delta;
             patchAssistant(ctx.assistantId, (m) => ({ ...m, text: m.text + event.delta }));
+            break;
+          case 'restart':
+            // The turn starts its answer again after a retry (GB-123): drop the first attempt.
+            ctx.answer = '';
+            patchAssistant(ctx.assistantId, (m) => ({ id: m.id, role: m.role, text: '' }));
             break;
           case 'tool':
           case 'status':
@@ -691,12 +699,34 @@ export function useChat({ projectId, locale, onDone, onResync }: UseChatOptions)
     }
   }, [projectId]);
 
-  const notice = useCallback((text: string) => {
-    setMessages((list) => [
-      ...list,
-      { id: nextId.current++, role: 'assistant', text, local: true },
-    ]);
-  }, []);
+  const notice = useCallback(
+    (text: string, options?: { recorded?: boolean }) => {
+      const id = nextId.current++;
+      const recorded = options?.recorded === true;
+      setMessages((list) => [
+        ...list,
+        { id, role: 'assistant', text, ...(!recorded && { local: true }) },
+      ]);
+      if (recorded) return;
+      // Kept by the server (GB-125): once recorded the notice is an ordinary message of the
+      // conversation, found again after a reload. Until then (or if this fails) it stays local.
+      const session = sessionRef.current;
+      api
+        .addNotice(projectId, text)
+        .then((saved) => {
+          if (sessionRef.current !== session) return;
+          setMessages((list) =>
+            list.map((m) => {
+              if (m.id !== id) return m;
+              const { local: _local, ...rest } = m;
+              return { ...rest, serverId: saved.id };
+            }),
+          );
+        })
+        .catch(() => undefined);
+    },
+    [projectId],
+  );
 
   const clear = useCallback(() => setMessages([]), []);
 

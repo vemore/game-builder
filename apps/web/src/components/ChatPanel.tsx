@@ -365,6 +365,7 @@ const RETRYABLE_ERRORS = new Set([
   'conflict',
   'server_restarted',
   'turn_lost',
+  'turn_expired',
 ]);
 
 /**
