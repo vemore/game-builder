@@ -9,6 +9,7 @@ import { buildTextures } from './textures.js';
 import { emit } from '/vendor/gb-bridge.js';
 import {
   aliasStillPicture,
+  fitPickup,
   loadAnimation,
   prefersReducedMotion,
   stillIsFirstPicture,
@@ -169,8 +170,8 @@ export class GameScene extends Phaser.Scene {
       this.coinGroup.add(coin);
       coin.body.setAllowGravity(false);
       if (useArt) {
-        coin.setScale(24 / Math.max(coin.width, coin.height));
         if (this.anims.exists('anim_coin')) coin.play('anim_coin');
+        fitPickup(this, coin, 24, 'anim_coin');
       } else {
         coin.coinFrame = Math.random() * 4;
       }

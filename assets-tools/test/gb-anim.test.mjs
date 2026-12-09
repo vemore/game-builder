@@ -360,3 +360,21 @@ test('cutSheetCell does not throw on a tainted canvas: the cell keeps its backgr
     delete globalThis.document;
   }
 });
+
+test('pickupScale (GB-104): a round pickup keeps its nominal size, an elongated one grows', () => {
+  const size = 24;
+  const long = (w, h) => Math.max(w, h) * anim.pickupScale(w, h, size);
+  const short = (w, h) => Math.min(w, h) * anim.pickupScale(w, h, size);
+  assert.equal(long(16, 16), size);
+  // A key of the Desert Shooter pack: 16 x 10 in its 16 x 16 tile.
+  assert.ok(long(16, 10) > size && long(16, 10) <= size * anim.PICKUP_MAX_LONG);
+  assert.ok(short(16, 10) > (size * 10) / 16);
+  // A thin bar: the longest side is capped, the short side is raised as far as the cap allows.
+  assert.ok(Math.abs(long(16, 3) - size * anim.PICKUP_MAX_LONG) < 1e-9);
+  assert.ok(short(16, 3) > (size * 3) / 16);
+  // Upright objects are treated like flat ones.
+  assert.ok(Math.abs(long(10, 16) - long(16, 10)) < 1e-9);
+  // Degenerate sizes do not blow up.
+  assert.equal(anim.pickupScale(0, 0, size), 1);
+  assert.equal(anim.pickupScale(10, 0, size), size / 10);
+});
