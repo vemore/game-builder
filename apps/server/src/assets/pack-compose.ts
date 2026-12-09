@@ -10,6 +10,8 @@ import {
   COMPOSITE_SHEETS,
   CompositeFileSchema,
   SHEETS,
+  compositeHeroFacing,
+  effectiveDirection,
   gridParts,
   type CompositeElement,
   type CompositeFile,
@@ -243,20 +245,31 @@ export function parseComposeAnswer(text: string, input: ComposeInput): ParsedCom
   const elements: CompositeElement[] = [];
   const { cell, pitch } = input.grid;
 
-  const idFor = (name: string) => {
+  // A name already taken gets the direction (`green-car-left`), then a number.
+  const idFor = (name: string, direction?: string) => {
     const base = (slug(name) || 'element').slice(0, 34).replace(/-+$/, '') || 'element';
     let id = base;
-    for (let n = 2; ids.has(id); n++) id = `${base}-${n}`;
+    if (ids.has(id) && direction) id = `${base}-${direction}`;
+    const root = id;
+    for (let n = 2; ids.has(id); n++) id = `${root}-${n}`;
     ids.add(id);
     return id;
   };
   const room = () => elements.length < COMPOSITE_MAX_ELEMENTS;
+  // A picture looking left or away cannot be a hero (a game would draw it backwards): the model
+  // is told so, the answer is corrected when it forgets (`compositeHeroFacing`, GB-140).
+  const rolesOf = (a: z.infer<typeof ElementAnswerSchema>) => {
+    const roles = [...new Set(a.roles)];
+    if (compositeHeroFacing(effectiveDirection(a)) !== null) return roles;
+    const kept = roles.filter((r) => r !== 'hero');
+    return kept.length ? kept : (['decor'] as typeof roles);
+  };
   const finish = (a: z.infer<typeof ElementAnswerSchema>, origin: 'candidate' | 'extra') => ({
-    id: idFor(a.name.en),
+    id: idFor(a.name.en, a.direction),
     name: a.name,
     ...(a.group ? { group: a.group } : {}),
     ...(a.direction ? { direction: a.direction } : {}),
-    roles: [...new Set(a.roles)],
+    roles: rolesOf(a),
     tags: a.tags,
     ...(a.views?.length ? { views: [...new Set(a.views)] } : {}),
     ...(a.ownTheme ? { ownTheme: true } : {}),
@@ -298,6 +311,10 @@ export function parseComposeAnswer(text: string, input: ComposeInput): ParsedCom
     }
     const a = parsed.data;
     const { col, row, across, down } = a.cells;
+    if (across * down < 2) {
+      dropped.push(`extra ${i}: one tile is already a picture of the pack`);
+      continue;
+    }
     if (across > MAX_CANDIDATE_SIDE || down > MAX_CANDIDATE_SIDE) {
       dropped.push(`extra ${i}: more than ${MAX_CANDIDATE_SIDE} x ${MAX_CANDIDATE_SIDE} tiles`);
       continue;
@@ -375,7 +392,7 @@ export interface PackComposeOptions {
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   logger?: { info(obj: unknown, msg?: string): void; warn(obj: unknown, msg?: string): void };
   /** Called once when the queue is empty after new descriptions were written; false = not now. */
-  reindex?: () => Promise<boolean | void>;
+  reindex?: (signal?: AbortSignal) => Promise<boolean | void>;
   /** Folder of the reviewed descriptions (they win; the agent leaves their packs alone). */
   curatedDir: string;
   /** Sheets to read; default: `COMPOSITE_SHEETS`. */
@@ -620,7 +637,7 @@ export class PackComposeJob {
       }
       if (this.wroteNew && this.o.reindex) {
         try {
-          if ((await this.o.reindex()) !== false) this.wroteNew = false;
+          if ((await this.o.reindex(signal)) !== false) this.wroteNew = false;
         } catch (err) {
           this.o.logger?.warn({ err }, 'pack compose: reindex failed');
           this.wroteNew = false;

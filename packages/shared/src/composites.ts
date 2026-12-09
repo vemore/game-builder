@@ -64,7 +64,7 @@ const ElementBaseSchema = z.object({
   direction: z.enum(COMPOSITE_DIRECTIONS).optional(),
   roles: z.array(z.enum(COMPOSITE_ROLES)).min(1),
   tags: z.array(TagSchema).max(8),
-  /** Views of a game the element suits; indexed as `topdown` only today (heroes.mjs), whatever is set here. */
+  /** Views of a game the hero made of the element suits; absent: the play views of the pack, else `topdown` (heroes.mjs). */
   views: z.array(z.enum(COMPOSITE_VIEWS)).optional(),
   /** Only for a game of the theme of the pack (a pedestrian fits a city, not a desert). */
   ownTheme: z.boolean().optional(),

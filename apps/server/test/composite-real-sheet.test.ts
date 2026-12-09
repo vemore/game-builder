@@ -68,6 +68,8 @@ describe.skipIf(!present)('Roguelike Modern City composed elements (real sheet)'
     }
     expect(ids.filter((id) => id.startsWith('tree-'))).toHaveLength(6);
     expect(ids).toContain('bench-wood');
+    // Nine planters, three tiles wide each, none of them grouped with the benches (GB-141).
+    expect(ids.filter((id) => id.startsWith('planter-'))).toHaveLength(9);
     const heroes = description.elements.filter((e) => e.roles.includes('hero'));
     expect(heroes.map((e) => e.id).sort()).toEqual([
       'car-green-right',

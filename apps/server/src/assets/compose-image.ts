@@ -184,9 +184,13 @@ function tileMask(sheet: RgbaImage, grid: GridInfo, col: number, row: number): T
   return { opaque, count, full: count >= FULL_RATIO * cell * cell };
 }
 
-/** True when the drawing goes on across the edge shared by `a` (last line) and `b` (first line). */
-function linked(a: TileMask, b: TileMask, cell: number, horizontal: boolean): boolean {
-  if (a.count === 0 || b.count === 0 || (a.full && b.full)) return false;
+/** Opaque pixels of the shared edge of two tiles: how many are aligned, and the busiest side. */
+function edgeStrength(
+  a: TileMask,
+  b: TileMask,
+  cell: number,
+  horizontal: boolean,
+): { aligned: number; busiest: number } {
   let aligned = 0;
   let edgeA = 0;
   let edgeB = 0;
@@ -197,7 +201,108 @@ function linked(a: TileMask, b: TileMask, cell: number, horizontal: boolean): bo
     edgeB += pb;
     if (pa && pb) aligned++;
   }
-  return aligned >= MIN_ALIGNED && aligned >= MIN_ALIGNED_SHARE * Math.max(edgeA, edgeB);
+  return { aligned, busiest: Math.max(edgeA, edgeB) };
+}
+
+/** True when the drawing goes on across the edge shared by `a` (last line) and `b` (first line). */
+function linked(a: TileMask, b: TileMask, cell: number, horizontal: boolean): boolean {
+  if (a.count === 0 || b.count === 0 || (a.full && b.full)) return false;
+  const { aligned, busiest } = edgeStrength(a, b, cell, horizontal);
+  return aligned >= MIN_ALIGNED && aligned >= MIN_ALIGNED_SHARE * busiest;
+}
+
+/**
+ * A group whose tiles touch along a straight line only by a thin contact is two objects side by
+ * side (two stalls, a bin against a lamp, GB-141): along the whole line, the aligned pixels are
+ * less than `SPLIT_BELOW` of the pixels the edges carry. Each side is then looked at again.
+ */
+const SPLIT_BELOW = 0.5;
+
+type Cell = [number, number];
+
+function splitWeakCuts(
+  cells: Cell[],
+  masks: (c: number, r: number) => TileMask,
+  cell: number,
+  edges: ReadonlySet<string>,
+): Cell[][] {
+  if (cells.length < 3) return [cells];
+  const has = new Set(cells.map(([c, r]) => `${c},${r}`));
+  const box = boxOf(cells);
+  let best: { ratio: number; side: (c: number, r: number) => boolean } | null = null;
+  const consider = (
+    pairs: [Cell, Cell][],
+    horizontal: boolean,
+    side: (c: number, r: number) => boolean,
+  ) => {
+    let aligned = 0;
+    let busiest = 0;
+    for (const [a, b] of pairs) {
+      const e = edgeStrength(masks(a[0], a[1]), masks(b[0], b[1]), cell, horizontal);
+      aligned += e.aligned;
+      busiest += e.busiest;
+    }
+    if (pairs.length === 0 || busiest === 0) return;
+    const ratio = aligned / busiest;
+    if (ratio < SPLIT_BELOW && (!best || ratio < best.ratio)) best = { ratio, side };
+  };
+  for (let c = box.col; c < box.col + box.across - 1; c++) {
+    const pairs: [Cell, Cell][] = [];
+    for (let r = box.row; r < box.row + box.down; r++)
+      if (has.has(`${c},${r}`) && has.has(`${c + 1},${r}`))
+        pairs.push([
+          [c, r],
+          [c + 1, r],
+        ]);
+    consider(pairs, true, (x) => x <= c);
+  }
+  for (let r = box.row; r < box.row + box.down - 1; r++) {
+    const pairs: [Cell, Cell][] = [];
+    for (let c = box.col; c < box.col + box.across; c++)
+      if (has.has(`${c},${r}`) && has.has(`${c},${r + 1}`))
+        pairs.push([
+          [c, r],
+          [c, r + 1],
+        ]);
+    consider(pairs, false, (_x, y) => y <= r);
+  }
+  if (!best) return [cells];
+  const { side } = best as { side: (c: number, r: number) => boolean };
+  const first = cells.filter(([c, r]) => side(c, r));
+  const second = cells.filter(([c, r]) => !side(c, r));
+  if (!first.length || !second.length) return [cells];
+  return [first, second].flatMap((part) =>
+    connectedParts(part, edges).flatMap((p) => splitWeakCuts(p, masks, cell, edges)),
+  );
+}
+
+/** Tiles of `cells` joined to each other by linked edges. */
+function connectedParts(cells: Cell[], edges: ReadonlySet<string>): Cell[][] {
+  const left = new Map(cells.map((c) => [`${c[0]},${c[1]}`, c]));
+  const parts: Cell[][] = [];
+  while (left.size) {
+    const [startKey, start] = left.entries().next().value as [string, Cell];
+    left.delete(startKey);
+    const part: Cell[] = [start];
+    for (let i = 0; i < part.length; i++) {
+      const [c, r] = part[i]!;
+      const around: [number, number, boolean][] = [
+        [c + 1, r, edges.has(`${c},${r},h`)],
+        [c - 1, r, edges.has(`${c - 1},${r},h`)],
+        [c, r + 1, edges.has(`${c},${r},v`)],
+        [c, r - 1, edges.has(`${c},${r - 1},v`)],
+      ];
+      for (const [nc, nr, joined] of around) {
+        const k = `${nc},${nr}`;
+        if (joined && left.has(k)) {
+          part.push(left.get(k)!);
+          left.delete(k);
+        }
+      }
+    }
+    parts.push(part);
+  }
+  return parts;
 }
 
 /**
@@ -223,11 +328,18 @@ export function findCandidates(sheet: RgbaImage, grid: GridInfo): Candidate[] {
     const rb = find(b);
     if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb);
   };
+  const edges = new Set<string>();
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const i = r * cols + c;
-      if (c + 1 < cols && linked(masks[i]!, masks[i + 1]!, grid.cell, true)) union(i, i + 1);
-      if (r + 1 < rows && linked(masks[i]!, masks[i + cols]!, grid.cell, false)) union(i, i + cols);
+      if (c + 1 < cols && linked(masks[i]!, masks[i + 1]!, grid.cell, true)) {
+        union(i, i + 1);
+        edges.add(`${c},${r},h`);
+      }
+      if (r + 1 < rows && linked(masks[i]!, masks[i + cols]!, grid.cell, false)) {
+        union(i, i + cols);
+        edges.add(`${c},${r},v`);
+      }
     }
   }
   const groups = new Map<number, [number, number][]>();
@@ -241,7 +353,12 @@ export function findCandidates(sheet: RgbaImage, grid: GridInfo): Candidate[] {
     }
   }
   const found: Omit<Candidate, 'n'>[] = [];
-  for (const cells of groups.values()) {
+  const parts = [...groups.values()].flatMap((g) =>
+    g.length > MAX_CANDIDATE_CELLS
+      ? [g]
+      : splitWeakCuts(g, (c, r) => masks[r * cols + c]!, grid.cell, edges),
+  );
+  for (const cells of parts) {
     if (cells.length < 2 || cells.length > MAX_CANDIDATE_CELLS) continue;
     const box = boxOf(cells);
     if (box.across > MAX_CANDIDATE_SIDE || box.down > MAX_CANDIDATE_SIDE) continue;

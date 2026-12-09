@@ -654,8 +654,10 @@ const MODEL_SOURCES = [
  * Build the hero index from manifest-like entries.
  * @param {Array<{path:string,library:string,source:string,author?:string,width?:number,height?:number,kind:string}>} entries
  * @param {(relPath: string) => boolean} fileExists whether a file (a pack preview) exists
- * @param {Array<{pack: string, pixelArt: boolean, elements: Array<{element: object, path: string, width: number, height: number}>}>} composites
- *   assembled composed elements (GB-100): the ones with the `hero` role looking the right way become heroes
+ * @param {Array<{pack: string, pixelArt: boolean, views?: string[], elements: Array<{element: object, path: string, width: number, height: number}>}>} composites
+ *   assembled composed elements (GB-100): the ones with the `hero` role looking the right way become
+ *   heroes. Their views (GB-139): the `views` of the element, else the play views of the pack
+ *   (`views`, `side` and `topdown` only), else `topdown`.
  */
 export function buildHeroes(entries, fileExists = () => false, composites = []) {
   const heroes = [];
@@ -765,7 +767,8 @@ export function buildHeroes(entries, fileExists = () => false, composites = []) 
   }
 
   // Composed elements (GB-100): one hero per group, its best variant; an ordinary still picture.
-  for (const { pack, pixelArt, elements } of composites) {
+  for (const { pack, pixelArt, views: packViews, elements } of composites) {
+    const playViews = (packViews ?? []).filter((v) => v === 'side' || v === 'topdown');
     const made = new Map(elements.map((m) => [m.element.id, m]));
     for (const element of compositeHeroes(elements.map((m) => m.element))) {
       const m = made.get(element.id);
@@ -776,7 +779,7 @@ export function buildHeroes(entries, fileExists = () => false, composites = []) 
         library: pack,
         origin: 'library',
         dimension: '2d',
-        views: element.views ?? ['topdown'],
+        views: element.views ?? (playViews.length ? playViews : ['topdown']),
         name: element.name,
         tags: [...new Set(['2d', ...element.tags])],
         image: m.path,

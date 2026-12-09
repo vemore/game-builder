@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
@@ -13,6 +12,7 @@ import { PackIndexStore } from './assets/pack-index';
 import { ThemeCatalog } from './assets/theme-catalog';
 import { PackVisionJob } from './assets/pack-vision';
 import { PackComposeJob } from './assets/pack-compose';
+import { createIndexer } from './assets/run-indexer';
 import { CompositeIndex } from './assets/composite-index';
 import { OnlineAssets, type OnlineHttp } from './assets/online-source';
 import { createPoseLabeller } from './assets/sheet-poses';
@@ -170,33 +170,16 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
 
   // Composed elements (GB-100): after the vision pass, with the same politeness. New descriptions
   // are assembled by the indexer, started here unless a download or an indexing is running.
-  let indexing: Promise<boolean> | null = null;
-  const reindex = async (): Promise<boolean> => {
-    if (indexing) return false;
-    const status = await packs.status();
-    if (status && (status.state === 'downloading' || status.state === 'indexing')) return false;
-    indexing = new Promise<boolean>((resolve) => {
-      const child = spawn(
-        process.execPath,
-        [join(config.rootDir, 'assets-tools', 'src', 'index.mjs')],
-        {
-          env: { ...process.env, DATA_DIR: config.dataDir },
-          stdio: 'ignore',
-        },
-      );
-      child.once('error', (err) => {
-        log.warn({ err }, 'pack compose: cannot start the indexer');
-        resolve(false);
-      });
-      child.once('exit', (code) => {
-        if (code !== 0) log.warn({ code }, 'pack compose: the indexer failed');
-        resolve(code === 0);
-      });
-    }).finally(() => {
-      indexing = null;
-    });
-    return indexing;
-  };
+  const reindex = createIndexer({
+    rootDir: config.rootDir,
+    dataDir: config.dataDir,
+    assetsDir: config.assetsDir,
+    downloading: async () => {
+      const status = await packs.status();
+      return !!status && (status.state === 'downloading' || status.state === 'indexing');
+    },
+    logger: log,
+  });
   const composeJob = new PackComposeJob({
     assetsDir: config.assetsDir,
     stateDir: config.stateDir,

@@ -344,6 +344,20 @@ test('composed elements become heroes: right-facing, one per group, best variant
   // Not pixel art: the flag is left out.
   const plain = buildHeroes(entries, () => false, [{ pack: lib, pixelArt: false, elements }]);
   assert.equal(plain[0].pixelArt, undefined);
+
+  // Views (GB-139): the element's own, else the play views of the pack (not `ui` / `3d`), else topdown.
+  const viewsOf = (pack, el) =>
+    buildHeroes(entries, () => false, [
+      {
+        pack: lib,
+        pixelArt: true,
+        ...pack,
+        elements: elements.map((m) => ({ ...m, element: { ...m.element, ...el } })),
+      },
+    ]).find((h) => h.id === 'fake-city/car-right').views;
+  assert.deepEqual(viewsOf({ views: ['side', 'topdown', 'ui'] }, {}), ['side', 'topdown']);
+  assert.deepEqual(viewsOf({ views: ['3d'] }, {}), ['topdown']);
+  assert.deepEqual(viewsOf({ views: ['topdown'] }, { views: ['side'] }), ['side']);
 });
 
 test('two composed heroes with the same name are numbered (GB-100)', () => {

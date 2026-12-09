@@ -73,4 +73,30 @@ describe('findCandidates (GB-100)', () => {
     ]);
     expect(findCandidates(sheet, GRID)).toEqual(found);
   });
+
+  it('splits two objects that only touch by a thin contact (GB-141)', () => {
+    // A: a 2 x 2 body with a wing on its top half; B: a 1 x 2 object against the wing. Each edge
+    // pair passes the test of a link alone (the top one), but along the whole line the contact is
+    // under half of what the edges carry.
+    const paint = (x: number, y: number) => {
+      const body = x >= 2 && x <= 22 && y >= 2 && y <= 29;
+      const wing = x >= 23 && x <= 31 && y >= 2 && y <= 13;
+      const other = x >= 32 && x <= 47 && y >= 2 && y <= 29;
+      return body || wing || other ? colour(x, y) : null;
+    };
+    const found = findCandidates(makeSheet(4, 3, paint), GRID);
+    expect(found.map((c) => [c.box.col, c.box.row, c.box.across, c.box.down])).toEqual([
+      [0, 0, 2, 2],
+      [2, 0, 1, 2],
+    ]);
+  });
+
+  it('keeps one object whose parts are joined along most of the shared edge', () => {
+    const sheet = makeSheet(4, 3, (x, y) =>
+      x >= 2 && x <= 47 && y >= 2 && y <= 29 ? colour(x, y) : null,
+    );
+    const found = findCandidates(sheet, GRID);
+    expect(found).toHaveLength(1);
+    expect(found[0]!.cells).toHaveLength(6);
+  });
 });

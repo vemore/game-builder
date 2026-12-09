@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "pack": "kenney-tiny-farm",
+  "source": "curated",
+  "sheet": {
+    "path": "Tilemap/tilemap_packed.png",
+    "cell": 16,
+    "pitch": 16,
+    "sha256": "0c4b3b4058cacf6a9bf021666838156d46da9ce27500d4c13e30cd5a92b722f4"
+  },
+  "checksum": "7a5d6cec19986c6dbcf40d98e026a4319b19a80057214ac616368bc10d742c5f",
+  "promptVersion": "1:3f18e52c",
+  "model": "default",
+  "at": "2026-12-09T16:24:23.775Z",
+  "elements": [
+    {
+      "id": "dead-tree",
+      "name": {
+        "fr": "Arbre mort",
+        "en": "Dead tree"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "dead", "bare", "wood"],
+      "confidence": 0.85,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 32,
+          "y": 0,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 32,
+          "y": 16,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "pine-tree",
+      "name": {
+        "fr": "Sapin",
+        "en": "Pine tree"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "pine", "green", "nature"],
+      "confidence": 0.95,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 48,
+          "y": 0,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 48,
+          "y": 16,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "small-dead-tree",
+      "name": {
+        "fr": "Petit arbre mort",
+        "en": "Small dead tree"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "dead", "bare", "branch"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 32,
+          "y": 32,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 32,
+          "y": 48,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    }
+  ],
+  "notes": "Farm sheet with trees, crops, props and characters; several candidates mixed separate items, and the green chevron roof and barn pieces were treated as building parts. Reviewed by eye (GB-135) from the first agent pass; only the confident candidates were promoted, the blocks traced by the model (`extra`) were left out."
+}

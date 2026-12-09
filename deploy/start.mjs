@@ -8,6 +8,8 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+// Plain Node loads the TypeScript source (type stripping), like assets-tools does for shared modules.
+import { acquireIndexLock } from '../apps/server/src/assets/index-lock.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PROFILES = ['starter', 'full'];
@@ -53,9 +55,21 @@ function run(args, env) {
   });
 }
 
-/** Download then index. Never throws: the outcome is written to the status file. */
+/**
+ * Download then index. Never throws: the outcome is written to the status file. Runs under the
+ * lock shared with the indexer of the server (GB-138): it waits for a reindex in progress.
+ */
 export async function bootstrapAssets(plan, env = process.env) {
   const assetsDir = path.join(plan.dataDir, 'assets');
+  const lock = await acquireIndexLock(assetsDir, 'bootstrap');
+  try {
+    return await bootstrapLocked(plan, env, assetsDir);
+  } finally {
+    lock?.release();
+  }
+}
+
+async function bootstrapLocked(plan, env, assetsDir) {
   const statusFile = path.join(assetsDir, '_status.json');
   const reportFile = path.join(assetsDir, '_downloads', 'report.json');
   const status = {

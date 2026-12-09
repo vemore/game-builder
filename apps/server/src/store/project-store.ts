@@ -55,6 +55,7 @@ import {
   type GameView,
   heroName,
   heroSlotValue,
+  assetPathFromUrl,
   type Credit,
 } from '@game-builder/shared';
 import { validateGame, type ValidationResult } from '../agent/validate-game';
@@ -1053,15 +1054,17 @@ export class ProjectStore {
   private async slotPicks(
     wizard: Readonly<Record<string, string>>,
     wanted: readonly string[],
+    taken: readonly string[] = [],
   ): Promise<AssetSlotsFile['slots']> {
     // GB-108: mark what the wizard fills, so a later theme change knows it was not a choice.
-    const picks = await this.rawSlotPicks(wizard, wanted);
+    const picks = await this.rawSlotPicks(wizard, wanted, taken);
     return Object.fromEntries(Object.entries(picks).map(([k, v]) => [k, { ...v, from: 'theme' }]));
   }
 
   private async rawSlotPicks(
     wizard: Readonly<Record<string, string>>,
     wanted: readonly string[],
+    taken: readonly string[],
   ): Promise<AssetSlotsFile['slots']> {
     if (wanted.length === 0) return {};
     const themeId = wizard.theme;
@@ -1084,6 +1087,7 @@ export class ProjectStore {
       animations: await this.animations.animations(),
       views: viewsFor(wizard.genre, '2d', viewOf(wizard)),
       extraRoleItems: await this.composites.extraRoleItems(),
+      taken,
     };
     // 3D games get the scenery of the theme from its glTF models (GB-117).
     if (theme.dimension === '3d') {
@@ -1115,6 +1119,7 @@ export class ProjectStore {
       await this.slotPicks(
         project.wizard,
         slotKeys.filter((k) => !file.slots[k]),
+        takenPaths(file),
       ),
     );
     await writeJson(join(gameDir, 'assets.json'), AssetSlotsFileSchema.parse(file));
@@ -1169,7 +1174,8 @@ export class ProjectStore {
     // Slots: enemy, items, scenery, ground and sky.
     const slotKeys = meta.assetSlots.map((s) => s.key);
     const file = await this.readSlots(id);
-    const was = await this.slotPicks(before, slotKeys);
+    const taken = takenPaths(file);
+    const was = await this.slotPicks(before, slotKeys, taken);
     const replaceable = slotKeys.filter((k) => {
       const current = file.slots[k];
       // GB-108: a slot marked by the wizard is the theme's; older games fall back to comparing
@@ -1180,7 +1186,7 @@ export class ProjectStore {
       // any sky of the old theme was put there by the wizard.
       return k === 'sky' && skyChoices(before.theme).some((c) => skyUrl(c) === current.url);
     });
-    const now = await this.slotPicks(after, replaceable);
+    const now = await this.slotPicks(after, replaceable, taken);
     const next: AssetSlotsFile = { ...file, slots: { ...file.slots } };
     for (const key of replaceable) {
       const pick = now[key];
@@ -1258,6 +1264,14 @@ export class ProjectStore {
 /** Same picture or animation (what a theme picks is identified by its first picture). */
 function sameSlot(a: AssetSlotsFile['slots'][string], b: AssetSlotsFile['slots'][string]): boolean {
   return a.url === b.url && a.animation?.id === b.animation?.id;
+}
+
+/** Library paths of the pictures the hero of a game uses (GB-139): no other slot takes them. */
+function takenPaths(file: AssetSlotsFile): string[] {
+  const hero = file.slots.hero;
+  if (!hero) return [];
+  const urls = [hero.url, ...Object.values(hero.frames ?? {}).flat()];
+  return urls.filter((u) => u.startsWith('/assets/')).map(assetPathFromUrl);
 }
 
 /** Hero id of a pending slot value (`slot.hero` in the wizard record), if it has one. */

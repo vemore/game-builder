@@ -40,6 +40,11 @@ export interface SheetInfo {
   keyColor?: string;
   cell?: number;
   pitch?: number;
+  /**
+   * Meant for the composed-element agent only (GB-135, `COMPOSITE_SHEETS`): the pack has no
+   * hand-picked rectangles of this sheet in `PACK_ROLE_ITEMS`, its pictures are loose files.
+   */
+  composeOnly?: boolean;
 }
 
 export const SHEETS = {
@@ -57,6 +62,104 @@ export const SHEETS = {
     keyColor: '#ff00ff',
     cell: 16,
     pitch: 17,
+  },
+  // The packed tilemaps of the Kenney tile packs (GB-135): tiles side by side without margin, on
+  // transparency. They are read by the composed-element agent (`COMPOSITE_SHEETS`).
+  /** Pico-8 City: 8 px tiles, 24 x 15. */
+  pico8City: {
+    pack: 'kenney-pico-8-city',
+    path: 'Tilemap/tilemap_packed.png',
+    cell: 8,
+    pitch: 8,
+    composeOnly: true,
+  },
+  /** RPG Urban Pack: 16 px tiles, 27 x 18. */
+  rpgUrban: {
+    pack: 'kenney-rpg-urban-pack',
+    path: 'Tilemap/tilemap_packed.png',
+    cell: 16,
+    pitch: 16,
+    composeOnly: true,
+  },
+  /** Tiny Town: 16 px tiles, 12 x 11. */
+  tinyTown: {
+    pack: 'kenney-tiny-town',
+    path: 'Tilemap/tilemap_packed.png',
+    cell: 16,
+    pitch: 16,
+    composeOnly: true,
+  },
+  /** Tiny Farm: 16 px tiles, 12 x 11. */
+  tinyFarm: {
+    pack: 'kenney-tiny-farm',
+    path: 'Tilemap/tilemap_packed.png',
+    cell: 16,
+    pitch: 16,
+    composeOnly: true,
+  },
+  /** Tiny Battle: 16 px tiles, 18 x 11. */
+  tinyBattle: {
+    pack: 'kenney-tiny-battle',
+    path: 'Tilemap/tilemap_packed.png',
+    cell: 16,
+    pitch: 16,
+    composeOnly: true,
+  },
+  /** Monochrome Pirates (colour variant): 16 px tiles, 17 x 8. */
+  pirates: {
+    pack: 'kenney-monochrome-pirates',
+    path: 'Default/Tilemap/tilemap_packed.png',
+    cell: 16,
+    pitch: 16,
+    composeOnly: true,
+  },
+  /** Pixel Platformer: 18 px tiles, 20 x 9. */
+  pixelPlatformer: {
+    pack: 'kenney-pixel-platformer',
+    path: 'Tilemap/tilemap_packed.png',
+    cell: 18,
+    pitch: 18,
+    composeOnly: true,
+  },
+  /** Pixel Platformer Farm Expansion: 18 px tiles, 16 x 7. */
+  pixelFarm: {
+    pack: 'kenney-pixel-platformer-farm-expansion',
+    path: 'Tilemap/tilemap_packed.png',
+    cell: 18,
+    pitch: 18,
+    composeOnly: true,
+  },
+  /** Pixel Platformer Food Expansion: 18 px tiles, 16 x 7. */
+  pixelFood: {
+    pack: 'kenney-pixel-platformer-food-expansion',
+    path: 'Tilemap/tilemap_packed.png',
+    cell: 18,
+    pitch: 18,
+    composeOnly: true,
+  },
+  /** Pixel Platformer Industrial Expansion: 18 px tiles, 16 x 7. */
+  pixelIndustrial: {
+    pack: 'kenney-pixel-platformer-industrial-expansion',
+    path: 'Tilemap/tilemap_packed.png',
+    cell: 18,
+    pitch: 18,
+    composeOnly: true,
+  },
+  /** Pico-8 Platformer (transparent variant): 8 px tiles, 15 x 10. */
+  pico8Platformer: {
+    pack: 'kenney-pico-8-platformer',
+    path: 'Transparent/Tilemap/tilemap_packed.png',
+    cell: 8,
+    pitch: 8,
+    composeOnly: true,
+  },
+  /** Scribble Dungeons: 64 px tiles, 14 x 11. */
+  scribble: {
+    pack: 'kenney-scribble-dungeons',
+    path: 'Tilesheet/tilesheet.png',
+    cell: 64,
+    pitch: 64,
+    composeOnly: true,
   },
   /** Free-placed sprites on an opaque blue background (rectangles found by looking at it). */
   redux: {
@@ -84,17 +187,28 @@ export function sheetCell(id: SheetId, col: number, row: number, across = 1, dow
  * Census of the packs whose pictures are made of several tiles of a sheet (GB-100): the sheets the
  * composed-element agent looks at (`compose-packs`, `PackComposeJob`). The result of looking at
  * every 2D sheet of `sources.json` (`compose-packs --dry-run --review`):
- *  - listed: Roguelike Modern City (cars of 3 x 2 and 2 x 2 tiles in three colours, tall trees of
- *    1 x 2 tiles, benches of 3 tiles);
- *  - to add one pass at a time (GB-135), each with a `SHEETS` entry first: Pico-8 City, RPG Urban,
- *    Tiny Town, Tiny Farm, Tiny Battle, Monochrome Pirates, 1-Bit Pack, Pixel Platformer and its
- *    expansions, Pico-8 Platformer, Scribble Dungeons (their loose `Tiles/tile_XXXX.png` files
- *    are cut from a `Tilemap/tilemap_packed.png`);
+ *  - reviewed and committed (`assets-tools/composites/`): Roguelike Modern City (cars of 3 x 2 and
+ *    2 x 2 tiles in three colours, tall trees of 1 x 2 tiles, benches, planters, lamps), Pico-8 City
+ *    (cars and a bus of 2 x 1 tiles, top views, tall trees), RPG Urban (lamps, signs, tall trees and
+ *    groves, taxis and cars seen from the front and from behind), Tiny Town (tall trees, clusters,
+ *    fences), Tiny Farm (trees);
+ *  - passed once (GB-135), nothing worth a reviewed file, so not listed below: Tiny Battle,
+ *    Monochrome Pirates, 1-Bit Pack, Pixel Platformer and its Farm / Food / Industrial expansions,
+ *    Pico-8 Platformer (ladders, signs, banners, a flag: little more than loose tiles); Scribble
+ *    Dungeons has no multi-tile object (64 px loose tiles, 0 candidates). Their sheets are
+ *    `composeOnly` entries of `SHEETS`: the packed tilemaps (`tilemap_packed.png`, no margin);
  *  - other mode, out of scope here: characters made of loose parts to place (Shape Characters,
  *    Monster Builder, GB-136), buildings made of tiles to lay out (GB-137), modular 3D kits.
  */
 export const COMPOSITE_SHEETS: Readonly<Record<string, readonly SheetId[]>> = {
   'kenney-roguelike-modern-city-pack': ['city'],
+  // GB-135: the packs whose pass was worth a reviewed file (see the census above). The other sheets
+  // are `SHEETS` entries (`composeOnly`) that were looked at once and are not listed here: add the
+  // pack with its sheet id to run the agent on it again.
+  'kenney-pico-8-city': ['pico8City'],
+  'kenney-rpg-urban-pack': ['rpgUrban'],
+  'kenney-tiny-town': ['tinyTown'],
+  'kenney-tiny-farm': ['tinyFarm'],
 };
 
 export const THEME_ROLES = ['enemy', 'coin', 'gem', 'decor'] as const;

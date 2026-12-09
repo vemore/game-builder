@@ -126,6 +126,11 @@ export interface ThemeSlotSource {
    * the packs, assembled at indexing. They come before the hand-picked items of the same pack.
    */
   extraRoleItems?: ReadonlyMap<string, PackRoleItems> | undefined;
+  /**
+   * Library paths already taken by slots this function does not fill (the hero, GB-139): a
+   * picture serves one slot only, so a composed car chosen as the hero is not also scenery.
+   */
+  taken?: readonly string[] | undefined;
 }
 
 /** The fields of an animation a slot needs (an animation of the index, or a curated item). */
@@ -354,7 +359,7 @@ export function pickThemeSlots(
   const ofTheme = new Set([...order.theme, ...order.otherView]);
   const kinds = ['curatedAnimation', 'animation', 'curatedStill', 'still'] as const;
   const slots: AssetSlotsFile['slots'] = {};
-  const used = new Set<string>();
+  const used = new Set<string>(source.taken);
   const cache = new Map<string, Candidate[]>();
   const extra = (packId: string) => source.extraRoleItems?.get(packId);
   const list = (packId: string, role: ThemeRole, kind: (typeof kinds)[number]): Candidate[] => {

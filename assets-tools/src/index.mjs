@@ -396,6 +396,7 @@ const composedPacks = [...composedByPack].map(([pack, { description, composed }]
     pack,
     // Pixel art by its classification, or by the size of the tiles (a sheet of 16 px tiles).
     pixelArt: (summary?.styles ?? []).includes('pixel-art') || description.sheet.cell <= 32,
+    views: summary?.views ?? [],
     elements: composed,
   };
 });

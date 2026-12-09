@@ -9,7 +9,7 @@
     "keyColor": "#ff00ff",
     "sha256": "d301225be8cb4cc93da1c02b632fd4fdf74d1a2524f86aba21876b5a7f16be94"
   },
-  "at": "2026-12-09T12:38:45.174Z",
+  "at": "2026-12-09T16:21:14.406Z",
   "elements": [
     {
       "id": "car-green-right",
@@ -18,10 +18,10 @@
         "en": "Green car"
       },
       "group": "car-green",
-      "origin": "curated",
       "direction": "right",
       "roles": ["hero", "decor"],
       "tags": ["car", "vehicle", "green"],
+      "origin": "curated",
       "parts": [
         {
           "x": 578,
@@ -80,10 +80,10 @@
         "en": "Green car (left side)"
       },
       "group": "car-green",
-      "origin": "curated",
       "direction": "left",
       "roles": ["decor"],
       "tags": ["car", "vehicle", "green"],
+      "origin": "curated",
       "parts": [
         {
           "x": 527,
@@ -142,10 +142,10 @@
         "en": "Green car (from behind)"
       },
       "group": "car-green",
-      "origin": "curated",
       "direction": "back",
       "roles": ["decor"],
       "tags": ["car", "vehicle", "green"],
+      "origin": "curated",
       "parts": [
         {
           "x": 527,
@@ -188,10 +188,10 @@
         "en": "Green car (front)"
       },
       "group": "car-green",
-      "origin": "curated",
       "direction": "front",
       "roles": ["decor"],
       "tags": ["car", "vehicle", "green"],
+      "origin": "curated",
       "parts": [
         {
           "x": 561,
@@ -234,10 +234,10 @@
         "en": "Grey car"
       },
       "group": "car-grey",
-      "origin": "curated",
       "direction": "right",
       "roles": ["hero", "decor"],
       "tags": ["car", "vehicle", "grey"],
+      "origin": "curated",
       "parts": [
         {
           "x": 578,
@@ -296,10 +296,10 @@
         "en": "Grey car (left side)"
       },
       "group": "car-grey",
-      "origin": "curated",
       "direction": "left",
       "roles": ["decor"],
       "tags": ["car", "vehicle", "grey"],
+      "origin": "curated",
       "parts": [
         {
           "x": 527,
@@ -358,10 +358,10 @@
         "en": "Grey car (from behind)"
       },
       "group": "car-grey",
-      "origin": "curated",
       "direction": "back",
       "roles": ["decor"],
       "tags": ["car", "vehicle", "grey"],
+      "origin": "curated",
       "parts": [
         {
           "x": 527,
@@ -404,10 +404,10 @@
         "en": "Grey car (front)"
       },
       "group": "car-grey",
-      "origin": "curated",
       "direction": "front",
       "roles": ["decor"],
       "tags": ["car", "vehicle", "grey"],
+      "origin": "curated",
       "parts": [
         {
           "x": 561,
@@ -450,10 +450,10 @@
         "en": "Orange car"
       },
       "group": "car-orange",
-      "origin": "curated",
       "direction": "right",
       "roles": ["hero", "decor"],
       "tags": ["car", "vehicle", "orange"],
+      "origin": "curated",
       "parts": [
         {
           "x": 578,
@@ -512,10 +512,10 @@
         "en": "Orange car (left side)"
       },
       "group": "car-orange",
-      "origin": "curated",
       "direction": "left",
       "roles": ["decor"],
       "tags": ["car", "vehicle", "orange"],
+      "origin": "curated",
       "parts": [
         {
           "x": 527,
@@ -574,10 +574,10 @@
         "en": "Orange car (from behind)"
       },
       "group": "car-orange",
-      "origin": "curated",
       "direction": "back",
       "roles": ["decor"],
       "tags": ["car", "vehicle", "orange"],
+      "origin": "curated",
       "parts": [
         {
           "x": 527,
@@ -620,10 +620,10 @@
         "en": "Orange car (front)"
       },
       "group": "car-orange",
-      "origin": "curated",
       "direction": "front",
       "roles": ["decor"],
       "tags": ["car", "vehicle", "orange"],
+      "origin": "curated",
       "parts": [
         {
           "x": 561,
@@ -951,7 +951,604 @@
           "dy": 32
         }
       ]
+    },
+    {
+      "id": "planter-green-a",
+      "name": {
+        "fr": "Jardinière verte",
+        "en": "Green planter"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["planter", "flowerbed", "garden", "street"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 527,
+          "y": 68,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 544,
+          "y": 68,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 561,
+          "y": 68,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "planter-green-b",
+      "name": {
+        "fr": "Jardinière verte",
+        "en": "Green planter"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["planter", "flowerbed", "garden", "street"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 527,
+          "y": 85,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 544,
+          "y": 85,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 561,
+          "y": 85,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "planter-green-c",
+      "name": {
+        "fr": "Jardinière verte",
+        "en": "Green planter"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["planter", "flowerbed", "garden", "street"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 527,
+          "y": 102,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 544,
+          "y": 102,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 561,
+          "y": 102,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "planter-orange-a",
+      "name": {
+        "fr": "Jardinière orange",
+        "en": "Orange planter"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["planter", "flowerbed", "garden", "street"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 527,
+          "y": 119,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 544,
+          "y": 119,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 561,
+          "y": 119,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "planter-orange-b",
+      "name": {
+        "fr": "Jardinière orange",
+        "en": "Orange planter"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["planter", "flowerbed", "garden", "street"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 527,
+          "y": 136,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 544,
+          "y": 136,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 561,
+          "y": 136,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "planter-orange-c",
+      "name": {
+        "fr": "Jardinière orange",
+        "en": "Orange planter"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["planter", "flowerbed", "garden", "street"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 527,
+          "y": 153,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 544,
+          "y": 153,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 561,
+          "y": 153,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "planter-teal-a",
+      "name": {
+        "fr": "Jardinière turquoise",
+        "en": "Teal planter"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["planter", "flowerbed", "garden", "street"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 578,
+          "y": 68,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 595,
+          "y": 68,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 612,
+          "y": 68,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "planter-teal-b",
+      "name": {
+        "fr": "Jardinière turquoise",
+        "en": "Teal planter"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["planter", "flowerbed", "garden", "street"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 578,
+          "y": 85,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 595,
+          "y": 85,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 612,
+          "y": 85,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "planter-teal-c",
+      "name": {
+        "fr": "Jardinière turquoise",
+        "en": "Teal planter"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["planter", "flowerbed", "garden", "street"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 578,
+          "y": 102,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 595,
+          "y": 102,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 612,
+          "y": 102,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "sign-pole",
+      "name": {
+        "fr": "Poteau à panneaux",
+        "en": "Sign pole"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["sign", "pole", "street", "turquoise"],
+      "confidence": 0.72,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 153,
+          "y": 238,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 153,
+          "y": 255,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "sign-pole-front",
+      "name": {
+        "fr": "Poteau à panneaux",
+        "en": "Sign pole"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["sign", "pole", "street", "turquoise"],
+      "confidence": 0.72,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 170,
+          "y": 238,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 170,
+          "y": 255,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "market-stall-with-umbrella",
+      "name": {
+        "fr": "Stand avec parasol",
+        "en": "Market stall with umbrella"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["stall", "market", "umbrella", "orange"],
+      "confidence": 0.85,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 612,
+          "y": 238,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 612,
+          "y": 255,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "street-lamp-with-banner",
+      "name": {
+        "fr": "Lampadaire avec bannière",
+        "en": "Street lamp with banner"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["lamp", "street", "banner", "green"],
+      "confidence": 0.85,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 0,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 0,
+          "y": 289,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "street-lamp-front",
+      "name": {
+        "fr": "Lampadaire",
+        "en": "Street lamp"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["lamp", "street", "light"],
+      "confidence": 0.9,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 34,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 34,
+          "y": 289,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 34,
+          "y": 306,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 32
+        }
+      ]
+    },
+    {
+      "id": "street-lamp-with-banner-front",
+      "name": {
+        "fr": "Lampadaire avec bannière",
+        "en": "Street lamp with banner"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["lamp", "street", "banner", "green"],
+      "confidence": 0.85,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 51,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 51,
+          "y": 289,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "lamp-on-wooden-pole",
+      "name": {
+        "fr": "Lampe sur poteau en bois",
+        "en": "Lamp on wooden pole"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["lamp", "pole", "wood"],
+      "confidence": 0.85,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 119,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 119,
+          "y": 289,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 119,
+          "y": 306,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 32
+        }
+      ]
+    },
+    {
+      "id": "lamp-on-wooden-pole-front",
+      "name": {
+        "fr": "Lampe sur poteau en bois",
+        "en": "Lamp on wooden pole"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["lamp", "pole", "wood"],
+      "confidence": 0.85,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 136,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 136,
+          "y": 289,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 136,
+          "y": 306,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 32
+        }
+      ]
     }
   ],
-  "notes": "Reviewed by eye on the enlarged sheet. Cars: three colours (rows 16-17, 20-21, 24-25 profiles, 18-19, 22-23, 26-27 back and front); in each pair of profiles the first (column 31) looks left, the second (column 34) looks right. Tall trees: columns 31 to 36, rows 10-11."
+  "notes": "Reviewed by eye on the enlarged sheet. Cars: three colours (rows 16-17, 20-21, 24-25 profiles, 18-19, 22-23, 26-27 back and front); in each pair of profiles the first (column 31) looks left, the second (column 34) looks right. Tall trees: columns 31 to 36, rows 10-11. Planters: three tiles wide, one row each (green and orange in columns 31-33, rows 4-9; teal in columns 34-36, rows 4-6): each one is its own element, never grouped with the benches (GB-141). Added from the first real vision run (GB-140, `--promote`): street lamps with banner or wooden pole, double sign posts and the market stall; the merged pair of statues (35-36, 2-3) is left out, the detector cannot split two touching statues."
 }
