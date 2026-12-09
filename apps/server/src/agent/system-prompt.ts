@@ -7,6 +7,7 @@ import {
   type TemplateMeta,
 } from '@game-builder/shared';
 import { t } from '../i18n';
+import { viewLabel } from '../util/view-label';
 import { glossaryWords } from '../learning/glossary';
 import { renderPrompt } from './prompts';
 import { describeTheme } from './theme-context';
@@ -32,7 +33,7 @@ export function buildSystemPrompt(
     engine: custom
       ? (project.build?.engine ?? t(locale, 'server:base.engine'))
       : (meta?.engine ?? '-'),
-    dimension: project.dimension ?? '-',
+    dimension: project.dimension ? viewLabel(project, locale) : '-',
     genre: project.genre
       ? t(locale, `wizard:genre.choices.${project.genre}.label`, {}, project.genre)
       : '-',

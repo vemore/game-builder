@@ -30,7 +30,11 @@ describe('Wizard', () => {
 
   it('shows the first step with a one-sentence explanation per card, then advances after a pick', async () => {
     vi.spyOn(api, 'searchAssets').mockResolvedValue({ total: 0, entries: [] });
-    const answered: Project = { ...sampleProject, dimension: '2d', wizard: { dimension: '2d' } };
+    const answered: Project = {
+      ...sampleProject,
+      dimension: '2d',
+      wizard: { view: 'side', dimension: '2d' },
+    };
     const answer = vi
       .spyOn(api, 'answerWizard')
       .mockResolvedValue({ project: answered, step: null });
@@ -40,13 +44,16 @@ describe('Wizard', () => {
 
     // The title holds glossary words (2D, 3D): compare with the i18n text, not a literal.
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
-      i18n.t('wizard:dimension.title'),
+      i18n.t('wizard:view.title'),
     );
-    expect(screen.getByText(/comme dans un livre d'images/)).toBeInTheDocument();
+    // GB-110: three cards, the view comes first.
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    expect(screen.getByText(/il court et saute, comme Mario/)).toBeInTheDocument();
+    expect(screen.getByText(/comme dans Zelda/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('radio', { name: /2D/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /2D de côté/ }));
     await waitFor(() =>
-      expect(answer).toHaveBeenCalledWith('my-game', { stepId: 'dimension', value: '2d' }),
+      expect(answer).toHaveBeenCalledWith('my-game', { stepId: 'view', value: 'side' }),
     );
     await waitFor(() =>
       expect(
@@ -58,6 +65,31 @@ describe('Wizard', () => {
     expect(screen.queryByRole('radio', { name: /Course 3D/ })).toBeNull();
   });
 
+  it('lists only the genres of the view chosen (GB-110)', async () => {
+    vi.spyOn(api, 'searchAssets').mockResolvedValue({ total: 0, entries: [] });
+    function At({ view }: { view: string }) {
+      const [p, setP] = useState<Project>({
+        ...sampleProject,
+        dimension: view === '3d' ? '3d' : '2d',
+        wizard: { view, dimension: view === '3d' ? '3d' : '2d' },
+      });
+      return (
+        <Wizard project={p} onProjectChange={setP} onGenerated={vi.fn()} onGenerating={vi.fn()} />
+      );
+    }
+    const { unmount } = renderApp(<At view="topdown" />);
+    expect(
+      await screen.findByRole('radio', { name: /Aventure vue du dessus/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Arcade/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Autre idée/ })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Plateforme/ })).toBeNull();
+    unmount();
+    renderApp(<At view="side" />);
+    expect(await screen.findByRole('radio', { name: /Plateforme/ })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Aventure vue du dessus/ })).toBeNull();
+  });
+
   it('offers Low-poly and Cartoon 3D on the style step of a 3D game, then the themes of the picked style (GB-029)', async () => {
     vi.spyOn(api, 'searchAssets').mockResolvedValue({ total: 0, entries: [] });
     const project: Project = {
@@ -65,7 +97,7 @@ describe('Wizard', () => {
       dimension: '3d',
       genre: 'race-3d',
       templateId: 'explore-3d',
-      wizard: { dimension: '3d', genre: 'race-3d' },
+      wizard: { view: '3d', dimension: '3d', genre: 'race-3d' },
     };
     const themes = vi.spyOn(api, 'themes').mockResolvedValue({ themes: [] });
     const picked: Project = {
@@ -92,7 +124,7 @@ describe('Wizard', () => {
     );
     await waitFor(() =>
       expect(themes).toHaveBeenCalledWith(
-        { dimension: '3d', style: 'cartoon-3d', genre: 'race-3d' },
+        { dimension: '3d', style: 'cartoon-3d', genre: 'race-3d', view: '3d' },
         expect.anything(),
       ),
     );
@@ -138,7 +170,12 @@ describe('Wizard', () => {
       dimension: '2d',
       genre: 'custom',
       templateId: '_base',
-      wizard: { dimension: '2d', genre: 'custom', 'genre.customText': 'Une crêperie' },
+      wizard: {
+        view: 'side',
+        dimension: '2d',
+        genre: 'custom',
+        'genre.customText': 'Une crêperie',
+      },
     };
     vi.spyOn(api, 'ideaQuestions').mockResolvedValue({
       project,
@@ -188,7 +225,7 @@ describe('Wizard', () => {
       dimension: '2d',
       genre: 'custom',
       templateId: '_base',
-      wizard: { dimension: '2d', genre: 'custom', 'genre.customText': 'Un quiz' },
+      wizard: { view: 'side', dimension: '2d', genre: 'custom', 'genre.customText': 'Un quiz' },
     };
     vi.spyOn(api, 'ideaQuestions').mockRejectedValue(
       new ApiClientError('quota_paused', 'errors:quota_paused', 503),

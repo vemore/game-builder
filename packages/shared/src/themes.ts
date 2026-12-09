@@ -215,13 +215,21 @@ export type ThemeLayout = (typeof THEME_LAYOUTS)[number];
 export function themeLayoutFor(
   genre: string | undefined,
   views: readonly (typeof PACK_VIEWS)[number][],
+  view?: 'side' | 'topdown' | '3d',
 ): ThemeLayout {
   if (genre === 'arcade') return 'arcade';
   const own: ThemeLayout[] = views.filter(
     (v): v is 'side' | 'topdown' => v === 'side' || v === 'topdown',
   );
+  // The genre decides, then the view the child chose ("Autre idée", GB-110).
   const wanted: ThemeLayout | undefined =
-    genre === 'platformer' ? 'side' : genre === 'topdown-adventure' ? 'topdown' : undefined;
+    genre === 'platformer'
+      ? 'side'
+      : genre === 'topdown-adventure'
+        ? 'topdown'
+        : view === 'side' || view === 'topdown'
+          ? view
+          : undefined;
   if (wanted && own.includes(wanted)) return wanted;
   if (own.includes('side')) return 'side';
   return own[0] ?? 'side';

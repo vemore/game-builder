@@ -60,7 +60,7 @@ describe('wizard catalogue', () => {
     expect(isStepVisible(idea, { dimension: '2d', genre: 'platformer' })).toBe(false);
     expect(isStepVisible(idea, { dimension: '2d', genre: 'custom' })).toBe(true);
     expect(wizardStepsFor({ genre: 'arcade' }).map((s) => s.id)).toEqual([
-      'dimension',
+      'view',
       'genre',
       'style',
       'theme',
@@ -123,12 +123,32 @@ describe('wizard catalogue', () => {
     expect(arcade).toContain('enemies');
   });
 
+  it('starts with the view step and its three cards (GB-110)', () => {
+    expect(WIZARD_STEPS[0]?.id).toBe('view');
+    expect(WIZARD_STEPS[0]?.choices.map((c) => c.id)).toEqual(['side', 'topdown', '3d']);
+  });
+
+  it('lists the genres of each view (GB-110)', () => {
+    const genre = getWizardStep('genre');
+    const ids = (view: string) =>
+      visibleChoices(genre, { view, dimension: view === '3d' ? '3d' : '2d' }).map((c) => c.id);
+    expect(ids('side')).toEqual(['platformer', 'arcade', 'custom']);
+    expect(ids('topdown')).toEqual(['topdown-adventure', 'arcade', 'custom']);
+    expect(ids('3d')).toEqual(['race-3d', 'explore-3d', 'custom']);
+    expect(isValidAnswer(genre, 'platformer', { view: 'topdown', dimension: '2d' })).toBe(false);
+    expect(isValidAnswer(genre, 'arcade', { view: 'topdown', dimension: '2d' })).toBe(true);
+    expect(isValidAnswer(genre, 'arcade', { view: 'side', dimension: '2d' })).toBe(true);
+  });
+
   it('validates answers', () => {
     const rules = getWizardStep('rules');
     const answers = { dimension: '2d', genre: 'platformer' } as const;
     expect(isValidAnswer(rules, 'enemies,score', answers)).toBe(true);
     expect(isValidAnswer(rules, 'enemies,bogus', answers)).toBe(false);
-    expect(isValidAnswer(getWizardStep('dimension'), '4d', {})).toBe(false);
+    expect(isValidAnswer(getWizardStep('view'), '4d', {})).toBe(false);
+    expect(isValidAnswer(getWizardStep('view'), '2d', {})).toBe(false);
+    for (const v of ['side', 'topdown', '3d'])
+      expect(isValidAnswer(getWizardStep('view'), v, {})).toBe(true);
   });
 
   it('has FR and EN strings for every catalogue key, with identical key sets', () => {
@@ -150,17 +170,9 @@ describe('wizard catalogue', () => {
   });
 
   it('has the theme step between the style and the hero (GB-022)', () => {
-    expect(WIZARD_STEP_IDS).toEqual([
-      'dimension',
-      'genre',
-      'idea',
-      'style',
-      'theme',
-      'hero',
-      'rules',
-    ]);
+    expect(WIZARD_STEP_IDS).toEqual(['view', 'genre', 'idea', 'style', 'theme', 'hero', 'rules']);
     const steps = wizardStepsFor({ dimension: '2d', genre: 'platformer' }).map((s) => s.id);
-    expect(steps).toEqual(['dimension', 'genre', 'style', 'theme', 'hero', 'rules']);
+    expect(steps).toEqual(['view', 'genre', 'style', 'theme', 'hero', 'rules']);
     const theme = getWizardStep('theme');
     expect(theme).toMatchObject({ kind: 'single', allowCustomText: true, customValue: 'invented' });
     // The only static card is the invented theme; the pack themes come from the server.

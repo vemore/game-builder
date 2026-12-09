@@ -26,10 +26,11 @@
     }
   },
   "wizard": {
-    "dimension": {
-      "f1": "2D is like a picture book: you see the world from the side or from above. 3D adds depth, like in real life.",
+    "view": {
+      "f1": "2D is like a picture book: you see the world from the side (Mario) or from above (Zelda). 3D adds depth, like in real life.",
       "f2": "A 3D world is made of shapes described with numbers. Rendering turns them into a picture 60 times per second.",
-      "f3": "Mario is a 2D game, Minecraft is a 3D game. Both are loved: the idea is what matters most!"
+      "f3": "Mario is a 2D game, Minecraft is a 3D game. Both are loved: the idea is what matters most!",
+      "f4": "In 2D, in a side view game, gravity pulls the hero down; seen from above there is no \"down\": you move in every direction."
     },
     "genre": {
       "f1": "A game genre is a family: platformer, racing, adventure... Each family has its usual rules, and you can mix them!",

@@ -22,6 +22,7 @@
   "online_not_cc0": "This picture is not free to use: I can't put it in your game.",
   "online_unsupported": "I could not use this picture as a hero. Try another one.",
   "theme_unavailable": "This theme is not available for this style: please choose another one.",
+  "theme_view_mismatch": "This theme does not fit the view of your game: please choose another one.",
   "server_restarted": "The server restarted while the companion was working. Your game did not change: try again!",
   "turn_lost": "I couldn't find out how your request ended. Look at your game, or try again!",
   "turn_not_found": "The companion is no longer working on this request."

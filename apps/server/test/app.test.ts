@@ -49,7 +49,7 @@ async function createGenerated(): Promise<string> {
   expect(res.statusCode).toBe(201);
   const id = res.json().project.id as string;
   for (const [stepId, value] of [
-    ['dimension', '2d'],
+    ['view', 'side'],
     ['genre', 'platformer'],
   ]) {
     const r = await ctx.app.inject({

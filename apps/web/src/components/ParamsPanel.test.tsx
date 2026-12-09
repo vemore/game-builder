@@ -100,4 +100,46 @@ describe('ParamsPanel', () => {
     fireEvent.click(plain!);
     expect(onLiveChange).toHaveBeenCalledWith({ sky: 'plain' });
   });
+
+  it('renders the extra block in "L\'ambiance", even when the game has no look parameter', () => {
+    renderApp(
+      <ParamsPanel
+        projectId="my-game"
+        config={sampleConfig}
+        onLiveChange={vi.fn()}
+        onSaved={vi.fn()}
+        lookExtra={<p>Bloc du thème</p>}
+      />,
+    );
+    const group = screen.getByRole('group', { name: "L'ambiance" });
+    expect(group).toHaveTextContent('Bloc du thème');
+  });
+
+  it('puts the extra block at the top of an existing look group', () => {
+    const config: GameConfig = {
+      ...sampleConfig,
+      params: [
+        {
+          key: 'skyColor',
+          type: 'color',
+          group: 'look',
+          labelKey: 'params:test.skyColor.label',
+          explainKey: 'params:test.skyColor.explain',
+          default: '#ffffff',
+          value: '#ffffff',
+        },
+      ],
+    };
+    renderApp(
+      <ParamsPanel
+        projectId="my-game"
+        config={config}
+        onLiveChange={vi.fn()}
+        onSaved={vi.fn()}
+        lookExtra={<p>Bloc du thème</p>}
+      />,
+    );
+    const group = screen.getByRole('group', { name: "L'ambiance" });
+    expect(group.children[1]).toHaveTextContent('Bloc du thème');
+  });
 });

@@ -6,7 +6,7 @@ import type { i18n as I18nInstance } from 'i18next';
  * (GB-004) and at each wizard step. Texts live in `locales/{fr,en}/facts.json`:
  *
  *   activity.<reading|writing|thinking|validating>.<f1..fn>   what the companion is doing
- *   wizard.<dimension|genre|style|hero|rules>.<f1..fn>        the current wizard step
+ *   wizard.<view|genre|style|hero|rules>.<f1..fn>        the current wizard step
  *
  * Small API for other parts of the app:
  *   - `factActivityOf(chat.activity)` maps the chat activity to a fact activity;

@@ -3,6 +3,7 @@ export * from './step';
 export * from './game-config';
 export * from './assets';
 export * from './template';
+export * from './views';
 export * from './wizard';
 export * from './idea';
 export * from './api';

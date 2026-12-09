@@ -214,7 +214,12 @@ async function preflight(base, scenarios) {
   // exist for the style of the scenario (theme_unavailable), even when another style has it (GB-105).
   const themeCache = new Map();
   const themesFor = async (s) => {
-    const query = new URLSearchParams({ dimension: s.dimension, genre: s.genre, style: s.style });
+    const query = new URLSearchParams({
+      dimension: s.dimension,
+      genre: s.genre,
+      style: s.style,
+      view: viewOfScenario(s.genre, s.dimension),
+    });
     const key = query.toString();
     if (!themeCache.has(key))
       themeCache.set(
@@ -252,6 +257,12 @@ async function api(base, method, path, body) {
   return res.json();
 }
 
+/** View of a game of this genre for the first wizard step (GB-110); arcade is shown from the side. */
+function viewOfScenario(genre, dimension) {
+  if (dimension === '3d') return '3d';
+  return genre === 'topdown-adventure' ? 'topdown' : 'side';
+}
+
 /** Project built from the template exactly as the wizard does, then the scenario parameters. */
 async function createGame(base, scenario) {
   const { project } = await api(base, 'POST', '/api/projects', {
@@ -260,7 +271,7 @@ async function createGame(base, scenario) {
   });
   const id = project.id;
   for (const [stepId, value] of [
-    ['dimension', scenario.dimension],
+    ['view', viewOfScenario(scenario.genre, scenario.dimension)],
     ['genre', scenario.genre],
     ['style', scenario.style],
     // The theme of the packs of the style (the non-hero slots come from it at generation).

@@ -28,6 +28,11 @@
 //   5. a game whose theme changes after generation (GB-070) ends up with the very slots and colours
 //      of a game generated with that theme, for every theme of the library (sheet rectangles,
 //      squashed enemies, borrowed coins, ground tiles, skies). No browser needed.
+//   5b. themes follow the view (GB-110): a top-down-only theme is refused for a platformer
+//      (400 errors:theme_view_mismatch); the assistant opens on three view cards and the
+//      top-down view lists adventure, arcade and other idea only (skipped when apps/web/dist is stale).
+//   5c. the theme panel (GB-098): Régler > Changer de thème > another card repaints the game, the
+//      iframe reloads, assets.json has the new theme and the enemy still animates (skipped like 4).
 // Exit code 1 and the list of failures on any problem. Never touches the deployed data.
 import {
   appendFileSync,
@@ -145,6 +150,8 @@ const GAMES = {
   },
   topdown: {
     genre: 'topdown-adventure',
+    // GB-110: a theme with a top-down view (grassland only has the side view).
+    theme: 'space',
     values: { enemies: false, useLives: false, useTimer: false },
     keys: ['right'],
     held: ['ArrowRight'],
@@ -288,11 +295,17 @@ async function applySheetSlots(dataDir, id, sheets, game) {
   return picked;
 }
 
+/** View of a game of this genre for the first wizard step (GB-110). */
+function viewOfGame(genre, dimension = '2d') {
+  if (dimension === '3d') return '3d';
+  return genre === 'topdown-adventure' ? 'topdown' : 'side';
+}
+
 /** A themed game made as the wizard does it. */
 async function createThemedGame(base, game, dataDir) {
   const { project } = await api(base, 'POST', '/api/projects', { name: 'Test smoke', emoji: '🧪' });
   for (const [stepId, value] of [
-    ['dimension', game.dimension ?? '2d'],
+    ['view', viewOfGame(game.genre, game.dimension)],
     ['genre', game.genre],
     ['style', game.style ?? 'cartoon'],
     ['theme', game.theme ?? THEME],
@@ -521,7 +534,7 @@ async function playArcadeKeyedHero(
     emoji: '🧪',
   });
   for (const [stepId, value] of [
-    ['dimension', '2d'],
+    ['view', 'side'],
     ['genre', 'arcade'],
     ['style', 'pixel-art'],
     ['theme', THEME],
@@ -680,6 +693,151 @@ async function checkChatReattach(browser, base, dataDir) {
   return problems;
 }
 
+/** GB-110: a theme that exists only in another view is refused by the server (no browser). */
+async function checkThemeViews(base) {
+  console.log('== themes follow the view of the game (GB-110) ==');
+  const ids = async (genre) =>
+    (await api(base, 'GET', `/api/themes?dimension=2d&style=pixel-art&genre=${genre}`)).themes.map(
+      (t) => t.id,
+    );
+  const side = await ids('platformer');
+  const top = await ids('topdown-adventure');
+  const onlyTop = top.find((id) => !side.includes(id));
+  if (!onlyTop) {
+    console.log('  skipped: no pixel-art theme with a top-down view only in this library');
+    return;
+  }
+  const { project } = await api(base, 'POST', '/api/projects', { name: 'Vue', emoji: '🧪' });
+  for (const [stepId, value] of [
+    ['view', 'side'],
+    ['genre', 'platformer'],
+    ['style', 'pixel-art'],
+  ])
+    await api(base, 'POST', `/api/projects/${project.id}/wizard`, { stepId, value });
+  const res = await fetch(`${base}/api/projects/${project.id}/wizard`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ stepId: 'theme', value: onlyTop }),
+  });
+  const body = await res.json().catch(() => ({}));
+  check(
+    res.status === 400 && body.error?.messageKey === 'errors:theme_view_mismatch',
+    `the top-down theme "${onlyTop}" is refused for a platformer (${res.status} ${body.error?.messageKey})`,
+  );
+}
+
+/** GB-110: the first step of the assistant has three cards and filters the genres by view. */
+async function checkViewStep(browser, base) {
+  console.log('== assistant: the view comes first (GB-110) ==');
+  const problems = [];
+  const { project } = await api(base, 'POST', '/api/projects', { name: 'Vue 1', emoji: '🧪' });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  watch(page, 'view step', problems);
+  try {
+    await page.goto(`${base}/studio/${project.id}`);
+    await page.getByRole('radio', { name: /2D vue du dessus/ }).waitFor({ timeout: 20000 });
+    check((await page.getByRole('radio').count()) === 3, 'the first step has three cards');
+    await page.getByRole('radio', { name: /2D vue du dessus/ }).click();
+    await page.getByRole('radio', { name: /Aventure vue du dessus/ }).waitFor({ timeout: 10000 });
+    const names = await page
+      .getByRole('radio')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
+    check(
+      names.length === 3 &&
+        names.some((n) => /Aventure vue du dessus/.test(n)) &&
+        names.some((n) => /Arcade/.test(n)) &&
+        names.some((n) => /Autre idée/.test(n)),
+      `top-down view: adventure, arcade and other idea only (${names.length} cards)`,
+    );
+  } finally {
+    await page.close();
+  }
+  return problems;
+}
+
+/** GB-098: change the theme from Régler, the game reloads with the new theme (three kinds of game). */
+async function checkThemePanel(browser, base, dataDir) {
+  console.log('== studio: change the theme from Régler (GB-098) ==');
+  const problems = [];
+  const cases = [
+    { name: 'platformer', dimension: '2d', genre: 'platformer', style: 'pixel-art' },
+    { name: 'topdown', dimension: '2d', genre: 'topdown-adventure', style: 'pixel-art' },
+    { name: 'explore3d', dimension: '3d', genre: 'explore-3d', style: 'cartoon-3d' },
+  ];
+  for (const game of cases) {
+    const query = new URLSearchParams({
+      dimension: game.dimension,
+      genre: game.genre,
+      style: game.style,
+    });
+    const ids = (await api(base, 'GET', `/api/themes?${query}`)).themes.map((t) => t.id);
+    if (ids.length < 2) {
+      console.log(`  skipped ${game.name}: fewer than two themes in the library`);
+      continue;
+    }
+    const id = await createThemedGame(base, { ...game, values: {}, theme: ids[0] }, dataDir);
+    // The studio asks for the game config once the rules are answered (a finished wizard).
+    await api(base, 'POST', `/api/projects/${id}/wizard`, {
+      stepId: 'rules',
+      value: game.dimension === '3d' ? 'score' : 'reach-the-end',
+    });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    watch(page, `theme panel ${game.name}`, problems);
+    const shots = process.env.GB_SMOKE_SHOTS;
+    try {
+      await page.goto(`${base}/studio/${id}?gbtest=1`);
+      await page.getByRole('tab', { name: /Régler/ }).click({ timeout: 20000 });
+      const change = page.getByRole('button', { name: 'Changer de thème' });
+      const there = await change.waitFor({ timeout: 5000 }).then(
+        () => true,
+        () => false,
+      );
+      if (!there) {
+        console.log(
+          '  skipped: the built studio (apps/web/dist) has no theme panel, run npm run build',
+        );
+        problems.length = 0;
+        return problems;
+      }
+      const frame = await page.locator('iframe').first().elementHandle();
+      await change.click();
+      // Another theme than the current one: the first enabled card.
+      const cards = page.locator('.theme-picker .choice button.choice__pick:not([disabled])');
+      await cards.first().waitFor({ timeout: 15000 });
+      if (shots) await page.screenshot({ path: join(shots, `theme-panel-${game.name}-open.png`) });
+      await cards.first().click();
+      await page.waitForFunction((el) => !el.isConnected, frame, { timeout: 15000 });
+      check(true, `${game.name}: the game iframe reloaded after the theme change`);
+      const assets = JSON.parse(
+        readFileSync(join(dataDir, 'projects', id, 'game', 'assets.json'), 'utf8'),
+      );
+      check(
+        Boolean(assets.theme) && assets.theme !== ids[0],
+        `${game.name}: assets.json has the new theme (${ids[0]} -> ${assets.theme})`,
+      );
+      await page
+        .waitForFunction(() => Boolean(window.__gbtest), null, { timeout: 15000 })
+        .catch(() => null);
+      if (await page.evaluate(() => Boolean(window.__gbtest))) {
+        const read = () => page.evaluate(() => window.__gbtest.state());
+        const state = await waitForLevel(page, read);
+        check(!state.errors?.length, `${game.name}: the reloaded game has no error`);
+        // The enemy of the new theme animates when its slot says so.
+        const animatedEnemy = (assets.slots.enemy?.animation?.frames?.length ?? 0) > 1;
+        if (animatedEnemy)
+          check(
+            (state.phaser?.animations ?? []).includes('anim_enemy'),
+            `${game.name}: the reloaded game created anim_enemy`,
+          );
+      }
+      if (shots) await page.screenshot({ path: join(shots, `theme-panel-${game.name}-done.png`) });
+    } finally {
+      await page.close();
+    }
+  }
+  return problems;
+}
+
 async function checkThemeSwitches(base, dataDir) {
   console.log('== theme changed after generation ==');
   const seen = { rects: 0, hurt: 0, sky: 0, ground: 0 };
@@ -739,8 +897,9 @@ try {
   if (!themes.some((t) => t.id === THEME))
     throw new Error(`theme "${THEME}" is not in the asset index of ${assetsDir}`);
 
-  const only = process.env.GB_SMOKE_ONLY; // 'chat': only the chat reattach scenario (dev aid)
+  const only = process.env.GB_SMOKE_ONLY; // 'chat': only the chat reattach scenario, 'ui': only the studio pages of GB-110 / GB-098 (dev aid)
   if (!only) await checkThemeSwitches(studio.base, dataDir);
+  if (!only) await checkThemeViews(studio.base);
 
   // Headless needs no display; a stale DISPLAY makes the GPU process hang. Software WebGL.
   const { DISPLAY: _display, ...env } = process.env;
@@ -764,7 +923,11 @@ try {
     problems.push(...(await playDirect(browser, studio.base, id, slots, game)));
     problems.push(...(await playFromStudio(browser, studio.base, id, slots, game)));
   }
-  problems.push(...(await checkChatReattach(browser, studio.base, dataDir)));
+  if (only !== 'ui') problems.push(...(await checkChatReattach(browser, studio.base, dataDir)));
+  if (!only || only === 'ui') {
+    problems.push(...(await checkViewStep(browser, studio.base)));
+    problems.push(...(await checkThemePanel(browser, studio.base, dataDir)));
+  }
   if (!only) {
     problems.push(...(await playArcadeKeyedHero(browser, studio.base)));
     problems.push(...(await playArcadeKeyedHero(browser, studio.base, 'kenney-pixel-shmup/0004')));

@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
+import type { Project } from '@game-builder/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { IDLE_ACTIVITY } from '../hooks/chatActivity';
 import type { ChatController } from '../hooks/useChat';
@@ -20,6 +21,19 @@ vi.mock('../api/client', () => ({
       files: [],
     }),
     templates: vi.fn().mockResolvedValue([]),
+    themes: vi.fn().mockResolvedValue({
+      themes: [
+        {
+          id: 'desert',
+          dimension: '2d',
+          style: 'pixel-art',
+          views: ['side'],
+          mainPack: 'p',
+          packs: ['p'],
+          preview: { kind: '2d', pixelated: true, ground: [], items: [], decor: [], pictures: [] },
+        },
+      ],
+    }),
     credits: vi.fn().mockResolvedValue({ credits: [] }),
     files: vi.fn().mockResolvedValue([]),
     codeView: vi.fn().mockResolvedValue({ step: null, files: [] }),
@@ -42,10 +56,10 @@ const chat = (overrides: Partial<ChatController> = {}): ChatController => ({
   ...overrides,
 });
 
-const companion = (c: ChatController) =>
+const companion = (c: ChatController, project: Project = sampleProject) =>
   renderApp(
     <Companion
-      project={sampleProject}
+      project={project}
       projectId="my-game"
       config={sampleConfig}
       steps={sampleSteps}
@@ -100,5 +114,53 @@ describe('Companion in advanced mode', () => {
     expect(
       await screen.findByRole('radio', { name: /Le code expliqué|code/i, checked: true }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('Companion theme panel (GB-098)', () => {
+  const catalogue: Project = {
+    ...sampleProject,
+    dimension: '2d',
+    genre: 'platformer',
+    style: 'pixel-art',
+    theme: 'desert',
+    templateId: 'platformer-2d',
+    wizard: { view: 'side', dimension: '2d', genre: 'platformer', style: 'pixel-art' },
+  };
+  const openSliders = () => fireEvent.click(screen.getByRole('tab', { name: /Régler/ }));
+
+  it('shows the theme in "L\'ambiance" of the Régler tab, even without a look slider', async () => {
+    companion(chat(), catalogue);
+    openSliders();
+    const group = screen.getByRole('group', { name: "L'ambiance" });
+    expect(group).toHaveTextContent('Thème actuel');
+    expect(await screen.findByRole('button', { name: 'Changer de thème' })).toBeEnabled();
+  });
+
+  it('is disabled while the companion works', async () => {
+    companion(chat({ streaming: true }), catalogue);
+    openSliders();
+    expect(await screen.findByRole('button', { name: 'Changer de thème' })).toBeDisabled();
+  });
+
+  it('sends a request to the companion for a game the AI wrote', async () => {
+    const send = vi.fn();
+    companion(chat({ send }), {
+      ...catalogue,
+      genre: 'custom',
+      templateId: '_base',
+      build: { status: 'built' },
+      theme: 'forest',
+    });
+    openSliders();
+    fireEvent.click(await screen.findByRole('button', { name: 'Changer de thème' }));
+    fireEvent.click(await screen.findByRole('radio', { name: /Désert/ }));
+    expect(send).toHaveBeenCalledWith(expect.stringContaining('Désert'));
+  });
+
+  it('is hidden for an arcade game', () => {
+    companion(chat(), { ...catalogue, genre: 'arcade', templateId: 'arcade-canvas' });
+    openSliders();
+    expect(screen.queryByText('Thème actuel')).toBeNull();
   });
 });

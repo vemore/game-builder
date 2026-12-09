@@ -26,10 +26,11 @@
     }
   },
   "wizard": {
-    "dimension": {
-      "f1": "La 2D, c'est comme un livre d'images : on voit le monde de côté ou de dessus. La 3D ajoute la profondeur, comme dans la vraie vie.",
+    "view": {
+      "f1": "La 2D, c'est comme un livre d'images : on voit le monde de côté (Mario) ou de dessus (Zelda). La 3D ajoute la profondeur, comme dans la vraie vie.",
       "f2": "Un monde en 3D est fait de formes décrites avec des chiffres. Le rendu les transforme en image 60 fois par seconde.",
-      "f3": "Mario est un jeu en 2D, Minecraft un jeu en 3D. Les deux sont adorés : le plus important, c'est l'idée !"
+      "f3": "Mario est un jeu en 2D, Minecraft un jeu en 3D. Les deux sont adorés : le plus important, c'est l'idée !",
+      "f4": "En 2D, dans un jeu vu de côté, la gravité fait tomber le héros ; vu du dessus, il n'y a pas de « bas » : on avance dans toutes les directions."
     },
     "genre": {
       "f1": "Un genre de jeu, c'est une famille : plateforme, course, aventure… Chaque famille a ses règles habituelles, et on peut les mélanger !",

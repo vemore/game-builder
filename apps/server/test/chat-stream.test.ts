@@ -66,7 +66,7 @@ async function createGenerated(): Promise<string> {
   });
   const id = ((await created.json()) as { project: { id: string } }).project.id;
   for (const [stepId, value] of [
-    ['dimension', '2d'],
+    ['view', 'side'],
     ['genre', 'platformer'],
   ]) {
     await api(`/api/projects/${id}/wizard`, {

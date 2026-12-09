@@ -370,7 +370,7 @@ describe('heroes API and online downloads', () => {
     });
     const id = created.json().project.id as string;
     for (const [stepId, value] of [
-      ['dimension', '2d'],
+      ['view', 'side'],
       ['genre', 'platformer'],
     ]) {
       await ctx.app.inject({

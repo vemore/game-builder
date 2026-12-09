@@ -14,6 +14,7 @@ import { FilesPanel } from './FilesPanel';
 import { HistoryTimeline } from './HistoryTimeline';
 import { LearnPanel } from './LearnPanel';
 import { ParamsPanel } from './ParamsPanel';
+import { ThemePicker, themePickerMode } from './ThemePicker';
 
 type Tab = 'chat' | 'sliders' | 'history' | 'learn' | 'files';
 const TABS: { id: Tab; emoji: string }[] = [
@@ -38,6 +39,8 @@ interface CompanionProps {
   onHeroSet: () => void;
   onCodeEdited: (result: CodeEditResponse) => void | Promise<void>;
   onCodeUndo: (step: Step) => Promise<void>;
+  /** The server changed the theme of the game (Régler, GB-098): reload the game, refresh the rest. */
+  onThemeChanged?: (project: Project, step: Step | null) => void;
   /** "Autre idée": the game is still the neutral base (GB-003); `onBuild` asks the AI to build it. */
   buildPending?: boolean;
   onBuild?: () => void;
@@ -58,6 +61,7 @@ export function Companion({
   onHeroSet,
   onCodeEdited,
   onCodeUndo,
+  onThemeChanged,
   buildPending = false,
   onBuild,
 }: CompanionProps) {
@@ -79,6 +83,17 @@ export function Companion({
     setFilesFocus((f) => ({ stepId: step.id, n: (f?.n ?? 0) + 1 }));
     setTab('files');
   };
+  // A game the AI wrote: the companion changes its theme, the panel only asks (GB-098).
+  const askTheme = (themeId: string, customText?: string) => {
+    const theme = t(`wizard:theme.choices.${themeId}.label`, { defaultValue: themeId });
+    chat.send(
+      customText
+        ? t('studio:theme.changeRequestInvented', { text: customText })
+        : t('studio:theme.changeRequest', { theme }),
+    );
+    setTab('chat');
+  };
+  const themeMode = themePickerMode(project);
   const openExplainedCode = () => {
     setWantCode(true);
     setTab('learn');
@@ -143,6 +158,20 @@ export function Companion({
           config={config}
           onLiveChange={onLiveChange}
           onSaved={onSaved}
+          lookExtra={
+            themeMode
+              ? (flush) => (
+                  <ThemePicker
+                    beforeChange={flush}
+                    project={project}
+                    busy={chat.streaming}
+                    mode={themeMode}
+                    onChanged={(p, step) => onThemeChanged?.(p, step)}
+                    onAskCompanion={askTheme}
+                  />
+                )
+              : undefined
+          }
         />
       </div>
       <div

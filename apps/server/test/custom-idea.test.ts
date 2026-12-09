@@ -132,7 +132,7 @@ async function chat(id: string, payload: Record<string, unknown>): Promise<ChatE
 async function ideaProject(): Promise<string> {
   const res = await post('/api/projects', { name: 'Crêperie', emoji: '🥞' });
   const id = res.json().project.id as string;
-  await answer(id, { stepId: 'dimension', value: '2d' });
+  await answer(id, { stepId: 'view', value: 'side' });
   const p = await answer(id, {
     stepId: 'genre',
     value: 'custom',
@@ -168,7 +168,7 @@ describe('"Autre idée": questions, custom rules, generation from scratch (GB-00
   it('asks questions about the idea once and keeps them', async () => {
     const res = await post('/api/projects', { name: 'Chat volant', emoji: '🐱' });
     const id = res.json().project.id as string;
-    await answer(id, { stepId: 'dimension', value: '2d' });
+    await answer(id, { stepId: 'view', value: 'side' });
     await answer(id, { stepId: 'genre', value: 'custom', customText: 'Un chat qui vole' });
     answers = [json(QUESTIONS)];
     const first = await post(`/api/projects/${id}/idea/questions`, { locale: 'fr' });
@@ -197,7 +197,7 @@ describe('"Autre idée": questions, custom rules, generation from scratch (GB-00
   it('tells the child to wait while the quota guard pauses the AI (no breakout fallback)', async () => {
     const res = await post('/api/projects', { name: 'Quiz', emoji: '❓' });
     const id = res.json().project.id as string;
-    await answer(id, { stepId: 'dimension', value: '2d' });
+    await answer(id, { stepId: 'view', value: 'side' });
     await answer(id, { stepId: 'genre', value: 'custom', customText: 'Un jeu de quiz' });
     guard.reportRateLimitError(`usage limit reached|${Math.floor(Date.now() / 1000) + 3600}`);
     const paused = await post(`/api/projects/${id}/idea/questions`, { locale: 'fr' });

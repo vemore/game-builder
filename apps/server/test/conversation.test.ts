@@ -110,7 +110,7 @@ async function generated(): Promise<string> {
   });
   const id = res.json().project.id as string;
   for (const [stepId, value] of [
-    ['dimension', '2d'],
+    ['view', 'side'],
     ['genre', 'platformer'],
   ]) {
     await ctx.app.inject({

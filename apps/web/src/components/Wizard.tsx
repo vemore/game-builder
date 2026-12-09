@@ -2,16 +2,16 @@ import {
   INVENTED_THEME_ID,
   WIZARD_STEPS,
   WIZARD_STEP_IDS,
-  previewFor,
   readThemeSuggestion,
   validChoiceIds,
+  viewOf,
   visibleChoices,
   wizardStepsFor,
   type CustomRule,
   type IdeaAnswer,
   type Dimension,
+  type GameView,
   type GenerateResponse,
-  type PreviewRef,
   type Project,
   type ThemeChoice,
   type ThemeSuggestion,
@@ -19,7 +19,7 @@ import {
   type WizardChoice,
   type WizardStep,
 } from '@game-builder/shared';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { errorKeyOf, isApiError } from '../api/errors';
@@ -27,19 +27,12 @@ import { translateErrorKey } from '../i18n/keys';
 import { DidYouKnow, GlossaryText } from '../learning';
 import { CustomRules, IdeaQuestions } from './IdeaSteps';
 import { HeroStep, chosenHero } from './HeroStep';
-import { PreviewMedia } from './PreviewMedia';
-import { ThemeScene } from './ThemeScene';
+import { ChoiceCard, type WizardPreview } from './ChoiceCard';
 import { SheetPicture } from './SheetPicture';
 import { Spinner } from './Spinner';
+import { ThemeCards } from './ThemeCards';
 
-/** What the right panel shows while the child looks at a card (hover, focus) or after a pick. */
-export interface WizardPreview {
-  preview: PreviewRef;
-  label: string;
-  explain: string;
-  /** A theme card: the right panel plays its live scene instead of a recorded preview. */
-  scene?: ThemeChoice;
-}
+export type { WizardPreview };
 
 interface WizardProps {
   project: Project;
@@ -56,6 +49,12 @@ function toAnswers(project: Project): WizardAnswers {
   for (const id of WIZARD_STEP_IDS) {
     const value = project.wizard[id];
     if (value !== undefined) answers[id] = value;
+  }
+  // GB-110: `dimension` follows the view; an older project has its view deduced from its genre.
+  if (project.wizard.dimension !== undefined) answers.dimension = project.wizard.dimension;
+  if (!answers.view) {
+    const view = viewOf({ ...project.wizard, genre: project.genre, dimension: project.dimension });
+    if (view) answers.view = view;
   }
   if (!answers.dimension && project.dimension) answers.dimension = project.dimension;
   return answers;
@@ -111,18 +110,19 @@ export function Wizard({
   // Theme step: the themes of the (dimension, style), with their live scenes (GB-022).
   const themeStep = step.id === 'theme';
   const dimension = answers.dimension as Dimension | undefined;
+  const view = answers.view as GameView | undefined;
   useEffect(() => {
     if (!themeStep || !answers.style) return;
     const controller = new AbortController();
     setThemes(null);
     api
-      .themes({ dimension, style: answers.style, genre: answers.genre }, controller.signal)
+      .themes({ dimension, style: answers.style, genre: answers.genre, view }, controller.signal)
       .then((res) => setThemes(res.themes))
       .catch((e: unknown) => {
         if (!(e instanceof DOMException && e.name === 'AbortError')) setThemes([]);
       });
     return () => controller.abort();
-  }, [themeStep, dimension, answers.style, answers.genre]);
+  }, [themeStep, dimension, view, answers.style, answers.genre]);
 
   // "Autre idée": the companion proposes the theme that fits the idea (cached in the project).
   const cachedSuggestion = project.wizard['idea.theme'];
@@ -385,6 +385,7 @@ export function Wizard({
           onText={setThemeText}
           busy={busy}
           dimension={dimension}
+          view={view}
           choices={choices}
           onPick={pickTheme}
           onPreview={onPreview}
@@ -409,6 +410,7 @@ export function Wizard({
               selected={isSelected(choice)}
               disabled={busy}
               dimension={answers.dimension as Dimension | undefined}
+              view={view}
               genre={answers.genre}
               visualStyle={answers.style}
               onPreview={onPreview}
@@ -453,6 +455,7 @@ export function Wizard({
                   selected={rules.includes(rule.id)}
                   disabled={busy}
                   dimension={answers.dimension as Dimension | undefined}
+                  view={view}
                   onPreview={onPreview}
                   onClick={() => toggleRule(rule.id)}
                 />
@@ -489,6 +492,7 @@ export function Wizard({
           project={project}
           mode={heroMode}
           dimension={answers.dimension as Dimension | undefined}
+          view={view}
           genre={answers.genre}
           theme={answers.theme}
           style={answers.style}
@@ -629,254 +633,5 @@ export function Wizard({
           )}
       </footer>
     </div>
-  );
-}
-
-interface ChoiceCardProps {
-  choice: WizardChoice;
-  /** Literal texts (custom rules written by the AI) instead of the i18n keys of the choice. */
-  text?: { label: string; explain: string };
-  index: number;
-  kind: 'single' | 'multi';
-  stepId: string;
-  selected: boolean;
-  disabled: boolean;
-  dimension: Dimension | undefined;
-  /** Genre chosen earlier: the style clips are shown on its scene. */
-  genre?: string | undefined;
-  /** Style chosen earlier: the 3D rule clips follow it (cartoon-3d outline). */
-  visualStyle?: string | undefined;
-  onPreview: ((preview: WizardPreview | null) => void) | undefined;
-  onClick: () => void;
-  /** Theme card: live scene shown in the art area. */
-  scene?: ThemeChoice;
-  /** Short label of a badge shown instead of "Choisi" (the companion's proposal). */
-  badge?: string;
-}
-
-/**
- * "Illustration first" card (GB-001, GB-018): the whole card is clickable (mouse, touch), but only
- * its "Choisir" button takes the keyboard focus, so the glossary words in the card are reachable.
- * The button carries the radio/checkbox role; its click bubbles to the card.
- *
- * Illustration-first description: a big 16:9 preview on top (animation recorded from the real
- * template, or an illustration), then the title and the one-sentence explanation. Custom rules
- * written by the AI have no recording: they get a coloured tile with their emoji.
- */
-function ChoiceCard({
-  choice,
-  text,
-  index,
-  kind,
-  stepId,
-  selected,
-  disabled,
-  dimension,
-  genre,
-  visualStyle,
-  onPreview,
-  onClick,
-  scene,
-  badge,
-}: ChoiceCardProps) {
-  const { t } = useTranslation();
-  const preview = text ? null : previewFor(stepId, choice.id, dimension, genre, visualStyle);
-  const label = text ? text.label : t(choice.labelKey);
-  const explain = text ? text.explain : t(choice.explainKey);
-  const show = () =>
-    preview && onPreview?.({ preview, label, explain, ...(scene ? { scene } : {}) });
-  const hide = () => onPreview?.(null);
-  // The pointer may already be over the card when it mounts (no mouseenter fires then):
-  // the first pointermove shows the preview, once per hover.
-  const shown = useRef(false);
-  const showOnce = () => {
-    if (shown.current) return;
-    shown.current = true;
-    show();
-  };
-  return (
-    <div
-      className={`choice${selected ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}`}
-      style={{ ['--i' as string]: index }}
-      onClick={() => {
-        if (!disabled) onClick();
-      }}
-      onPointerEnter={showOnce}
-      onPointerMove={showOnce}
-      onPointerLeave={() => {
-        shown.current = false;
-        hide();
-      }}
-      onFocus={show}
-      onBlur={hide}
-    >
-      <span className="choice__art" aria-hidden="true">
-        {scene ? (
-          <ThemeScene choice={scene} />
-        ) : preview && preview.kind !== 'scene' ? (
-          <PreviewMedia preview={preview} className="choice__media" />
-        ) : (
-          <span className="choice__emoji">{choice.emoji}</span>
-        )}
-      </span>
-      <span className="choice__body">
-        <span className="choice__label">
-          <GlossaryText text={label} />
-        </span>
-        <span className="choice__explain">
-          <GlossaryText text={explain} />
-        </span>
-        <button
-          type="button"
-          role={kind === 'multi' ? 'checkbox' : 'radio'}
-          aria-checked={selected}
-          aria-label={label}
-          className="btn choice__pick"
-          disabled={disabled}
-        >
-          {selected ? t('wizard:ui.selected') : t('wizard:ui.pick')}
-        </button>
-      </span>
-      {selected && (
-        <span className={`choice__badge${badge ? ' choice__badge--suggested' : ''}`}>
-          {badge ?? (kind === 'multi' ? '✓' : t('wizard:ui.selected'))}
-        </span>
-      )}
-    </div>
-  );
-}
-
-interface ThemeCardsProps {
-  /** Themes of the style, null while loading. */
-  themes: ThemeChoice[] | null;
-  answers: WizardAnswers;
-  suggestion: ThemeSuggestion | null;
-  suggestionFailed: boolean;
-  custom: boolean;
-  /** `invented` while its description panel is open. */
-  picked: string | null;
-  text: string;
-  onText: (text: string) => void;
-  busy: boolean;
-  dimension: Dimension | undefined;
-  /** The static choices of the step (the invented theme). */
-  choices: WizardChoice[];
-  onPick: (id: string) => void;
-  onPreview: ((preview: WizardPreview | null) => void) | undefined;
-  onContinueInvented: () => void;
-  onContinueSuggested: () => void;
-}
-
-/**
- * The theme step (GB-022): one card per theme of the chosen style, each with a small live scene
- * of its own packs, then "Thème inventé" with a free description. With "Autre idée" the companion's
- * proposal comes first, pre-selected, with its reason.
- */
-function ThemeCards(props: ThemeCardsProps) {
-  const { t } = useTranslation();
-  const { themes, answers, suggestion, custom, picked, busy, dimension } = props;
-  const chosen = answers.theme;
-  const suggestedId = suggestion?.themeId;
-  const proposed = chosen === undefined ? suggestedId : undefined;
-  const ordered = useMemo(() => {
-    if (!themes) return [];
-    return [...themes].sort((a, b) => Number(b.id === suggestedId) - Number(a.id === suggestedId));
-  }, [themes, suggestedId]);
-  const invented = props.choices.find((c) => c.id === INVENTED_THEME_ID);
-  const inventedOpen = picked === INVENTED_THEME_ID || chosen === INVENTED_THEME_ID;
-  return (
-    <>
-      {custom && suggestion && chosen === undefined && (
-        <p className="theme-suggestion" role="status">
-          <strong>{t('wizard:ui.theme.suggested')}</strong>
-          {suggestion.reason
-            ? ` ${t('wizard:ui.theme.reason', { reason: suggestion.reason })}`
-            : ''}
-        </p>
-      )}
-      {custom && props.suggestionFailed && !suggestion && chosen === undefined && (
-        <p className="muted theme-note">{t('wizard:ui.theme.resting')}</p>
-      )}
-      {themes === null && <Spinner label={t('wizard:ui.theme.loading')} />}
-      {themes !== null && themes.length === 0 && (
-        <p className="muted theme-note">{t('wizard:ui.theme.none')}</p>
-      )}
-      <div
-        className="wizard-choices wizard-choices--single"
-        role="radiogroup"
-        aria-label={t('wizard:theme.title')}
-      >
-        {ordered.map((theme, i) => {
-          return (
-            <ChoiceCard
-              key={`${theme.style}-${theme.id}`}
-              choice={{
-                id: theme.id,
-                emoji: '🌍',
-                labelKey: `wizard:theme.choices.${theme.id}.label`,
-                explainKey: `wizard:theme.choices.${theme.id}.explain`,
-              }}
-              index={i}
-              kind="single"
-              stepId="theme"
-              selected={chosen === theme.id || proposed === theme.id}
-              disabled={busy}
-              dimension={dimension}
-              scene={theme}
-              {...(proposed === theme.id && chosen === undefined
-                ? { badge: t('wizard:ui.theme.suggested') }
-                : {})}
-              onPreview={props.onPreview}
-              onClick={() => props.onPick(theme.id)}
-            />
-          );
-        })}
-        {invented && (
-          <ChoiceCard
-            key={invented.id}
-            choice={invented}
-            index={ordered.length}
-            kind="single"
-            stepId="theme"
-            selected={chosen === INVENTED_THEME_ID || picked === INVENTED_THEME_ID}
-            disabled={busy}
-            dimension={dimension}
-            onPreview={props.onPreview}
-            onClick={() => props.onPick(INVENTED_THEME_ID)}
-          />
-        )}
-      </div>
-      {inventedOpen && (
-        <div className="wizard__custom">
-          <label htmlFor="theme-custom">{t('wizard:ui.theme.describeLabel')}</label>
-          <textarea
-            id="theme-custom"
-            rows={3}
-            maxLength={300}
-            value={props.text}
-            placeholder={t('wizard:ui.theme.describe')}
-            onChange={(e) => props.onText(e.target.value)}
-          />
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled={busy}
-            onClick={props.onContinueInvented}
-          >
-            {t('wizard:ui.next')}
-          </button>
-        </div>
-      )}
-      {!inventedOpen && proposed !== undefined && proposed !== INVENTED_THEME_ID && (
-        <button
-          type="button"
-          className="btn btn--primary"
-          disabled={busy}
-          onClick={props.onContinueSuggested}
-        >
-          {t('wizard:ui.next')} →
-        </button>
-      )}
-    </>
   );
 }

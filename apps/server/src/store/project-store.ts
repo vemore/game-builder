@@ -11,7 +11,11 @@ import {
   WIZARD_STEP_IDS,
   applyValues,
   assetUrl,
-  heroViewsFor,
+  dimensionOfView,
+  heroFitsProject,
+  viewOf,
+  viewsFor,
+  withDerivedDimension,
   computeThemeValues,
   computeWizardValues,
   getWizardStep,
@@ -48,6 +52,7 @@ import {
   type WizardAnswers,
   type WizardStepId,
   type Dimension,
+  type GameView,
   heroName,
   heroSlotValue,
   type Credit,
@@ -81,7 +86,7 @@ export interface ProjectStoreOptions {
   /** Hero index (defaults to the one of data/assets). */
   heroes?: HeroIndex;
   /** Themes of the asset packs (GB-022): without them any theme id is accepted and no slot is filled. */
-  themes?: Pick<ThemeCatalog, 'isAvailable'>;
+  themes?: Pick<ThemeCatalog, 'isAvailable' | 'availability'>;
   packs?: Pick<PackIndexStore, 'index'>;
   animations?: Pick<AnimationIndex, 'animations'>;
   now?: () => Date;
@@ -245,125 +250,228 @@ export class ProjectStore {
     id: string,
     req: WizardAnswerRequest,
   ): Promise<{ project: Project; step: Step | null }> {
-    return this.withLock(id, async () => {
-      const project = await this.get(id);
-      if (!(WIZARD_STEP_IDS as readonly string[]).includes(req.stepId)) {
-        throw invalid(`unknown wizard step ${req.stepId}`);
-      }
-      const stepId = req.stepId as WizardStepId;
-      const wizardStep = getWizardStep(stepId);
-      const answers = this.answersOf(project);
-      const value = wizardStep.kind === 'multi' ? normaliseMulti(req.value) : req.value;
-      if (!isValidAnswer(wizardStep, value, project.wizard)) {
-        throw invalid(`invalid answer "${req.value}" for step ${stepId}`);
-      }
-      if (wizardStep.kind === 'questions' && !req.ideaAnswers?.length) {
-        throw invalid('ideaAnswers expected for the idea step');
-      }
-      // A pack theme must exist for the style (the invented theme always does).
-      if (stepId === 'theme' && value !== INVENTED_THEME_ID && this.themes) {
-        const style = project.wizard.style;
-        if (!style || !(await this.themes.isAvailable(style, value))) {
-          throw new HttpError('invalid_request', `theme "${value}" is not available`, {
-            messageKey: 'errors:theme_unavailable',
-          });
-        }
-      }
+    return this.withLock(id, () => this.answerWizardLocked(id, req, { commit: true }));
+  }
 
-      const generated = this.isGenerated(id);
-      if (
-        generated &&
-        (stepId === 'dimension' || stepId === 'genre') &&
-        answers[stepId] !== value
-      ) {
-        throw conflict('dimension and genre cannot change once the game is generated');
-      }
+  /**
+   * Change the theme of a generated game from inside a companion turn (GB-098). Same rules and
+   * same repaint as the wizard answer, but nothing is committed: the end of the turn commits
+   * `project.json` and `game/` as one step, and a cancelled or failed turn discards them.
+   * Only call it from an AI turn: the project lock is already held by `ChatService.attempt`
+   * (the lock is not re-entrant, taking it again would block).
+   */
+  async applyThemeInTurn(
+    id: string,
+    req: { themeId: string; customText?: string },
+  ): Promise<Project> {
+    const { project } = await this.answerWizardLocked(
+      id,
+      {
+        stepId: 'theme',
+        value: req.themeId,
+        ...(req.customText ? { customText: req.customText } : {}),
+      },
+      { commit: false },
+    );
+    return project;
+  }
 
-      // New answers; later answers that became invalid are dropped (e.g. 2D -> 3D resets genre).
-      const wizard: Record<string, string> = { ...project.wizard, [stepId]: value };
-      const customKey = `${stepId}${CUSTOM_TEXT_SUFFIX}`;
-      const previousText = project.wizard[customKey];
-      const customValue = wizardStep.customValue ?? 'custom';
-      if (wizardStep.allowCustomText && value === customValue && req.customText?.trim()) {
-        wizard[customKey] = req.customText.trim();
-      } else if (wizardStep.allowCustomText && value !== customValue) {
-        delete wizard[customKey];
+  /** Body of {@link answerWizard}; the caller holds the project lock. */
+  private async answerWizardLocked(
+    id: string,
+    req: WizardAnswerRequest,
+    opts: { commit: boolean },
+  ): Promise<{ project: Project; step: Step | null }> {
+    const project = await this.get(id);
+    if (!(WIZARD_STEP_IDS as readonly string[]).includes(req.stepId)) {
+      throw invalid(`unknown wizard step ${req.stepId}`);
+    }
+    const stepId = req.stepId as WizardStepId;
+    const wizardStep = getWizardStep(stepId);
+    // GB-110: the record the rules read, with `dimension` following `view` and the view of an
+    // older project deduced from its genre (written back with this answer only).
+    const answers: Record<string, string | undefined> = withDerivedDimension({
+      ...project.wizard,
+    } as Record<string, string | undefined>);
+    const deduced = viewOf(project.wizard);
+    if (!answers.view && deduced) answers.view = deduced;
+    const value = wizardStep.kind === 'multi' ? normaliseMulti(req.value) : req.value;
+    if (!isValidAnswer(wizardStep, value, answers)) {
+      throw invalid(`invalid answer "${req.value}" for step ${stepId}`);
+    }
+    if (wizardStep.kind === 'questions' && !req.ideaAnswers?.length) {
+      throw invalid('ideaAnswers expected for the idea step');
+    }
+    const viewsBefore = viewsFor(
+      answers.genre,
+      answers.dimension as Dimension | undefined,
+      viewOf(answers),
+    );
+    // A pack theme must exist for the style and the view (the invented theme always does).
+    if (stepId === 'theme' && value !== INVENTED_THEME_ID && this.themes) {
+      const style = project.wizard.style;
+      const found = style ? await this.themes.availability(style, value, viewsBefore) : 'no_style';
+      if (found !== 'ok') {
+        throw new HttpError('invalid_request', `theme "${value}" is not available`, {
+          messageKey:
+            found === 'wrong_view' ? 'errors:theme_view_mismatch' : 'errors:theme_unavailable',
+        });
       }
-      // "The companion draws my hero": no picture chosen from the library or online.
-      if (stepId === 'hero' && value === 'generate') delete wizard[`${PENDING_SLOT_PREFIX}hero`];
-      // A new or different idea: the AI's questions, the answers and the custom rules are stale.
-      if (stepId === 'genre' && (answers.genre !== value || wizard[customKey] !== previousText)) {
-        for (const k of Object.values(IDEA_KEYS)) delete wizard[k];
-        delete wizard.idea;
-        if (answers.genre === 'custom' || value === 'custom') delete wizard.rules;
-      }
-      if (stepId === 'idea' && req.ideaAnswers) {
-        const before = wizard[IDEA_KEYS.answers];
-        wizard[IDEA_KEYS.answers] = JSON.stringify(req.ideaAnswers);
-        // Other answers: the custom rules (and the theme proposed for the idea) are stale.
-        if (before !== wizard[IDEA_KEYS.answers]) {
-          delete wizard[IDEA_KEYS.rules];
-          delete wizard[IDEA_KEYS.theme];
-          delete wizard.rules;
-        }
-      }
-      // The theme belongs to a (dimension, style): another one makes it stale (the hero stays).
-      if (
-        (stepId === 'dimension' || stepId === 'style') &&
-        answers[stepId] !== undefined &&
-        answers[stepId] !== value
-      ) {
-        delete wizard.theme;
-        delete wizard[`theme${CUSTOM_TEXT_SUFFIX}`];
+    }
+
+    const generated = this.isGenerated(id);
+    if (generated && stepId === 'genre' && answers.genre !== value) {
+      throw conflict('dimension and genre cannot change once the game is generated');
+    }
+    if (generated && stepId === 'view') {
+      const current = viewOf(answers);
+      const changes = current
+        ? current !== value
+        : dimensionOfView(value as GameView) !== project.dimension;
+      if (changes) throw conflict('the view cannot change once the game is generated');
+    }
+
+    // New answers; later answers that became invalid are dropped (e.g. 2D -> 3D resets genre).
+    const wizard: Record<string, string> = {
+      ...project.wizard,
+      ...(answers.view ? { view: answers.view } : {}),
+      [stepId]: value,
+    };
+    if (stepId === 'view') wizard.dimension = dimensionOfView(value as GameView);
+    const customKey = `${stepId}${CUSTOM_TEXT_SUFFIX}`;
+    const previousText = project.wizard[customKey];
+    const customValue = wizardStep.customValue ?? 'custom';
+    if (wizardStep.allowCustomText && value === customValue && req.customText?.trim()) {
+      wizard[customKey] = req.customText.trim();
+    } else if (wizardStep.allowCustomText && value !== customValue) {
+      delete wizard[customKey];
+    }
+    // "The companion draws my hero": no picture chosen from the library or online.
+    if (stepId === 'hero' && value === 'generate') delete wizard[`${PENDING_SLOT_PREFIX}hero`];
+    // A new or different idea: the AI's questions, the answers and the custom rules are stale.
+    if (stepId === 'genre' && (answers.genre !== value || wizard[customKey] !== previousText)) {
+      for (const k of Object.values(IDEA_KEYS)) delete wizard[k];
+      delete wizard.idea;
+      if (answers.genre === 'custom' || value === 'custom') delete wizard.rules;
+    }
+    if (stepId === 'idea' && req.ideaAnswers) {
+      const before = wizard[IDEA_KEYS.answers];
+      wizard[IDEA_KEYS.answers] = JSON.stringify(req.ideaAnswers);
+      // Other answers: the custom rules (and the theme proposed for the idea) are stale.
+      if (before !== wizard[IDEA_KEYS.answers]) {
+        delete wizard[IDEA_KEYS.rules];
         delete wizard[IDEA_KEYS.theme];
+        delete wizard.rules;
       }
-      const order = WIZARD_STEP_IDS.indexOf(stepId);
-      for (const later of WIZARD_STEP_IDS.slice(order + 1)) {
-        const current = wizard[later];
-        if (current === undefined) continue;
-        const valid = isValidAnswer(getWizardStep(later), current, wizard);
-        if (!valid) delete wizard[later];
-      }
-
-      const next = ProjectSchema.parse({
-        ...project,
-        ...this.derive(wizard as WizardAnswers, project),
-        wizard,
-        updatedAt: this.stamp(),
-      });
-      await this.writeProject(next);
-
-      // After generation, style / rules answers are applied to the live config right away.
-      if (generated && next.templateId && next.templateId !== CUSTOM_BASE_TEMPLATE) {
-        const meta = await this.templates.get(next.templateId);
-        if (meta) {
-          // No template rule reads the theme: answering it must not reset what the child moved.
-          if (stepId !== 'theme') {
-            const config = await this.readConfig(id);
-            const values = computeWizardValues(meta, wizard as WizardAnswers);
-            if (Object.keys(values).length) {
-              await this.writeConfig(id, applyLenient(config, values));
-            }
-          }
-          // A theme that changed (chosen, replaced, or dropped with the style) repaints the game.
-          if (project.wizard.theme !== wizard.theme) {
-            await this.reapplyTheme(id, meta, project.wizard, wizard);
-          }
+    }
+    // The theme belongs to a (view, style): another one makes it stale (the hero stays).
+    if (
+      (stepId === 'view' || stepId === 'style') &&
+      answers[stepId] !== undefined &&
+      answers[stepId] !== value
+    ) {
+      delete wizard.theme;
+      delete wizard[`theme${CUSTOM_TEXT_SUFFIX}`];
+      delete wizard[IDEA_KEYS.theme];
+    }
+    const order = WIZARD_STEP_IDS.indexOf(stepId);
+    for (const later of WIZARD_STEP_IDS.slice(order + 1)) {
+      const current = wizard[later];
+      if (current === undefined) continue;
+      const valid = isValidAnswer(getWizardStep(later), current, wizard);
+      if (!valid) delete wizard[later];
+    }
+    // A genre change on an older project can change the views the theme and the hero must have.
+    const viewsAfter = viewsFor(
+      wizard.genre,
+      wizard.dimension as Dimension | undefined,
+      viewOf(wizard),
+    );
+    if (viewsBefore.join() !== viewsAfter.join()) {
+      if (wizard.theme && wizard.theme !== INVENTED_THEME_ID && this.themes) {
+        const found = await this.themes.availability(wizard.style, wizard.theme, viewsAfter);
+        if (found !== 'ok') {
+          delete wizard.theme;
+          delete wizard[`theme${CUSTOM_TEXT_SUFFIX}`];
+          delete wizard[IDEA_KEYS.theme];
         }
       }
+      // A hero picked for another view (waiting for the game to exist) no longer fits.
+      const pending = wizard[`${PENDING_SLOT_PREFIX}hero`];
+      if (pending && !generated) {
+        const heroId = parseHeroId(pending);
+        const hero = heroId ? await this.heroes.get(heroId) : undefined;
+        if (
+          hero &&
+          !heroFitsProject(
+            hero,
+            wizard.genre,
+            wizard.dimension as Dimension | undefined,
+            viewOf(wizard),
+          )
+        ) {
+          delete wizard[`${PENDING_SLOT_PREFIX}hero`];
+          delete wizard.hero;
+        }
+      }
+    }
 
-      const step = await this.repo(id).commit(
-        { kind: 'wizard', title: this.wizardTitle(next, stepId, value) },
-        { allowEmpty: true },
-      );
-      return { project: next, step };
+    const next = ProjectSchema.parse({
+      ...project,
+      ...this.derive(wizard as WizardAnswers, project),
+      wizard,
+      updatedAt: this.stamp(),
     });
+    await this.writeProject(next);
+
+    // After generation, style / rules answers are applied to the live config right away.
+    if (generated && next.templateId && next.templateId !== CUSTOM_BASE_TEMPLATE) {
+      const meta = await this.templates.get(next.templateId);
+      if (meta) {
+        // No template rule reads the theme: answering it must not reset what the child moved.
+        if (stepId !== 'theme') {
+          const config = await this.readConfig(id);
+          const values = computeWizardValues(meta, wizard as WizardAnswers);
+          if (Object.keys(values).length) {
+            await this.writeConfig(id, applyLenient(config, values));
+          }
+        }
+        // A theme that changed (chosen, replaced, or dropped with the style) repaints the game.
+        if (project.wizard.theme !== wizard.theme) {
+          await this.reapplyTheme(id, meta, project.wizard, wizard);
+        }
+      }
+    }
+
+    if (!opts.commit) return { project: next, step: null };
+    const step = await this.repo(id).commit(
+      { kind: 'wizard', title: this.wizardTitle(next, stepId, value) },
+      { allowEmpty: true },
+    );
+    return { project: next, step };
   }
 
   async generate(id: string): Promise<{ project: Project; step: Step; config: GameConfig }> {
     return this.withLock(id, async () => {
-      const project = await this.get(id);
+      let project = await this.get(id);
       if (this.isGenerated(id)) throw conflict('game already generated');
+      // An older project may hold a theme of another view (GB-110): drop it rather than ship it.
+      const held = project.wizard.theme;
+      if (held && held !== INVENTED_THEME_ID && this.themes) {
+        const a = project.wizard as WizardAnswers;
+        const found = await this.themes.availability(
+          a.style,
+          held,
+          viewsFor(a.genre, a.dimension as Dimension | undefined, viewOf(a)),
+        );
+        if (found !== 'ok') {
+          const wizard = { ...project.wizard };
+          delete wizard.theme;
+          delete wizard[`theme${CUSTOM_TEXT_SUFFIX}`];
+          delete wizard[IDEA_KEYS.theme];
+          project = { ...project, wizard };
+        }
+      }
       const answers = this.answersOf(project);
       const templateId = project.templateId ?? resolveTemplateId(answers);
       if (!templateId) throw conflict('choose a genre first');
@@ -940,7 +1048,7 @@ export class ProjectStore {
       packs: new Map(index.packs.map((p) => [p.id, p])),
       entries: await this.assets.entries(),
       animations: await this.animations.animations(),
-      views: heroViewsFor(wizard.genre, '2d'),
+      views: viewsFor(wizard.genre, '2d', viewOf(wizard)),
     };
     Object.assign(picks, pickThemeSlots(source, wanted));
     // Top-down games walk on the ground tile of the theme (GB-057), when the template has one.
@@ -1052,7 +1160,8 @@ export class ProjectStore {
 
   private derive(answers: WizardAnswers, project: Project): Partial<Project> {
     const generated = this.isGenerated(project.id);
-    const dimension = (answers.dimension as Dimension | undefined) ?? null;
+    const dimension =
+      (withDerivedDimension({ ...answers }).dimension as Dimension | undefined) ?? null;
     return {
       dimension,
       genre: answers.genre ?? null,
@@ -1109,6 +1218,16 @@ export class ProjectStore {
 /** Same picture or animation (what a theme picks is identified by its first picture). */
 function sameSlot(a: AssetSlotsFile['slots'][string], b: AssetSlotsFile['slots'][string]): boolean {
   return a.url === b.url && a.animation?.id === b.animation?.id;
+}
+
+/** Hero id of a pending slot value (`slot.hero` in the wizard record), if it has one. */
+function parseHeroId(raw: string): string | undefined {
+  try {
+    const id = (JSON.parse(raw) as { heroId?: unknown }).heroId;
+    return typeof id === 'string' ? id : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function normaliseMulti(value: string): string {

@@ -6,7 +6,7 @@ import {
   type Step,
   pickText,
 } from '@game-builder/shared';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { errorKeyOf } from '../api/errors';
@@ -25,11 +25,19 @@ interface ParamsPanelProps {
   onLiveChange: (values: GameConfigValues) => void;
   /** Server answer after a persisted PATCH (already overlaid with newer pending values). */
   onSaved: (config: GameConfig, step: Step | null) => void;
+  /** Rendered at the top of the "look" group (L'ambiance), even when the game has no such sliders. */
+  lookExtra?: ReactNode | ((flush: () => Promise<void>) => ReactNode);
 }
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
-export function ParamsPanel({ projectId, config, onLiveChange, onSaved }: ParamsPanelProps) {
+export function ParamsPanel({
+  projectId,
+  config,
+  onLiveChange,
+  onSaved,
+  lookExtra,
+}: ParamsPanelProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const pending = useRef<GameConfigValues>({});
@@ -92,7 +100,12 @@ export function ParamsPanel({ projectId, config, onLiveChange, onSaved }: Params
     void flush();
   };
 
-  const groups = groupParams(config.params);
+  const paramGroups = groupParams(config.params);
+  // The extra block needs the "look" group, which a game without such sliders does not have.
+  const groups: [string, GameParam[]][] =
+    lookExtra && !paramGroups.some(([g]) => g === 'look')
+      ? [...paramGroups, ['look', []]]
+      : paramGroups;
   const uiLocale = useLocale();
 
   return (
@@ -122,6 +135,7 @@ export function ParamsPanel({ projectId, config, onLiveChange, onSaved }: Params
                 t('studio:sliders.groups.other'),
             })}
           </legend>
+          {group === 'look' && (typeof lookExtra === 'function' ? lookExtra(flush) : lookExtra)}
           {params.map((param) => (
             <ParamRow key={param.key} param={param} onChange={change} />
           ))}

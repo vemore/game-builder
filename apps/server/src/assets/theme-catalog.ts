@@ -1,7 +1,7 @@
 import {
   PACK_ROLE_ITEMS,
-  heroViewsFor,
   themeLayoutFor,
+  viewsFor,
   type AnimationEntry,
   type AssetManifestEntry,
   type PackEntry,
@@ -9,6 +9,7 @@ import {
   type ThemeChoice,
   type ThemeEntry,
   type ThemeLayout,
+  type GameView,
   type ThemeListQuery,
 } from '@game-builder/shared';
 import type { AnimationIndex } from './animation-index';
@@ -64,14 +65,31 @@ export class ThemeCatalog {
 
   /** True when a pack theme `id` exists for this style (the wizard refuses any other). */
   async isAvailable(style: string | undefined, id: string): Promise<boolean> {
+    return (await this.availability(style, id)) === 'ok';
+  }
+
+  /**
+   * Why a pack theme `id` can or cannot be used (GB-110): `no_style` when no theme of that id
+   * exists for the style, `wrong_view` when it exists but has none of the project `views`.
+   */
+  async availability(
+    style: string | undefined,
+    id: string,
+    views?: readonly GameView[],
+  ): Promise<'ok' | 'no_style' | 'wrong_view'> {
     const index = await this.index();
-    return index.themes.some((t) => t.id === id && (!style || t.style === style));
+    const theme = index.themes.find((t) => t.id === id && (!style || t.style === style));
+    if (!theme) return 'no_style';
+    if (views && !theme.views.some((v) => (views as readonly string[]).includes(v))) {
+      return 'wrong_view';
+    }
+    return 'ok';
   }
 
   /** Themes for a project, filtered on the views of its genre, richest first. */
   async list(query: ThemeListQuery): Promise<ThemeChoice[]> {
     const index = await this.index();
-    const wanted: readonly string[] = heroViewsFor(query.genre, query.dimension);
+    const wanted: readonly string[] = viewsFor(query.genre, query.dimension, query.view);
     const byId = new Map(index.packs.map((p) => [p.id, p]));
     const themes = index.themes
       .filter((t) => !query.dimension || t.dimension === query.dimension)
@@ -86,7 +104,7 @@ export class ThemeCatalog {
     const choices: ThemeChoice[] = [];
     for (const theme of themes) {
       const layout =
-        theme.dimension === '2d' ? themeLayoutFor(query.genre, theme.views) : undefined;
+        theme.dimension === '2d' ? themeLayoutFor(query.genre, theme.views, query.view) : undefined;
       choices.push(await this.choice(index, theme, layout));
     }
     return choices;

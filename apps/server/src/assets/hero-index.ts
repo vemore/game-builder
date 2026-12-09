@@ -7,6 +7,7 @@ import {
   type HeroSearchQuery,
   type HeroSearchResponse,
   heroFitsProject,
+  type GameView,
   heroSearchScore,
   suggestHeroWords,
 } from '@game-builder/shared';
@@ -55,9 +56,9 @@ export class HeroIndex {
   }
 
   /** Heroes that can play a project of this genre / dimension, best first. */
-  async forProject(genre: string | undefined, dimension: '2d' | '3d' | undefined) {
+  async forProject(genre: string | undefined, dimension: '2d' | '3d' | undefined, view?: GameView) {
     const all = await this.heroes();
-    return all.filter((h) => heroFitsProject(h, genre, dimension)).sort(compareHeroes);
+    return all.filter((h) => heroFitsProject(h, genre, dimension, view)).sort(compareHeroes);
   }
 
   /**
@@ -68,7 +69,7 @@ export class HeroIndex {
     query: HeroSearchQuery,
     fit?: (library: string) => 'theme' | 'compatible' | undefined,
   ): Promise<HeroSearchResponse> {
-    const fitting = await this.forProject(query.genre, query.dimension);
+    const fitting = await this.forProject(query.genre, query.dimension, query.view);
     const q = (query.q ?? '').trim();
     const scored = fitting
       .map((hero) => ({ hero, score: q ? heroSearchScore(hero, q) : 1 }))
