@@ -56,7 +56,7 @@ describe('GlossaryText', () => {
     const onPick = vi.fn();
     renderApp(
       <button type="button" onClick={onPick}>
-        <GlossaryText nested text="Une bibliothèque de héros" />
+        <GlossaryText text="Une bibliothèque de héros" />
       </button>,
     );
     fireEvent.click(screen.getByText('bibliothèque'));

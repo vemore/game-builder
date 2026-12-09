@@ -1337,10 +1337,6 @@ button {
   image-rendering: pixelated;
 }
 
-.hero-picker__note {
-  margin: 0 0 8px;
-}
-
 .hero-chosen__text {
   display: grid;
   gap: 4px;

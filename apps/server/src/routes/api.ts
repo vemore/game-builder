@@ -1,9 +1,10 @@
 import type { FastifyInstance } from 'fastify';
-import type { z } from 'zod';
+import { z } from 'zod';
 import type { QuotaGuard } from '@game-builder/quota';
 import {
   AnimationSearchQuerySchema,
   AssetSearchQuerySchema,
+  LocaleSchema,
   HeroSearchQuerySchema,
   PackIndexQuerySchema,
   ThemeListQuerySchema,
@@ -91,6 +92,8 @@ export interface ApiDeps {
   conversations: ConversationStore;
   thumbnails: ThumbnailStore;
 }
+
+const CreditsQuerySchema = z.object({ locale: LocaleSchema.optional() });
 
 function parse<S extends z.ZodType>(schema: S, data: unknown): z.infer<S> {
   const result = schema.safeParse(data);
@@ -316,7 +319,8 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
 
   app.get<IdParams>('/api/projects/:id/credits', async (req): Promise<CreditsResponse> => {
     store.checkId(req.params.id);
-    return { credits: await store.credits(req.params.id) };
+    const { locale } = parse(CreditsQuerySchema, req.query);
+    return { credits: await store.credits(req.params.id, locale) };
   });
 
   app.post<IdParams>('/api/projects/:id/uploads', async (req): Promise<UploadResponse> => {

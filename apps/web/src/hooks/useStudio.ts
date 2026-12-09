@@ -45,10 +45,13 @@ export function useStudio(projectId: string | undefined): StudioData {
       try {
         const loaded = await api.getProject(projectId);
         const [loadedConfig, loadedSteps] = await Promise.all([
-          api.getConfig(projectId).catch((e: unknown) => {
-            if (isApiError(e) && e.code === 'not_found') return null;
-            throw e;
-          }),
+          // No game yet (rules not chosen): the config does not exist, do not ask (GB-102).
+          loaded.wizard.rules === undefined
+            ? Promise.resolve(null)
+            : api.getConfig(projectId).catch((e: unknown) => {
+                if (isApiError(e) && e.code === 'not_found') return null;
+                throw e;
+              }),
           api.history(projectId).catch(() => [] as Step[]),
         ]);
         if (cancelled) return;
