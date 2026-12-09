@@ -1,6 +1,6 @@
 # GB-116 — Tour du compagnon perdu quand la connexion du navigateur coupe, message d'erreur générique
 
-- **Type** : Bug / UX · **Priorité** : Haute · **Statut** : à affiner
+- **Type** : Bug / UX · **Priorité** : Haute · **Statut** : prêt
 - **Origine** : test rapide de l'utilisateur, 2026-12-08 (projet `teff-c081`)
 
 ## Constat
@@ -17,6 +17,8 @@ Cause : la connexion SSE du chat s'est fermée côté navigateur (veille de l'ap
 
 ## Piste de correction
 
-1. **Diagnostic** : journaliser la raison de l'annulation (`signal.reason`) dans `ai_turn` ; message i18n dédié côté client quand le flux est coupé (« La connexion avec le compagnon a été perdue… ») avec le bouton « Réessayer ».
-2. **Robustesse** (à décider) : ne plus annuler le tour quand le client part ; le tour continue côté serveur et le client se rattache au flux (ou relit le résultat) à son retour.
-3. **Détails visibles** : afficher en plus un détail technique repliable (« Détails ») sous le message d'erreur, à décider.
+Décision du 2026-12-09 :
+
+1. **Le tour continue quand le client part** : `sse.onClientClose` n'annule plus le tour (seuls le bouton Arrêter, la suppression du projet et l'arrêt du serveur l'annulent). Le serveur garde les événements du tour en cours ; au retour, le client se rattache au flux (ou relit l'historique de conversation et l'état du tour) et recharge le jeu si une étape a été commitée.
+2. **Message clair** : coupure réseau côté client → clé i18n dédiée (« La connexion avec le compagnon a été coupée, il continue ton jeu… ») au lieu de `errors:internal`, avec le bouton « Réessayer » quand le tour a vraiment échoué.
+3. **Logs** : la raison de l'annulation (`signal.reason` : cancelled, shutdown, quota) et le détail des erreurs vont dans l'événement `ai_turn` ; pas de détail technique dans l'interface.

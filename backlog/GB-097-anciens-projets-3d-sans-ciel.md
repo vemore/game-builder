@@ -1,6 +1,6 @@
 # GB-097 — Anciens projets 3D : pas de slot `sky` ni de nom de ciel dans les crédits
 
-- **Type** : Amélioration · **Priorité** : Basse · **Statut** : à affiner
+- **Type** : Amélioration · **Priorité** : Basse · **Statut** : abandonné
 - **Origine** : workflow 2026-12-08
 
 ## Constat
@@ -9,4 +9,4 @@ Seuls les jeux 3D générés après GB-062 reçoivent le ciel (slot et `sky.js`)
 
 ## Piste de correction
 
-Question : étendre `refreshGames` (`game-refresh.ts`) pour copier `sky.js`, ajouter le slot et déduire le nom (`skyName`), ou laisser tel quel puisque ce sont des données de test ?
+Décision du 2026-12-09 : laisser tel quel. Les anciens projets sont des données de test, effaçables à volonté.

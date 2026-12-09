@@ -1,6 +1,6 @@
 # GB-098 — Aucune interface pour changer le thème d'un jeu déjà généré
 
-- **Type** : Fonctionnel · **Priorité** : Basse · **Statut** : à affiner
+- **Type** : Fonctionnel · **Priorité** : Basse · **Statut** : prêt
 - **Origine** : workflow 2026-12-08
 
 ## Constat
@@ -9,4 +9,7 @@ GB-070 réapplique le thème côté serveur (`POST /api/projects/:id/wizard`), m
 
 ## Piste de correction
 
-Question : où placer le choix (étape Thème dans « L'ambiance » du panneau Régler, ou via le compagnon) ?
+Décision du 2026-12-09 :
+
+- ajouter le choix du thème dans « L'ambiance » du panneau Régler (mêmes cartes et mêmes aperçus que l'étape Thème de l'assistant, filtrés par style et par vue), qui appelle la réapplication de GB-070 puis `reloadGame()` ;
+- le compagnon peut aussi changer le thème quand l'enfant le lui demande (outil appelant le même service).
