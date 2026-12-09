@@ -28,7 +28,10 @@ export type WizardStepId = (typeof WIZARD_STEP_IDS)[number];
 
 export const GENRE_IDS = [
   'platformer',
+  'side-race',
   'topdown-adventure',
+  'maze',
+  'topdown-shooter',
   'arcade',
   'race-3d',
   'explore-3d',
@@ -159,10 +162,27 @@ export const WIZARD_STEPS: readonly WizardStep[] = [
         views: ['side'],
         templates: ['platformer-2d'],
       }),
+      // GB-127: a kart race seen from the side.
+      choice('genre', 'side-race', '🏁', {
+        dimensions: ['2d'],
+        views: ['side'],
+        templates: ['race-2d'],
+      }),
       choice('genre', 'topdown-adventure', '🗺️', {
         dimensions: ['2d'],
         views: ['topdown'],
         templates: ['topdown-2d'],
+      }),
+      // GB-127: find the way out of a maze; shoot the waves of monsters (both seen from above).
+      choice('genre', 'maze', '🌀', {
+        dimensions: ['2d'],
+        views: ['topdown'],
+        templates: ['maze-2d'],
+      }),
+      choice('genre', 'topdown-shooter', '🎯', {
+        dimensions: ['2d'],
+        views: ['topdown'],
+        templates: ['shooter-2d'],
       }),
       // The arcade games (brick breaker, dodge) are neither side nor top-down: both 2D views.
       choice('genre', 'arcade', '🕹️', {
@@ -239,17 +259,40 @@ export const WIZARD_STEPS: readonly WizardStep[] = [
     explainKey: 'wizard:rules.explain',
     choices: [
       choice('rules', 'collect-coins', '🪙', {
-        templates: ['platformer-2d', 'topdown-2d', 'explore-3d'],
+        templates: [
+          'platformer-2d',
+          'topdown-2d',
+          'explore-3d',
+          'race-2d',
+          'maze-2d',
+          'shooter-2d',
+        ],
       }),
+      // The side race always ends at its finish line: no "reach the end" choice there.
       choice('rules', 'reach-the-end', '🏁', {
-        templates: ['platformer-2d', 'topdown-2d', 'explore-3d'],
+        templates: ['platformer-2d', 'topdown-2d', 'explore-3d', 'maze-2d', 'shooter-2d'],
       }),
       choice('rules', 'enemies', '👹', {
-        templates: ['platformer-2d', 'topdown-2d', 'arcade-canvas'],
+        templates: [
+          'platformer-2d',
+          'topdown-2d',
+          'arcade-canvas',
+          'race-2d',
+          'maze-2d',
+          'shooter-2d',
+        ],
       }),
       choice('rules', 'score', '⭐'),
       choice('rules', 'lives', '❤️', {
-        templates: ['platformer-2d', 'topdown-2d', 'explore-3d', 'arcade-canvas'],
+        templates: [
+          'platformer-2d',
+          'topdown-2d',
+          'explore-3d',
+          'arcade-canvas',
+          'race-2d',
+          'maze-2d',
+          'shooter-2d',
+        ],
       }),
       choice('rules', 'timer', '⏱️'),
     ],

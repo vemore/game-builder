@@ -251,6 +251,130 @@
       "explain": "Plus il y a d’arbres, plus l’île ressemble à une forêt, mais attention de ne pas te cogner !"
     }
   },
+  "maze-2d": {
+    "playerSpeed": {
+      "label": "Vitesse de déplacement",
+      "explain": "Plus la vitesse est grande, plus ton héros file dans les couloirs, comme une souris qui connaît le chemin."
+    },
+    "heroColor": {
+      "label": "Couleur du héros",
+      "explain": "C’est la couleur du vêtement de ton personnage : bleu comme un chevalier ou rouge comme un pompier."
+    },
+    "mapLayout": {
+      "label": "Murs du labyrinthe",
+      "explain": "Le thème choisit les murs : des haies dans une prairie, des immeubles en ville, des murs de grès dans le désert, une station dans l’espace, des canaux d’eau sur les îles, des murs de donjon. Tu peux en choisir d’autres.",
+      "options": {
+        "meadow": "Haies",
+        "streets": "Immeubles et rues",
+        "dunes": "Murs de grès",
+        "space": "Station spatiale",
+        "islands": "Canaux d’eau",
+        "rooms": "Murs de donjon",
+        "open": "Murs simples"
+      }
+    },
+    "mazeSize": {
+      "label": "Taille du labyrinthe",
+      "explain": "Le nombre de cases du labyrinthe en largeur : petit pour une balade, grand pour une vraie expédition."
+    },
+    "corridorWidth": {
+      "label": "Largeur des couloirs",
+      "explain": "Des couloirs étroits font un vrai labyrinthe ; des couloirs larges laissent de la place pour éviter les monstres."
+    },
+    "loops": {
+      "label": "Chemins en boucle",
+      "explain": "À zéro, il n’existe qu’un seul chemin vers la sortie. Plus tu montes, plus il y a de raccourcis et de boucles pour semer les monstres."
+    },
+    "levelSeed": {
+      "label": "Numéro du labyrinthe",
+      "explain": "Chaque numéro dessine un labyrinthe différent, comme une nouvelle carte au trésor."
+    },
+    "cameraZoom": {
+      "label": "Zoom de la caméra",
+      "explain": "Un grand zoom montre ton héros de près, comme avec une loupe. Un petit zoom montre plus de paysage."
+    },
+    "darkness": {
+      "label": "Labyrinthe dans le noir",
+      "explain": "Éteint la lumière : tu ne vois que ce qu’éclaire ta torche autour de toi, comme dans une grotte."
+    },
+    "lightRadius": {
+      "label": "Portée de la torche",
+      "explain": "Quand le labyrinthe est dans le noir, une grande torche éclaire loin, une petite seulement tes pieds."
+    },
+    "collectCoins": {
+      "label": "Gemmes à ramasser",
+      "explain": "Des gemmes sont cachées dans les impasses du labyrinthe. Pour gagner, il faut toutes les ramasser."
+    },
+    "gemCount": {
+      "label": "Nombre de gemmes",
+      "explain": "Plus il y a de gemmes, plus la chasse au trésor est longue."
+    },
+    "enemies": {
+      "label": "Monstres",
+      "explain": "Des monstres se promènent dans les couloirs. Ne te fais pas toucher : il faut les éviter ou les semer."
+    },
+    "enemyCount": {
+      "label": "Nombre de monstres",
+      "explain": "Plus il y a de monstres, plus il est difficile de traverser le labyrinthe."
+    },
+    "enemySpeed": {
+      "label": "Vitesse des monstres",
+      "explain": "Des monstres rapides te rattrapent dans les couloirs. Plus lents que toi, tu peux toujours t’enfuir."
+    },
+    "chaseRange": {
+      "label": "Flair des monstres",
+      "explain": "Le nombre de cases de chemin à partir duquel un monstre te sent et te poursuit dans les couloirs. À zéro, ils se promènent sans jamais te chercher."
+    },
+    "reachTheEnd": {
+      "label": "Trouver la sortie",
+      "explain": "Pour gagner, il faut trouver le portail de sortie, tout au bout du labyrinthe."
+    },
+    "showScore": {
+      "label": "Afficher le score",
+      "explain": "Affiche tes points en haut de l’écran : +10 par gemme."
+    },
+    "useLives": {
+      "label": "Utiliser des vies",
+      "explain": "Avec des vies, tu en perds une à chaque coup reçu, et la partie s’arrête à zéro, comme dans un jeu d’arcade."
+    },
+    "livesCount": {
+      "label": "Nombre de vies",
+      "explain": "Le nombre de coeurs avec lesquels tu commences. Plus tu en as, plus tu peux te tromper."
+    },
+    "useTimer": {
+      "label": "Chronomètre",
+      "explain": "Active un compte à rebours : tu dois finir avant la fin du temps, comme dans une course contre la montre."
+    },
+    "timeLimit": {
+      "label": "Temps disponible",
+      "explain": "Le nombre de secondes pour sortir du labyrinthe quand le chronomètre est activé."
+    },
+    "visualStyle": {
+      "label": "Style visuel",
+      "explain": "Le pixel art est fait de gros carrés comme les jeux rétro. Le cartoon est lisse comme un dessin animé. Le dessiné à la main ressemble à un croquis.",
+      "options": {
+        "pixel-art": "Pixel art",
+        "cartoon": "Cartoon",
+        "hand-drawn": "Dessiné à la main"
+      }
+    },
+    "grassColor": {
+      "label": "Couleur du sol",
+      "explain": "La couleur du sol et des haies quand le thème n’a pas d’image de sol : vert pour un jardin, jaune pour du sable, gris pour une ville."
+    },
+    "waterColor": {
+      "label": "Couleur de l’eau",
+      "explain": "La couleur des canaux quand les murs du labyrinthe sont de l’eau : bleu, vert marais ou rouge lave."
+    },
+    "useLibraryArt": {
+      "label": "Images de la bibliothèque",
+      "explain": "Utilise les belles images de la bibliothèque (héros, ennemi, gemme) quand elles sont disponibles, au lieu des dessins simples."
+    },
+    "sound": {
+      "label": "Sons",
+      "explain": "Active les bruitages : gemme, monstre, victoire. Coupe-les si tu veux jouer en silence."
+    }
+  },
   "platformer-2d": {
     "playerSpeed": {
       "label": "Vitesse de course",
@@ -352,6 +476,125 @@
     "sound": {
       "label": "Sons",
       "explain": "Active les bruitages : saut, pièce, victoire. Coupe-les si tu veux jouer en silence."
+    }
+  },
+  "race-2d": {
+    "topSpeed": {
+      "label": "Vitesse maximale",
+      "explain": "La vitesse de ton bolide quand tu gardes l’accélérateur : lente pour une balade, rapide pour une vraie course."
+    },
+    "acceleration": {
+      "label": "Accélération",
+      "explain": "Avec une forte accélération, ton bolide démarre comme une fusée ; avec une faible, il prend son élan doucement."
+    },
+    "jumpPower": {
+      "label": "Force du saut",
+      "explain": "La hauteur du petit saut pour passer par-dessus les obstacles, comme un kangourou à roulettes."
+    },
+    "autoGas": {
+      "label": "Accélérateur automatique",
+      "explain": "Ton bolide avance tout seul : tu n’as plus qu’à sauter et freiner au bon moment."
+    },
+    "heroColor": {
+      "label": "Couleur du bolide",
+      "explain": "La couleur de la carrosserie de ton bolide : rouge comme une voiture de course, jaune comme un taxi."
+    },
+    "trackLength": {
+      "label": "Longueur de la piste",
+      "explain": "Une piste courte se termine en quelques secondes, une longue est un vrai marathon."
+    },
+    "hilliness": {
+      "label": "Collines",
+      "explain": "À zéro, la piste est toute plate. Plus tu montes, plus elle grimpe et redescend, comme des montagnes russes."
+    },
+    "rampCount": {
+      "label": "Tremplins",
+      "explain": "Le nombre de tremplins rayés jaune et noir : lance-toi dessus à fond pour voler."
+    },
+    "rampHeight": {
+      "label": "Hauteur des tremplins",
+      "explain": "Des tremplins hauts font voler ton bolide très haut et très loin."
+    },
+    "obstacleCount": {
+      "label": "Obstacles",
+      "explain": "Des plots, des caisses et des pneus sur la route : saute par-dessus, sinon ton bolide s’arrête net. Sur une piste courte pleine de tremplins, il y a moins de place pour eux."
+    },
+    "boostCount": {
+      "label": "Turbos",
+      "explain": "Les flèches bleues au sol donnent un coup de turbo : ton bolide file encore plus vite pendant un instant."
+    },
+    "gravity": {
+      "label": "Gravité",
+      "explain": "Avec une faible gravité, ton bolide flotte longtemps après un tremplin, comme sur la Lune."
+    },
+    "trackSeed": {
+      "label": "Numéro de la piste",
+      "explain": "Chaque numéro dessine une piste différente, avec ses bosses, ses tremplins et ses obstacles."
+    },
+    "enemies": {
+      "label": "Adversaires",
+      "explain": "D’autres bolides font la course avec toi : pour gagner, il faut passer la ligne d’arrivée le premier."
+    },
+    "enemyCount": {
+      "label": "Nombre d’adversaires",
+      "explain": "Combien de bolides partent avec toi sur la ligne de départ."
+    },
+    "rivalSpeed": {
+      "label": "Vitesse des adversaires",
+      "explain": "Des adversaires lents te laissent gagner facilement ; plus rapides que toi, il faudra utiliser les turbos."
+    },
+    "collectCoins": {
+      "label": "Pièces sur la piste",
+      "explain": "Des pièces sont posées le long de la route et en l’air après les tremplins : attrape-les en roulant et en volant."
+    },
+    "coinCount": {
+      "label": "Nombre de pièces",
+      "explain": "Plus il y a de pièces, plus tu peux marquer de points."
+    },
+    "showScore": {
+      "label": "Afficher le score",
+      "explain": "Affiche tes points en haut de l’écran : +10 par pièce et +100 en passant l’arrivée."
+    },
+    "useLives": {
+      "label": "Utiliser des vies",
+      "explain": "Avec des vies, chaque obstacle percuté coûte une vie, et la course s’arrête à zéro."
+    },
+    "livesCount": {
+      "label": "Nombre de vies",
+      "explain": "Le nombre de coeurs avec lesquels tu commences. Plus tu en as, plus tu peux te tromper."
+    },
+    "useTimer": {
+      "label": "Chronomètre",
+      "explain": "Active un compte à rebours : il faut passer l’arrivée avant la fin du temps, comme une course contre la montre."
+    },
+    "timeLimit": {
+      "label": "Temps disponible",
+      "explain": "Le nombre de secondes pour finir la course quand le chronomètre est activé."
+    },
+    "visualStyle": {
+      "label": "Style visuel",
+      "explain": "Le pixel art est fait de gros carrés comme les jeux rétro. Le cartoon est lisse comme un dessin animé. Le dessiné à la main ressemble à un croquis.",
+      "options": {
+        "pixel-art": "Pixel art",
+        "cartoon": "Cartoon",
+        "hand-drawn": "Dessiné à la main"
+      }
+    },
+    "skyColor": {
+      "label": "Couleur du ciel",
+      "explain": "Bleu pour le jour, orange pour le coucher de soleil, violet foncé pour la nuit."
+    },
+    "groundColor": {
+      "label": "Couleur du sol",
+      "explain": "Vert pour de l’herbe, blanc pour de la neige, jaune pour un désert."
+    },
+    "useLibraryArt": {
+      "label": "Images de la bibliothèque",
+      "explain": "Utilise les belles images de la bibliothèque (adversaires, pièces, décor) quand elles sont disponibles, au lieu des dessins simples."
+    },
+    "sound": {
+      "label": "Sons",
+      "explain": "Active les bruitages : départ, saut, turbo, pièces, victoire. Coupe-les si tu veux jouer en silence."
     }
   },
   "race-3d": {
@@ -463,6 +706,142 @@
     "cameraHeight": {
       "label": "Hauteur de la caméra",
       "explain": "En hauteur, tu regardes le jeu d’en haut comme un oiseau."
+    }
+  },
+  "shooter-2d": {
+    "playerSpeed": {
+      "label": "Vitesse de déplacement",
+      "explain": "Plus la vitesse est grande, plus ton héros explore vite, comme un explorateur qui court dans une forêt."
+    },
+    "acceleration": {
+      "label": "Glissade",
+      "explain": "Avec une faible valeur, ton héros glisse comme sur de la glace. Avec une forte valeur, il démarre et s’arrête net."
+    },
+    "fireRate": {
+      "label": "Cadence de tir",
+      "explain": "Le nombre de tirs par seconde quand tu gardes le bouton appuyé, comme une mitraillette à bulles."
+    },
+    "bulletSpeed": {
+      "label": "Vitesse des tirs",
+      "explain": "Des tirs rapides touchent avant que les monstres ne bougent ; des tirs lents se voient voler."
+    },
+    "autoAim": {
+      "label": "Visée automatique",
+      "explain": "Tes tirs partent tout seuls vers le monstre le plus proche. Sans elle, tu tires droit devant toi."
+    },
+    "heroColor": {
+      "label": "Couleur du héros",
+      "explain": "C’est la couleur de ton personnage et de ses tirs : bleu comme un pilote, rouge comme un pompier."
+    },
+    "mapLayout": {
+      "label": "Forme de la carte",
+      "explain": "Le thème choisit la forme de la carte : une prairie avec des arbres et des mares, des rues avec des immeubles, des dunes, l’espace, des îles reliées par des pontons, des salles de donjon ou un terrain dégagé. Tu peux en choisir une autre.",
+      "options": {
+        "meadow": "Prairie",
+        "streets": "Rues de ville",
+        "dunes": "Dunes du désert",
+        "space": "Espace",
+        "islands": "Îles et pontons",
+        "rooms": "Salles et couloirs",
+        "open": "Terrain dégagé"
+      }
+    },
+    "worldSize": {
+      "label": "Taille de la carte",
+      "explain": "Une grande carte demande plus de temps pour tout explorer, comme passer d’un village à un continent."
+    },
+    "obstacleCount": {
+      "label": "Obstacles",
+      "explain": "Les obstacles arrêtent les monstres et tes tirs : cache-toi derrière ! Ce sont des arbres dans une prairie, des cactus dans le désert, des astéroïdes dans l’espace, des caisses dans un donjon."
+    },
+    "pondCount": {
+      "label": "Nombre de mares",
+      "explain": "Les mares arrêtent les monstres et tes tirs : il faut les contourner. Dans le désert, ce sont des oasis. Sans effet sur les autres formes de carte."
+    },
+    "levelSeed": {
+      "label": "Numéro de la carte",
+      "explain": "Chaque numéro donne une carte différente, comme une nouvelle île à découvrir."
+    },
+    "cameraZoom": {
+      "label": "Zoom de la caméra",
+      "explain": "Un grand zoom montre ton héros de près, comme avec une loupe. Un petit zoom montre plus de paysage."
+    },
+    "enemies": {
+      "label": "Monstres qui attaquent",
+      "explain": "Les monstres te foncent dessus et te blessent. Sans eux, ce sont des cibles immobiles pour t’entraîner à viser."
+    },
+    "waveCount": {
+      "label": "Nombre de vagues",
+      "explain": "Les monstres arrivent en plusieurs vagues : bats-les toutes pour gagner."
+    },
+    "enemyCount": {
+      "label": "Monstres par vague",
+      "explain": "Le nombre de monstres de la première vague ; chaque vague suivante en amène un peu plus."
+    },
+    "enemySpeed": {
+      "label": "Vitesse des monstres",
+      "explain": "Des monstres rapides te rattrapent vite : il faut tirer et reculer en même temps."
+    },
+    "enemyHealth": {
+      "label": "Résistance des monstres",
+      "explain": "Le nombre de tirs qu’il faut pour battre un monstre : 1 pour un tir suffit, 3 pour des monstres coriaces."
+    },
+    "collectCoins": {
+      "label": "Gemmes à ramasser",
+      "explain": "Des gemmes sont posées sur la carte. Pour gagner, il faut aussi toutes les ramasser."
+    },
+    "gemCount": {
+      "label": "Nombre de gemmes",
+      "explain": "Plus il y a de gemmes, plus il faut se promener entre deux vagues."
+    },
+    "reachTheEnd": {
+      "label": "Atteindre le portail",
+      "explain": "Après la dernière vague, un portail apparaît au bout de la carte : il faut l’atteindre pour gagner."
+    },
+    "showScore": {
+      "label": "Afficher le score",
+      "explain": "Affiche tes points en haut de l’écran : +25 par monstre, +10 par gemme."
+    },
+    "useLives": {
+      "label": "Utiliser des vies",
+      "explain": "Avec des vies, tu en perds une à chaque coup reçu, et la partie s’arrête à zéro, comme dans un jeu d’arcade."
+    },
+    "livesCount": {
+      "label": "Nombre de vies",
+      "explain": "Le nombre de coeurs avec lesquels tu commences. Plus tu en as, plus tu peux te tromper."
+    },
+    "useTimer": {
+      "label": "Chronomètre",
+      "explain": "Active un compte à rebours : tu dois finir avant la fin du temps, comme dans une course contre la montre."
+    },
+    "timeLimit": {
+      "label": "Temps disponible",
+      "explain": "Le nombre de secondes pour battre toutes les vagues quand le chronomètre est activé."
+    },
+    "visualStyle": {
+      "label": "Style visuel",
+      "explain": "Le pixel art est fait de gros carrés comme les jeux rétro. Le cartoon est lisse comme un dessin animé. Le dessiné à la main ressemble à un croquis.",
+      "options": {
+        "pixel-art": "Pixel art",
+        "cartoon": "Cartoon",
+        "hand-drawn": "Dessiné à la main"
+      }
+    },
+    "grassColor": {
+      "label": "Couleur du sol",
+      "explain": "La couleur du sol quand le thème n’a pas d’image de sol : vert pour une prairie, jaune pour du sable, gris pour du bitume, bleu nuit pour l’espace."
+    },
+    "waterColor": {
+      "label": "Couleur de l’eau",
+      "explain": "Bleu pour une mare normale, vert pour un marais, rouge pour de la lave."
+    },
+    "useLibraryArt": {
+      "label": "Images de la bibliothèque",
+      "explain": "Utilise les belles images de la bibliothèque (héros, ennemi, gemme) quand elles sont disponibles, au lieu des dessins simples."
+    },
+    "sound": {
+      "label": "Sons",
+      "explain": "Active les bruitages : tirs, monstres, gemmes, victoire. Coupe-les si tu veux jouer en silence."
     }
   },
   "topdown-2d": {

@@ -204,7 +204,16 @@ export type ThemeSprite = z.infer<typeof ThemeSpriteSchema>;
  * 3D: pictures of the packs (their preview renders) shown one after the other.
  */
 export const THEME_LAYOUTS = ['side', 'topdown', 'arcade'] as const;
+
 export type ThemeLayout = (typeof THEME_LAYOUTS)[number];
+
+/** Genres seen from the side / from above (same lists as GENRE_VIEWS; this module stays a leaf). */
+const SIDE_GENRES: ReadonlySet<string> = new Set(['platformer', 'side-race']);
+const TOPDOWN_GENRES: ReadonlySet<string> = new Set([
+  'topdown-adventure',
+  'maze',
+  'topdown-shooter',
+]);
 
 /**
  * Scene of a 2D theme card for a genre (GB-054): a platformer shows a side view, a top-down
@@ -223,9 +232,9 @@ export function themeLayoutFor(
   );
   // The genre decides, then the view the child chose ("Autre idée", GB-110).
   const wanted: ThemeLayout | undefined =
-    genre === 'platformer'
+    genre && SIDE_GENRES.has(genre)
       ? 'side'
-      : genre === 'topdown-adventure'
+      : genre && TOPDOWN_GENRES.has(genre)
         ? 'topdown'
         : view === 'side' || view === 'topdown'
           ? view

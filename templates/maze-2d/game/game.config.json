@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 1,
+  "params": [
+    {
+      "key": "playerSpeed",
+      "type": "number",
+      "group": "hero",
+      "labelKey": "params:maze-2d.playerSpeed.label",
+      "explainKey": "params:maze-2d.playerSpeed.explain",
+      "min": 60,
+      "max": 300,
+      "step": 10,
+      "default": 150,
+      "value": 150
+    },
+    {
+      "key": "heroColor",
+      "type": "color",
+      "group": "hero",
+      "labelKey": "params:maze-2d.heroColor.label",
+      "explainKey": "params:maze-2d.heroColor.explain",
+      "default": "#3d7aff",
+      "value": "#3d7aff"
+    },
+    {
+      "key": "mapLayout",
+      "type": "select",
+      "group": "world",
+      "labelKey": "params:maze-2d.mapLayout.label",
+      "explainKey": "params:maze-2d.mapLayout.explain",
+      "options": [
+        {
+          "value": "meadow",
+          "labelKey": "params:maze-2d.mapLayout.options.meadow"
+        },
+        {
+          "value": "streets",
+          "labelKey": "params:maze-2d.mapLayout.options.streets"
+        },
+        {
+          "value": "dunes",
+          "labelKey": "params:maze-2d.mapLayout.options.dunes"
+        },
+        {
+          "value": "space",
+          "labelKey": "params:maze-2d.mapLayout.options.space"
+        },
+        {
+          "value": "islands",
+          "labelKey": "params:maze-2d.mapLayout.options.islands"
+        },
+        {
+          "value": "rooms",
+          "labelKey": "params:maze-2d.mapLayout.options.rooms"
+        },
+        {
+          "value": "open",
+          "labelKey": "params:maze-2d.mapLayout.options.open"
+        }
+      ],
+      "default": "meadow",
+      "value": "meadow"
+    },
+    {
+      "key": "mazeSize",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:maze-2d.mazeSize.label",
+      "explainKey": "params:maze-2d.mazeSize.explain",
+      "min": 4,
+      "max": 24,
+      "step": 1,
+      "default": 9,
+      "value": 9
+    },
+    {
+      "key": "corridorWidth",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:maze-2d.corridorWidth.label",
+      "explainKey": "params:maze-2d.corridorWidth.explain",
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "default": 1,
+      "value": 1
+    },
+    {
+      "key": "loops",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:maze-2d.loops.label",
+      "explainKey": "params:maze-2d.loops.explain",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 20,
+      "value": 20
+    },
+    {
+      "key": "levelSeed",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:maze-2d.levelSeed.label",
+      "explainKey": "params:maze-2d.levelSeed.explain",
+      "min": 1,
+      "max": 99,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "cameraZoom",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:maze-2d.cameraZoom.label",
+      "explainKey": "params:maze-2d.cameraZoom.explain",
+      "min": 1,
+      "max": 2.5,
+      "step": 0.1,
+      "default": 1.6,
+      "value": 1.6
+    },
+    {
+      "key": "darkness",
+      "type": "boolean",
+      "group": "world",
+      "labelKey": "params:maze-2d.darkness.label",
+      "explainKey": "params:maze-2d.darkness.explain",
+      "default": false,
+      "value": false
+    },
+    {
+      "key": "lightRadius",
+      "type": "number",
+      "group": "world",
+      "labelKey": "params:maze-2d.lightRadius.label",
+      "explainKey": "params:maze-2d.lightRadius.explain",
+      "min": 60,
+      "max": 320,
+      "step": 10,
+      "default": 150,
+      "value": 150
+    },
+    {
+      "key": "collectCoins",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:maze-2d.collectCoins.label",
+      "explainKey": "params:maze-2d.collectCoins.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "gemCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:maze-2d.gemCount.label",
+      "explainKey": "params:maze-2d.gemCount.explain",
+      "min": 1,
+      "max": 40,
+      "step": 1,
+      "default": 8,
+      "value": 8
+    },
+    {
+      "key": "enemies",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:maze-2d.enemies.label",
+      "explainKey": "params:maze-2d.enemies.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "enemyCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:maze-2d.enemyCount.label",
+      "explainKey": "params:maze-2d.enemyCount.explain",
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "default": 4,
+      "value": 4
+    },
+    {
+      "key": "enemySpeed",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:maze-2d.enemySpeed.label",
+      "explainKey": "params:maze-2d.enemySpeed.explain",
+      "min": 30,
+      "max": 220,
+      "step": 5,
+      "default": 80,
+      "value": 80
+    },
+    {
+      "key": "chaseRange",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:maze-2d.chaseRange.label",
+      "explainKey": "params:maze-2d.chaseRange.explain",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "default": 6,
+      "value": 6
+    },
+    {
+      "key": "reachTheEnd",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:maze-2d.reachTheEnd.label",
+      "explainKey": "params:maze-2d.reachTheEnd.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "showScore",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:maze-2d.showScore.label",
+      "explainKey": "params:maze-2d.showScore.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "useLives",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:maze-2d.useLives.label",
+      "explainKey": "params:maze-2d.useLives.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "livesCount",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:maze-2d.livesCount.label",
+      "explainKey": "params:maze-2d.livesCount.explain",
+      "min": 1,
+      "max": 9,
+      "step": 1,
+      "default": 3,
+      "value": 3
+    },
+    {
+      "key": "useTimer",
+      "type": "boolean",
+      "group": "rules",
+      "labelKey": "params:maze-2d.useTimer.label",
+      "explainKey": "params:maze-2d.useTimer.explain",
+      "default": false,
+      "value": false
+    },
+    {
+      "key": "timeLimit",
+      "type": "number",
+      "group": "rules",
+      "labelKey": "params:maze-2d.timeLimit.label",
+      "explainKey": "params:maze-2d.timeLimit.explain",
+      "min": 20,
+      "max": 300,
+      "step": 5,
+      "default": 90,
+      "value": 90
+    },
+    {
+      "key": "visualStyle",
+      "type": "select",
+      "group": "look",
+      "labelKey": "params:maze-2d.visualStyle.label",
+      "explainKey": "params:maze-2d.visualStyle.explain",
+      "options": [
+        {
+          "value": "pixel-art",
+          "labelKey": "params:maze-2d.visualStyle.options.pixel-art"
+        },
+        {
+          "value": "cartoon",
+          "labelKey": "params:maze-2d.visualStyle.options.cartoon"
+        },
+        {
+          "value": "hand-drawn",
+          "labelKey": "params:maze-2d.visualStyle.options.hand-drawn"
+        }
+      ],
+      "default": "cartoon",
+      "value": "cartoon"
+    },
+    {
+      "key": "grassColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:maze-2d.grassColor.label",
+      "explainKey": "params:maze-2d.grassColor.explain",
+      "default": "#6cc653",
+      "value": "#6cc653"
+    },
+    {
+      "key": "waterColor",
+      "type": "color",
+      "group": "look",
+      "labelKey": "params:maze-2d.waterColor.label",
+      "explainKey": "params:maze-2d.waterColor.explain",
+      "default": "#3fa7e6",
+      "value": "#3fa7e6"
+    },
+    {
+      "key": "useLibraryArt",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:maze-2d.useLibraryArt.label",
+      "explainKey": "params:maze-2d.useLibraryArt.explain",
+      "default": true,
+      "value": true
+    },
+    {
+      "key": "sound",
+      "type": "boolean",
+      "group": "look",
+      "labelKey": "params:maze-2d.sound.label",
+      "explainKey": "params:maze-2d.sound.explain",
+      "default": true,
+      "value": true
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "params": {
+    "shooter-2d": {
+      "playerSpeed": {
+        "label": "Vitesse de déplacement",
+        "explain": "Plus la vitesse est grande, plus ton héros explore vite, comme un explorateur qui court dans une forêt."
+      },
+      "acceleration": {
+        "label": "Glissade",
+        "explain": "Avec une faible valeur, ton héros glisse comme sur de la glace. Avec une forte valeur, il démarre et s’arrête net."
+      },
+      "fireRate": {
+        "label": "Cadence de tir",
+        "explain": "Le nombre de tirs par seconde quand tu gardes le bouton appuyé, comme une mitraillette à bulles."
+      },
+      "bulletSpeed": {
+        "label": "Vitesse des tirs",
+        "explain": "Des tirs rapides touchent avant que les monstres ne bougent ; des tirs lents se voient voler."
+      },
+      "autoAim": {
+        "label": "Visée automatique",
+        "explain": "Tes tirs partent tout seuls vers le monstre le plus proche. Sans elle, tu tires droit devant toi."
+      },
+      "heroColor": {
+        "label": "Couleur du héros",
+        "explain": "C’est la couleur de ton personnage et de ses tirs : bleu comme un pilote, rouge comme un pompier."
+      },
+      "mapLayout": {
+        "label": "Forme de la carte",
+        "explain": "Le thème choisit la forme de la carte : une prairie avec des arbres et des mares, des rues avec des immeubles, des dunes, l’espace, des îles reliées par des pontons, des salles de donjon ou un terrain dégagé. Tu peux en choisir une autre.",
+        "options": {
+          "meadow": "Prairie",
+          "streets": "Rues de ville",
+          "dunes": "Dunes du désert",
+          "space": "Espace",
+          "islands": "Îles et pontons",
+          "rooms": "Salles et couloirs",
+          "open": "Terrain dégagé"
+        }
+      },
+      "worldSize": {
+        "label": "Taille de la carte",
+        "explain": "Une grande carte demande plus de temps pour tout explorer, comme passer d’un village à un continent."
+      },
+      "obstacleCount": {
+        "label": "Obstacles",
+        "explain": "Les obstacles arrêtent les monstres et tes tirs : cache-toi derrière ! Ce sont des arbres dans une prairie, des cactus dans le désert, des astéroïdes dans l’espace, des caisses dans un donjon."
+      },
+      "pondCount": {
+        "label": "Nombre de mares",
+        "explain": "Les mares arrêtent les monstres et tes tirs : il faut les contourner. Dans le désert, ce sont des oasis. Sans effet sur les autres formes de carte."
+      },
+      "levelSeed": {
+        "label": "Numéro de la carte",
+        "explain": "Chaque numéro donne une carte différente, comme une nouvelle île à découvrir."
+      },
+      "cameraZoom": {
+        "label": "Zoom de la caméra",
+        "explain": "Un grand zoom montre ton héros de près, comme avec une loupe. Un petit zoom montre plus de paysage."
+      },
+      "enemies": {
+        "label": "Monstres qui attaquent",
+        "explain": "Les monstres te foncent dessus et te blessent. Sans eux, ce sont des cibles immobiles pour t’entraîner à viser."
+      },
+      "waveCount": {
+        "label": "Nombre de vagues",
+        "explain": "Les monstres arrivent en plusieurs vagues : bats-les toutes pour gagner."
+      },
+      "enemyCount": {
+        "label": "Monstres par vague",
+        "explain": "Le nombre de monstres de la première vague ; chaque vague suivante en amène un peu plus."
+      },
+      "enemySpeed": {
+        "label": "Vitesse des monstres",
+        "explain": "Des monstres rapides te rattrapent vite : il faut tirer et reculer en même temps."
+      },
+      "enemyHealth": {
+        "label": "Résistance des monstres",
+        "explain": "Le nombre de tirs qu’il faut pour battre un monstre : 1 pour un tir suffit, 3 pour des monstres coriaces."
+      },
+      "collectCoins": {
+        "label": "Gemmes à ramasser",
+        "explain": "Des gemmes sont posées sur la carte. Pour gagner, il faut aussi toutes les ramasser."
+      },
+      "gemCount": {
+        "label": "Nombre de gemmes",
+        "explain": "Plus il y a de gemmes, plus il faut se promener entre deux vagues."
+      },
+      "reachTheEnd": {
+        "label": "Atteindre le portail",
+        "explain": "Après la dernière vague, un portail apparaît au bout de la carte : il faut l’atteindre pour gagner."
+      },
+      "showScore": {
+        "label": "Afficher le score",
+        "explain": "Affiche tes points en haut de l’écran : +25 par monstre, +10 par gemme."
+      },
+      "useLives": {
+        "label": "Utiliser des vies",
+        "explain": "Avec des vies, tu en perds une à chaque coup reçu, et la partie s’arrête à zéro, comme dans un jeu d’arcade."
+      },
+      "livesCount": {
+        "label": "Nombre de vies",
+        "explain": "Le nombre de coeurs avec lesquels tu commences. Plus tu en as, plus tu peux te tromper."
+      },
+      "useTimer": {
+        "label": "Chronomètre",
+        "explain": "Active un compte à rebours : tu dois finir avant la fin du temps, comme dans une course contre la montre."
+      },
+      "timeLimit": {
+        "label": "Temps disponible",
+        "explain": "Le nombre de secondes pour battre toutes les vagues quand le chronomètre est activé."
+      },
+      "visualStyle": {
+        "label": "Style visuel",
+        "explain": "Le pixel art est fait de gros carrés comme les jeux rétro. Le cartoon est lisse comme un dessin animé. Le dessiné à la main ressemble à un croquis.",
+        "options": {
+          "pixel-art": "Pixel art",
+          "cartoon": "Cartoon",
+          "hand-drawn": "Dessiné à la main"
+        }
+      },
+      "grassColor": {
+        "label": "Couleur du sol",
+        "explain": "La couleur du sol quand le thème n’a pas d’image de sol : vert pour une prairie, jaune pour du sable, gris pour du bitume, bleu nuit pour l’espace."
+      },
+      "waterColor": {
+        "label": "Couleur de l’eau",
+        "explain": "Bleu pour une mare normale, vert pour un marais, rouge pour de la lave."
+      },
+      "useLibraryArt": {
+        "label": "Images de la bibliothèque",
+        "explain": "Utilise les belles images de la bibliothèque (héros, ennemi, gemme) quand elles sont disponibles, au lieu des dessins simples."
+      },
+      "sound": {
+        "label": "Sons",
+        "explain": "Active les bruitages : tirs, monstres, gemmes, victoire. Coupe-les si tu veux jouer en silence."
+      }
+    }
+  },
+  "templates": {
+    "shooter-2d": {
+      "name": "Tir vue du dessus",
+      "description": "Les monstres arrivent par vagues sur une carte vue du ciel : déplace-toi, tire pour les repousser et bats toutes les vagues.",
+      "slots": {
+        "hero": "Héros (image)",
+        "enemy": "Monstre (image)",
+        "gem": "Gemme (image)",
+        "decor": "Décor (image)",
+        "decor2": "Décor 2 (image)",
+        "decor3": "Décor 3 (image)",
+        "ground": "Sol (image)"
+      }
+    }
+  }
+}

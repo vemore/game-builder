@@ -49,14 +49,19 @@ describe('wizard rules catalogue', async () => {
       .filter((r) => r.when.step === 'rules')
       .map((r) => r.when.choice);
 
-  it.each(['platformer-2d', 'topdown-2d', 'explore-3d', 'arcade-canvas'])(
-    'offers exactly the rules %s maps',
-    (id) => {
-      const offered = rules.choices
-        .filter((c) => !c.templates || c.templates.includes(id as never))
-        .map((c) => c.id)
-        .sort();
-      expect(offered).toEqual(mapped(id).sort());
-    },
-  );
+  it.each([
+    'platformer-2d',
+    'topdown-2d',
+    'explore-3d',
+    'arcade-canvas',
+    'race-2d',
+    'maze-2d',
+    'shooter-2d',
+  ])('offers exactly the rules %s maps', (id) => {
+    const offered = rules.choices
+      .filter((c) => !c.templates || c.templates.includes(id as never))
+      .map((c) => c.id)
+      .sort();
+    expect(offered).toEqual(mapped(id).sort());
+  });
 });

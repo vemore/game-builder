@@ -23,6 +23,10 @@ export const PREVIEW_CLIP_IDS = [
   'genre-arcade',
   'genre-race-3d',
   'genre-explore-3d',
+  // GB-127: the side race, the maze and the top-down shooter.
+  'genre-race-2d',
+  'genre-maze',
+  'genre-shooter',
   // Each style is shown on the scene of the genre the child chose (GB-017 / GB-019).
   'style-pixel-art-platformer',
   'style-pixel-art-topdown',
@@ -33,6 +37,15 @@ export const PREVIEW_CLIP_IDS = [
   'style-hand-drawn-platformer',
   'style-hand-drawn-topdown',
   'style-hand-drawn-arcade',
+  'style-pixel-art-race-2d',
+  'style-cartoon-race-2d',
+  'style-hand-drawn-race-2d',
+  'style-pixel-art-maze',
+  'style-cartoon-maze',
+  'style-hand-drawn-maze',
+  'style-pixel-art-shooter',
+  'style-cartoon-shooter',
+  'style-hand-drawn-shooter',
   'style-low-poly-explore-3d',
   'style-low-poly-race-3d',
   'style-cartoon-3d-explore-3d',
@@ -71,6 +84,25 @@ export const PREVIEW_CLIP_IDS = [
   'rule-timer-race-3d',
   'rule-score-race-3d-cartoon-3d',
   'rule-timer-race-3d-cartoon-3d',
+  // GB-127: the side race has no finish-line rule (it always ends at the line); the maze and the
+  // shooter have all six.
+  'rule-collect-coins-race-2d',
+  'rule-enemies-race-2d',
+  'rule-score-race-2d',
+  'rule-lives-race-2d',
+  'rule-timer-race-2d',
+  'rule-collect-coins-maze',
+  'rule-reach-the-end-maze',
+  'rule-enemies-maze',
+  'rule-score-maze',
+  'rule-lives-maze',
+  'rule-timer-maze',
+  'rule-collect-coins-shooter',
+  'rule-reach-the-end-shooter',
+  'rule-enemies-shooter',
+  'rule-score-shooter',
+  'rule-lives-shooter',
+  'rule-timer-shooter',
 ] as const;
 export type PreviewClipId = (typeof PREVIEW_CLIP_IDS)[number];
 
@@ -95,7 +127,10 @@ const THEME_ID_SET: ReadonlySet<string> = new Set(THEME_IDS);
  */
 const STYLE_SCENES: Record<string, string> = {
   platformer: 'platformer',
+  'side-race': 'race-2d',
   'topdown-adventure': 'topdown',
+  maze: 'maze',
+  'topdown-shooter': 'shooter',
   arcade: 'arcade',
   'race-3d': 'race-3d',
   'explore-3d': 'explore-3d',
@@ -120,7 +155,10 @@ function sceneOf(
 
 const GENRE_CLIPS: Record<string, string> = {
   platformer: 'genre-platformer',
+  'side-race': 'genre-race-2d',
   'topdown-adventure': 'genre-topdown',
+  maze: 'genre-maze',
+  'topdown-shooter': 'genre-shooter',
   arcade: 'genre-arcade',
   'race-3d': 'genre-race-3d',
   'explore-3d': 'genre-explore-3d',

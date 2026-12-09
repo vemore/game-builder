@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "id": "race-2d",
+  "engine": "phaser",
+  "dimension": "2d",
+  "genres": ["side-race"],
+  "nameKey": "templates:race-2d.name",
+  "descriptionKey": "templates:race-2d.description",
+  "preview": "thumbnail.svg",
+  "entry": "game/index.html",
+  "themeColors": {
+    "sky": "skyColor",
+    "ground": "groundColor"
+  },
+  "assetSlots": [
+    {
+      "key": "hero",
+      "labelKey": "templates:race-2d.slots.hero",
+      "kinds": ["sprite"]
+    },
+    {
+      "key": "enemy",
+      "labelKey": "templates:race-2d.slots.enemy",
+      "kinds": ["sprite"]
+    },
+    {
+      "key": "coin",
+      "labelKey": "templates:race-2d.slots.coin",
+      "kinds": ["sprite"]
+    },
+    {
+      "key": "decor",
+      "labelKey": "templates:race-2d.slots.decor",
+      "kinds": ["sprite"]
+    },
+    {
+      "key": "decor2",
+      "labelKey": "templates:race-2d.slots.decor2",
+      "kinds": ["sprite"]
+    },
+    {
+      "key": "decor3",
+      "labelKey": "templates:race-2d.slots.decor3",
+      "kinds": ["sprite"]
+    }
+  ],
+  "wizardMapping": [
+    {
+      "when": {
+        "step": "style",
+        "choice": "pixel-art"
+      },
+      "set": {
+        "visualStyle": "pixel-art"
+      }
+    },
+    {
+      "when": {
+        "step": "style",
+        "choice": "cartoon"
+      },
+      "set": {
+        "visualStyle": "cartoon"
+      }
+    },
+    {
+      "when": {
+        "step": "style",
+        "choice": "hand-drawn"
+      },
+      "set": {
+        "visualStyle": "hand-drawn"
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "collect-coins"
+      },
+      "set": {
+        "collectCoins": true
+      },
+      "otherwise": {
+        "collectCoins": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "enemies"
+      },
+      "set": {
+        "enemies": true
+      },
+      "otherwise": {
+        "enemies": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "score"
+      },
+      "set": {
+        "showScore": true
+      },
+      "otherwise": {
+        "showScore": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "lives"
+      },
+      "set": {
+        "useLives": true
+      },
+      "otherwise": {
+        "useLives": false
+      }
+    },
+    {
+      "when": {
+        "step": "rules",
+        "choice": "timer"
+      },
+      "set": {
+        "useTimer": true
+      },
+      "otherwise": {
+        "useTimer": false
+      }
+    }
+  ]
+}

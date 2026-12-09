@@ -23,12 +23,37 @@
       "sky": "Sky (picture)"
     }
   },
+  "maze-2d": {
+    "name": "Maze",
+    "description": "Find the way out of a maze seen from above, pick up the gems hidden in the dead ends and escape the monsters.",
+    "slots": {
+      "hero": "Hero (image)",
+      "enemy": "Monster (image)",
+      "gem": "Gem (image)",
+      "decor": "Scenery (image)",
+      "decor2": "Scenery 2 (image)",
+      "decor3": "Scenery 3 (image)",
+      "ground": "Ground (image)"
+    }
+  },
   "platformer-2d": {
     "name": "2D Platformer",
     "description": "Run and jump across platforms, collect coins, squash monsters and reach the flag.",
     "slots": {
       "hero": "Hero (image)",
       "enemy": "Enemy (image)",
+      "coin": "Coin (image)",
+      "decor": "Scenery (image)",
+      "decor2": "Scenery 2 (image)",
+      "decor3": "Scenery 3 (image)"
+    }
+  },
+  "race-2d": {
+    "name": "Side race",
+    "description": "Drive a racer along a track seen from the side: hills, ramps, obstacles to jump, boosts and rivals to beat to the finish line.",
+    "slots": {
+      "hero": "Driver (image)",
+      "enemy": "Rival driver (image)",
       "coin": "Coin (image)",
       "decor": "Scenery (image)",
       "decor2": "Scenery 2 (image)",
@@ -48,6 +73,19 @@
       "prop3": "Small scenery 3 (3D model)",
       "border": "Border (3D model)",
       "sky": "Sky (picture)"
+    }
+  },
+  "shooter-2d": {
+    "name": "Top-down shooter",
+    "description": "Monsters come in waves on a map seen from above: move around, shoot to push them back and beat every wave.",
+    "slots": {
+      "hero": "Hero (image)",
+      "enemy": "Monster (image)",
+      "gem": "Gem (image)",
+      "decor": "Scenery (image)",
+      "decor2": "Scenery 2 (image)",
+      "decor3": "Scenery 3 (image)",
+      "ground": "Ground (image)"
     }
   },
   "topdown-2d": {

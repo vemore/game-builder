@@ -25,9 +25,21 @@
         "label": "Platformer",
         "explain": "Your hero runs and jumps from platform to platform, like Mario."
       },
+      "side-race": {
+        "label": "Side race",
+        "explain": "Drive a racer along a bumpy track full of ramps: jump over the obstacles and cross the finish line first."
+      },
       "topdown-adventure": {
         "label": "Top-down adventure",
         "explain": "You explore a map seen from above in every direction, like in Zelda."
+      },
+      "maze": {
+        "label": "Maze",
+        "explain": "Find the way out of a maze seen from above, pick up the treasures and escape the prowling monsters."
+      },
+      "topdown-shooter": {
+        "label": "Top-down shooter",
+        "explain": "Monsters come in waves: move in every direction and shoot to push them back, like in an arcade game."
       },
       "arcade": {
         "label": "Arcade",

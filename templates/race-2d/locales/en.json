@@ -1,0 +1,137 @@
+{
+  "params": {
+    "race-2d": {
+      "topSpeed": {
+        "label": "Top speed",
+        "explain": "How fast your racer goes when you hold the throttle: slow for a stroll, fast for a real race."
+      },
+      "acceleration": {
+        "label": "Acceleration",
+        "explain": "With a strong acceleration your racer starts like a rocket; with a weak one it gathers speed slowly."
+      },
+      "jumpPower": {
+        "label": "Jump power",
+        "explain": "How high the little hop goes to clear the obstacles, like a kangaroo on wheels."
+      },
+      "autoGas": {
+        "label": "Automatic throttle",
+        "explain": "Your racer drives forward by itself: you only have to jump and brake at the right moment."
+      },
+      "heroColor": {
+        "label": "Racer colour",
+        "explain": "The colour of the body of your racer: red like a race car, yellow like a taxi."
+      },
+      "trackLength": {
+        "label": "Track length",
+        "explain": "A short track is over in a few seconds, a long one is a real marathon."
+      },
+      "hilliness": {
+        "label": "Hills",
+        "explain": "At zero the track is flat. The higher it is, the more it climbs and dips, like a roller coaster."
+      },
+      "rampCount": {
+        "label": "Ramps",
+        "explain": "How many yellow and black ramps there are: hit them at full speed to fly."
+      },
+      "rampHeight": {
+        "label": "Ramp height",
+        "explain": "Tall ramps send your racer very high and very far."
+      },
+      "obstacleCount": {
+        "label": "Obstacles",
+        "explain": "Cones, crates and tyres on the road: jump over them, or your racer stops dead. A short track full of ramps has less room for them."
+      },
+      "boostCount": {
+        "label": "Boosts",
+        "explain": "The blue arrows on the ground give a turbo boost: your racer goes even faster for a moment."
+      },
+      "gravity": {
+        "label": "Gravity",
+        "explain": "With a low gravity your racer floats for a long time after a ramp, like on the Moon."
+      },
+      "trackSeed": {
+        "label": "Track number",
+        "explain": "Each number draws a different track, with its own bumps, ramps and obstacles."
+      },
+      "enemies": {
+        "label": "Rivals",
+        "explain": "Other racers race against you: to win you must cross the finish line first."
+      },
+      "enemyCount": {
+        "label": "Number of rivals",
+        "explain": "How many racers start with you on the starting line."
+      },
+      "rivalSpeed": {
+        "label": "Rival speed",
+        "explain": "Slow rivals let you win easily; faster than you, you will need the boosts."
+      },
+      "collectCoins": {
+        "label": "Coins on the track",
+        "explain": "Coins lie along the road and in the air after the ramps: grab them while driving and flying."
+      },
+      "coinCount": {
+        "label": "Number of coins",
+        "explain": "The more coins there are, the more points you can score."
+      },
+      "showScore": {
+        "label": "Show the score",
+        "explain": "Shows your points at the top of the screen: +10 per coin and +100 for crossing the finish line."
+      },
+      "useLives": {
+        "label": "Use lives",
+        "explain": "With lives, each obstacle you crash into costs a life, and the race stops at zero."
+      },
+      "livesCount": {
+        "label": "Number of lives",
+        "explain": "How many hearts you start with. The more you have, the more mistakes you can make."
+      },
+      "useTimer": {
+        "label": "Timer",
+        "explain": "Turns on a countdown: you must cross the finish line before the time runs out, like a race against the clock."
+      },
+      "timeLimit": {
+        "label": "Time available",
+        "explain": "How many seconds you have to finish the race when the timer is on."
+      },
+      "visualStyle": {
+        "label": "Visual style",
+        "explain": "Pixel art is made of big squares like retro games. Cartoon is smooth like an animated film. Hand-drawn looks like a sketch.",
+        "options": {
+          "pixel-art": "Pixel art",
+          "cartoon": "Cartoon",
+          "hand-drawn": "Hand-drawn"
+        }
+      },
+      "skyColor": {
+        "label": "Sky colour",
+        "explain": "Blue for daytime, orange for sunset, dark purple for night."
+      },
+      "groundColor": {
+        "label": "Ground colour",
+        "explain": "Green for grass, white for snow, yellow for a desert."
+      },
+      "useLibraryArt": {
+        "label": "Library images",
+        "explain": "Uses the nice images from the library (rivals, coins, scenery) when available, instead of the simple drawings."
+      },
+      "sound": {
+        "label": "Sounds",
+        "explain": "Turns on sound effects: start, jump, boost, coins, victory. Turn them off to play in silence."
+      }
+    }
+  },
+  "templates": {
+    "race-2d": {
+      "name": "Side race",
+      "description": "Drive a racer along a track seen from the side: hills, ramps, obstacles to jump, boosts and rivals to beat to the finish line.",
+      "slots": {
+        "hero": "Driver (image)",
+        "enemy": "Rival driver (image)",
+        "coin": "Coin (image)",
+        "decor": "Scenery (image)",
+        "decor2": "Scenery 2 (image)",
+        "decor3": "Scenery 3 (image)"
+      }
+    }
+  }
+}
