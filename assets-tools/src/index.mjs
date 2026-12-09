@@ -13,6 +13,7 @@ import { loadSources } from './lib/sources.mjs';
 import { scanPack } from './lib/pack-scan.mjs';
 import { classifyByNames } from './lib/pack-names.mjs';
 import { isAtlasFile, readAtlases } from './lib/atlas.mjs';
+import { relinkGltfTextures } from './lib/gltf-textures.mjs';
 import { assemblePack, COMPOSED_DIR, loadCompositeDescriptions } from './lib/composites.mjs';
 
 const { values: opts } = parseArgs({
@@ -199,6 +200,14 @@ for (const lib of libs) {
   // so a correction there applies without re-downloading the pack.
   const cur = curated.get(lib);
   const pack = { ...marker, kind: cur.kind, tags: cur.tags ?? marker.tags };
+  // glTF models whose textures sit in another folder of the pack get a URI that resolves (GB-129).
+  if (pack.kind === 'model') {
+    const r = relinkGltfTextures(path.join(root, lib));
+    if (r.rewritten || r.unresolved)
+      console.log(
+        `glTF textures of ${lib}: ${r.rewritten}/${r.gltf} models relinked, ${r.unresolved} unresolved`,
+      );
+  }
   // Assemble the composed elements before the walk: their pictures are indexed like the others.
   const description = compositeDescriptions.get(lib);
   const compose = description ? await loadComposeModule() : null;

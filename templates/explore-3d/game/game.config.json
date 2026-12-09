@@ -122,6 +122,7 @@
       "group": "world",
       "labelKey": "params:explore-3d.hilliness.label",
       "explainKey": "params:explore-3d.hilliness.explain",
+      "visibleWhen": { "key": "worldLayout", "in": ["island", "plain", "walled"] },
       "min": 0,
       "max": 5,
       "step": 0.25,
@@ -321,6 +322,7 @@
       "group": "look",
       "labelKey": "params:explore-3d.waterColor.label",
       "explainKey": "params:explore-3d.waterColor.explain",
+      "visibleWhen": { "key": "worldLayout", "in": ["island"] },
       "default": "#2f8fd8",
       "value": "#2f8fd8"
     },

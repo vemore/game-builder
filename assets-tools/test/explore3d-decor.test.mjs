@@ -8,7 +8,18 @@ import { REPO_ROOT } from '../src/lib/paths.mjs';
 const src = (file) => path.join(REPO_ROOT, 'templates/explore-3d/game/src', file);
 const { readDecorSlots, slotRole, DEFAULT_HEIGHT } = await import(src('decor-slots.js'));
 const { createHeightFunction, FLAT_GROUND } = await import(src('terrain.js'));
-const { streetGrid, STREET_PITCH, ROAD_WIDTH, BLOCK } = await import(src('layouts/streets.js'));
+const {
+  streetGrid,
+  STREET_PITCH,
+  ROAD_WIDTH,
+  BLOCK,
+  LOT_MARGIN,
+  MAX_BUILDING,
+  lotPosition,
+  sidewalkSpot,
+  clearOfBuildings,
+} = await import(src('layouts/streets.js'));
+const { createRng } = await import(src('utils.js'));
 
 test('readDecorSlots groups landmarks, props and the border, with default heights', () => {
   const slots = {
@@ -103,23 +114,48 @@ test('the grid of the streets keeps blocks off the roads and the start on a cros
   }
 });
 
-test('textures of the two megakits whose files sit in Textures/ are asked from there', async () => {
-  const { fixTextureUrl } = await import(src('assets.js'));
-  const base = 'http://x/assets';
-  assert.equal(
-    fixTextureUrl(`${base}/quaternius-fantasy-props-megakit/Exports/glTF/T_Trim_Metal_ORM.png`),
-    `${base}/quaternius-fantasy-props-megakit/Textures/T_Trim_Metal_ORM.png`,
-  );
-  assert.equal(
-    fixTextureUrl(`${base}/quaternius-modular-scifi-megakit/glTF/Columns/T_Trim_01_Normal.png`),
-    `${base}/quaternius-modular-scifi-megakit/Textures/T_Trim_01_Normal.png`,
-  );
-  // Models, buffers, other packs and already-right urls are left alone.
-  for (const url of [
-    `${base}/quaternius-fantasy-props-megakit/Exports/glTF/Anvil.gltf`,
-    `${base}/quaternius-fantasy-props-megakit/Exports/glTF/Anvil.bin`,
-    `${base}/kenney-nature-kit/Models/GLTF format/colormap.png`,
-    `${base}/quaternius-fantasy-props-megakit/Textures/T_Trim_Metal_ORM.png`,
-  ])
-    assert.equal(fixTextureUrl(url), url);
+test('a building stands against one side of its block and never leaves it (GB-134)', () => {
+  const rng = createRng(3);
+  const block = { x: 10, z: -30 };
+  const sides = new Set();
+  for (let i = 0; i < 200; i++) {
+    const hw = 2 + rng() * (MAX_BUILDING / 2 - 2);
+    const hd = 2 + rng() * (MAX_BUILDING / 2 - 2);
+    const at = lotPosition(block, hw, hd, rng);
+    for (const [c, c0, h] of [
+      [at.x, block.x, hw],
+      [at.z, block.z, hd],
+    ]) {
+      // Inside the block, at least LOT_MARGIN from the road on every side.
+      assert.ok(Math.abs(c - c0) + h <= BLOCK / 2 - LOT_MARGIN + 1e-9, `${c} ${h}`);
+    }
+    // Flush with the building line on the side it was pushed to.
+    const flushX = Math.abs(Math.abs(at.x - block.x) + hw - (BLOCK / 2 - LOT_MARGIN)) < 1e-9;
+    const flushZ = Math.abs(Math.abs(at.z - block.z) + hd - (BLOCK / 2 - LOT_MARGIN)) < 1e-9;
+    assert.ok(flushX || flushZ);
+    sides.add(`${Math.sign(at.x - block.x)}${Math.sign(at.z - block.z)}`);
+  }
+  assert.ok(sides.size >= 4, 'every side gets used');
+  // Even the biggest allowed building fits (and a bigger one is clamped, not thrown).
+  const big = lotPosition(block, BLOCK, BLOCK, createRng(1));
+  assert.equal(big.x === block.x || big.z === block.z, true);
+});
+
+test('street props stay inside their block, on the sidewalk, outside the buildings (GB-134)', () => {
+  const rng = createRng(11);
+  const block = { x: -10, z: 10 };
+  const building = { x: block.x, z: block.z, hw: 4, hd: 4 };
+  let free = 0;
+  for (let i = 0; i < 300; i++) {
+    const size = 0.3 + rng() * 2.2;
+    const spot = sidewalkSpot(block, size, rng);
+    // The prop never overhangs a road.
+    assert.ok(Math.abs(spot.x - block.x) + size / 2 <= BLOCK / 2 + 1e-9);
+    assert.ok(Math.abs(spot.z - block.z) + size / 2 <= BLOCK / 2 + 1e-9);
+    if (clearOfBuildings(spot, size / 2, [building])) free++;
+    else assert.ok(Math.abs(spot.x - block.x) < 4 + size || Math.abs(spot.z - block.z) < 4 + size);
+  }
+  assert.ok(free > 100, 'most sidewalk spots are free around a centred building');
+  assert.equal(clearOfBuildings({ x: 0, z: 0 }, 0.5, [{ x: 1, z: 0, hw: 1, hd: 1 }]), false);
+  assert.equal(clearOfBuildings({ x: 5, z: 0 }, 0.5, [{ x: 1, z: 0, hw: 1, hd: 1 }]), true);
 });

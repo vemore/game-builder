@@ -4,6 +4,7 @@ import {
   type GameConfigValues,
   type GameParam,
   type Step,
+  isParamVisible,
   pickText,
 } from '@game-builder/shared';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -100,7 +101,8 @@ export function ParamsPanel({
     void flush();
   };
 
-  const paramGroups = groupParams(config.params);
+  // GB-132: sliders with no effect for the current setting (e.g. hills in city streets) are hidden.
+  const paramGroups = groupParams(config.params.filter((p) => isParamVisible(p, config.params)));
   // The extra block needs the "look" group, which a game without such sliders does not have.
   const groups: [string, GameParam[]][] =
     lookExtra && !paramGroups.some(([g]) => g === 'look')

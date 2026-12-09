@@ -46,6 +46,13 @@ const ParamBase = {
    */
   label: textOf(80).optional(),
   explain: textOf(300).optional(),
+  /**
+   * Optional visibility rule (GB-132): the Régler panel shows the parameter only while the
+   * parameter `key` has one of the values in `in` (e.g. `hilliness` has no effect in the streets of
+   * a city: `{ key: "worldLayout", in: ["island", "plain", "walled"] }`). Hidden parameters keep
+   * their value and still travel to the game; only the panel changes.
+   */
+  visibleWhen: z.object({ key: z.string().min(1), in: z.array(z.string()).min(1) }).optional(),
 };
 
 export const NumberParamSchema = z.object({
@@ -105,6 +112,21 @@ export const GameParamSchema = z.discriminatedUnion('type', [
 ]);
 export type GameParam = z.infer<typeof GameParamSchema>;
 export type GameParamType = GameParam['type'];
+
+/**
+ * True when the panel should show `param`: it has no `visibleWhen` rule, the parameter the rule
+ * names does not exist (a stale rule never hides a slider for good), or its value is listed.
+ */
+export function isParamVisible(
+  param: Pick<GameParam, 'visibleWhen'>,
+  params: readonly Pick<GameParam, 'key' | 'value'>[],
+): boolean {
+  const rule = param.visibleWhen;
+  if (!rule) return true;
+  const ref = params.find((p) => p.key === rule.key);
+  if (!ref) return true;
+  return rule.in.includes(String(ref.value));
+}
 
 /** Current value of a parameter. */
 export const GameConfigValueSchema = z.union([z.number(), z.boolean(), z.string()]);

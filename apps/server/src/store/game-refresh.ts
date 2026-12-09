@@ -65,6 +65,7 @@ export async function refreshGameFiles(gameDir: string): Promise<string[]> {
 
 interface ParamLike {
   key: string;
+  visibleWhen?: unknown;
 }
 
 async function readJsonFile<T>(path: string): Promise<T | null> {
@@ -79,7 +80,7 @@ async function readJsonFile<T>(path: string): Promise<T | null> {
 /**
  * GB-122: `game.config.json` is copied when the game is made, so a game made before a template
  * gained a parameter (explore-3d `sky`) never shows it. Add the params the template has and the
- * game lacks, next to the template neighbour they follow; existing params are never touched.
+ * game lacks, next to the template neighbour they follow; existing params keep their values (they only gain the `visibleWhen` rule of GB-132 when they lack it).
  * Returns true when the file changed.
  */
 export async function addMissingParams(gameDir: string, templateGameDir: string): Promise<boolean> {
@@ -91,7 +92,15 @@ export async function addMissingParams(gameDir: string, templateGameDir: string)
   const params = own.params;
   let changed = false;
   base.params.forEach((param, i) => {
-    if (params.some((p) => p.key === param.key)) return;
+    const existing = params.find((p) => p.key === param.key);
+    if (existing) {
+      // GB-132: the visibility rule of the template reaches older games (values stay theirs).
+      if (param.visibleWhen !== undefined && existing.visibleWhen === undefined) {
+        existing.visibleWhen = structuredClone(param.visibleWhen);
+        changed = true;
+      }
+      return;
+    }
     let at = 0;
     for (let j = i - 1; j >= 0; j--) {
       const found = params.findIndex((p) => p.key === base.params![j]!.key);

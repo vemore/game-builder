@@ -41,6 +41,21 @@ describe('addMissingParams (GB-122)', () => {
     expect(params[2].value).toBe(9);
     expect(await addMissingParams(game, template)).toBe(false);
   });
+
+  it('gives an older game the visibleWhen rule of the template (GB-132), values untouched', async () => {
+    const template = tmp();
+    const game = tmp();
+    const rule = { key: 'worldLayout', in: ['island'] };
+    write(template, 'game.config.json', {
+      params: [{ key: 'waterColor', value: '#2f8fd8', visibleWhen: rule }],
+    });
+    write(game, 'game.config.json', { params: [{ key: 'waterColor', value: '#ff0000' }] });
+    expect(await addMissingParams(game, template)).toBe(true);
+    expect(read(game, 'game.config.json').params).toEqual([
+      { key: 'waterColor', value: '#ff0000', visibleWhen: rule },
+    ]);
+    expect(await addMissingParams(game, template)).toBe(false);
+  });
 });
 
 describe('migrateTreeSlot (GB-133)', () => {
