@@ -4,6 +4,7 @@ import type { GameConfig } from '@game-builder/shared';
 import { api } from '../api/client';
 import { sampleConfig } from '../test/fixtures';
 import { renderApp } from '../test/render';
+import { withValues } from '../utils/config';
 import { ParamsPanel } from './ParamsPanel';
 
 describe('ParamsPanel', () => {
@@ -99,6 +100,44 @@ describe('ParamsPanel', () => {
     const [, plain] = screen.getAllByRole('radio');
     fireEvent.click(plain!);
     expect(onLiveChange).toHaveBeenCalledWith({ sky: 'plain' });
+  });
+
+  it('hides a slider that has no effect for the current setting (GB-132)', () => {
+    const base = { group: 'world', explainKey: 'params:test.x.explain' } as const;
+    const config: GameConfig = {
+      schemaVersion: 1,
+      params: [
+        {
+          ...base,
+          key: 'worldLayout',
+          type: 'select',
+          labelKey: 'params:test.worldLayout.label',
+          options: [
+            { value: 'island', labelKey: 'params:test.worldLayout.options.island' },
+            { value: 'streets', labelKey: 'params:test.worldLayout.options.streets' },
+          ],
+          default: 'island',
+          value: 'streets',
+        },
+        {
+          ...base,
+          key: 'hilliness',
+          type: 'number',
+          labelKey: 'params:test.hilliness.label',
+          min: 0,
+          max: 5,
+          step: 1,
+          default: 2,
+          value: 2,
+          visibleWhen: { key: 'worldLayout', in: ['island'] },
+        },
+      ],
+    };
+    const props = { projectId: 'my-game', onLiveChange: vi.fn(), onSaved: vi.fn() };
+    const { rerender } = renderApp(<ParamsPanel {...props} config={config} />);
+    expect(screen.queryByRole('slider')).toBeNull();
+    rerender(<ParamsPanel {...props} config={withValues(config, { worldLayout: 'island' })} />);
+    expect(screen.getByRole('slider')).toBeInTheDocument();
   });
 
   it('renders the extra block in "L\'ambiance", even when the game has no look parameter', () => {

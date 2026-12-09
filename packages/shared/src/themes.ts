@@ -331,25 +331,36 @@ function themeWeight(p: PackEntry): number {
 /**
  * Themes available for each (dimension, style, theme id): at least one usable, certain `theme`
  * pack carries it. `packs` must already have `compatible` filled (see computeCompatibility).
+ * A cartoon 3D pack also carries its themes in `low-poly` (GB-131), after the native packs.
  */
 export function buildThemes(packs: readonly PackEntry[]): ThemeEntry[] {
   const byId = new Map(packs.map((p) => [p.id, p]));
-  const groups = new Map<string, { id: ThemeId; style: StyleId; packs: PackEntry[] }>();
+  const groups = new Map<
+    string,
+    { id: ThemeId; style: StyleId; packs: PackEntry[]; borrowed: Set<string> }
+  >();
+  const add = (style: StyleId, id: ThemeId, p: PackEntry, borrowed: boolean) => {
+    const key = `${style}/${id}`;
+    const g = groups.get(key) ?? { id, style, packs: [], borrowed: new Set<string>() };
+    g.packs.push(p);
+    if (borrowed) g.borrowed.add(p.id);
+    groups.set(key, g);
+  };
   for (const p of packs) {
     if (p.role !== 'theme' || !eligible(p) || p.dimension === null) continue;
-    for (const style of p.styles) {
-      for (const id of p.themes) {
-        const key = `${style}/${id}`;
-        const g = groups.get(key) ?? { id, style, packs: [] };
-        g.packs.push(p);
-        groups.set(key, g);
-      }
-    }
+    for (const style of p.styles) for (const id of p.themes) add(style, id, p, false);
+    // GB-131: a cartoon 3D kit is low-poly too (its models are faceted, flat-coloured), so it
+    // gives low-poly a world for every theme it covers; the native low-poly packs stay first.
+    if (p.dimension === '3d' && p.styles.includes('cartoon-3d') && !p.styles.includes('low-poly'))
+      for (const id of p.themes) add('low-poly', id, p, true);
   }
   const themes: ThemeEntry[] = [];
   for (const g of groups.values()) {
     const ranked = [...g.packs].sort(
-      (a, b) => themeWeight(b) - themeWeight(a) || a.id.localeCompare(b.id),
+      (a, b) =>
+        Number(g.borrowed.has(a.id)) - Number(g.borrowed.has(b.id)) ||
+        themeWeight(b) - themeWeight(a) ||
+        a.id.localeCompare(b.id),
     );
     const inTheme = new Set(g.packs.map((p) => p.id));
     const compat = new Set<string>();

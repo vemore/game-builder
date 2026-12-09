@@ -145,9 +145,45 @@ describe('buildThemes', () => {
       kit({ id: 'coaster', role: 'support', themes: [] }),
     ]);
     const themes = buildThemes(packs);
-    expect(themes.map((t) => t.id)).toEqual(['town']);
-    expect(themes[0]!.packs).toEqual(['town-kit']);
-    expect(themes[0]!.compatiblePacks).toEqual(['coaster']);
+    expect(themes.map((t) => t.id)).toEqual(['town', 'town']);
+    const cartoon = themes.find((t) => t.style === 'cartoon-3d')!;
+    expect(cartoon.packs).toEqual(['town-kit']);
+    expect(cartoon.compatiblePacks).toEqual(['coaster']);
+  });
+
+  it('gives low-poly a world for every theme of a cartoon 3D kit, native packs first (GB-131)', () => {
+    const kit = (over: Partial<PackEntry> & { id: string }) =>
+      pack({
+        dimension: '3d',
+        views: ['3d'],
+        resolution: null,
+        formats: ['glb'],
+        contents: ['props'],
+        ...over,
+      });
+    const themes = buildThemes(
+      computeCompatibility([
+        kit({ id: 'kenney-town', styles: ['cartoon-3d'], themes: ['town', 'city'], entries: 900 }),
+        kit({ id: 'quat-town', styles: ['low-poly'], themes: ['town'], entries: 5 }),
+        pack({ id: 'flat', themes: ['town'] }),
+      ]),
+    );
+    const lowPoly = themes.filter((t) => t.style === 'low-poly');
+    expect(lowPoly.map((t) => t.id).sort()).toEqual(['city', 'town']);
+    // The native pack is the main one even though the kit is far richer.
+    expect(lowPoly.find((t) => t.id === 'town')).toMatchObject({
+      mainPack: 'quat-town',
+      packs: ['quat-town', 'kenney-town'],
+    });
+    expect(lowPoly.find((t) => t.id === 'city')?.packs).toEqual(['kenney-town']);
+    // The kit keeps its own cartoon themes, and no 2D pack leaks into low-poly.
+    expect(
+      themes
+        .filter((t) => t.style === 'cartoon-3d')
+        .map((t) => t.id)
+        .sort(),
+    ).toEqual(['city', 'town']);
+    expect(themes.find((t) => t.style === 'pixel-art')?.packs).toEqual(['flat']);
   });
 
   it('excludes uncertain, unusable and non-theme packs, and splits style variants', () => {

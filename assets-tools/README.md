@@ -64,6 +64,10 @@ Après un retrait de `sources.json`, l'indexeur ignore le dossier `data/assets/<
 - `kenney-pixel-platformer` (OpenGameArt `pixel-platformer-0`, profil `full`) est le pack de base de la famille Pixel Platformer : c'est le seul à contenir des ennemis (robots, boules, chauves-souris, planche `Tiles/Characters`, 24 px) et des héros (cinq petits astronautes, `heroes.mjs`). Il est compatible avec les extensions Cuisine, Ferme et Usine, qui n'en ont pas : leurs jeux lui empruntent ses ennemis animés (`PACK_ROLE_ITEMS`). Il devient aussi le pack principal du thème pixel art Prairie. Un nouveau téléchargement ajoute sa ligne à `checksums.lock.json` (déjà commitée).
 - `classify.animations` dans `sources.json` : pour un pack dont les images sont des tuiles numérotées, liste d'animations choisies à l'œil (`subject`, `action`, `frames` relatifs au pack, `fps` facultatif). Utilisé par `kenney-desert-shooter-pack` (les quatre monstres de `PNG/Enemies/Tiles`). Ces entrées rejoignent `animations.json` (`get_animation`, `search_assets`).
 
+## Textures des glTF (GB-129)
+
+Les MegaKits Quaternius Fantasy Props et Modular Sci-Fi rangent leurs textures dans `Textures/`, alors que leurs `.gltf` les nomment sans chemin. `src/lib/gltf-textures.mjs` (`relinkGltfTextures`, testé par `test/gltf-textures.test.mjs`) réécrit les URI d'image qui ne mènent à aucun fichier en chemin relatif vers l'image du même nom du pack : le téléchargeur l'applique après extraction, l'indexeur à chaque passage (les packs déjà installés sont corrigés), de façon idempotente.
+
 ## Packs de support (GB-028)
 
 Un pack peut être déclaré `"classify": { "role": "support" }` dans `sources.json` : il n'est jamais proposé comme thème, mais reste compatible avec les packs de même style et de même vue (donc trouvable par `search_assets` avec le thème du projet) et n'est plus signalé comme incertain. C'est le cas de `kenney-coaster-kit`, `kenney-mini-arena`, `kenney-minigolf-kit` et `kenney-light-masks` (aucun thème naturel dans la liste fermée).

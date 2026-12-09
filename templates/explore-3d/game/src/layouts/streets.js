@@ -1,6 +1,6 @@
-// Streets layout: a grid of city blocks and roads on flat ground. One landmark (a building) per
-// block, props (lamps, bins...) along the sidewalks, coins on the roads, the goal at the farthest
-// crossing. The hero starts at the central crossing and is kept inside a square.
+// Streets layout: a grid of city blocks and roads on flat ground. A building in every block (the
+// blocks around the start first), props (lights, cones, bins...) along the sidewalks and at the
+// corners of the start crossing, coins on the roads, the goal at the farthest crossing. The hero starts at the central crossing and is kept inside a square.
 import * as THREE from 'three';
 import { FLAT_GROUND } from '../terrain.js';
 import { createSpotFinder, placeCollectibles, placeDecor } from './spots.js';
@@ -25,6 +25,56 @@ export function streetGrid(size) {
     }
   }
   return { m, half, blocks };
+}
+
+/** `decorCount` from which every block has a building (below, the far blocks stay empty). */
+export const FULL_BLOCKS_AT = 30;
+/** Street props per unit of `decorCount` (a street needs more small things than big ones). */
+export const PROPS_PER_DECOR = 1.2;
+/** Gap kept between a building and the road, and the biggest side of a building. */
+export const LOT_MARGIN = 0.6;
+export const MAX_BUILDING = BLOCK - 3;
+
+/**
+ * Where a building of half sides `hw` x `hd` stands in a block: pushed against one random side
+ * (the building line of a street) with a little slide along it, so the other sides keep a wide
+ * sidewalk. Pure. The building never leaves the block.
+ */
+export function lotPosition(block, hw, hd, rng) {
+  const side = Math.floor(rng() * 4);
+  const roomX = Math.max(0, BLOCK / 2 - LOT_MARGIN - hw);
+  const roomZ = Math.max(0, BLOCK / 2 - LOT_MARGIN - hd);
+  const slide = (room) => (rng() - 0.5) * Math.min(room * 2, 2);
+  if (side < 2) return { x: block.x + (side === 0 ? roomX : -roomX), z: block.z + slide(roomZ) };
+  return { x: block.x + slide(roomX), z: block.z + (side === 2 ? roomZ : -roomZ) };
+}
+
+/** A spot on the sidewalk of a block, inside it (a prop of side `size` never overhangs a road). */
+export function sidewalkSpot(block, size, rng) {
+  const side = Math.floor(rng() * 4);
+  const edge = BLOCK / 2 - 0.3 - size / 2;
+  const along = (rng() - 0.5) * (BLOCK - 1 - size);
+  return side < 2
+    ? { x: block.x + (side === 0 ? edge : -edge), z: block.z + along }
+    : { x: block.x + along, z: block.z + (side === 2 ? edge : -edge) };
+}
+
+/** True when a prop of radius `r` at `spot` touches none of the `buildings` { x, z, hw, hd }. */
+export function clearOfBuildings(spot, r, buildings) {
+  return buildings.every(
+    (b) => Math.abs(spot.x - b.x) > b.hw + r + 0.1 || Math.abs(spot.z - b.z) > b.hd + r + 0.1,
+  );
+}
+
+/** Shrink a spawned building that is wider than a block allows (the kit's cap is a bit larger). */
+function fitInBlock(item) {
+  const biggest = Math.max(item.w, item.d);
+  if (biggest <= MAX_BUILDING) return;
+  const k = MAX_BUILDING / biggest;
+  item.object.scale.multiplyScalar(k);
+  item.w *= k;
+  item.d *= k;
+  item.h *= k;
 }
 
 export function buildStreets(ctx) {
@@ -74,34 +124,58 @@ export function buildStreets(ctx) {
   });
   root.add(dashMesh);
 
-  // --- Buildings: one landmark per block (up to half the decor budget) -------------------
-  const order = blocks.slice().sort(() => rng() - 0.5);
-  const landmarkCount = Math.min(order.length, Math.round(values.decorCount * 0.5));
+  // --- Buildings: every block gets one, the blocks around the start first (GB-134) ------------
+  // `decorCount` 30 (the default) or more fills all the blocks; fewer leaves the far ones empty.
+  const byDistance = blocks
+    .map((block) => ({ block, key: Math.hypot(block.x - spawn.x, block.z - spawn.z) + rng() * 8 }))
+    .sort((p, q) => p.key - q.key)
+    .map((e) => e.block);
+  const landmarkCount = Math.round(blocks.length * Math.min(1, values.decorCount / FULL_BLOCKS_AT));
+  const buildings = []; // { x, z, hw, hd } of what stands in the blocks
   for (let i = 0; i < landmarkCount; i++) {
-    const block = order[i];
     const item = kit.spawnLandmark(rng, { scale: 1 });
+    fitInBlock(item);
     const quarterTurns = Math.floor(rng() * 4);
+    const quarter = quarterTurns % 2 === 1;
+    const hw = (quarter ? item.d : item.w) / 2;
+    const hd = (quarter ? item.w : item.d) / 2;
+    const at = lotPosition(byDistance[i], hw, hd, rng);
     placeDecor(
       ctx,
       item,
       'landmark',
-      { x: block.x, y: y - 0.02, z: block.z },
+      { ...at, y: y - 0.02 },
       (quarterTurns * Math.PI) / 2,
-      quarterTurns % 2 === 1,
+      quarter,
     );
+    buildings.push({ ...at, hw, hd });
   }
 
-  // --- Props along the sidewalks ---------------------------------------------------------
-  const propCount = Math.max(0, values.decorCount - landmarkCount);
-  for (let i = 0; i < propCount; i++) {
-    const block = blocks[Math.floor(rng() * blocks.length)];
+  // --- Street props on the sidewalks: the corners of the start crossing, then everywhere ------
+  // (weighted towards the start). Never on a road, never inside a building.
+  const placeProp = (item, spot) => {
+    if (!clearOfBuildings(spot, Math.max(item.w, item.d) / 2, buildings)) return false;
+    placeDecor(ctx, item, 'prop', { x: spot.x, y, z: spot.z }, rng() * Math.PI * 2);
+    return true;
+  };
+  const propCount = Math.round(values.decorCount * PROPS_PER_DECOR);
+  let placedProps = 0;
+  if (propCount > 0) {
+    for (const [sx, sz] of [
+      [1, 1],
+      [-1, 1],
+      [1, -1],
+      [-1, -1],
+    ]) {
+      const item = kit.spawnProp(rng, { scale: 1 });
+      const near = ROAD_WIDTH / 2 + 0.3 + Math.max(item.w, item.d) / 2;
+      if (placeProp(item, { x: sx * near, z: sz * near })) placedProps++;
+    }
+  }
+  for (let attempts = 0; placedProps < propCount && attempts < propCount * 4; attempts++) {
+    const block = byDistance[Math.floor(Math.pow(rng(), 1.6) * byDistance.length)];
     const item = kit.spawnProp(rng, { scale: 0.8 + rng() * 0.6 });
-    const side = Math.floor(rng() * 4);
-    const along = (rng() - 0.5) * 11;
-    const edge = BLOCK / 2 - 0.4;
-    const x = block.x + (side < 2 ? (side === 0 ? edge : -edge) : along);
-    const z = block.z + (side < 2 ? along : side === 2 ? edge : -edge);
-    placeDecor(ctx, item, 'prop', { x, y, z }, rng() * Math.PI * 2);
+    if (placeProp(item, sidewalkSpot(block, Math.max(item.w, item.d), rng))) placedProps++;
   }
 
   // --- Coins on the roads, the goal at the farthest crossing -------------------------------

@@ -10,6 +10,7 @@ import { openLock } from './lib/lock.mjs';
 import { loadSources, selectPacks } from './lib/sources.mjs';
 import { fetchText, downloadFile, sleep } from './lib/http.mjs';
 import { extractZip } from './lib/zip.mjs';
+import { relinkGltfTextures } from './lib/gltf-textures.mjs';
 
 const { values: opts } = parseArgs({
   options: {
@@ -166,6 +167,7 @@ async function installPack(pack) {
     sources.push({ url, sha256: dl.sha256, size: dl.size });
     if (!opts['keep-zips']) fs.rmSync(zipPath, { force: true });
   }
+  if (pack.kind === 'model') relinkGltfTextures(tmpDest); // GB-129
   fs.writeFileSync(
     path.join(tmpDest, '_pack.json'),
     JSON.stringify(

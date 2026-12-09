@@ -6,21 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadSkyChoice } from './sky.js';
 import { readDecorSlots } from './decor-slots.js';
 
-/**
- * Two Quaternius megakits ship their glTF files with textures named relative to the model but
- * stored in the `Textures/` folder of the pack: the browser asks for a file that is not there
- * (404 without CORS headers, a console error, an untextured model). Ask for the right one.
- */
-const TEXTURE_PACKS = ['quaternius-fantasy-props-megakit', 'quaternius-modular-scifi-megakit'];
-export function fixTextureUrl(url) {
-  const m = /^(.*\/assets\/([^/]+))\/(?:[^?#]*\/)?([^/?#]+\.(?:png|jpe?g))(\?.*)?$/i.exec(url);
-  if (!m || !TEXTURE_PACKS.includes(m[2]) || /\/Textures\//.test(url)) return url;
-  return `${m[1]}/Textures/${m[3]}`;
-}
-
-const manager = new THREE.LoadingManager();
-manager.setURLModifier(fixTextureUrl);
-const loader = new GLTFLoader(manager);
+const loader = new GLTFLoader();
 
 /**
  * Load one model and scale it so its height is `targetHeight`. Resolves to null on any failure.
