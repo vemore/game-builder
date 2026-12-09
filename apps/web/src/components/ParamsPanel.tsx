@@ -233,6 +233,19 @@ function ParamControl({
               className="segmented__btn"
               onClick={() => onChange(param.key, option.value)}
             >
+              {option.swatch && (
+                <span
+                  className="segmented__swatch"
+                  aria-hidden="true"
+                  data-testid={`swatch-${option.value}`}
+                  style={{
+                    background:
+                      option.swatch.length > 1
+                        ? `linear-gradient(to bottom, ${option.swatch.join(', ')})`
+                        : option.swatch[0],
+                  }}
+                />
+              )}
               {t(option.labelKey, {
                 defaultValue: pickText(option.label, locale) ?? humanizeKey(option.labelKey),
               })}

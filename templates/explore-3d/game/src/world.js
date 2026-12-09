@@ -189,6 +189,11 @@ export function createWorld(scene, values, models, sky = null) {
     spawn: { x: HERO_SPAWN.x, z: HERO_SPAWN.z },
     /** True while the sky picture is the background (test hook). */
     skyPicture: false,
+    /** Swap the sky picture (GB-114: the child picked another sky); call applyLook after. */
+    setSky(next) {
+      sky?.texture?.dispose();
+      sky = next;
+    },
     /** Apply look parameters without rebuilding anything. */
     applyLook(v) {
       terrain.recolor(v.groundColor);

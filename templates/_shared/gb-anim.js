@@ -281,6 +281,119 @@ export function prefersReducedMotion() {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Size of pickups (coins, gems, keys...) (GB-104)
+// ---------------------------------------------------------------------------------------------
+
+/** A pickup never gets a shorter side than this share of its nominal size. */
+export const PICKUP_MIN_SHORT = 0.6;
+/** A pickup never gets a longer side than this share of its nominal size. */
+export const PICKUP_MAX_LONG = 1.6;
+
+/**
+ * Scale that gives a pickup its display size. `w` x `h` is the size of what is actually drawn
+ * (see {@link contentBounds}), `size` the nominal size of a round coin. The scale follows the
+ * longest side, not the width: a round coin ends up `size` wide; an elongated object (a key, a
+ * bar, a potion) is made larger than that, so that its short side stays readable: the longest side
+ * grows with the square root of its aspect ratio, up to PICKUP_MAX_LONG * `size`, and the short
+ * side is at least PICKUP_MIN_SHORT * `size` as far as that cap allows.
+ */
+export function pickupScale(w, h, size, minShort = PICKUP_MIN_SHORT, maxLong = PICKUP_MAX_LONG) {
+  const long = Math.max(w, h);
+  const short = Math.min(w, h);
+  if (!(long > 0) || !(short > 0)) return long > 0 ? size / long : 1;
+  const wanted = size * Math.min(maxLong, Math.sqrt(long / short));
+  let scale = wanted / long;
+  if (short * scale < minShort * size)
+    scale = Math.min((minShort * size) / short, (maxLong * size) / long);
+  return scale;
+}
+
+const boundsCache = new Map();
+
+/**
+ * Bounding box ({ x, y, w, h }, in pixels of the untrimmed frame) of the visible pixels of one
+ * frame of a Phaser texture: many tiles draw a small object in the middle of a bigger cell.
+ * Null when the frame cannot be read (no canvas, tainted picture) or is empty.
+ */
+export function contentBounds(scene, key, frameName = '__BASE') {
+  const id = `${key}|${frameName}`;
+  if (boundsCache.has(id)) return boundsCache.get(id);
+  let box = null;
+  try {
+    const frame = scene.textures.get(key).get(frameName);
+    const source = frame.source.image;
+    const canvas = document.createElement('canvas');
+    canvas.width = frame.realWidth;
+    canvas.height = frame.realHeight;
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    g.drawImage(
+      source,
+      frame.cutX,
+      frame.cutY,
+      frame.cutWidth,
+      frame.cutHeight,
+      frame.x || 0,
+      frame.y || 0,
+      frame.cutWidth,
+      frame.cutHeight,
+    );
+    const px = g.getImageData(0, 0, canvas.width, canvas.height).data;
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -1;
+    let y1 = -1;
+    for (let y = 0; y < canvas.height; y++) {
+      for (let x = 0; x < canvas.width; x++) {
+        if (px[(y * canvas.width + x) * 4 + 3] <= 8) continue;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+    if (x1 >= 0) box = { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  } catch {
+    box = null;
+  }
+  boundsCache.set(id, box);
+  return box;
+}
+
+/** Union of the content boxes of the frames of the Phaser animation `animKey` (or null). */
+function animationBounds(scene, animKey) {
+  const anim = animKey && scene.anims.exists(animKey) ? scene.anims.get(animKey) : null;
+  let union = null;
+  for (const f of anim?.frames ?? []) {
+    const box = contentBounds(scene, f.textureKey, f.textureFrame);
+    if (!box) continue;
+    union = union
+      ? {
+          x: Math.min(union.x, box.x),
+          y: Math.min(union.y, box.y),
+          w: Math.max(union.x + union.w, box.x + box.w) - Math.min(union.x, box.x),
+          h: Math.max(union.y + union.h, box.y + box.h) - Math.min(union.y, box.y),
+        }
+      : box;
+  }
+  return union;
+}
+
+/**
+ * Sizes a pickup sprite (a coin, a gem, a key) from what its picture really shows, see
+ * {@link pickupScale}. `animKey` is the Phaser animation the sprite plays, if any: its frames
+ * are measured together so the size does not change while it plays. Returns the scale.
+ */
+export function fitPickup(scene, sprite, size, animKey) {
+  const box =
+    animationBounds(scene, animKey) ?? contentBounds(scene, sprite.texture.key, sprite.frame.name);
+  const scale = box
+    ? pickupScale(box.w, box.h, size)
+    : size / Math.max(sprite.width, sprite.height);
+  sprite.setScale(scale);
+  return scale;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Canvas 2D
 // ---------------------------------------------------------------------------------------------
 

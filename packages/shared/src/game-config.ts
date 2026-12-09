@@ -70,6 +70,15 @@ export const SelectOptionSchema = z.object({
   labelKey: I18nKey,
   /** Optional literal label, used when `labelKey` does not exist (AI-added options). */
   label: textOf(80).optional(),
+  /**
+   * Optional preview of the value: 1 to 4 colours, drawn as a small gradient (top to bottom) in
+   * front of the label, so the child sees what a choice looks like (GB-114: the sky of a 3D game).
+   */
+  swatch: z
+    .array(z.string().regex(/^#[0-9a-fA-F]{6}$/))
+    .min(1)
+    .max(4)
+    .optional(),
 });
 
 export const SelectParamSchema = z.object({

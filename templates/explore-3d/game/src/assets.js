@@ -3,7 +3,7 @@
 // the model replaces the primitive shape.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { loadSky } from './sky.js';
+import { loadSkyChoice } from './sky.js';
 
 const loader = new GLTFLoader();
 
@@ -47,7 +47,10 @@ export async function loadSlotModels(slots) {
   return { hero, tree };
 }
 
-/** Load the sky picture of the `sky` slot (GB-062). Resolves to null when there is none. */
-export function loadSlotSky(slots) {
-  return loadSky(slots?.sky?.url);
+/**
+ * Load the sky: the one the child chose with the `sky` parameter (GB-114), or by default the
+ * picture of the `sky` slot (GB-062). Resolves to null when there is none (the plain colour).
+ */
+export function loadSlotSky(slots, choice) {
+  return loadSkyChoice(choice, slots?.sky?.url);
 }

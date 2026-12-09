@@ -189,9 +189,20 @@
         "cartoon-3d": "Cartoon 3D"
       }
     },
+    "sky": {
+      "label": "Sky",
+      "explain": "Pick the sky of your island: bright day, sunset, starry night or outer space. “My theme” keeps the sky that goes with your game’s theme. The light and the fog match the sky you choose.",
+      "options": {
+        "auto": "My theme",
+        "day": "Day",
+        "sunset": "Sunset",
+        "night": "Night",
+        "space": "Space"
+      }
+    },
     "useSkyImage": {
       "label": "Sky picture",
-      "explain": "Shows the painted sky of your theme (day, night, space...). Turn it off to use the sky colour. If your game has no sky picture, nothing changes."
+      "explain": "Shows the chosen sky (day, night, space...). Turn it off to use the sky colour instead."
     },
     "skyColor": {
       "label": "Sky colour",

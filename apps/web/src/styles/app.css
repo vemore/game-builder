@@ -1815,6 +1815,21 @@ button {
   border-radius: 999px;
 }
 
+.segmented__btn:has(.segmented__swatch) {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Preview of a choice (GB-114): a small gradient in front of the label. */
+.segmented__swatch {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+}
+
 .segmented__btn[aria-checked='true'] {
   background: var(--sun);
   border-color: var(--line);

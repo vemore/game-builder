@@ -9,6 +9,7 @@ import { averageColor } from './palette.js';
 import { emit } from '/vendor/gb-bridge.js';
 import {
   aliasStillPicture,
+  fitPickup,
   loadAnimation,
   prefersReducedMotion,
   stillIsFirstPicture,
@@ -215,8 +216,8 @@ export class GameScene extends Phaser.Scene {
     const useArt = ctx.settings.useLibraryArt && this.textures.exists('art_gem');
     for (const g of this.level.gems) {
       const gem = this.physics.add.sprite(g.x, g.y, useArt ? 'art_gem' : 'gem').setDepth(g.y);
-      if (useArt) gem.setScale(22 / Math.max(gem.width, gem.height));
       if (useArt && this.anims.exists('anim_gem')) gem.play('anim_gem');
+      if (useArt) fitPickup(this, gem, 22, 'anim_gem');
       this.gemGroup.add(gem);
       this.tweens.add({
         targets: gem,

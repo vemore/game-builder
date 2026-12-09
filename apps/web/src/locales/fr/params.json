@@ -189,9 +189,20 @@
         "cartoon-3d": "Cartoon 3D"
       }
     },
+    "sky": {
+      "label": "Ciel",
+      "explain": "Choisis le ciel de ton île : plein jour, coucher de soleil, nuit étoilée ou espace. « Mon thème » garde le ciel qui va avec le thème de ton jeu. La lumière et le brouillard s’accordent au ciel choisi.",
+      "options": {
+        "auto": "Mon thème",
+        "day": "Jour",
+        "sunset": "Coucher de soleil",
+        "night": "Nuit",
+        "space": "Espace"
+      }
+    },
     "useSkyImage": {
       "label": "Ciel en image",
-      "explain": "Affiche le ciel dessiné de ton thème (jour, nuit, espace...). Éteins-le pour utiliser la couleur du ciel. Sans image de ciel dans ton jeu, rien ne change."
+      "explain": "Affiche le ciel choisi (jour, nuit, espace...). Éteins-le pour utiliser la couleur du ciel à la place."
     },
     "skyColor": {
       "label": "Couleur du ciel",

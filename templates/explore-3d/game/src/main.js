@@ -35,7 +35,7 @@ async function boot() {
 
   const { values } = await loadConfig();
   const { slots } = await loadAssetSlots();
-  const [models, sky] = await Promise.all([loadSlotModels(slots), loadSlotSky(slots)]); // null entries when no asset is set
+  const [models, sky] = await Promise.all([loadSlotModels(slots), loadSlotSky(slots, values.sky)]); // null entries when no asset is set
   const input = await createInput(document.body);
 
   const game = new Game({
@@ -44,6 +44,7 @@ async function boot() {
     values: { ...values },
     models,
     sky,
+    slotSkyUrl: slots?.sky?.url,
     input,
   });
 
