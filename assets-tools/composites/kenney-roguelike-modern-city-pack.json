@@ -1,0 +1,957 @@
+{
+  "version": 1,
+  "pack": "kenney-roguelike-modern-city-pack",
+  "source": "curated",
+  "sheet": {
+    "path": "Spritesheet/roguelikeCity_transparent.png",
+    "cell": 16,
+    "pitch": 17,
+    "keyColor": "#ff00ff",
+    "sha256": "d301225be8cb4cc93da1c02b632fd4fdf74d1a2524f86aba21876b5a7f16be94"
+  },
+  "at": "2026-12-09T12:38:45.174Z",
+  "elements": [
+    {
+      "id": "car-green-right",
+      "name": {
+        "fr": "Voiture verte",
+        "en": "Green car"
+      },
+      "group": "car-green",
+      "origin": "curated",
+      "direction": "right",
+      "roles": ["hero", "decor"],
+      "tags": ["car", "vehicle", "green"],
+      "parts": [
+        {
+          "x": 578,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 595,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 612,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        },
+        {
+          "x": 578,
+          "y": 289,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 595,
+          "y": 289,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        },
+        {
+          "x": 612,
+          "y": 289,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "car-green-left",
+      "name": {
+        "fr": "Voiture verte (profil gauche)",
+        "en": "Green car (left side)"
+      },
+      "group": "car-green",
+      "origin": "curated",
+      "direction": "left",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "green"],
+      "parts": [
+        {
+          "x": 527,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 544,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 561,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        },
+        {
+          "x": 527,
+          "y": 289,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 544,
+          "y": 289,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        },
+        {
+          "x": 561,
+          "y": 289,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "car-green-back",
+      "name": {
+        "fr": "Voiture verte (de dos)",
+        "en": "Green car (from behind)"
+      },
+      "group": "car-green",
+      "origin": "curated",
+      "direction": "back",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "green"],
+      "parts": [
+        {
+          "x": 527,
+          "y": 306,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 544,
+          "y": 306,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 527,
+          "y": 323,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 544,
+          "y": 323,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "car-green-front",
+      "name": {
+        "fr": "Voiture verte (de face)",
+        "en": "Green car (front)"
+      },
+      "group": "car-green",
+      "origin": "curated",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "green"],
+      "parts": [
+        {
+          "x": 561,
+          "y": 306,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 578,
+          "y": 306,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 561,
+          "y": 323,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 578,
+          "y": 323,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "car-grey-right",
+      "name": {
+        "fr": "Voiture grise",
+        "en": "Grey car"
+      },
+      "group": "car-grey",
+      "origin": "curated",
+      "direction": "right",
+      "roles": ["hero", "decor"],
+      "tags": ["car", "vehicle", "grey"],
+      "parts": [
+        {
+          "x": 578,
+          "y": 340,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 595,
+          "y": 340,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 612,
+          "y": 340,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        },
+        {
+          "x": 578,
+          "y": 357,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 595,
+          "y": 357,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        },
+        {
+          "x": 612,
+          "y": 357,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "car-grey-left",
+      "name": {
+        "fr": "Voiture grise (profil gauche)",
+        "en": "Grey car (left side)"
+      },
+      "group": "car-grey",
+      "origin": "curated",
+      "direction": "left",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "grey"],
+      "parts": [
+        {
+          "x": 527,
+          "y": 340,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 544,
+          "y": 340,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 561,
+          "y": 340,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        },
+        {
+          "x": 527,
+          "y": 357,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 544,
+          "y": 357,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        },
+        {
+          "x": 561,
+          "y": 357,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "car-grey-back",
+      "name": {
+        "fr": "Voiture grise (de dos)",
+        "en": "Grey car (from behind)"
+      },
+      "group": "car-grey",
+      "origin": "curated",
+      "direction": "back",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "grey"],
+      "parts": [
+        {
+          "x": 527,
+          "y": 374,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 544,
+          "y": 374,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 527,
+          "y": 391,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 544,
+          "y": 391,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "car-grey-front",
+      "name": {
+        "fr": "Voiture grise (de face)",
+        "en": "Grey car (front)"
+      },
+      "group": "car-grey",
+      "origin": "curated",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "grey"],
+      "parts": [
+        {
+          "x": 561,
+          "y": 374,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 578,
+          "y": 374,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 561,
+          "y": 391,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 578,
+          "y": 391,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "car-orange-right",
+      "name": {
+        "fr": "Voiture orange",
+        "en": "Orange car"
+      },
+      "group": "car-orange",
+      "origin": "curated",
+      "direction": "right",
+      "roles": ["hero", "decor"],
+      "tags": ["car", "vehicle", "orange"],
+      "parts": [
+        {
+          "x": 578,
+          "y": 408,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 595,
+          "y": 408,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 612,
+          "y": 408,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        },
+        {
+          "x": 578,
+          "y": 425,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 595,
+          "y": 425,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        },
+        {
+          "x": 612,
+          "y": 425,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "car-orange-left",
+      "name": {
+        "fr": "Voiture orange (profil gauche)",
+        "en": "Orange car (left side)"
+      },
+      "group": "car-orange",
+      "origin": "curated",
+      "direction": "left",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "orange"],
+      "parts": [
+        {
+          "x": 527,
+          "y": 408,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 544,
+          "y": 408,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 561,
+          "y": 408,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        },
+        {
+          "x": 527,
+          "y": 425,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 544,
+          "y": 425,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        },
+        {
+          "x": 561,
+          "y": 425,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "car-orange-back",
+      "name": {
+        "fr": "Voiture orange (de dos)",
+        "en": "Orange car (from behind)"
+      },
+      "group": "car-orange",
+      "origin": "curated",
+      "direction": "back",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "orange"],
+      "parts": [
+        {
+          "x": 527,
+          "y": 442,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 544,
+          "y": 442,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 527,
+          "y": 459,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 544,
+          "y": 459,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "car-orange-front",
+      "name": {
+        "fr": "Voiture orange (de face)",
+        "en": "Orange car (front)"
+      },
+      "group": "car-orange",
+      "origin": "curated",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "orange"],
+      "parts": [
+        {
+          "x": 561,
+          "y": 442,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 578,
+          "y": 442,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 561,
+          "y": 459,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 578,
+          "y": 459,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "tree-fir-light-green",
+      "name": {
+        "fr": "Sapin vert clair",
+        "en": "Light green fir tree"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "nature", "fir", "green"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 527,
+          "y": 170,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 527,
+          "y": 187,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "tree-fir-rust",
+      "name": {
+        "fr": "Sapin roux",
+        "en": "Rust fir tree"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "nature", "fir", "autumn"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 544,
+          "y": 170,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 544,
+          "y": 187,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "tree-fir-green",
+      "name": {
+        "fr": "Sapin vert",
+        "en": "Green fir tree"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "nature", "fir", "green"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 561,
+          "y": 170,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 561,
+          "y": 187,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "tree-cypress-light-green",
+      "name": {
+        "fr": "Cyprès vert clair",
+        "en": "Light green cypress"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "nature", "cypress", "green"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 578,
+          "y": 170,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 578,
+          "y": 187,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "tree-cypress-rust",
+      "name": {
+        "fr": "Cyprès roux",
+        "en": "Rust cypress"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "nature", "cypress", "autumn"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 595,
+          "y": 170,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 595,
+          "y": 187,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "tree-cypress-green",
+      "name": {
+        "fr": "Cyprès vert foncé",
+        "en": "Dark green cypress"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "nature", "cypress", "green"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 612,
+          "y": 170,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 612,
+          "y": 187,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "bench-wood",
+      "name": {
+        "fr": "Banc en bois",
+        "en": "Wooden bench"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["bench", "park", "wood", "furniture"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 289,
+          "y": 255,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 306,
+          "y": 255,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "street-lamp",
+      "name": {
+        "fr": "Lampadaire",
+        "en": "Street lamp"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["lamp", "street", "light"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 17,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 17,
+          "y": 289,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 17,
+          "y": 306,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 32
+        }
+      ]
+    },
+    {
+      "id": "street-lamp-double",
+      "name": {
+        "fr": "Lampadaire double",
+        "en": "Double street lamp"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["lamp", "street", "light"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 68,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 85,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 102,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        },
+        {
+          "x": 85,
+          "y": 289,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        },
+        {
+          "x": 85,
+          "y": 306,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 32
+        }
+      ]
+    }
+  ],
+  "notes": "Reviewed by eye on the enlarged sheet. Cars: three colours (rows 16-17, 20-21, 24-25 profiles, 18-19, 22-23, 26-27 back and front); in each pair of profiles the first (column 31) looks left, the second (column 34) looks right. Tall trees: columns 31 to 36, rows 10-11."
+}

@@ -3,6 +3,7 @@ import type { QuotaGuard } from '@game-builder/quota';
 import type { AgentRunner } from '../agent/types';
 import { renderPrompt } from '../agent/prompts';
 import { extractJson } from '../idea/idea-service';
+import { drawNumber } from './pixel-digits';
 import type { ExtraRuns, PoseRef, WalkRange } from './sprite-sheet';
 
 /**
@@ -29,19 +30,6 @@ export type PoseLabeller = (runs: ExtraRuns, signal?: AbortSignal) => Promise<Po
 const SYSTEM =
   'You look at the poses of a video game character. Answer only with the JSON object requested, no other text.';
 
-// 3 x 5 pixel digits, row after row.
-const DIGITS = [
-  '111101101101111',
-  '010110010010111',
-  '111001111100111',
-  '111001111001111',
-  '101101111001001',
-  '111100111001111',
-  '111100111101111',
-  '111001001001001',
-  '111101111101111',
-  '111101111001111',
-];
 const CHECKER_A = [200, 200, 205];
 const CHECKER_B = [224, 224, 228];
 /** Digits are drawn this many times bigger than their 3 x 5 pixels. */
@@ -108,27 +96,13 @@ export function contactSheet(runs: ExtraRuns): Buffer {
   lines.forEach((line, index) => {
     const lh = lineHeights[index]!;
     // Number of the line.
-    String(index)
-      .split('')
-      .forEach((ch, k) => {
-        const glyph = DIGITS[Number(ch)]!;
-        for (let gy = 0; gy < 5; gy++) {
-          for (let gx = 0; gx < 3; gx++) {
-            if (glyph[gy * 3 + gx] !== '1') continue;
-            for (let dy = 0; dy < DIGIT_SCALE; dy++) {
-              for (let dx = 0; dx < DIGIT_SCALE; dx++) {
-                put(
-                  MARGIN + k * 4 * DIGIT_SCALE + gx * DIGIT_SCALE + dx,
-                  top + Math.floor((lh - 5 * DIGIT_SCALE) / 2) + gy * DIGIT_SCALE + dy,
-                  20,
-                  20,
-                  120,
-                );
-              }
-            }
-          }
-        }
-      });
+    drawNumber(
+      (x, y) => put(x, y, 20, 20, 120),
+      MARGIN,
+      top + Math.floor((lh - 5 * DIGIT_SCALE) / 2),
+      index,
+      DIGIT_SCALE,
+    );
     // Poses, bottom aligned.
     let left = LABEL_WIDTH;
     for (const pose of line) {

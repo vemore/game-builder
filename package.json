@@ -24,6 +24,7 @@
     "check:secrets": "node tools/scan-secrets.mjs --all",
     "hooks:install": "git config core.hooksPath tools/git-hooks",
     "i18n:templates": "node tools/sync-template-locales.mjs",
+    "compose-packs": "npm run compose-packs -w apps/server --",
     "assets:download": "node assets-tools/src/download.mjs",
     "assets:download:full": "node assets-tools/src/download.mjs --profile full",
     "assets:index": "node assets-tools/src/index.mjs",
@@ -32,6 +33,7 @@
     "previews:record": "node --import tsx tools/previews/record.mjs",
     "previews:check": "node --import tsx tools/previews/record.mjs --check",
     "smoke": "node --import tsx tools/smoke/smoke.mjs",
+    "smoke:composites": "node --import tsx tools/smoke/composite-shots.mjs",
     "smoke:3d-themes": "node --import tsx tools/smoke/theme-shots.mjs",
     "sheets:check": "node --import tsx tools/sheet-poses-check.mjs"
   },

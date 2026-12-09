@@ -20,6 +20,7 @@ const PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['vaisseau', 'ship'],
   ['vaisseau', 'spaceship'],
   ['voiture', 'car'],
+  ['véhicule', 'vehicle'],
   ['arbre', 'tree'],
   ['maison', 'house'],
   ['château', 'castle'],

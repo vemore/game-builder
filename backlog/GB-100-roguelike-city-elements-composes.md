@@ -1,6 +1,6 @@
 # GB-100 — Packs à éléments composés (voitures, personnages en morceaux) : chantier d'assemblage par un agent spécialisé
 
-- **Type** : Contenu · **Priorité** : Moyenne · **Statut** : prêt
+- **Type** : Contenu · **Priorité** : Moyenne · **Statut** : fait
 - **Origine** : workflow 2026-12-08
 
 ## Constat

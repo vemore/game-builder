@@ -834,6 +834,11 @@ export const PackIndexResponseSchema = z.object({
   themes: z.array(ThemeEntrySchema),
   download: AssetsStatusSchema.nullable(),
   vision: PackVisionStatusSchema,
+  /**
+   * Progress of the composed-elements pass (GB-100), same shape as `vision`. Extra pause reasons:
+   * `vision-first` (the vision pass is still running) and `disabled`.
+   */
+  compose: PackVisionStatusSchema.optional(),
 });
 export type PackIndexResponse = z.infer<typeof PackIndexResponseSchema>;
 

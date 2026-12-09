@@ -241,16 +241,27 @@ describe('GET /api/packs with the vision job', () => {
     env.cleanup();
   });
 
-  async function boot(config: Partial<typeof env.config.packVision>, runner: AgentRunner) {
+  async function boot(
+    config: Partial<typeof env.config.packVision>,
+    runner: AgentRunner,
+    compose: Partial<typeof env.config.packCompose> | null = null,
+  ) {
     env = makeTempRoot();
     env.config.packVision = { ...env.config.packVision, ...config };
+    if (compose) env.config.packCompose = { ...env.config.packCompose, ...compose };
     writePacks(env.config.assetsDir, sample());
     const guard = new QuotaGuard({
       config: DEFAULT_QUOTA_CONFIG,
       providers: [],
       logger: { warn: () => {} },
     });
-    ctx = await buildApp({ config: env.config, guard, runner, packVision: true });
+    ctx = await buildApp({
+      config: env.config,
+      guard,
+      runner,
+      packVision: true,
+      packCompose: compose !== null,
+    });
     await ctx.app.ready();
     return PackIndexResponseSchema.parse((await ctx.app.inject('/api/packs')).json());
   }
@@ -270,5 +281,30 @@ describe('GET /api/packs with the vision job', () => {
     };
     const body = await boot({ enabled: false }, runner);
     expect(body.vision).toMatchObject({ state: 'off', reason: 'disabled' });
+  });
+
+  it('reports the composed-elements pass next to the vision one (GB-100)', async () => {
+    const runner: AgentRunner = {
+      run: async () => ({ outcome: 'success', sessionId: null, finalText: '' }),
+    };
+    const body = await boot({}, runner, {});
+    expect(body.compose).toMatchObject({ state: 'off', reason: 'no-agent' });
+  });
+
+  it('reports the composed-elements pass off with GB_PACK_COMPOSE=off (GB-100)', async () => {
+    const runner: AgentRunner = {
+      run: async () => ({ outcome: 'success', sessionId: null, finalText: '' }),
+      complete: async () => ({ outcome: 'success', text: '{}' }),
+    };
+    const body = await boot({}, runner, { enabled: false });
+    expect(body.compose).toMatchObject({ state: 'off', reason: 'disabled' });
+  });
+
+  it('still has the compose field when the job is not started (GB-100)', async () => {
+    const runner: AgentRunner = {
+      run: async () => ({ outcome: 'success', sessionId: null, finalText: '' }),
+    };
+    const plain = await boot({}, runner);
+    expect(plain.compose).toMatchObject({ state: 'off', reason: 'not-started' });
   });
 });

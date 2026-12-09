@@ -8,6 +8,7 @@ import {
   type AssetSlotsFile,
   type HeroEntry,
   type PackEntry,
+  type PackRoleItems,
   type ThemeEntry,
   type ThemeLayout,
   type ThemePreview,
@@ -31,6 +32,8 @@ export interface ThemePreviewInput {
    * the heroes and the cast are those of this view. Default: the first view of the theme.
    */
   layout?: ThemeLayout;
+  /** Composed elements of the packs as theme role items (GB-100). */
+  extraRoleItems?: ReadonlyMap<string, PackRoleItems>;
   /** Pictures shipped with a 3D pack (paths relative to the assets folder). */
   previewPictures: (packId: string) => string[];
 }
@@ -108,8 +111,14 @@ function pickActor(
     .sort((a, b) => {
       const walk = (h: HeroEntry) => ((h.frames?.walk?.length ?? 0) >= 2 ? 0 : 1);
       const byId = rank(a.library) > order.size ? mixed(a.id) - mixed(b.id) : 0;
+      // A composed hero (a car) only plays the actor when no character fits (GB-100).
+      const composed = (h: HeroEntry) => (h.composite ? 1 : 0);
       return (
-        rank(a.library) - rank(b.library) || walk(a) - walk(b) || byId || a.id.localeCompare(b.id)
+        composed(a) - composed(b) ||
+        rank(a.library) - rank(b.library) ||
+        walk(a) - walk(b) ||
+        byId ||
+        a.id.localeCompare(b.id)
       );
     });
   const hero = heroes[0];
@@ -187,6 +196,7 @@ function pickCast(
       entries: [...input.entriesByLibrary.values()].flat(),
       animations: [...input.animationsByLibrary.values()].flat(),
       views: views.length ? [views[0]!] : [],
+      extraRoleItems: input.extraRoleItems,
     },
     ['enemy', 'coin', 'gem', 'decor', 'decor2', 'decor3'],
   );

@@ -12,7 +12,7 @@ npm run test:assets-tools                              # tests (extracteur zip, 
 ```
 
 Options de `download.mjs` : `--only <id>` (répétable), `--list`, `--dry-run`, `--force`, `--keep-zips`, `--update-lock`, `--concurrency N`.
-Option de `index.mjs` : `--no-thumbs`, `--thumb-size 128`, `--no-validate`, `--purge-orphans`, `--sources <fichier>` (autre liste de packs que `sources.json`, pour les tests).
+Option de `index.mjs` : `--composites <dossier>` (descriptions d'éléments composés, `assets-tools/composites/` par défaut), `--no-thumbs`, `--thumb-size 128`, `--no-validate`, `--purge-orphans`, `--sources <fichier>` (autre liste de packs que `sources.json`, pour les tests).
 
 Option de `download.mjs` en plus : `--report <fichier>` (résumé JSON : installés, déjà présents, échecs).
 
@@ -26,6 +26,10 @@ Variables d'environnement `GAME_BUILDER_DATA_DIR`, `GB_DATA_DIR` ou `DATA_DIR` :
 - Téléchargement : idempotent (fichier `_pack.json` par pack), reprenable (`.part` + requête `Range`), contrôle de taille (`Content-Length`) et SHA-256 enregistré dans `checksums.lock.json` (premier usage : on enregistre ; ensuite un changement en amont est refusé sans `--update-lock`). Hôtes autorisés : `opengameart.org`, `kenney.nl`, `quaternius.com`, en HTTPS uniquement.
 - Extraction sûre (`src/lib/zip.mjs`) : refus des chemins absolus, des `..`, des liens symboliques et des entrées chiffrées ; limites de taille ; contrôle CRC32 ; fichiers exécutables ou scripts ignorés. Pour les packs 3D, les sources d'édition (`.blend`...) et les formats dupliqués sont écartés (on garde glb/gltf, sinon fbx, sinon obj).
 - Index : un format de modèle par pack, textures des packs 3D non indexées séparément, durée des sons (`ogg`, `wav`), dimensions des images, tags dérivés du pack, des dossiers et du nom de fichier. Miniatures (128 px max, uniquement pour les images plus grandes) dans `data/assets/_thumbs/<path>.png`.
+
+## Éléments composés (GB-100)
+
+`assets-tools/composites/<pack>.json` décrit à la main des objets qui couvrent plusieurs tuiles d'une planche (voitures de Roguelike Modern City : tuiles de 16 px séparées par 1 px). L'indexeur les assemble en `data/assets/<pack>/_composed/<id>.png`, les ajoute au manifest (tag `composed`), aux héros et à `composites.json`. Un fichier curé est prioritaire sur celui du job de vision du serveur (`data/assets/_composites/<pack>.json`) et devient sans effet si `sheet.sha256` change. Voir [docs/CONTRACTS.md](../docs/CONTRACTS.md) section I.8.
 
 ## Index des packs (GB-022)
 

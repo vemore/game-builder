@@ -18,6 +18,7 @@ import { readJson, writeJson } from '../util/fs';
 import { KeyedMutex } from '../util/keyed-mutex';
 import type { AssetIndex } from './asset-index';
 import type { PackIndexStore } from './pack-index';
+import { ModelCallGate } from './model-call-gate';
 import { buildPackSample } from './pack-sample';
 
 /**
@@ -177,25 +178,14 @@ const defaultSleep = (ms: number, signal?: AbortSignal) =>
     );
   });
 
-/** Failed calls in a row after which the job rests, and for how long. */
-const BREAKER_FAILURES = 5;
-const BREAKER_PAUSE_MS = 30 * 60_000;
-
-const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-
 export class PackVisionJob {
   private cache: CacheFile = { version: 1, calls: { day: '', count: 0 }, results: {} };
   private loaded = false;
   private published = false;
-  private lastCallAt = 0;
-  /** Failed calls in a row; too many pause the job (the AI or the network is down). */
-  private failuresInARow = 0;
-  private breakerUntil = 0;
   private controller: AbortController | null = null;
   private loop: Promise<void> | null = null;
   private readonly version: string;
-  private readonly intervalMs: number;
-  private readonly dailyMax: number;
+  private readonly gate: ModelCallGate;
   private readonly maxAttempts: number;
   private readonly backoffMs: number;
   private readonly now: () => number;
@@ -203,11 +193,18 @@ export class PackVisionJob {
 
   constructor(private readonly o: PackVisionOptions) {
     this.version = o.promptVersion ?? promptVersion();
-    this.intervalMs = o.intervalMs ?? 20_000;
-    this.dailyMax = o.dailyMax ?? 150;
     this.maxAttempts = o.maxAttempts ?? 3;
     this.backoffMs = o.backoffMs ?? 5 * 60_000;
     this.now = o.now ?? Date.now;
+    this.gate = new ModelCallGate({
+      guard: o.guard,
+      busy: o.busy,
+      intervalMs: o.intervalMs ?? 20_000,
+      dailyMax: o.dailyMax ?? 150,
+      now: this.now,
+      getCalls: () => this.cache.calls,
+      setCalls: (calls) => (this.cache.calls = calls),
+    });
     this.sleep = o.sleep ?? defaultSleep;
   }
 
@@ -413,53 +410,19 @@ export class PackVisionJob {
     all: readonly PackEntry[],
     signal?: AbortSignal,
   ): Promise<VisionStep | null> {
-    const candidates = this.candidates(all);
-    const now = this.now();
-    if (this.o.busy?.()) {
-      this.setStatus(candidates, { state: 'paused', reason: 'child-turn' });
-      return { kind: 'wait', ms: 15_000, reason: 'child-turn' };
-    }
-    if (this.breakerUntil > now) {
-      this.setStatus(candidates, {
-        state: 'paused',
-        reason: 'errors',
-        pausedUntil: new Date(this.breakerUntil).toISOString(),
-      });
-      return { kind: 'wait', ms: this.breakerUntil - now, reason: 'backoff' };
-    }
-    const decision = await this.o.guard.check(signal);
-    if (!decision.go) {
-      const until = decision.resumeAt ?? undefined;
-      this.setStatus(candidates, {
-        state: 'paused',
-        reason: 'quota',
-        ...(until && { pausedUntil: until.toISOString() }),
-      });
-      const ms = until ? until.getTime() - now + 1000 : 5 * 60_000;
-      return { kind: 'wait', ms: Math.min(Math.max(ms, 1000), 5 * 60_000), reason: 'quota', until };
-    }
-    const today = day(now);
-    if (this.cache.calls.day !== today) this.cache.calls = { day: today, count: 0 };
-    if (this.cache.calls.count >= this.dailyMax) {
-      const tomorrow = new Date(`${today}T00:00:00.000Z`).getTime() + 86_400_000;
-      this.setStatus(candidates, {
-        state: 'paused',
-        reason: 'daily-cap',
-        pausedUntil: new Date(tomorrow).toISOString(),
-      });
-      return {
-        kind: 'wait',
-        ms: Math.min(tomorrow - now + 1000, 60 * 60_000),
-        reason: 'daily-cap',
-        until: new Date(tomorrow),
-      };
-    }
-    const sinceLast = now - this.lastCallAt;
-    if (this.lastCallAt && sinceLast < this.intervalMs) {
-      this.setStatus(candidates, { state: 'running' });
-      return { kind: 'wait', ms: this.intervalMs - sinceLast, reason: 'interval' };
-    }
-    return null;
+    const wait = await this.gate.check(signal);
+    if (!wait) return null;
+    this.setStatus(this.candidates(all), {
+      state: wait.state,
+      ...(wait.statusReason && { reason: wait.statusReason }),
+      ...(wait.pausedUntil && { pausedUntil: wait.pausedUntil }),
+    });
+    return {
+      kind: 'wait',
+      ms: wait.ms,
+      reason: wait.reason as VisionWait,
+      ...(wait.until && { until: wait.until }),
+    };
   }
 
   private async classify(
@@ -494,8 +457,7 @@ export class PackVisionJob {
     }
 
     const startedAt = this.now();
-    this.lastCallAt = startedAt;
-    this.cache.calls.count++;
+    this.gate.recordCall();
     const callSignal = signal
       ? AbortSignal.any([signal, AbortSignal.timeout(this.o.timeoutMs ?? 180_000)])
       : AbortSignal.timeout(this.o.timeoutMs ?? 180_000);
@@ -542,7 +504,7 @@ export class PackVisionJob {
       }
     }
     if (parsed) {
-      this.failuresInARow = 0;
+      this.gate.recordSuccess();
       await store(
         {
           ...base,
@@ -556,10 +518,8 @@ export class PackVisionJob {
       return { kind: 'processed', packId: pack.id, outcome: 'ok' };
     }
 
-    if (++this.failuresInARow >= BREAKER_FAILURES) {
-      this.failuresInARow = 0;
-      this.breakerUntil = this.now() + BREAKER_PAUSE_MS;
-      logger?.warn({ pauseMs: BREAKER_PAUSE_MS }, 'pack vision: too many failures, pausing');
+    if (this.gate.recordFailure()) {
+      logger?.warn({ pauseMs: this.gate.pauseMs }, 'pack vision: too many failures, pausing');
     }
     const attempts = (this.valid(pack)?.attempts ?? 0) + 1;
     const exhausted = attempts >= this.maxAttempts;

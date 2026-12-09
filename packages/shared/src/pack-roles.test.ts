@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { PACK_ROLE_ITEMS, SHEETS, THEME_ROLES, roleOfSlot, sheetCell } from './pack-roles';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  COMPOSITE_SHEETS,
+  PACK_ROLE_ITEMS,
+  SHEETS,
+  THEME_ROLES,
+  roleOfSlot,
+  sheetCell,
+} from './pack-roles';
 
 describe('pack roles', () => {
   it('reads the role of a template slot key', () => {
@@ -69,5 +78,35 @@ describe('pack roles', () => {
     }
     expect(PACK_ROLE_ITEMS['kenney-1-bit-pack']?.enemy?.length).toBeGreaterThan(0);
     expect(PACK_ROLE_ITEMS['kenney-platformer-art-pixel-redux']?.enemy?.length).toBeGreaterThan(0);
+  });
+
+  it('lists composed-element sheets that exist (GB-100)', () => {
+    const sources = JSON.parse(
+      readFileSync(join(__dirname, '../../../assets-tools/sources.json'), 'utf8'),
+    ) as { packs: { id: string }[] };
+    const ids = new Set(sources.packs.map((p) => p.id));
+    for (const [pack, sheets] of Object.entries(COMPOSITE_SHEETS)) {
+      expect(ids.has(pack), pack).toBe(true);
+      expect(sheets.length).toBeGreaterThan(0);
+      for (const id of sheets) {
+        expect(SHEETS[id].pack).toBe(pack);
+        expect(SHEETS[id]).toHaveProperty('cell');
+      }
+    }
+  });
+
+  it('no longer lists half trees as Roguelike Modern City scenery (GB-100)', () => {
+    const decor = PACK_ROLE_ITEMS['kenney-roguelike-modern-city-pack']?.decor ?? [];
+    const starts = decor.map((d) => `${d.rects?.[0]?.x},${d.rects?.[0]?.y}`);
+    // Columns 31 to 33 of rows 10 and 11 are the tall trees: they are composed elements now.
+    for (const [col, row] of [
+      [31, 11],
+      [32, 11],
+      [33, 11],
+      [31, 10],
+    ]) {
+      expect(starts).not.toContain(`${col! * 17},${row! * 17}`);
+    }
+    expect(decor.length).toBeGreaterThan(0);
   });
 });

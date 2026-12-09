@@ -82,6 +82,18 @@ const MANIFEST = [
   entry('cartoon-grass', 'bee_move'),
   entry('cartoon-desert', 'coin'),
   entry('sounds', 'coin', 'sound'),
+  // GB-100: a car assembled from several tiles, found by the tags of its element.
+  {
+    id: 'pixel-grass/_composed/car-green-right',
+    library: 'pixel-grass',
+    path: 'pixel-grass/_composed/car-green-right.png',
+    kind: 'sprite',
+    tags: ['composed', 'car', 'vehicle', 'green'],
+    license: 'CC0',
+    source: 'https://kenney.nl/',
+    width: 36,
+    height: 24,
+  },
 ];
 
 const anim = (library: string, subject: string, action: AnimationEntry['action']) =>
@@ -204,6 +216,16 @@ describe('search_assets without a theme (previous behaviour)', () => {
     expect(packsOf(topdown)).toEqual(['cartoon-desert']);
     const desert = await search(deps, { query: 'coin', kind: 'sprite', theme: 'desert' });
     expect(packsOf(desert)).toEqual(['cartoon-desert']);
+  });
+
+  it('finds an assembled composed element by its tags, in English or French (GB-100)', async () => {
+    for (const query of ['car', 'vehicle', 'voiture']) {
+      const result = await search(deps, { query, kind: 'sprite' });
+      // Best match first (a short word may also match longer ones, `car` and `cartoon`).
+      expect(result.entries![0]!.id, query).toBe('pixel-grass/_composed/car-green-right');
+    }
+    const composed = await search(deps, { query: 'composed' });
+    expect(composed.total).toBe(1);
   });
 
   it('keeps only animated pictures with animated: true', async () => {

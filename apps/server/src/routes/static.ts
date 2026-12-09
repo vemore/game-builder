@@ -134,7 +134,9 @@ export async function registerStaticRoutes(
       // change when the indexer runs: the browser revalidates (ETag, a cheap 304) instead of
       // keeping a stale copy for 24 h. Pack files keep the long cache.
       const indexFile = !rel.includes('/') && rel.endsWith('.json');
-      const cache = indexFile ? 'no-cache' : 'public, max-age=86400';
+      // Composed pictures keep a stable name while their content can change (GB-100): revalidate.
+      const composed = rel.includes('/_composed/');
+      const cache = indexFile || composed ? 'no-cache' : 'public, max-age=86400';
       if (rel === 'manifest.json' && acceptsGzip(req.headers['accept-encoding'])) {
         const json = join(config.assetsDir, 'manifest.json');
         const gz = `${json}.gz`;

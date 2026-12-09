@@ -110,6 +110,19 @@ const HEROES: HeroEntry[] = [
     views: ['topdown'],
     facing: 'rotate-up',
   }),
+  // GB-100: a car assembled from several tiles of a sheet, an ordinary still picture.
+  hero({
+    id: 'pixel-pack/car-green-right',
+    library: 'pixel-pack',
+    views: ['topdown'],
+    facing: 'side',
+    pixelArt: true,
+    name: { fr: 'Voiture verte', en: 'Green car' },
+    tags: ['2d', 'car', 'vehicle', 'green'],
+    image: 'pixel-pack/_composed/car-green-right.png',
+    frames: { idle: ['pixel-pack/_composed/car-green-right.png'] },
+    composite: 'pixel-pack/car-green-right',
+  }),
   hero({
     id: 'blocky/cube',
     library: 'blocky',
@@ -234,6 +247,21 @@ describe('search_heroes (GB-088)', () => {
     );
     expect(r3.heroes.map((h) => h.id)).toEqual(['blocky/cube']);
     expect(r3.heroes[0]).toMatchObject({ animated: true, model: true });
+  });
+
+  it('finds a composed car by its French name and sets it as an ordinary picture (GB-100)', async () => {
+    const deps = makeDeps({ genre: 'topdown-adventure', style: 'pixel-art' });
+    const found = await searchHeroes(deps, { query: 'voiture' });
+    expect(found.heroes.map((h) => h.id)).toEqual(['pixel-pack/car-green-right']);
+    expect(found.heroes[0]).toMatchObject({ animated: false, pixelArt: true });
+    expect((await searchHeroes(deps, { query: 'car' })).heroes).toHaveLength(1);
+    expect((await searchHeroes(deps, { query: 'véhicule' })).heroes).toHaveLength(1);
+    await setHero(deps, 'pixel-pack/car-green-right');
+    const slot = readSlots().slots.hero;
+    expect(slot?.url).toBe('/assets/pixel-pack/_composed/car-green-right.png');
+    expect(slot?.rects).toBeUndefined();
+    expect(slot?.keyColor).toBeUndefined();
+    expect(slot?.facing).toBe('side');
   });
 
   it('reports the current hero of assets.json', async () => {

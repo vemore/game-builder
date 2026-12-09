@@ -37,6 +37,16 @@ export interface ServerConfig {
     dailyMax: number;
   };
   /**
+   * Composed elements of asset packs (GB-100): cars and trees drawn over several tiles. Shares the
+   * model and the spacing of the vision pass.
+   */
+  packCompose: {
+    /** GB_PACK_COMPOSE=off turns the background job off, and so does GB_PACK_VISION=off. */
+    enabled: boolean;
+    /** GB_PACK_COMPOSE_DAILY_MAX: model calls per day. */
+    dailyMax: number;
+  };
+  /**
    * GB-042: serve /vendor/gb-test.js, the test hook of the games (?gbtest=1: simulated held keys and
    * game state, for QA and the Playwright smoke test). Off unless GB_TEST_HOOK=1; never set it in
    * the deployed container.
@@ -92,6 +102,12 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
       model: env.GB_PACK_VISION_MODEL?.trim() || env.GB_AGENT_MODEL?.trim() || undefined,
       intervalSeconds: nonNegativeIntFromEnv(env.GB_PACK_VISION_INTERVAL_S, 20),
       dailyMax: intFromEnv(env.GB_PACK_VISION_DAILY_MAX, 150),
+    },
+    packCompose: {
+      enabled:
+        !/^(off|0|false|no)$/i.test(env.GB_PACK_COMPOSE?.trim() ?? '') &&
+        !/^(off|0|false|no)$/i.test(env.GB_PACK_VISION?.trim() ?? ''),
+      dailyMax: intFromEnv(env.GB_PACK_COMPOSE_DAILY_MAX, 20),
     },
     testHook: /^(1|on|true|yes)$/i.test(env.GB_TEST_HOOK?.trim() ?? ''),
     logLevel: env.LOG_LEVEL ?? 'info',

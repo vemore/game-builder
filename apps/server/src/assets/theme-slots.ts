@@ -6,6 +6,7 @@ import {
   type AssetManifestEntry,
   type AssetSlotsFile,
   type PackEntry,
+  type PackRoleItems,
   type ThemeEntry,
   type ThemeRole,
 } from '@game-builder/shared';
@@ -120,6 +121,11 @@ export interface ThemeSlotSource {
   animations: readonly AnimationEntry[];
   /** Views of the game (`side`, `topdown`): compatible packs of another view are not used. */
   views?: readonly string[];
+  /**
+   * Items of the theme roles that are not in `PACK_ROLE_ITEMS` (GB-100): the composed elements of
+   * the packs, assembled at indexing. They come before the hand-picked items of the same pack.
+   */
+  extraRoleItems?: ReadonlyMap<string, PackRoleItems> | undefined;
 }
 
 /** The fields of an animation a slot needs (an animation of the index, or a curated item). */
@@ -199,9 +205,13 @@ function curated(
   pack: PackEntry | undefined,
   index: ReadonlyMap<string, AssetManifestEntry>,
   ofTheme: boolean,
+  extra?: PackRoleItems,
 ): Candidate[] {
   const out: Candidate[] = [];
-  for (const [n, item] of (PACK_ROLE_ITEMS[packId]?.[role] ?? []).entries()) {
+  // Composed elements first: `n` counts them too, so the ids of the hand-picked items shift by
+  // their number (ids are only used inside one pack/role list, built fresh for each new project).
+  const items = [...(extra?.[role] ?? []), ...(PACK_ROLE_ITEMS[packId]?.[role] ?? [])];
+  for (const [n, item] of items.entries()) {
     if (item.frames.length >= 2 !== animated) continue;
     if (item.ownTheme && !ofTheme) continue;
     const lib = item.fromPack ?? packId;
@@ -346,6 +356,7 @@ export function pickThemeSlots(
   const slots: AssetSlotsFile['slots'] = {};
   const used = new Set<string>();
   const cache = new Map<string, Candidate[]>();
+  const extra = (packId: string) => source.extraRoleItems?.get(packId);
   const list = (packId: string, role: ThemeRole, kind: (typeof kinds)[number]): Candidate[] => {
     const id = `${packId}|${role}|${kind}`;
     let found = cache.get(id);
@@ -353,9 +364,9 @@ export function pickThemeSlots(
       const pack = source.packs.get(packId);
       if (!pack || pack.dimension !== '2d') found = [];
       else if (kind === 'curatedAnimation')
-        found = curated(packId, role, true, pack, index, ofTheme.has(packId));
+        found = curated(packId, role, true, pack, index, ofTheme.has(packId), extra(packId));
       else if (kind === 'curatedStill')
-        found = curated(packId, role, false, pack, index, ofTheme.has(packId));
+        found = curated(packId, role, false, pack, index, ofTheme.has(packId), extra(packId));
       else if (kind === 'animation') {
         found = genericAnimations(packId, role, source.animations, pack);
       } else found = genericStills(packId, role, source.entries, pack);

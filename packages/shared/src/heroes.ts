@@ -97,6 +97,8 @@ export const HeroEntrySchema = z
     pixelArt: z.boolean().optional(),
     width: z.number().int().positive().optional(),
     height: z.number().int().positive().optional(),
+    /** `<pack>/<element id>` when the picture is a composed element assembled at indexing (GB-100). */
+    composite: z.string().min(1).optional(),
     license: z.literal('CC0'),
     /** Page the hero comes from (credits). */
     source: z.url(),

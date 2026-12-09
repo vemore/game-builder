@@ -25,7 +25,8 @@ export function scanPack(dir) {
       if (d.isSymbolicLink()) continue;
       const rel = cur.rel ? `${cur.rel}/${d.name}` : d.name;
       if (d.isDirectory()) {
-        if (d.name.startsWith('.')) continue;
+        // `_composed` holds the assembled composed elements (GB-100), not files of the pack.
+        if (d.name.startsWith('.') || (!cur.rel && d.name === '_composed')) continue;
         folders.push(rel);
         stack.push({ abs: path.join(cur.abs, d.name), rel });
       } else if (d.isFile()) {
