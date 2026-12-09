@@ -86,23 +86,52 @@ const FAKE_CLOCK = `(() => {
   };
 })();`;
 
-/** Short hash of everything a clip depends on: the template game and the shared modules. */
+/**
+ * Shared modules a template really loads: the `/vendor/gb-*.js` files its game imports, and what
+ * those import in turn (`./gb-x.js`). gb-test.js is the test hook, served only on demand: it never
+ * changes a render.
+ */
+function sharedModules(template, gameFiles) {
+  const found = new Set();
+  const visit = (source) => {
+    for (const m of source.matchAll(/(?:\/vendor\/|\.\/)(gb-[a-z0-9-]+\.js)/g)) {
+      const name = m[1];
+      if (name === 'gb-test.js' || found.has(name)) continue;
+      const file = join(ROOT, 'templates', '_shared', name);
+      if (!existsSync(file)) continue;
+      found.add(name);
+      visit(readFileSync(file, 'utf8'));
+    }
+  };
+  for (const file of gameFiles) visit(readFileSync(file, 'utf8'));
+  return [...found].sort();
+}
+
+/**
+ * Short hash of everything a clip depends on: the template game and only the shared modules that
+ * game really imports (GB-093), so a change to an unrelated module leaves the clip valid.
+ */
 function templateHash(template) {
   const hash = createHash('sha256');
+  const gameFiles = [];
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
       a.name.localeCompare(b.name),
     )) {
       const full = join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else {
-        hash.update(relative(ROOT, full));
-        hash.update(readFileSync(full));
-      }
+      else gameFiles.push(full);
     }
   };
   walk(join(ROOT, 'templates', template, 'game'));
-  walk(join(ROOT, 'templates', '_shared'));
+  const files = [
+    ...gameFiles,
+    ...sharedModules(template, gameFiles).map((n) => join(ROOT, 'templates', '_shared', n)),
+  ];
+  for (const full of files) {
+    hash.update(relative(ROOT, full));
+    hash.update(readFileSync(full));
+  }
   return hash.digest('hex').slice(0, 12);
 }
 
@@ -174,7 +203,6 @@ async function startStudio(dataDir) {
  * theme, a hero): the usual cause is a data/assets folder that is a library missing packs the scenarios use.
  */
 async function preflight(base, scenarios) {
-  const { themes } = await api(base, 'GET', '/api/themes');
   // /api/heroes is paginated: read the hero index file itself.
   let heroes = [];
   try {
@@ -182,12 +210,26 @@ async function preflight(base, scenarios) {
   } catch {
     // no hero index: every hero scenario is reported below
   }
-  const themeIds = new Set(themes.map((t) => t.id));
+  // Themes offered for each (dimension, genre, style): the wizard rejects a theme that does not
+  // exist for the style of the scenario (theme_unavailable), even when another style has it (GB-105).
+  const themeCache = new Map();
+  const themesFor = async (s) => {
+    const query = new URLSearchParams({ dimension: s.dimension, genre: s.genre, style: s.style });
+    const key = query.toString();
+    if (!themeCache.has(key))
+      themeCache.set(
+        key,
+        new Set((await api(base, 'GET', `/api/themes?${key}`)).themes.map((t) => t.id)),
+      );
+    return themeCache.get(key);
+  };
   const heroIds = new Set(heroes.map((h) => h.id));
   const problems = [];
   for (const s of scenarios) {
-    if (s.theme && !themeIds.has(s.theme))
-      problems.push(`${s.id}: theme "${s.theme}" is not in the asset index`);
+    if (s.theme && !(await themesFor(s)).has(s.theme))
+      problems.push(
+        `${s.id}: theme "${s.theme}" is not available for style "${s.style}" (${s.dimension}, ${s.genre}) in the asset index`,
+      );
     if (s.hero?.heroId && !heroIds.has(s.hero.heroId))
       problems.push(`${s.id}: hero "${s.hero.heroId}" is not in the asset index`);
     if (s.hero?.file && !existsSync(join(assetsDir, s.hero.file)))
