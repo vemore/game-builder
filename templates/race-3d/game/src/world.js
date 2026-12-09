@@ -130,6 +130,10 @@ export function createWorld(scene, values, models, sky = null) {
   trackMesh.receiveShadow = true;
   trackMesh.userData.noOutline = true;
   trackMesh.material.side = THREE.DoubleSide;
+  // Keep the ribbon behind the kerbs at a distance, where the depth buffer is coarse.
+  trackMesh.material.polygonOffset = true;
+  trackMesh.material.polygonOffsetFactor = 1;
+  trackMesh.material.polygonOffsetUnits = 1;
   root.add(trackMesh);
 
   // Kerbs: red and white pieces on both edges, three samples long each.

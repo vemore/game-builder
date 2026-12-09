@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MODEL_HEIGHT,
@@ -42,5 +44,30 @@ describe('hand-picked 3D models (GB-117)', () => {
     expect(floating.length).toBeGreaterThan(0);
     for (const f of floating) expect(f).toMatch(/watercraft|pirate/);
     expect(DEFAULT_MODEL_HEIGHT.landmark).toBeGreaterThan(DEFAULT_MODEL_HEIGHT.prop);
+  });
+});
+
+describe('hand-picked 3D models against the downloaded library (GB-117)', () => {
+  const candidates = [
+    process.env.DATA_DIR ? join(process.env.DATA_DIR, 'assets/manifest.json') : '',
+    join(process.cwd(), 'data/assets/manifest.json'),
+    join(process.cwd(), '../../data/assets/manifest.json'),
+  ].filter(Boolean);
+  const manifestPath = candidates.find((p) => existsSync(p));
+
+  it.skipIf(!manifestPath)('only lists files present in the manifest', () => {
+    const manifest = JSON.parse(readFileSync(manifestPath!, 'utf8')) as {
+      entries: { path: string }[];
+    };
+    const known = new Set(manifest.entries.map((e) => e.path));
+    const missing: string[] = [];
+    for (const [pack, roles] of Object.entries(PACK_MODEL_ITEMS)) {
+      for (const items of Object.values(roles)) {
+        for (const item of items ?? []) {
+          if (!known.has(`${pack}/${item.file}`)) missing.push(`${pack}/${item.file}`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });

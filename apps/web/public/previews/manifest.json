@@ -40,14 +40,14 @@
     },
     "genre-race-3d": {
       "template": "race-3d",
-      "templateHash": "0f80a323c812",
+      "templateHash": "9f0ba01b64c0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 125932,
-        "gif": 184657,
-        "jpg": 23464
+        "webm": 126762,
+        "gif": 182281,
+        "jpg": 23438
       }
     },
     "genre-topdown": {
@@ -304,26 +304,26 @@
     },
     "rule-score-race-3d": {
       "template": "race-3d",
-      "templateHash": "0f80a323c812",
+      "templateHash": "9f0ba01b64c0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 126474,
-        "gif": 198459,
-        "jpg": 24332
+        "webm": 127974,
+        "gif": 186081,
+        "jpg": 24294
       }
     },
     "rule-score-race-3d-cartoon-3d": {
       "template": "race-3d",
-      "templateHash": "0f80a323c812",
+      "templateHash": "9f0ba01b64c0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 144037,
-        "gif": 200869,
-        "jpg": 25362
+        "webm": 144645,
+        "gif": 200003,
+        "jpg": 25343
       }
     },
     "rule-score-topdown": {
@@ -388,26 +388,26 @@
     },
     "rule-timer-race-3d": {
       "template": "race-3d",
-      "templateHash": "0f80a323c812",
+      "templateHash": "9f0ba01b64c0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 127385,
-        "gif": 197035,
-        "jpg": 24624
+        "webm": 128723,
+        "gif": 186547,
+        "jpg": 24566
       }
     },
     "rule-timer-race-3d-cartoon-3d": {
       "template": "race-3d",
-      "templateHash": "0f80a323c812",
+      "templateHash": "9f0ba01b64c0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 144141,
-        "gif": 202151,
-        "jpg": 25636
+        "webm": 145767,
+        "gif": 201417,
+        "jpg": 25618
       }
     },
     "rule-timer-topdown": {
@@ -436,14 +436,14 @@
     },
     "style-cartoon-3d-race-3d": {
       "template": "race-3d",
-      "templateHash": "0f80a323c812",
+      "templateHash": "9f0ba01b64c0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 142751,
-        "gif": 193043,
-        "jpg": 24505
+        "webm": 143809,
+        "gif": 193147,
+        "jpg": 24468
       }
     },
     "style-cartoon-arcade": {
@@ -532,14 +532,14 @@
     },
     "style-low-poly-race-3d": {
       "template": "race-3d",
-      "templateHash": "0f80a323c812",
+      "templateHash": "9f0ba01b64c0",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
       "bytes": {
-        "webm": 125932,
-        "gif": 184657,
-        "jpg": 23464
+        "webm": 126762,
+        "gif": 182281,
+        "jpg": 23438
       }
     },
     "style-pixel-art-arcade": {

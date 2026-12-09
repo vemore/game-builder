@@ -186,7 +186,9 @@ export class Game {
     if (changed.includes('sky')) this.changeSky();
     this.world.applyLook(this.values);
     if (changed.includes('heroColor')) this.hero.setColor(this.values.heroColor);
-    if (changed.includes('timeLimit') && this.state === 'playing') {
+    if (changed.includes('timeLimit') && this.state === 'countdown') {
+      this.timeLeft = this.values.timeLimit;
+    } else if (changed.includes('timeLimit') && this.state === 'playing') {
       this.timeLeft = Math.max(1, this.timeLeft + (this.values.timeLimit - oldTimeLimit));
     }
   }

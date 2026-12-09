@@ -5,8 +5,10 @@ import { t, formatTime } from './strings.js';
 import { isPreview, previewLabel } from '/vendor/gb-style.js';
 
 /** "Label : value" (a plain symbol replaces emoji and word in the preview clips, which show no text). */
-const chip = (emoji, key, value) =>
-  isPreview() ? `${previewLabel(key, '')} ${value}`.trim() : `${emoji} ${t(key)} : ${value}`.trim();
+const chip = (emoji, key, value, labelKey = key) =>
+  isPreview()
+    ? `${previewLabel(key, '')} ${value}`.trim()
+    : `${emoji} ${t(labelKey)} : ${value}`.trim();
 
 export class Hud {
   constructor(root, onRestart) {
@@ -58,7 +60,11 @@ export class Hud {
       chip('🏆', 'hud.best', formatTime(race.bestLap)),
     );
     show(this.el.score, values.showScore, chip('⭐', 'hud.score', score));
-    show(this.el.time, values.useTimer, chip('⏳', 'hud.time', Math.ceil(timeLeft)));
+    show(
+      this.el.time,
+      values.useTimer,
+      chip('⏳', 'hud.time', Math.ceil(timeLeft), 'hud.timeLeft'),
+    );
     this.el.time.classList.toggle('danger', values.useTimer && timeLeft <= 10);
     this.el.wrong.hidden = !race.wrongWay;
   }

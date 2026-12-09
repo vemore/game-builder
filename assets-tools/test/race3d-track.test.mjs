@@ -185,3 +185,15 @@ test('going the wrong way for two seconds raises the warning, going on clears it
   race.update(62, 0.1);
   assert.equal(race.wrongWay, false);
 });
+
+test('after a jump, progress resumes from the old position (documented penalty, no exploit)', () => {
+  const race = createRace({ samples: 300, checkpoints: 8, laps: 3 });
+  race.relocate(0);
+  for (let i = 0; i <= 10; i++) race.update(i, 0.1);
+  const before = race.s;
+  race.update(150, 0.1); // jump over half the track: no credit
+  assert.equal(race.s, before);
+  for (let i = 151; i <= 160; i++) race.update(i, 0.1); // driving on only counts the real steps
+  assert.equal(race.s, before + 10);
+  assert.equal(race.lapsDone, 0);
+});

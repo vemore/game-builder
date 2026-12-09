@@ -45,11 +45,11 @@
       },
       "hilliness": {
         "label": "Hauteur des collines",
-        "explain": "À zéro, l’île est plate comme une crêpe. Au maximum, ce sont des montagnes à grimper."
+        "explain": "À zéro, le terrain est plat comme une crêpe. Au maximum, ce sont des montagnes à grimper. Sans effet dans les rues d’une ville."
       },
       "terrainSeed": {
-        "label": "Forme de l’île",
-        "explain": "Chaque numéro dessine une île différente : essaie-les pour trouver ta préférée."
+        "label": "Forme du terrain",
+        "explain": "Chaque numéro dessine un terrain différent : essaie-les pour trouver ton préféré."
       },
       "decorCount": {
         "label": "Quantité de décor",
@@ -120,7 +120,7 @@
       },
       "waterColor": {
         "label": "Couleur de la mer",
-        "explain": "Bleu pour la mer, vert pour un marais, rose pour de la limonade géante."
+        "explain": "Bleu pour la mer, vert pour un marais, rose pour de la limonade géante. Visible seulement sur une île."
       },
       "fogAmount": {
         "label": "Brouillard",
@@ -137,6 +137,14 @@
       "cameraHeight": {
         "label": "Hauteur de la caméra",
         "explain": "En hauteur, tu regardes le jeu d’en haut comme un oiseau."
+      },
+      "islandSize": {
+        "label": "Taille de l’île",
+        "explain": "Une grande île a plus de place pour explorer, une petite île te fait tomber à l’eau plus vite."
+      },
+      "treeCount": {
+        "label": "Nombre d’arbres",
+        "explain": "Plus il y a d’arbres, plus l’île ressemble à une forêt, mais attention de ne pas te cogner !"
       }
     }
   },
