@@ -170,6 +170,8 @@ export function installTestHook(bridge) {
     held: () => [...held.keys()],
     state,
     events: () => bridge.events.map((e) => ({ ...e })),
+    /** The Phaser game of the template (or null), for tests that drive a scene directly (GB-103). */
+    phaser: () => bridge.getPhaser?.() ?? null,
   };
   window.__gbtest = api;
 

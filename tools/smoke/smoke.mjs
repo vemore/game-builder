@@ -17,6 +17,7 @@
 //   3b. games whose art is only rectangles of a sheet (GB-064: hero, enemy, items and scenery
 //      cut out of the 1-Bit Pack and Platformer Art Pixel Redux) get textures the size of the
 //      rectangle, not of the sheet, and play (set GB_SMOKE_SHOTS=<dir> to save screenshots);
+//   3c. stomping an enemy of the themed platformer swaps it to `art_enemy_hurt` (GB-103);
 //   4. the same works from the studio page: /play/<id>?gbtest=1 holds keys in the cross-origin
 //      iframe through the studio side of the hook (skipped with a notice when apps/web/dist is
 //      older than the hook: run `npm run build`).
@@ -160,6 +161,17 @@ GAMES.sheetsPlatformer = {
     art: { art_hero_idle_0: [17, 21], art_hero_walk_1: [16, 21], art_coin: [11, 11] },
     animated: ['enemy'],
   },
+};
+// GB-103: a pixel-art prairie whose enemy has a squashed picture (GB-068); the test stomps it.
+GAMES.squashedPlatformer = {
+  genre: 'platformer',
+  style: 'pixel-art',
+  theme: 'grassland',
+  values: GAMES.platformer.values,
+  keys: ['right', 'jump'],
+  held: ['ArrowRight', 'Space'],
+  animations: [],
+  squashed: true,
 };
 GAMES.sheetsTopdown = {
   genre: 'topdown-adventure',
@@ -356,6 +368,36 @@ function checkSky(state, slots, game) {
   check(state.game.skyPicture === true, 'the game shows the sky picture as its background');
 }
 
+/**
+ * GB-103: stomping an enemy of a themed game swaps it to the squashed picture of the theme
+ * (`art_enemy_hurt`, GB-068). Only for platformers whose theme has one (hurtUrl in assets.json).
+ */
+async function checkSquashed(page, slots, game) {
+  if (!game.squashed) return;
+  check(!!slots.enemy?.hurtUrl, `theme ${THEME}: the enemy slot has a hurtUrl`);
+  const result = await page.evaluate(() => {
+    const phaser = window.__gbtest.phaser();
+    const scene = phaser?.scene.getScenes(true).find((s) => typeof s.touchEnemy === 'function');
+    const sprite = scene?.walkers?.getChildren().find((e) => e.enemy?.alive);
+    if (!sprite) return { error: 'no living walker' };
+    const before = sprite.texture.key;
+    const loaded = phaser.textures.exists('art_enemy_hurt');
+    // A stomp: the hero falls onto the enemy from above.
+    const p = scene.player.body;
+    p.position.y += sprite.body.top + 5 - p.bottom;
+    p.velocity.y = 200;
+    scene.touchEnemy(sprite);
+    return { before, loaded, after: sprite.texture.key, alive: sprite.enemy.alive };
+  });
+  check(!result.error, `a living enemy to stomp (${result.error ?? 'found'})`);
+  if (result.error) return;
+  check(result.loaded, 'the texture art_enemy_hurt is loaded');
+  check(
+    result.before !== 'art_enemy_hurt' && result.after === 'art_enemy_hurt' && !result.alive,
+    `the stomped enemy shows art_enemy_hurt (${result.before} -> ${result.after})`,
+  );
+}
+
 async function playDirect(browser, base, id, slots, game) {
   console.log('Game page (/games/<id>/index.html?gbtest=1)');
   const problems = [];
@@ -379,6 +421,7 @@ async function playDirect(browser, base, id, slots, game) {
     `held keys reported (${held.held.join(', ')})`,
   );
   checkShip(held, slots, game);
+  await checkSquashed(page, slots, game);
   check(
     positionOf(game, held) > x0 + (game.minMove ?? MIN_MOVE),
     `the held keys moved the hero (${x0} -> ${positionOf(game, held)})`,
