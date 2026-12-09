@@ -346,7 +346,7 @@ describe('PackComposeJob', () => {
           {
             ...base,
             name: { fr: 'Sur la voiture', en: 'On the car' },
-            cells: { col: 3, row: 1, across: 1, down: 1 },
+            cells: { col: 3, row: 1, across: 2, down: 1 },
           },
           {
             ...base,
@@ -361,7 +361,7 @@ describe('PackComposeJob', () => {
           {
             ...base,
             name: { fr: 'Recouvre', en: 'Overlap' },
-            cells: { col: 0, row: 1, across: 1, down: 1 },
+            cells: { col: 0, row: 1, across: 2, down: 1 },
           },
         ],
       }),
@@ -375,18 +375,71 @@ describe('PackComposeJob', () => {
     expect(parsed.dropped.join('|')).toMatch(
       /covers a kept candidate|outside the sheet|more than 6/,
     );
-    // Ids are made from the English name, with a suffix on duplicates.
+    // Ids are made from the English name, with a suffix on duplicates; one tile is no composed object.
     const twice = parseComposeAnswer(
       JSON.stringify({
         elements: [],
         extra: [
-          { ...base, cells: { col: 0, row: 0, across: 1, down: 1 } },
-          { ...base, cells: { col: 1, row: 0, across: 1, down: 1 } },
+          { ...base, cells: { col: 0, row: 0, across: 1, down: 2 } },
+          { ...base, cells: { col: 1, row: 0, across: 2, down: 1 } },
+          {
+            ...base,
+            name: { fr: 'Seule', en: 'Alone' },
+            cells: { col: 6, row: 0, across: 1, down: 1 },
+          },
         ],
       }),
       input,
     );
     expect(twice.elements.map((e) => e.id)).toEqual(['block', 'block-2']);
+    expect(twice.dropped).toEqual(['extra 2: one tile is already a picture of the pack']);
+  });
+
+  it('takes the hero role off pictures that look left or away, and names variants by direction (GB-140)', () => {
+    writePacks(['city']);
+    const input = buildComposeInput(
+      env.config.assetsDir,
+      { id: 'city', name: 'City', author: '' },
+      { pack: 'city', path: SHEET, keyColor: KEY, cell: 16, pitch: 17 },
+    )!;
+    const base = { name: { fr: 'Voiture', en: 'Car' }, tags: ['car'], confidence: 0.9 };
+    const parsed = parseComposeAnswer(
+      JSON.stringify({
+        elements: [
+          { ...base, candidate: 1, direction: 'left', roles: ['hero', 'decor'] },
+          { ...base, candidate: 99, direction: 'right', roles: ['hero'] },
+        ],
+        extra: [
+          {
+            ...base,
+            cells: { col: 0, row: 0, across: 2, down: 1 },
+            direction: 'back',
+            roles: ['hero'],
+          },
+          {
+            ...base,
+            cells: { col: 2, row: 0, across: 2, down: 1 },
+            direction: 'left',
+            roles: ['hero'],
+            flipX: true,
+          },
+          {
+            ...base,
+            cells: { col: 4, row: 0, across: 2, down: 1 },
+            direction: 'left',
+            roles: ['decor'],
+          },
+        ],
+      }),
+      input,
+    );
+    expect(parsed.elements.map((e) => [e.id, e.roles])).toEqual([
+      ['car', ['decor']],
+      ['car-back', ['decor']],
+      // Mirrored (flipX): it looks right, so it stays a hero.
+      ['car-left', ['hero']],
+      ['car-left-2', ['decor']],
+    ]);
   });
 
   it('fails an answer that is not JSON with an elements list, and settles on zero elements', async () => {
@@ -517,6 +570,28 @@ describe('PackComposeJob', () => {
     await j.step();
     await j.step();
     expect(attempts).toBe(3);
+  });
+
+  it('hands its signal to the reindex, so stopping the job cancels it (GB-138)', async () => {
+    writePacks(['city']);
+    let started!: () => void;
+    const running = new Promise<void>((resolve) => (started = resolve));
+    let aborted = false;
+    const j = job({
+      reindex: (signal) =>
+        new Promise<boolean>((resolve) => {
+          started();
+          signal?.addEventListener('abort', () => {
+            aborted = true;
+            resolve(false);
+          });
+        }),
+      sleep: () => new Promise<void>((resolve) => setTimeout(resolve, 5)),
+    });
+    j.start();
+    await running;
+    await j.stop();
+    expect(aborted).toBe(true);
   });
 
   it('keeps the prompt version tied to the text of the prompt', () => {

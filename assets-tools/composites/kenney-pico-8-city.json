@@ -1,0 +1,512 @@
+{
+  "version": 1,
+  "pack": "kenney-pico-8-city",
+  "source": "curated",
+  "sheet": {
+    "path": "Tilemap/tilemap_packed.png",
+    "cell": 8,
+    "pitch": 8,
+    "sha256": "65341e3a91bfcca846afee7c2469f3fedd84225ffb0f6c36910f89d7900f988f"
+  },
+  "checksum": "29671387337e773c678e3ccc22223d08868aabb138eeef0bdeffd99c2318474f",
+  "promptVersion": "1:3f18e52c",
+  "model": "default",
+  "at": "2026-12-09T16:23:30.361Z",
+  "elements": [
+    {
+      "id": "red-car",
+      "name": {
+        "fr": "Voiture rouge",
+        "en": "Red car"
+      },
+      "group": "car-red",
+      "direction": "left",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "red"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 88,
+          "y": 88,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 96,
+          "y": 88,
+          "w": 8,
+          "h": 8,
+          "dx": 8,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "red-car-right",
+      "name": {
+        "fr": "Voiture rouge",
+        "en": "Red car"
+      },
+      "group": "car-red",
+      "direction": "right",
+      "roles": ["hero", "decor"],
+      "tags": ["car", "vehicle", "red"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 104,
+          "y": 88,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 112,
+          "y": 88,
+          "w": 8,
+          "h": 8,
+          "dx": 8,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "red-car-from-above",
+      "name": {
+        "fr": "Voiture rouge vue de dessus",
+        "en": "Red car from above"
+      },
+      "group": "car-red",
+      "direction": "top",
+      "roles": ["hero", "decor"],
+      "tags": ["car", "vehicle", "red"],
+      "confidence": 0.85,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 120,
+          "y": 88,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 120,
+          "y": 96,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 8
+        }
+      ]
+    },
+    {
+      "id": "red-car-from-above-top",
+      "name": {
+        "fr": "Voiture rouge vue de dessus",
+        "en": "Red car from above"
+      },
+      "group": "car-red",
+      "direction": "top",
+      "roles": ["hero", "decor"],
+      "tags": ["car", "vehicle", "red"],
+      "confidence": 0.85,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 120,
+          "y": 104,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 120,
+          "y": 112,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 8
+        }
+      ]
+    },
+    {
+      "id": "green-car",
+      "name": {
+        "fr": "Voiture verte",
+        "en": "Green car"
+      },
+      "group": "car-green",
+      "direction": "left",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "green"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 88,
+          "y": 96,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 96,
+          "y": 96,
+          "w": 8,
+          "h": 8,
+          "dx": 8,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "green-car-right",
+      "name": {
+        "fr": "Voiture verte",
+        "en": "Green car"
+      },
+      "group": "car-green",
+      "direction": "right",
+      "roles": ["hero", "decor"],
+      "tags": ["car", "vehicle", "green"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 104,
+          "y": 96,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 112,
+          "y": 96,
+          "w": 8,
+          "h": 8,
+          "dx": 8,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "green-car-from-above",
+      "name": {
+        "fr": "Voiture verte vue de dessus",
+        "en": "Green car from above"
+      },
+      "group": "car-green",
+      "direction": "top",
+      "roles": ["hero", "decor"],
+      "tags": ["car", "vehicle", "green"],
+      "confidence": 0.85,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 128,
+          "y": 88,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 128,
+          "y": 96,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 8
+        }
+      ]
+    },
+    {
+      "id": "green-car-from-above-top",
+      "name": {
+        "fr": "Voiture verte vue de dessus",
+        "en": "Green car from above"
+      },
+      "group": "car-green",
+      "direction": "top",
+      "roles": ["hero", "decor"],
+      "tags": ["car", "vehicle", "green"],
+      "confidence": 0.85,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 128,
+          "y": 104,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 128,
+          "y": 112,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 8
+        }
+      ]
+    },
+    {
+      "id": "pink-car",
+      "name": {
+        "fr": "Voiture rose",
+        "en": "Pink car"
+      },
+      "group": "car-pink",
+      "direction": "left",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "pink"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 88,
+          "y": 104,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 96,
+          "y": 104,
+          "w": 8,
+          "h": 8,
+          "dx": 8,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "pink-car-right",
+      "name": {
+        "fr": "Voiture rose",
+        "en": "Pink car"
+      },
+      "group": "car-pink",
+      "direction": "right",
+      "roles": ["hero", "decor"],
+      "tags": ["car", "vehicle", "pink"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 104,
+          "y": 104,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 112,
+          "y": 104,
+          "w": 8,
+          "h": 8,
+          "dx": 8,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "pink-car-from-above",
+      "name": {
+        "fr": "Voiture rose vue de dessus",
+        "en": "Pink car from above"
+      },
+      "group": "car-pink",
+      "direction": "top",
+      "roles": ["hero", "decor"],
+      "tags": ["car", "vehicle", "pink"],
+      "confidence": 0.85,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 136,
+          "y": 88,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 136,
+          "y": 96,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 8
+        }
+      ]
+    },
+    {
+      "id": "pink-car-from-above-top",
+      "name": {
+        "fr": "Voiture rose vue de dessus",
+        "en": "Pink car from above"
+      },
+      "group": "car-pink",
+      "direction": "top",
+      "roles": ["hero", "decor"],
+      "tags": ["car", "vehicle", "pink"],
+      "confidence": 0.85,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 136,
+          "y": 104,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 136,
+          "y": 112,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 8
+        }
+      ]
+    },
+    {
+      "id": "yellow-bus",
+      "name": {
+        "fr": "Bus jaune",
+        "en": "Yellow bus"
+      },
+      "group": "bus-yellow",
+      "direction": "left",
+      "roles": ["decor"],
+      "tags": ["bus", "vehicle", "yellow"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 88,
+          "y": 112,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 96,
+          "y": 112,
+          "w": 8,
+          "h": 8,
+          "dx": 8,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "yellow-bus-right",
+      "name": {
+        "fr": "Bus jaune",
+        "en": "Yellow bus"
+      },
+      "group": "bus-yellow",
+      "direction": "right",
+      "roles": ["hero", "decor"],
+      "tags": ["bus", "vehicle", "yellow"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 104,
+          "y": 112,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 112,
+          "y": 112,
+          "w": 8,
+          "h": 8,
+          "dx": 8,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "id": "green-tree",
+      "name": {
+        "fr": "Arbre vert",
+        "en": "Green tree"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "plant", "green"],
+      "confidence": 0.92,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 176,
+          "y": 96,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 176,
+          "y": 104,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 8
+        }
+      ]
+    },
+    {
+      "id": "autumn-tree",
+      "name": {
+        "fr": "Arbre d'automne",
+        "en": "Autumn tree"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "plant", "orange", "autumn"],
+      "confidence": 0.92,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 184,
+          "y": 96,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 184,
+          "y": 104,
+          "w": 8,
+          "h": 8,
+          "dx": 0,
+          "dy": 8
+        }
+      ]
+    }
+  ],
+  "notes": "Sheet has cars in three colors with side and top views, a bus, two trees and people; roof pieces, fences and the long yellow strip were skipped. Reviewed by eye (GB-135) from the first agent pass; only the confident candidates were promoted, the blocks traced by the model (`extra`) were left out."
+}

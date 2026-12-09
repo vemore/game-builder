@@ -6,7 +6,9 @@ import { parseArgs } from 'node:util';
 import { createQuotaGuard } from '@game-builder/quota';
 import { CompositeFileSchema } from '@game-builder/shared';
 import { AssetIndex } from './assets/asset-index';
+import { tryAcquireIndexLock } from './assets/index-lock';
 import { assembleComposite, readSheet } from './assets/compose-image';
+import { elementsToReview, promoteDescription } from './assets/compose-promote';
 import { renderElementSheet } from './assets/compose-render';
 import { PackIndexStore } from './assets/pack-index';
 import { PackComposeJob, buildComposeInput, defaultComposeSources } from './assets/pack-compose';
@@ -26,8 +28,13 @@ import { writeJson } from './util/fs';
  *             its numbered grid) and `<pack>-candidates*.png` (the numbered candidates);
  *  --review   the folder for those pictures (and `<pack>-elements.png`, the assembled elements of
  *             the description, listed in the console);
- *  --promote  copies the description of the agent to `assets-tools/composites/<pack>.json`
- *             (source `curated`, `extra` blocks included): review it and fix it by hand first;
+ *  --promote  writes the description of the agent to `assets-tools/composites/<pack>.json`
+ *             (source `curated`): the confident candidates, plus the elements waiting for a review
+ *             (blocks traced by the model, `extra`, or doubtful candidates) named by `--accept`.
+ *             An existing reviewed file of the same sheet is kept and added to, never replaced;
+ *  --accept   ids to promote among the elements to review, `a,b` or `all`: look at
+ *             `<pack>-extra.png` (numbered in the console) first;
+ *  --no-model no model call: review and promote the descriptions already on disk;
  *  --reindex  runs `assets-tools/src/index.mjs` at the end, which assembles the pictures.
  */
 const { values } = parseArgs({
@@ -37,13 +44,15 @@ const { values } = parseArgs({
     'dry-run': { type: 'boolean', default: false },
     review: { type: 'string' },
     promote: { type: 'boolean', default: false },
+    accept: { type: 'string' },
+    'no-model': { type: 'boolean', default: false },
     reindex: { type: 'boolean', default: false },
     help: { type: 'boolean', default: false },
   },
 });
 if (values.help) {
   console.log(
-    'Usage: compose-packs --only <pack-id>[,<pack-id>...] [--force] [--dry-run] [--review <dir>] [--promote] [--reindex]',
+    'Usage: compose-packs --only <pack-id>[,<pack-id>...] [--force] [--dry-run] [--review <dir>] [--promote [--accept <id>[,<id>...]|all]] [--no-model] [--reindex]',
   );
   process.exit(0);
 }
@@ -131,22 +140,24 @@ const job = new PackComposeJob({
   sources,
   logger: log,
 });
-const why = job.unavailableReason();
-if (why) {
-  console.error(`pack compose unavailable: ${why}`);
-  process.exit(1);
+if (!values['no-model']) {
+  const why = job.unavailableReason();
+  if (why) {
+    console.error(`pack compose unavailable: ${why}`);
+    process.exit(1);
+  }
+  const controller = new AbortController();
+  process.once('SIGINT', () => controller.abort());
+  await job.runUntilDone(
+    { ...(only?.length && { only }), force: values.force },
+    (step) => {
+      if (step.kind === 'processed') console.log(`${step.packId}: ${step.outcome}`);
+      else if (step.kind === 'wait')
+        console.log(`waiting ${Math.round(step.ms / 1000)} s (${step.reason})`);
+    },
+    controller.signal,
+  );
 }
-const controller = new AbortController();
-process.once('SIGINT', () => controller.abort());
-await job.runUntilDone(
-  { ...(only?.length && { only }), force: values.force },
-  (step) => {
-    if (step.kind === 'processed') console.log(`${step.packId}: ${step.outcome}`);
-    else if (step.kind === 'wait')
-      console.log(`waiting ${Math.round(step.ms / 1000)} s (${step.reason})`);
-  },
-  controller.signal,
-);
 
 for (const { pack, sheet } of sources) {
   const file = job.descriptionPath(pack);
@@ -175,14 +186,65 @@ for (const { pack, sheet } of sources) {
     }
   });
   if (reviewDir && pictures.length) write(`${pack}-elements.png`, renderElementSheet(pictures));
+  // Elements that wait for a review (GB-141): their pictures, in a numbered montage.
+  const waiting = elementsToReview(description);
+  if (waiting.length) {
+    console.log(`  ${waiting.length} element(s) to review (--accept <id>[,<id>] to promote):`);
+    const shots: Buffer[] = [];
+    waiting.forEach((el, i) => {
+      const box = el.parts.map(
+        (p) =>
+          `${Math.round(p.x / description.sheet.pitch)},${Math.round(p.y / description.sheet.pitch)}`,
+      );
+      try {
+        shots.push(
+          assembleComposite(sheetImage, el.parts, {
+            keyColor: description.sheet.keyColor,
+            flipX: el.flipX,
+          }).png,
+        );
+      } catch {
+        /* listed below with its tiles */
+      }
+      console.log(
+        `    review ${i + 1}. ${el.id} | ${el.origin} ${el.confidence ?? ''} | tiles (col,row) ${box.join(' ')}`,
+      );
+    });
+    if (reviewDir && shots.length) write(`${pack}-extra.png`, renderElementSheet(shots));
+  }
   if (values.promote) {
     const target = join(curatedDir, `${pack}.json`);
-    await writeJson(target, { ...description, source: 'curated' });
-    console.log(`promoted to ${target}`);
+    const existing = existsSync(target)
+      ? CompositeFileSchema.safeParse(JSON.parse(readFileSync(target, 'utf8')))
+      : null;
+    const accept =
+      values.accept === 'all'
+        ? 'all'
+        : (values.accept ?? '')
+            .split(',')
+            .map((x) => x.trim())
+            .filter(Boolean);
+    const result = promoteDescription(
+      description,
+      existing?.success ? existing.data : null,
+      accept,
+    );
+    if (result.unknown.length)
+      console.warn(`  unknown ids (not in the description): ${result.unknown.join(', ')}`);
+    await writeJson(target, result.file);
+    console.log(
+      `promoted ${result.added.length} element(s) to ${target}: ${result.added.join(', ') || '-'}`,
+    );
   }
 }
 
 if (values.reindex) {
+  // Same lock as the bootstrap and the server (GB-138): never two indexers on the same files.
+  const lock = tryAcquireIndexLock(config.assetsDir, 'compose-packs');
+  if (!lock) {
+    console.error('an indexer is already running (_index.lock): run it again later');
+    process.exit(1);
+  }
   const res = spawnSync(
     process.execPath,
     [join(config.rootDir, 'assets-tools', 'src', 'index.mjs')],
@@ -191,5 +253,6 @@ if (values.reindex) {
       env: { ...process.env, DATA_DIR: config.dataDir },
     },
   );
+  lock.release();
   if (res.status !== 0) process.exit(res.status ?? 1);
 }

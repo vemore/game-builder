@@ -29,7 +29,7 @@ Variables d'environnement `GAME_BUILDER_DATA_DIR`, `GB_DATA_DIR` ou `DATA_DIR` :
 
 ## Éléments composés (GB-100)
 
-`assets-tools/composites/<pack>.json` décrit à la main des objets qui couvrent plusieurs tuiles d'une planche (voitures de Roguelike Modern City : tuiles de 16 px séparées par 1 px). L'indexeur les assemble en `data/assets/<pack>/_composed/<id>.png`, les ajoute au manifest (tag `composed`), aux héros et à `composites.json`. Un fichier curé est prioritaire sur celui du job de vision du serveur (`data/assets/_composites/<pack>.json`) et devient sans effet si `sheet.sha256` change. Voir [docs/CONTRACTS.md](../docs/CONTRACTS.md) section I.8.
+`assets-tools/composites/<pack>.json` décrit à la main des objets qui couvrent plusieurs tuiles d'une planche (voitures de Roguelike Modern City : tuiles de 16 px séparées par 1 px). L'indexeur les assemble en `data/assets/<pack>/_composed/<id>.png`, les ajoute au manifest (tag `composed`), aux héros et à `composites.json`. Un fichier curé est prioritaire sur celui du job de vision du serveur (`data/assets/_composites/<pack>.json`) et devient sans effet si `sheet.sha256` change. Pour écrire ou compléter un fichier curé à partir d'un passage du job de vision : `npm run compose-packs -w @game-builder/server -- --only <pack> --review <dossier> --promote [--accept id,id]` (relire d'abord les images). Voir [docs/CONTRACTS.md](../docs/CONTRACTS.md) section I.8.
 
 ## Index des packs (GB-022)
 

@@ -197,6 +197,8 @@ function pickCast(
       animations: [...input.animationsByLibrary.values()].flat(),
       views: views.length ? [views[0]!] : [],
       extraRoleItems: input.extraRoleItems,
+      // The actor of the scene is the hero: no other slot shows the same picture (GB-139).
+      taken: actor?.frames,
     },
     ['enemy', 'coin', 'gem', 'decor', 'decor2', 'decor3'],
   );

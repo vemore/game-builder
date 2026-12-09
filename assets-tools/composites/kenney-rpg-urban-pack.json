@@ -1,0 +1,872 @@
+{
+  "version": 1,
+  "pack": "kenney-rpg-urban-pack",
+  "source": "curated",
+  "sheet": {
+    "path": "Tilemap/tilemap_packed.png",
+    "cell": 16,
+    "pitch": 16,
+    "sha256": "305e71fa778444a0858c33988d45a6b79ea923f500f96079f4378347cf6ad389"
+  },
+  "checksum": "95700b529fddf1dcfde27dafe296efabd19a20c83fcf102cb9467ece74fa7b29",
+  "promptVersion": "1:3f18e52c",
+  "model": "default",
+  "at": "2026-12-09T16:23:57.605Z",
+  "elements": [
+    {
+      "id": "street-lamp",
+      "name": {
+        "fr": "Lampadaire",
+        "en": "Street lamp"
+      },
+      "group": "street-lamp",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["lamp", "street", "pole"],
+      "confidence": 0.9,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 32,
+          "y": 96,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 32,
+          "y": 112,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "double-street-lamp",
+      "name": {
+        "fr": "Lampadaire double",
+        "en": "Double street lamp"
+      },
+      "group": "street-lamp",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["lamp", "street", "pole", "double"],
+      "confidence": 0.9,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 48,
+          "y": 96,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 48,
+          "y": 112,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "red-and-green-sign-post",
+      "name": {
+        "fr": "Panneau rouge et vert",
+        "en": "Red and green sign post"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["sign", "street", "pole", "red"],
+      "confidence": 0.85,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 64,
+          "y": 96,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 64,
+          "y": 112,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "green-street-sign",
+      "name": {
+        "fr": "Panneau de rue vert",
+        "en": "Green street sign"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["sign", "street", "pole", "green"],
+      "confidence": 0.85,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 80,
+          "y": 96,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 80,
+          "y": 112,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "pole-with-blue-lantern",
+      "name": {
+        "fr": "Poteau avec lanterne bleue",
+        "en": "Pole with blue lantern"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["sign", "lamp", "pole", "blue"],
+      "confidence": 0.8,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 96,
+          "y": 96,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 96,
+          "y": 112,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "green-lamp-post",
+      "name": {
+        "fr": "Lampadaire vert",
+        "en": "Green lamp post"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["lamp", "street", "pole", "green"],
+      "confidence": 0.9,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 112,
+          "y": 96,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 112,
+          "y": 112,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "green-tree",
+      "name": {
+        "fr": "Arbre vert",
+        "en": "Green tree"
+      },
+      "group": "tree-green",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "plant", "green"],
+      "confidence": 0.9,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 256,
+          "y": 128,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 256,
+          "y": 144,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "small-green-tree",
+      "name": {
+        "fr": "Petit arbre vert",
+        "en": "Small green tree"
+      },
+      "group": "tree-green",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "plant", "green"],
+      "confidence": 0.9,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 272,
+          "y": 128,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 272,
+          "y": 144,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "green-tree-grove",
+      "name": {
+        "fr": "Bosquet d'arbres verts",
+        "en": "Green tree grove"
+      },
+      "group": "tree-green",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "grove", "plant", "green"],
+      "confidence": 0.8,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 288,
+          "y": 128,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 304,
+          "y": 128,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 320,
+          "y": 128,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        },
+        {
+          "x": 288,
+          "y": 144,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 304,
+          "y": 144,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        },
+        {
+          "x": 320,
+          "y": 144,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 16
+        },
+        {
+          "x": 288,
+          "y": 160,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 32
+        },
+        {
+          "x": 304,
+          "y": 160,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 32
+        },
+        {
+          "x": 320,
+          "y": 160,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 32
+        }
+      ]
+    },
+    {
+      "id": "orange-tree",
+      "name": {
+        "fr": "Arbre orange",
+        "en": "Orange tree"
+      },
+      "group": "tree-orange",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "plant", "orange", "autumn"],
+      "confidence": 0.9,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 256,
+          "y": 176,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 256,
+          "y": 192,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "small-orange-tree",
+      "name": {
+        "fr": "Petit arbre orange",
+        "en": "Small orange tree"
+      },
+      "group": "tree-orange",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "plant", "orange", "autumn"],
+      "confidence": 0.9,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 272,
+          "y": 176,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 272,
+          "y": 192,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "orange-tree-grove",
+      "name": {
+        "fr": "Bosquet d'arbres orange",
+        "en": "Orange tree grove"
+      },
+      "group": "tree-orange",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "grove", "orange", "autumn"],
+      "confidence": 0.8,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 288,
+          "y": 176,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 304,
+          "y": 176,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 320,
+          "y": 176,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        },
+        {
+          "x": 288,
+          "y": 192,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 304,
+          "y": 192,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        },
+        {
+          "x": 320,
+          "y": 192,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 16
+        },
+        {
+          "x": 288,
+          "y": 208,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 32
+        },
+        {
+          "x": 304,
+          "y": 208,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 32
+        },
+        {
+          "x": 320,
+          "y": 208,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 32
+        }
+      ]
+    },
+    {
+      "id": "yellow-taxi",
+      "name": {
+        "fr": "Taxi jaune",
+        "en": "Yellow taxi"
+      },
+      "group": "taxi-yellow",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["car", "taxi", "vehicle", "yellow"],
+      "confidence": 0.8,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 240,
+          "y": 224,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 256,
+          "y": 224,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 240,
+          "y": 240,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 256,
+          "y": 240,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "yellow-car",
+      "name": {
+        "fr": "Voiture jaune",
+        "en": "Yellow car"
+      },
+      "group": "car-yellow",
+      "direction": "back",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "yellow"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 272,
+          "y": 224,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 272,
+          "y": 240,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "yellow-taxi-front",
+      "name": {
+        "fr": "Taxi jaune",
+        "en": "Yellow taxi"
+      },
+      "group": "taxi-yellow",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["car", "taxi", "vehicle", "yellow"],
+      "confidence": 0.8,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 288,
+          "y": 224,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 304,
+          "y": 224,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 288,
+          "y": 240,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 304,
+          "y": 240,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "yellow-car-top",
+      "name": {
+        "fr": "Voiture jaune",
+        "en": "Yellow car"
+      },
+      "group": "car-yellow",
+      "direction": "back",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "yellow"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 320,
+          "y": 224,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 320,
+          "y": 240,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "green-van",
+      "name": {
+        "fr": "Camionnette verte",
+        "en": "Green van"
+      },
+      "group": "van-green",
+      "direction": "back",
+      "roles": ["decor"],
+      "tags": ["van", "vehicle", "green"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 336,
+          "y": 224,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 336,
+          "y": 240,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "green-van-top",
+      "name": {
+        "fr": "Camionnette verte",
+        "en": "Green van"
+      },
+      "group": "van-green",
+      "direction": "back",
+      "roles": ["decor"],
+      "tags": ["van", "vehicle", "green"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 352,
+          "y": 224,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 352,
+          "y": 240,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "red-car",
+      "name": {
+        "fr": "Voiture rouge",
+        "en": "Red car"
+      },
+      "group": "car-red",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "red"],
+      "confidence": 0.8,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 240,
+          "y": 256,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 256,
+          "y": 256,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 240,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 256,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "red-car-top",
+      "name": {
+        "fr": "Voiture rouge",
+        "en": "Red car"
+      },
+      "group": "car-red",
+      "direction": "back",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "red"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 272,
+          "y": 256,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 272,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "red-car-front",
+      "name": {
+        "fr": "Voiture rouge",
+        "en": "Red car"
+      },
+      "group": "car-red",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "red"],
+      "confidence": 0.8,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 288,
+          "y": 256,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 304,
+          "y": 256,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 288,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 304,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "red-car-top-2",
+      "name": {
+        "fr": "Voiture rouge",
+        "en": "Red car"
+      },
+      "group": "car-red",
+      "direction": "back",
+      "roles": ["decor"],
+      "tags": ["car", "vehicle", "red"],
+      "confidence": 0.75,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 320,
+          "y": 256,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 320,
+          "y": 272,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    }
+  ],
+  "notes": "Urban sheet with street lamps, signs, green and orange trees, and yellow, red and green vehicles; many candidates merge several objects (barriers, characters, crates) or are building parts and were skipped. Reviewed by eye (GB-135): the narrow vehicles (one tile wide) are rear views, the agent had called them `top`; they are `back` and decor only. Fixed: yellow-car, yellow-car-top, green-van, green-van-top, red-car-top, red-car-top-2. Vehicles seen from the front are not heroes (a car that faces the camera and is mirrored to walk left looks wrong): decor only (yellow-taxi, yellow-taxi-front, red-car, red-car-front)."
+}

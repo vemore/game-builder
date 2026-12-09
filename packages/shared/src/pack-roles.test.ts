@@ -71,7 +71,7 @@ describe('pack roles', () => {
   });
 
   it('gives the three sheet-only packs enemies, items and scenery they lacked (GB-064)', () => {
-    for (const sheet of Object.values(SHEETS)) {
+    for (const sheet of Object.values(SHEETS).filter((s) => !('composeOnly' in s))) {
       const roles = PACK_ROLE_ITEMS[sheet.pack];
       expect(roles, sheet.pack).toBeDefined();
       expect(roles?.decor?.length).toBeGreaterThan(0);

@@ -1,0 +1,346 @@
+{
+  "version": 1,
+  "pack": "kenney-tiny-town",
+  "source": "curated",
+  "sheet": {
+    "path": "Tilemap/tilemap_packed.png",
+    "cell": 16,
+    "pitch": 16,
+    "sha256": "3a54d99ecde790d4fdea207a3644cf130fc56fa838f1beb1507c185a95b8e902"
+  },
+  "checksum": "08243b73995a3cc37be22be3900c841951010d56fa0d20c840ff93e2b9a51ad1",
+  "promptVersion": "1:3f18e52c",
+  "model": "default",
+  "at": "2026-12-09T16:24:10.973Z",
+  "elements": [
+    {
+      "id": "tall-orange-tree",
+      "name": {
+        "fr": "Grand arbre orange",
+        "en": "Tall orange tree"
+      },
+      "group": "tree-tall",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "autumn", "orange", "nature"],
+      "confidence": 0.93,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 48,
+          "y": 0,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 48,
+          "y": 16,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "tall-green-tree",
+      "name": {
+        "fr": "Grand arbre vert",
+        "en": "Tall green tree"
+      },
+      "group": "tree-tall",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "green", "nature"],
+      "confidence": 0.93,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 64,
+          "y": 0,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 64,
+          "y": 16,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "green-tree-cluster",
+      "name": {
+        "fr": "Bosquet d'arbres verts",
+        "en": "Green tree cluster"
+      },
+      "group": "tree-cluster",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "forest", "green", "nature"],
+      "confidence": 0.7,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 112,
+          "y": 0,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 96,
+          "y": 16,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 112,
+          "y": 16,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        },
+        {
+          "x": 128,
+          "y": 16,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 16
+        },
+        {
+          "x": 112,
+          "y": 32,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 32
+        }
+      ]
+    },
+    {
+      "id": "orange-tree-cluster",
+      "name": {
+        "fr": "Bosquet d'arbres orange",
+        "en": "Orange tree cluster"
+      },
+      "group": "tree-cluster",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["tree", "forest", "autumn", "orange"],
+      "confidence": 0.7,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 160,
+          "y": 0,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 144,
+          "y": 16,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 160,
+          "y": 16,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 16
+        },
+        {
+          "x": 176,
+          "y": 16,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 16
+        },
+        {
+          "x": 160,
+          "y": 32,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 32
+        }
+      ]
+    },
+    {
+      "id": "wooden-fence-pen",
+      "name": {
+        "fr": "Enclos en bois",
+        "en": "Wooden fence pen"
+      },
+      "direction": "top",
+      "roles": ["decor"],
+      "tags": ["fence", "wood", "pen", "enclosure"],
+      "confidence": 0.72,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 128,
+          "y": 48,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 144,
+          "y": 48,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 160,
+          "y": 48,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        },
+        {
+          "x": 128,
+          "y": 64,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 160,
+          "y": 64,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 16
+        },
+        {
+          "x": 128,
+          "y": 80,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 32
+        },
+        {
+          "x": 144,
+          "y": 80,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 32
+        },
+        {
+          "x": 160,
+          "y": 80,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 32
+        }
+      ]
+    },
+    {
+      "id": "vertical-wooden-fence",
+      "name": {
+        "fr": "Barrière en bois verticale",
+        "en": "Vertical wooden fence"
+      },
+      "group": "fence-wood",
+      "direction": "top",
+      "roles": ["decor"],
+      "tags": ["fence", "wood", "vertical"],
+      "confidence": 0.8,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 176,
+          "y": 48,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 176,
+          "y": 64,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        },
+        {
+          "x": 176,
+          "y": 80,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 32
+        }
+      ]
+    },
+    {
+      "id": "horizontal-wooden-fence",
+      "name": {
+        "fr": "Barrière en bois horizontale",
+        "en": "Horizontal wooden fence"
+      },
+      "group": "fence-wood",
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["fence", "wood", "horizontal"],
+      "confidence": 0.8,
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 128,
+          "y": 96,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 144,
+          "y": 96,
+          "w": 16,
+          "h": 16,
+          "dx": 16,
+          "dy": 0
+        },
+        {
+          "x": 160,
+          "y": 96,
+          "w": 16,
+          "h": 16,
+          "dx": 32,
+          "dy": 0
+        }
+      ]
+    }
+  ],
+  "notes": "Tall trees and fence pieces are clean objects; tree-on-dirt candidates and the item columns (tools, buckets, bow, bomb) mix several separate 1x1 objects and were skipped. Reviewed by eye (GB-135) from the first agent pass; only the confident candidates were promoted, the blocks traced by the model (`extra`) were left out."
+}

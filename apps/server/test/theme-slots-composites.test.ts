@@ -111,6 +111,13 @@ describe('pickThemeSlots with composed elements (GB-100)', () => {
     expect(urls.some((u) => u.includes('not-in-manifest'))).toBe(false);
   });
 
+  it('leaves the picture of the hero alone, a hero being scenery too (GB-139)', () => {
+    const hero = `${PACK}/_composed/car-green-right.png`;
+    const slots = pickThemeSlots({ ...source, taken: [hero] }, ['decor', 'decor2']);
+    expect(Object.values(slots).some((s) => s.url.includes('car-green'))).toBe(false);
+    expect(slots.decor?.url).toBe(`/assets/${PACK}/_composed/tree-fir.png`);
+  });
+
   it('changes nothing without composed elements', () => {
     const slots = pickThemeSlots({ ...source, extraRoleItems: undefined }, ['decor']);
     expect(slots.decor?.url).toContain('Spritesheet');
@@ -149,11 +156,14 @@ describe('pickThemeSlots with composed elements (GB-100)', () => {
       previewPictures: () => [],
     };
     const preview = buildThemePreview(input);
+    expect(preview.decor.map((d) => d.frames[0])).toContain(
+      `${PACK}/_composed/car-green-right.png`,
+    );
     expect(preview.decor[0]?.frames[0]).toBe(`${PACK}/_composed/car-green-right.png`);
     expect(preview.actor?.frames[0]).toBe(`${PACK}/Spritesheet/walker.png`);
     // The car plays the actor when it is the only hero.
-    expect(buildThemePreview({ ...input, heroes: [car] }).actor?.frames[0]).toBe(
-      `${PACK}/_composed/car-green-right.png`,
-    );
+    const alone = buildThemePreview({ ...input, heroes: [car] });
+    expect(alone.actor?.frames[0]).toBe(`${PACK}/_composed/car-green-right.png`);
+    expect(alone.decor.some((d) => d.frames[0] === alone.actor?.frames[0])).toBe(false);
   });
 });
