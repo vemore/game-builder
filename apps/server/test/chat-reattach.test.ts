@@ -220,6 +220,17 @@ describe('ChatService detached turns (GB-116)', () => {
     expect(late.replay.at(-1)?.type).toBe('done');
   });
 
+  it('counts a client that stays to the end as a watcher, not as a departure', async () => {
+    const runner = new GatedRunner();
+    const chat = makeChat(runner);
+    const feed = chat.start(projectId, request);
+    await untilRunning(runner);
+    chat.subscribe(projectId, feed.turnId, () => {})!;
+    runner.open();
+    await untilEnded(chat);
+    expect(aiTurnLog()).toMatchObject({ outcome: 'committed', clientsLeft: 0, watchersAtEnd: 1 });
+  });
+
   it('forgets an ended turn after the TTL, and a new turn replaces it', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const runner = new GatedRunner();

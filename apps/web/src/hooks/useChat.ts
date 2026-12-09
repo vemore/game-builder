@@ -35,6 +35,34 @@ export interface ChatMessage {
   planReport?: PlanReport;
   /** User message: what it was (GB-091); absent on conversations saved before. */
   action?: ConversationMessage['action'];
+  /** Client-side notice, not recorded by the server: kept when the conversation is reloaded. */
+  local?: boolean;
+}
+
+/**
+ * The conversation as the server has it, plus the local notices of `previous`, each put back
+ * after the recorded message that preceded it.
+ */
+export function mergeLocalNotices(list: ChatMessage[], previous: ChatMessage[]): ChatMessage[] {
+  if (!previous.some((m) => m.local)) return list;
+  const after = new Map<string | null, ChatMessage[]>();
+  let anchor: string | null = null;
+  for (const m of previous) {
+    if (m.local) after.set(anchor, [...(after.get(anchor) ?? []), m]);
+    else if (m.serverId) anchor = m.serverId;
+  }
+  const known = new Set(list.map((m) => m.serverId));
+  const out: ChatMessage[] = [...(after.get(null) ?? [])];
+  for (const m of list) {
+    out.push(m);
+    if (m.serverId) {
+      out.push(...(after.get(m.serverId) ?? []));
+      after.delete(m.serverId);
+    }
+  }
+  // Anchored on a message the server no longer has: keep them at the end.
+  for (const [k, v] of after) if (k !== null && !known.has(k)) out.push(...v);
+  return out;
 }
 
 /** A recorded message of the conversation, as the chat shows it. */
@@ -243,7 +271,7 @@ export function useChat({ projectId, locale, onDone, onResync }: UseChatOptions)
       }
       advancedRef.current = conv.advanced;
       setAdvancedState(conv.advanced);
-      setMessages(list);
+      setMessages((prev) => mergeLocalNotices(list, prev));
     },
     [projectId],
   );
@@ -267,11 +295,13 @@ export function useChat({ projectId, locale, onDone, onResync }: UseChatOptions)
       };
 
       const handle = (event: ChatEvent, fromAttach: boolean) => {
+        // A header alone proves nothing (a server that answers then hangs up): the link counts as
+        // healthy again only once real events flow.
+        if (event.type !== 'turn') ctx.failures = 0;
         switch (event.type) {
           case 'turn':
             ctx.turnId = event.turnId;
             ctx.hidden = event.hidden;
-            ctx.failures = 0;
             setConnection('live');
             if (fromAttach) {
               // The replay sends the whole turn again: start the bubble over.
@@ -662,7 +692,10 @@ export function useChat({ projectId, locale, onDone, onResync }: UseChatOptions)
   }, [projectId]);
 
   const notice = useCallback((text: string) => {
-    setMessages((list) => [...list, { id: nextId.current++, role: 'assistant', text }]);
+    setMessages((list) => [
+      ...list,
+      { id: nextId.current++, role: 'assistant', text, local: true },
+    ]);
   }, []);
 
   const clear = useCallback(() => setMessages([]), []);

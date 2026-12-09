@@ -103,7 +103,7 @@ interface TurnStats {
   stepId?: string;
   detail?: string;
   /** Why the turn was aborted on purpose (Stop, project deleted, shutdown). */
-  abortReason?: AbortReason;
+  abortReason?: AbortReason | 'unknown';
   /** Times the turn was restarted because the quota limit was crossed while it ran. */
   quotaRestarts: number;
 }
@@ -201,10 +201,8 @@ function abortedEvent(
   stats: TurnStats,
 ): Extract<ChatEvent, { type: 'done' | 'error' }> {
   const reason = abortReasonOf(signal);
-  if (reason !== 'unknown') {
-    stats.abortReason = reason;
-    stats.detail = reason;
-  }
+  stats.abortReason = reason;
+  if (reason !== 'unknown') stats.detail = reason;
   if (reason === 'shutdown') {
     return { type: 'error', messageKey: 'errors:server_restarted', detail: 'server shutdown' };
   }

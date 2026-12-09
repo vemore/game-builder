@@ -130,7 +130,7 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
   app.addHook('preClose', async () => {
     // Turns first: their clients get `error server_restarted` before the sockets close (GB-116).
     chat.cancelAll();
-    await chat.drain(8_000);
+    await chat.drain(5_000);
     for (const stop of [...openStreams]) stop();
   });
 
@@ -146,11 +146,13 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
   ): Promise<void> =>
     new Promise<void>((resolve) => {
       let stopped = false;
-      let unsubscribe = () => {};
-      const stop = () => {
+      let unsubscribe: (left?: boolean) => void = () => {};
+      // `left`: the client went away (counted in the turn log). Otherwise the turn is over and
+      // the feed drops its listeners itself, so `watchersAtEnd` still counts this client.
+      const stop = (left = false) => {
         if (stopped) return;
         stopped = true;
-        unsubscribe();
+        if (left) unsubscribe(true);
         openStreams.delete(stop);
         sse.close();
         resolve();
@@ -162,15 +164,21 @@ export async function registerApiRoutes(app: FastifyInstance, deps: ApiDeps): Pr
       unsubscribe = sub.unsubscribe;
       for (const event of sub.replay) sse.send(event.type, event);
       const last = sub.replay[sub.replay.length - 1];
-      if (sub.ended || last?.type === 'done' || last?.type === 'error') return stop();
-      openStreams.add(stop);
-      sse.onClientClose(() => {
+      if (sub.ended || last?.type === 'done' || last?.type === 'error') {
+        unsubscribe(false);
+        return stop();
+      }
+      const clientLeft = () => {
         log.info(
           { event: 'chat_client_left', projectId, turnId: feed.turnId },
           'chat stream closed by the client, the turn goes on',
         );
-        stop();
-      });
+        stop(true);
+      };
+      // The client may already be gone (disconnected during the replay): `close` has fired.
+      if (sse.closed) return clientLeft();
+      openStreams.add(stop);
+      sse.onClientClose(clientLeft);
     });
 
   /** Validate the id, check the project exists and refuse while the AI edits it. */

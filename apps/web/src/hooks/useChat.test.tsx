@@ -2,7 +2,7 @@ import type { ChatEvent, ChatRequest, ConversationResponse } from '@game-builder
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientError, StreamCutError } from '../api/errors';
-import { useChat } from './useChat';
+import { mergeLocalNotices, useChat, type ChatMessage } from './useChat';
 
 const mocks = vi.hoisted(() => ({
   conversation: vi.fn(),
@@ -494,6 +494,21 @@ describe('useChat: the turn survives a lost connection (GB-116)', () => {
     expect(mocks.attachChat.mock.calls.length).toBeLessThanOrEqual(10);
   });
 
+  it('gives up when the server only sends the header then hangs up, every time', async () => {
+    const { result } = await mountLoaded();
+    mocks.streamChat.mockImplementationOnce(async () => {
+      throw new StreamCutError();
+    });
+    mocks.attachChat.mockImplementation(
+      async (_id: string, _t: unknown, onEvent: (e: ChatEvent) => void) => onEvent(turn()),
+    );
+    act(() => result.current.send('Ajoute'));
+    await advance(300_000);
+    await waitFor(() => expect(result.current.streaming).toBe(false));
+    expect(result.current.messages.at(-1)?.errorKey).toBe('errors:network');
+    expect(mocks.attachChat.mock.calls.length).toBeLessThanOrEqual(10);
+  });
+
   it('does not stop the turn when the page goes away', async () => {
     const { result, unmount } = await mountLoaded();
     mocks.streamChat.mockImplementationOnce(hanging([turn()]));
@@ -501,5 +516,23 @@ describe('useChat: the turn survives a lost connection (GB-116)', () => {
     await waitFor(() => expect(result.current.streaming).toBe(true));
     unmount();
     expect(mocks.cancelChat).not.toHaveBeenCalled();
+  });
+});
+
+describe('mergeLocalNotices', () => {
+  const m = (id: number, extra: Partial<ChatMessage> = {}): ChatMessage => ({
+    id,
+    role: 'assistant',
+    text: `m${id}`,
+    ...extra,
+  });
+  it('puts a local notice back after the recorded message that preceded it', () => {
+    const previous = [m(1, { serverId: 'a' }), m(2, { local: true }), m(3, { serverId: 'b' })];
+    const list = [m(10, { serverId: 'a' }), m(11, { serverId: 'b' }), m(12, { serverId: 'c' })];
+    expect(mergeLocalNotices(list, previous).map((x) => x.id)).toEqual([10, 2, 11, 12]);
+  });
+  it('returns the server list untouched without notices', () => {
+    const list = [m(10, { serverId: 'a' })];
+    expect(mergeLocalNotices(list, [m(1)])).toBe(list);
   });
 });

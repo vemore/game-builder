@@ -94,7 +94,7 @@ export class TurnFeed {
   subscribe(
     onEvent: FeedListener,
     onEnd?: () => void,
-  ): { replay: ChatEvent[]; ended: boolean; unsubscribe: () => void } {
+  ): { replay: ChatEvent[]; ended: boolean; unsubscribe: (left?: boolean) => void } {
     const replay: ChatEvent[] = [this.header(), ...this.buffer];
     if (this.subscriptions++ > 0) this.stats.reattached++;
     if (this.state === 'ended') return { replay, ended: true, unsubscribe: () => {} };
@@ -104,10 +104,10 @@ export class TurnFeed {
     return {
       replay,
       ended: false,
-      unsubscribe: () => {
+      unsubscribe: (left = true) => {
         if (!this.listeners.delete(listener)) return;
         this.stats.subscribers--;
-        this.stats.clientsLeft++;
+        if (left) this.stats.clientsLeft++;
       },
     };
   }

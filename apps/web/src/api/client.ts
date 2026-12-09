@@ -268,11 +268,6 @@ export const api = {
 };
 
 /**
- * POST /chat and read the SSE response body. Calls `onEvent` for each validated event and
- * resolves when the stream ends. Throws ApiClientError for HTTP errors (e.g. 409 busy) and the
- * native AbortError when `signal` aborts.
- */
-/**
  * Read an SSE response to its end, passing each valid chat event on. `onBytes` is called for every
  * chunk, pings included (the caller's watchdog). A read error (connection lost, device asleep)
  * becomes a StreamCutError; an abort stays an AbortError.

@@ -1,6 +1,6 @@
 # GB-116 — Tour du compagnon perdu quand la connexion du navigateur coupe, message d'erreur générique
 
-- **Type** : Bug / UX · **Priorité** : Haute · **Statut** : prêt
+- **Type** : Bug / UX · **Priorité** : Haute · **Statut** : fait
 - **Origine** : test rapide de l'utilisateur, 2026-12-08 (projet `teff-c081`)
 
 ## Constat
