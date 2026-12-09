@@ -43,6 +43,8 @@ export const API = {
   chatStream: (id: string) => `/api/projects/${id}/chat/stream`,
   conversation: (id: string) => `/api/projects/${id}/conversation`,
   conversationMode: (id: string) => `/api/projects/${id}/conversation/mode`,
+  /** POST: record a companion notice (not an AI answer) in the conversation, GB-125. */
+  conversationNotice: (id: string) => `/api/projects/${id}/conversation/notice`,
   diff: (id: string) => `/api/projects/${id}/diff`,
   files: (id: string) => `/api/projects/${id}/files`,
   fileContent: (id: string) => `/api/projects/${id}/files/content`,
@@ -411,6 +413,7 @@ export const ChatEventTypeSchema = z.enum([
   'error',
   'quota_paused',
   'quota_resumed',
+  'restart',
   'turn',
 ]);
 export type ChatEventType = z.infer<typeof ChatEventTypeSchema>;
@@ -499,6 +502,13 @@ export const QuotaPausedEventSchema = z.object({
 export const QuotaResumedEventSchema = z.object({ type: z.literal('quota_resumed') });
 
 /**
+ * The turn starts its answer again after a retry (usage limit crossed, GB-123): the client drops
+ * the text, plan and question it received so far. Never stored in the replay buffer: the buffer
+ * drops what it replaces, so a client that attaches later never sees the first attempt.
+ */
+export const RestartEventSchema = z.object({ type: z.literal('restart') });
+
+/**
  * First frame of every chat stream (POST and GET, GB-116). Never stored: built when a client
  * subscribes, so `elapsedMs` is computed by the server and the client needs no synchronized clock.
  */
@@ -526,6 +536,7 @@ export const ChatEventSchema = z.discriminatedUnion('type', [
   ErrorEventSchema,
   QuotaPausedEventSchema,
   QuotaResumedEventSchema,
+  RestartEventSchema,
 ]);
 export type ChatEvent = z.infer<typeof ChatEventSchema>;
 
@@ -592,6 +603,8 @@ export const ConversationMessageSchema = z.object({
   planReport: PlanReportSchema.optional(),
   /** i18n key of the error that ended the turn. */
   errorKey: z.string().optional(),
+  /** Assistant message: a companion notice (auto-fix, step restored), not an AI answer (GB-125). */
+  notice: z.boolean().optional(),
   /**
    * User message: what the turn did with it (GB-091). `message` is an ordinary typed request;
    * the others are answers with their own buttons. Absent on conversations saved before.
@@ -612,6 +625,12 @@ export const SetConversationModeRequestSchema = z.object({ advanced: z.boolean()
 export type SetConversationModeRequest = z.infer<typeof SetConversationModeRequestSchema>;
 export const SetConversationModeResponseSchema = z.object({ advanced: z.boolean() });
 export type SetConversationModeResponse = z.infer<typeof SetConversationModeResponseSchema>;
+
+/** POST /api/projects/:id/conversation/notice : the web records a local companion notice (GB-125). */
+export const AddNoticeRequestSchema = z.object({ text: z.string().trim().min(1).max(500) });
+export type AddNoticeRequest = z.infer<typeof AddNoticeRequestSchema>;
+export const AddNoticeResponseSchema = z.object({ message: ConversationMessageSchema });
+export type AddNoticeResponse = z.infer<typeof AddNoticeResponseSchema>;
 
 // ---------------------------------------------------------------------------------------------
 // Files and differences between steps (advanced mode)

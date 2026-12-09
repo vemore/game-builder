@@ -133,6 +133,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     sessions,
     conversations,
     packs,
+    orphanQuotaWaitMs: config.orphanTurnMaxWaitMinutes * 60_000,
     logger: log,
   });
   const ideas = new IdeaService({ store, runner, guard, themes: themeCatalog, logger: log });
@@ -147,7 +148,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     poseLabeller: createPoseLabeller({
       runner,
       guard,
-      busy: () => chat.hasAnyTurn() || ideas.busy(),
+      busy: () => chat.blocksBackgroundJobs() || ideas.busy(),
       logger: log,
     }),
   });
@@ -163,7 +164,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     model: config.packVision.model,
     intervalMs: config.packVision.intervalSeconds * 1000,
     dailyMax: config.packVision.dailyMax,
-    busy: () => chat.hasAnyTurn() || ideas.busy(),
+    busy: () => chat.blocksBackgroundJobs() || ideas.busy(),
     logger: log,
   });
 
@@ -206,7 +207,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     model: config.packVision.model,
     intervalMs: config.packVision.intervalSeconds * 1000,
     dailyMax: config.packCompose.dailyMax,
-    busy: () => chat.hasAnyTurn() || ideas.busy(),
+    busy: () => chat.blocksBackgroundJobs() || ideas.busy(),
     curatedDir: join(config.rootDir, 'assets-tools', 'composites'),
     reindex,
     logger: log,

@@ -225,7 +225,11 @@ function StudioWorkspace({ id, studio, headerTitle }: WorkspaceProps) {
         await studio.refreshSteps();
         // The conversation stays (it is recorded); the companion tells where we are now.
         // Undoing a code step: the recorded message names the step that was taken back.
-        chat.notice(res.undoNotice ?? t('studio:chat.restored', { index: step.index }));
+        chat.notice(
+          res.undoNotice ?? t('studio:chat.restored', { index: step.index }),
+          // The server recorded the message of an undone step itself.
+          res.undoNotice ? { recorded: true } : undefined,
+        );
         reloadGame();
         toast.show(t('studio:history.restored', { index: step.index }), 'success');
       } catch (e) {

@@ -25,6 +25,11 @@ export interface ServerConfig {
   allowedHosts: string[];
   /** Online CC0 downloads allowed per day (GB_ONLINE_DAILY_LIMIT); 0 turns the online source off. */
   onlineDailyLimit: number;
+  /**
+   * GB_ORPHAN_TURN_MAX_WAIT_MIN: minutes a chat turn may wait for the quota with nobody watching
+   * it before it is given up (GB-126); 0 = no limit.
+   */
+  orphanTurnMaxWaitMinutes: number;
   /** Vision classification of asset packs (GB-022 step B). */
   packVision: {
     /** GB_PACK_VISION=off turns the background job off. */
@@ -97,6 +102,7 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
     agentMaxTurns: intFromEnv(env.GB_AGENT_MAX_TURNS, 40),
     allowedHosts: parseAllowedHosts(env.GB_ALLOWED_HOSTS),
     onlineDailyLimit: nonNegativeIntFromEnv(env.GB_ONLINE_DAILY_LIMIT, 20),
+    orphanTurnMaxWaitMinutes: nonNegativeIntFromEnv(env.GB_ORPHAN_TURN_MAX_WAIT_MIN, 360),
     packVision: {
       enabled: !/^(off|0|false|no)$/i.test(env.GB_PACK_VISION?.trim() ?? ''),
       model: env.GB_PACK_VISION_MODEL?.trim() || env.GB_AGENT_MODEL?.trim() || undefined,

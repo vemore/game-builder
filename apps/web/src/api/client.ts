@@ -10,6 +10,7 @@ import {
   OnlineSearchResponseSchema,
   CodeEditResponseSchema,
   CodeViewResponseSchema,
+  AddNoticeResponseSchema,
   ConversationResponseSchema,
   FileContentResponseSchema,
   FilesResponseSchema,
@@ -234,6 +235,14 @@ export const api = {
     request('POST', API.codeEdit(id), CodeEditResponseSchema, { body }),
 
   conversation: (id: string) => request('GET', API.conversation(id), ConversationResponseSchema),
+
+  /** Record a companion notice in the conversation (GB-125). */
+  addNotice: async (id: string, text: string) =>
+    (
+      await request('POST', API.conversationNotice(id), AddNoticeResponseSchema, {
+        body: { text },
+      })
+    ).message,
 
   setConversationMode: async (id: string, advanced: boolean) =>
     (
