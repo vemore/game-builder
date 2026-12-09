@@ -111,6 +111,31 @@ describe('ThemePicker (GB-098)', () => {
     await waitFor(() => expect(onChanged).toHaveBeenCalledWith(changed, null));
   });
 
+  it('saves the pending slider values before the direct change', async () => {
+    vi.spyOn(api, 'themes').mockResolvedValue({ themes: [scene('forest'), scene('desert')] });
+    const order: string[] = [];
+    vi.spyOn(api, 'answerWizard').mockImplementation(async () => {
+      order.push('answer');
+      return { project: { ...game, theme: 'desert' }, step: null };
+    });
+    const beforeChange = vi.fn(async () => {
+      order.push('flush');
+    });
+    renderApp(
+      <ThemePicker
+        project={game}
+        busy={false}
+        mode="direct"
+        onChanged={vi.fn()}
+        beforeChange={beforeChange}
+        onAskCompanion={vi.fn()}
+      />,
+    );
+    await open();
+    fireEvent.click(await screen.findByRole('radio', { name: /Désert/ }));
+    await waitFor(() => expect(order).toEqual(['flush', 'answer']));
+  });
+
   it('sends the description of an invented theme', async () => {
     vi.spyOn(api, 'themes').mockResolvedValue({ themes: [scene('forest')] });
     const answer = vi.spyOn(api, 'answerWizard').mockResolvedValue({

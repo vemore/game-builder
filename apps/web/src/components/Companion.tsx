@@ -159,15 +159,18 @@ export function Companion({
           onLiveChange={onLiveChange}
           onSaved={onSaved}
           lookExtra={
-            themeMode && (
-              <ThemePicker
-                project={project}
-                busy={chat.streaming}
-                mode={themeMode}
-                onChanged={(p, step) => onThemeChanged?.(p, step)}
-                onAskCompanion={askTheme}
-              />
-            )
+            themeMode
+              ? (flush) => (
+                  <ThemePicker
+                    beforeChange={flush}
+                    project={project}
+                    busy={chat.streaming}
+                    mode={themeMode}
+                    onChanged={(p, step) => onThemeChanged?.(p, step)}
+                    onAskCompanion={askTheme}
+                  />
+                )
+              : undefined
           }
         />
       </div>

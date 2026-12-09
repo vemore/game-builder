@@ -343,6 +343,28 @@ describe('GB-085: the AI repairs an invalid game in the same turn', () => {
     expect(await sessions.getDiscard(projectId)).toBeNull();
   });
 
+  it('a repair run sees the theme that set_theme chose during the first run', async () => {
+    const runner = new ScriptedRunner([
+      async (input) => {
+        await store.applyThemeInTurn(projectId, { themeId: 'invented', customText: 'Des nuages' });
+        breakMain(input);
+        return result('Nouveau thème.');
+      },
+      (input) => (fixMain(input), result('Corrigé.')),
+    ]);
+    const chat = new ChatService({
+      store,
+      runner,
+      guard,
+      sessions,
+      conversations: new ConversationStore(env.config.stateDir),
+    });
+    await runTurn(chat);
+    expect(runner.calls).toHaveLength(2);
+    expect(runner.calls[0]?.project.theme).toBeNull();
+    expect(runner.calls[1]?.project.theme).toBe('invented');
+  });
+
   it('gives up after 2 repair runs: rollback, game_invalid with readable lines', async () => {
     const runner = new ScriptedRunner([(input) => (breakMain(input), result('Fini.'))]);
     const lines: Record<string, unknown>[] = [];

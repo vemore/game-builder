@@ -28,6 +28,8 @@ interface ThemePickerProps {
   mode: 'direct' | 'companion';
   /** The theme was changed by the server (direct mode). */
   onChanged: (project: Project, step: Step | null) => void;
+  /** Awaited before a direct change: saves the slider values not yet persisted (they would be overwritten). */
+  beforeChange?: () => Promise<void>;
   /** Companion mode: ask the companion for this theme (`customText` for the invented one). */
   onAskCompanion: (themeId: string, customText?: string) => void;
 }
@@ -37,7 +39,14 @@ interface ThemePickerProps {
  * the Régler tab: the current theme, and a button that opens the cards of the themes the game can
  * take (its style, its view). The live scenes load only once the list is open.
  */
-export function ThemePicker({ project, busy, mode, onChanged, onAskCompanion }: ThemePickerProps) {
+export function ThemePicker({
+  project,
+  busy,
+  mode,
+  onChanged,
+  onAskCompanion,
+  beforeChange,
+}: ThemePickerProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const [themes, setThemes] = useState<ThemeChoice[] | null>(null);
@@ -86,6 +95,7 @@ export function ThemePicker({ project, busy, mode, onChanged, onAskCompanion }: 
     }
     setWorking(true);
     try {
+      await beforeChange?.();
       const res = await api.answerWizard(project.id, {
         stepId: 'theme',
         value: themeId,

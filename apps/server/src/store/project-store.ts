@@ -453,8 +453,25 @@ export class ProjectStore {
 
   async generate(id: string): Promise<{ project: Project; step: Step; config: GameConfig }> {
     return this.withLock(id, async () => {
-      const project = await this.get(id);
+      let project = await this.get(id);
       if (this.isGenerated(id)) throw conflict('game already generated');
+      // An older project may hold a theme of another view (GB-110): drop it rather than ship it.
+      const held = project.wizard.theme;
+      if (held && held !== INVENTED_THEME_ID && this.themes) {
+        const a = project.wizard as WizardAnswers;
+        const found = await this.themes.availability(
+          a.style,
+          held,
+          viewsFor(a.genre, a.dimension as Dimension | undefined, viewOf(a)),
+        );
+        if (found !== 'ok') {
+          const wizard = { ...project.wizard };
+          delete wizard.theme;
+          delete wizard[`theme${CUSTOM_TEXT_SUFFIX}`];
+          delete wizard[IDEA_KEYS.theme];
+          project = { ...project, wizard };
+        }
+      }
       const answers = this.answersOf(project);
       const templateId = project.templateId ?? resolveTemplateId(answers);
       if (!templateId) throw conflict('choose a genre first');

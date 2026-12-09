@@ -899,6 +899,19 @@ describe('views of the game (GB-110)', () => {
     expect((await answer(id, { stepId: 'theme', value: 'desert' })).status).toBe(200);
   });
 
+  it('drops a theme of another view when an older project is generated', async () => {
+    const id = await platformerProject();
+    const old = JSON.parse(readFileSync(projectFile(id), 'utf8'));
+    old.wizard.theme = 'dungeon'; // a top-down theme on a side-view platformer
+    old.theme = 'dungeon';
+    writeFileSync(projectFile(id), JSON.stringify(old));
+    const res = await post(`/api/projects/${id}/generate`);
+    expect(res.statusCode, res.body).toBe(200);
+    const project = await ctx.store.get(id);
+    expect(project.theme).toBeNull();
+    expect(project.wizard.theme).toBeUndefined();
+  });
+
   it('an older arcade project without a view keeps both 2D views', async () => {
     const id = await newProject();
     await answer(id, { stepId: 'view', value: 'side' });

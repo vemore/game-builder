@@ -26,7 +26,7 @@ interface ParamsPanelProps {
   /** Server answer after a persisted PATCH (already overlaid with newer pending values). */
   onSaved: (config: GameConfig, step: Step | null) => void;
   /** Rendered at the top of the "look" group (L'ambiance), even when the game has no such sliders. */
-  lookExtra?: ReactNode;
+  lookExtra?: ReactNode | ((flush: () => Promise<void>) => ReactNode);
 }
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -135,7 +135,7 @@ export function ParamsPanel({
                 t('studio:sliders.groups.other'),
             })}
           </legend>
-          {group === 'look' && lookExtra}
+          {group === 'look' && (typeof lookExtra === 'function' ? lookExtra(flush) : lookExtra)}
           {params.map((param) => (
             <ParamRow key={param.key} param={param} onChange={change} />
           ))}

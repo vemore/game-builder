@@ -820,6 +820,8 @@ export class ChatService {
     const runAgent = async (repair: { problems: string } | null): Promise<AgentTurnResult> => {
       let result: AgentTurnResult;
       try {
+        // A repair sees the project as the first run left it (set_theme may have changed it).
+        const current = repair ? await this.store.get(projectId) : project;
         const generate =
           !repair && mode.generate
             ? { brief: await buildGenerationBrief(project, gameDir, request.locale, this.packs) }
@@ -828,7 +830,7 @@ export class ChatService {
         const resumeSessionId =
           !repair && mode.generate ? null : await this.sessions.get(projectId);
         const input: AgentTurnInput = {
-          project,
+          project: current,
           gameDir,
           message: request.message,
           locale: request.locale,
