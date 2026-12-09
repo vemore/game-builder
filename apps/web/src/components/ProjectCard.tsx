@@ -17,7 +17,7 @@ export function ProjectCard({ project, index, onDelete }: ProjectCardProps) {
   const { t } = useTranslation();
   const locale = useLocale();
   // The picture of the running game (GB-001) once a step was validated; the emoji until then.
-  const [thumbnail, setThumbnail] = useState(project.templateId !== null);
+  const [thumbnail, setThumbnail] = useState(project.wizard.rules !== undefined);
   const state = project.templateId
     ? 'ready'
     : Object.keys(project.wizard).length > 0

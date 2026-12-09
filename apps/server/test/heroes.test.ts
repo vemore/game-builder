@@ -397,6 +397,9 @@ describe('heroes API and online downloads', () => {
     expect((await get(`/api/projects/${id}/credits`)).body.credits).toEqual([
       { slot: 'hero', name: 'Chevalier', source: 'https://kenney.nl/' },
     ]);
+    expect((await get(`/api/projects/${id}/credits?locale=en`)).body.credits).toEqual([
+      { slot: 'hero', name: 'Knight', source: 'https://kenney.nl/' },
+    ]);
     // A 3D hero does not fit a 2D sprite slot.
     const bad = await ctx.app.inject({
       method: 'PUT',
