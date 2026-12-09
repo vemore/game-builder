@@ -1,4 +1,6 @@
+import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import fastifyMultipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
@@ -10,6 +12,8 @@ import { AnimationIndex } from './assets/animation-index';
 import { PackIndexStore } from './assets/pack-index';
 import { ThemeCatalog } from './assets/theme-catalog';
 import { PackVisionJob } from './assets/pack-vision';
+import { PackComposeJob } from './assets/pack-compose';
+import { CompositeIndex } from './assets/composite-index';
 import { OnlineAssets, type OnlineHttp } from './assets/online-source';
 import { createPoseLabeller } from './assets/sheet-poses';
 import { ClaudeAgentRunner } from './agent/claude-agent-runner';
@@ -43,6 +47,8 @@ export interface BuildAppOptions {
   monitorQuota?: boolean;
   /** Start the vision classification of asset packs in the background (off in tests). */
   packVision?: boolean;
+  /** Start the composed-elements pass of asset packs in the background (off in tests). */
+  packCompose?: boolean;
   logger?: FastifyServerOptions['logger'];
 }
 
@@ -56,6 +62,8 @@ export interface AppContext {
   packs: PackIndexStore;
   animations: AnimationIndex;
   visionJob: PackVisionJob;
+  composeJob: PackComposeJob;
+  composites: CompositeIndex;
 }
 
 export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
@@ -77,7 +85,8 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
   const heroes = new HeroIndex(config.assetsDir, log);
   const packs = new PackIndexStore(config.assetsDir, log);
   const animations = new AnimationIndex(config.assetsDir, log);
-  const themeCatalog = new ThemeCatalog({ packs, assets, animations, heroes });
+  const composites = new CompositeIndex(config.assetsDir, log);
+  const themeCatalog = new ThemeCatalog({ packs, assets, animations, heroes, composites });
   const store = new ProjectStore({
     projectsDir: config.projectsDir,
     templates,
@@ -86,6 +95,7 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     themes: themeCatalog,
     packs,
     animations,
+    composites,
   });
   const sessions = new SessionStore(config.stateDir);
   const conversations = new ConversationStore(config.stateDir);
@@ -154,6 +164,51 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     intervalMs: config.packVision.intervalSeconds * 1000,
     dailyMax: config.packVision.dailyMax,
     busy: () => chat.hasAnyTurn() || ideas.busy(),
+    logger: log,
+  });
+
+  // Composed elements (GB-100): after the vision pass, with the same politeness. New descriptions
+  // are assembled by the indexer, started here unless a download or an indexing is running.
+  let indexing: Promise<boolean> | null = null;
+  const reindex = async (): Promise<boolean> => {
+    if (indexing) return false;
+    const status = await packs.status();
+    if (status && (status.state === 'downloading' || status.state === 'indexing')) return false;
+    indexing = new Promise<boolean>((resolve) => {
+      const child = spawn(
+        process.execPath,
+        [join(config.rootDir, 'assets-tools', 'src', 'index.mjs')],
+        {
+          env: { ...process.env, DATA_DIR: config.dataDir },
+          stdio: 'ignore',
+        },
+      );
+      child.once('error', (err) => {
+        log.warn({ err }, 'pack compose: cannot start the indexer');
+        resolve(false);
+      });
+      child.once('exit', (code) => {
+        if (code !== 0) log.warn({ code }, 'pack compose: the indexer failed');
+        resolve(code === 0);
+      });
+    }).finally(() => {
+      indexing = null;
+    });
+    return indexing;
+  };
+  const composeJob = new PackComposeJob({
+    assetsDir: config.assetsDir,
+    stateDir: config.stateDir,
+    packs,
+    runner,
+    guard,
+    enabled: config.packCompose.enabled,
+    model: config.packVision.model,
+    intervalMs: config.packVision.intervalSeconds * 1000,
+    dailyMax: config.packCompose.dailyMax,
+    busy: () => chat.hasAnyTurn() || ideas.busy(),
+    curatedDir: join(config.rootDir, 'assets-tools', 'composites'),
+    reindex,
     logger: log,
   });
 
@@ -241,5 +296,22 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
     app.addHook('onClose', async () => visionJob.stop());
   }
 
-  return { app, store, chat, guard, sessions, conversations, packs, animations, visionJob };
+  if (options.packCompose) {
+    app.addHook('onReady', async () => composeJob.start());
+    app.addHook('onClose', async () => composeJob.stop());
+  }
+
+  return {
+    app,
+    store,
+    chat,
+    guard,
+    sessions,
+    conversations,
+    packs,
+    animations,
+    visionJob,
+    composeJob,
+    composites,
+  };
 }

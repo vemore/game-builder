@@ -80,6 +80,23 @@ export function sheetCell(id: SheetId, col: number, row: number, across = 1, dow
   };
 }
 
+/**
+ * Census of the packs whose pictures are made of several tiles of a sheet (GB-100): the sheets the
+ * composed-element agent looks at (`compose-packs`, `PackComposeJob`). The result of looking at
+ * every 2D sheet of `sources.json` (`compose-packs --dry-run --review`):
+ *  - listed: Roguelike Modern City (cars of 3 x 2 and 2 x 2 tiles in three colours, tall trees of
+ *    1 x 2 tiles, benches of 3 tiles);
+ *  - to add one pass at a time (GB-135), each with a `SHEETS` entry first: Pico-8 City, RPG Urban,
+ *    Tiny Town, Tiny Farm, Tiny Battle, Monochrome Pirates, 1-Bit Pack, Pixel Platformer and its
+ *    expansions, Pico-8 Platformer, Scribble Dungeons (their loose `Tiles/tile_XXXX.png` files
+ *    are cut from a `Tilemap/tilemap_packed.png`);
+ *  - other mode, out of scope here: characters made of loose parts to place (Shape Characters,
+ *    Monster Builder, GB-136), buildings made of tiles to lay out (GB-137), modular 3D kits.
+ */
+export const COMPOSITE_SHEETS: Readonly<Record<string, readonly SheetId[]>> = {
+  'kenney-roguelike-modern-city-pack': ['city'],
+};
+
 export const THEME_ROLES = ['enemy', 'coin', 'gem', 'decor'] as const;
 export type ThemeRole = (typeof THEME_ROLES)[number];
 
@@ -98,6 +115,8 @@ export interface PackRoleItem {
   hurt?: string;
   /** Pack the pictures come from when it is not the pack that lists the item (GB-066). */
   fromPack?: string;
+  /** `<pack>/<element id>` of the composed element the picture is assembled from (GB-100). */
+  composite?: string;
 }
 
 export type PackRoleItems = Partial<Record<ThemeRole, readonly PackRoleItem[]>>;
@@ -338,19 +357,10 @@ export const PACK_ROLE_ITEMS: Readonly<Record<string, PackRoleItems>> = {
     decor: [...cells('oneBit', [14, 10], [0, 1], [8, 6], [0, 7], [5, 2])],
   },
   // Roguelike Modern City, 16 px tiles with a 1 px margin on an opaque magenta background. The
-  // cars are drawn over several tiles (the margin would cut them), so only one-tile props.
+  // cars and the tall trees are drawn over several tiles (the margin would cut them): they are
+  // assembled composed elements (COMPOSITE_SHEETS, GB-100), so only one-tile props are listed here.
   'kenney-roguelike-modern-city-pack': {
-    decor: cells(
-      'city',
-      [31, 11],
-      [32, 11],
-      [33, 11],
-      [31, 10],
-      [15, 14],
-      [12, 15],
-      [14, 18],
-      [15, 13],
-    ),
+    decor: cells('city', [15, 14], [12, 15], [14, 18], [15, 13]),
   },
   // Platformer Art Pixel Redux: free-placed sprites on an opaque blue background.
   'kenney-platformer-art-pixel-redux': {

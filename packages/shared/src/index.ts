@@ -19,3 +19,4 @@ export * from './pack-roles';
 export * from './skies';
 export * from './theme-worlds';
 export * from './pack-models';
+export * from './composites';

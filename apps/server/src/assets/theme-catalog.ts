@@ -14,6 +14,7 @@ import {
 } from '@game-builder/shared';
 import type { AnimationIndex } from './animation-index';
 import type { AssetIndex } from './asset-index';
+import type { CompositeIndex } from './composite-index';
 import type { HeroIndex } from './hero-index';
 import type { PackIndexStore } from './pack-index';
 import { buildThemePreview, findPackPictures } from './theme-preview';
@@ -55,6 +56,8 @@ export class ThemeCatalog {
       assets: AssetIndex;
       animations: AnimationIndex;
       heroes: HeroIndex;
+      /** Composed elements of the packs (GB-100). */
+      composites?: CompositeIndex;
     },
   ) {}
 
@@ -115,7 +118,8 @@ export class ThemeCatalog {
     theme: ThemeEntry,
     layout: ThemeLayout | undefined,
   ): Promise<ThemeChoice> {
-    const key = `${index.generatedAt}:${index.packs.length}:${index.themes.length}`;
+    const composites = this.deps.composites;
+    const key = `${index.generatedAt}:${index.packs.length}:${index.themes.length}:${(await composites?.version()) ?? 0}`;
     if (this.sceneKey !== key) {
       this.scenes.clear();
       this.sceneKey = key;
@@ -143,6 +147,7 @@ export class ThemeCatalog {
       theme,
       ...(layout ? { layout } : {}),
       packs: packsById,
+      ...(composites ? { extraRoleItems: await composites.extraRoleItems() } : {}),
       entriesByLibrary,
       animationsByLibrary,
       // Heroes of the theme and compatible packs, then of any pack of the same style.

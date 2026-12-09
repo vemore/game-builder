@@ -4,6 +4,11 @@
 // author }) so it can be tested without any downloaded pack. Output matches HeroEntrySchema.
 
 import { SHEETS, sheetCell } from '../../../packages/shared/src/pack-roles.ts';
+import {
+  compositeHeroes,
+  compositeHeroFacing,
+  effectiveDirection,
+} from '../../../packages/shared/src/composites.ts';
 
 const COLORS = {
   beige: ['beige', 'beige'],
@@ -649,8 +654,10 @@ const MODEL_SOURCES = [
  * Build the hero index from manifest-like entries.
  * @param {Array<{path:string,library:string,source:string,author?:string,width?:number,height?:number,kind:string}>} entries
  * @param {(relPath: string) => boolean} fileExists whether a file (a pack preview) exists
+ * @param {Array<{pack: string, pixelArt: boolean, elements: Array<{element: object, path: string, width: number, height: number}>}>} composites
+ *   assembled composed elements (GB-100): the ones with the `hero` role looking the right way become heroes
  */
-export function buildHeroes(entries, fileExists = () => false) {
+export function buildHeroes(entries, fileExists = () => false, composites = []) {
   const heroes = [];
 
   for (const src of SOURCES) {
@@ -753,6 +760,35 @@ export function buildHeroes(entries, fileExists = () => false) {
         license: 'CC0',
         source: e.source,
         ...(e.author ? { author: e.author } : {}),
+      });
+    }
+  }
+
+  // Composed elements (GB-100): one hero per group, its best variant; an ordinary still picture.
+  for (const { pack, pixelArt, elements } of composites) {
+    const made = new Map(elements.map((m) => [m.element.id, m]));
+    for (const element of compositeHeroes(elements.map((m) => m.element))) {
+      const m = made.get(element.id);
+      const picture = entries.find((e) => e.path === m.path);
+      if (!picture) continue;
+      heroes.push({
+        id: `${pack}/${element.id}`,
+        library: pack,
+        origin: 'library',
+        dimension: '2d',
+        views: element.views ?? ['topdown'],
+        name: element.name,
+        tags: [...new Set(['2d', ...element.tags])],
+        image: m.path,
+        frames: { idle: [m.path] },
+        facing: compositeHeroFacing(effectiveDirection(element)),
+        ...(pixelArt ? { pixelArt: true } : {}),
+        width: m.width,
+        height: m.height,
+        composite: `${pack}/${element.id}`,
+        license: 'CC0',
+        source: picture.source,
+        ...(picture.author ? { author: picture.author } : {}),
       });
     }
   }

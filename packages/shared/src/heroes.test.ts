@@ -64,3 +64,31 @@ describe('heroes made of rectangles of a sheet (GB-064)', () => {
     expect(() => sheetHero({ imageRect: { x: 0, y: 0, w: 0, h: 4 } })).toThrow();
   });
 });
+
+describe('composed heroes (GB-100)', () => {
+  it('accepts the composite field and gives the game an ordinary picture', () => {
+    const image = 'kenney-roguelike-modern-city-pack/_composed/car-green-right.png';
+    const hero = HeroEntrySchema.parse({
+      id: 'kenney-roguelike-modern-city-pack/car-green',
+      library: 'kenney-roguelike-modern-city-pack',
+      dimension: '2d',
+      views: ['topdown'],
+      name: { fr: 'Voiture verte', en: 'Green car' },
+      tags: ['2d', 'car', 'vehicle'],
+      image,
+      frames: { idle: [image] },
+      facing: 'side',
+      pixelArt: true,
+      width: 48,
+      height: 32,
+      composite: 'kenney-roguelike-modern-city-pack/car-green-right',
+      license: 'CC0',
+      source: 'https://opengameart.org/content/roguelike-modern-city-pack',
+    });
+    expect(hero.composite).toBe('kenney-roguelike-modern-city-pack/car-green-right');
+    const slot = heroSlotValue(hero);
+    expect(slot.rects).toBeUndefined();
+    expect(slot.keyColor).toBeUndefined();
+    expect(slot.url).toBe(`/assets/${image}`);
+  });
+});

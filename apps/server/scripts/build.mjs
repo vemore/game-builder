@@ -15,6 +15,7 @@ await build({
   entryPoints: {
     main: join(root, 'src', 'main.ts'),
     'classify-packs': join(root, 'src', 'classify-packs.ts'),
+    'compose-packs': join(root, 'src', 'compose-packs.ts'),
   },
   outdir: join(root, 'dist'),
   bundle: true,

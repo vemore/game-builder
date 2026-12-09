@@ -65,6 +65,7 @@ import type { ThemeCatalog } from '../assets/theme-catalog';
 import { pickTagSlots } from '../assets/tag-slots';
 import { pickGroundSlot } from '../assets/ground-tiles';
 import { pickSkySlot } from '../assets/sky-slots';
+import { CompositeIndex } from '../assets/composite-index';
 import { pickThemeSlots } from '../assets/theme-slots';
 import { pickThemeModelSlots } from '../assets/theme-models';
 import { HeroIndex } from '../assets/hero-index';
@@ -90,6 +91,8 @@ export interface ProjectStoreOptions {
   themes?: Pick<ThemeCatalog, 'isAvailable' | 'availability'>;
   packs?: Pick<PackIndexStore, 'index'>;
   animations?: Pick<AnimationIndex, 'animations'>;
+  /** Composed elements of the packs (GB-100); defaults to the index of data/assets. */
+  composites?: Pick<CompositeIndex, 'extraRoleItems'>;
   now?: () => Date;
   /** Load check run after a code edit (defaults to `validateGame`). */
   validate?: (gameDir: string) => Promise<ValidationResult>;
@@ -120,6 +123,7 @@ export class ProjectStore {
   private readonly templates: TemplateRegistry;
   private readonly assets: AssetIndex;
   private readonly heroes: HeroIndex;
+  private readonly composites: Pick<CompositeIndex, 'extraRoleItems'>;
   private readonly themes: ProjectStoreOptions['themes'];
   private readonly packs: ProjectStoreOptions['packs'];
   private readonly animations: ProjectStoreOptions['animations'];
@@ -132,6 +136,7 @@ export class ProjectStore {
     this.templates = options.templates;
     this.assets = options.assets;
     this.heroes = options.heroes ?? new HeroIndex(options.assets.assetsDir);
+    this.composites = options.composites ?? new CompositeIndex(options.assets.assetsDir);
     this.themes = options.themes;
     this.packs = options.packs;
     this.animations = options.animations;
@@ -1050,6 +1055,7 @@ export class ProjectStore {
       entries: await this.assets.entries(),
       animations: await this.animations.animations(),
       views: viewsFor(wizard.genre, '2d', viewOf(wizard)),
+      extraRoleItems: await this.composites.extraRoleItems(),
     };
     // 3D games get the scenery of the theme from its glTF models (GB-117).
     if (theme.dimension === '3d') {

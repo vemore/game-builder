@@ -146,6 +146,7 @@ const TAG_FR: Record<string, string> = {
   people: 'humains',
   monster: 'monstre',
   fish: 'poisson',
+  vehicle: 'véhicule',
 };
 
 /** Tags worth showing on a hero card, translated. */

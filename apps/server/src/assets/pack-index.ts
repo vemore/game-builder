@@ -46,6 +46,7 @@ export class PackIndexStore {
   private cache: { key: number; index: PackIndex | null } | null = null;
   private outcomes = new Map<string, VisionOutcome>();
   private visionStatus: PackVisionStatus = VISION_OFF;
+  private composeStatus: PackVisionStatus = VISION_OFF;
   private revision = 0;
   private merged: { key: number; revision: number; index: PackIndex } | null = null;
 
@@ -89,6 +90,15 @@ export class PackIndexStore {
     this.visionStatus = status;
   }
 
+  /** Progress of the composed-elements pass (GB-100). */
+  setComposeStatus(status: PackVisionStatus): void {
+    this.composeStatus = status;
+  }
+
+  get compose(): PackVisionStatus {
+    return this.composeStatus;
+  }
+
   get vision(): PackVisionStatus {
     return this.visionStatus;
   }
@@ -118,6 +128,7 @@ export class PackIndexStore {
       themes: index.themes,
       download: await this.status(),
       vision: this.visionStatus,
+      compose: this.composeStatus,
     };
   }
 

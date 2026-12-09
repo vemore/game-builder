@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { assetsDir, REPO_ROOT } from './lib/paths.mjs';
+import { assetsDir, REPO_ROOT, TOOLS_DIR } from './lib/paths.mjs';
 import { imageSize, audioDuration } from './lib/media.mjs';
 import { deriveTags, slugify } from './lib/tags.mjs';
 import { buildHeroes } from './lib/heroes.mjs';
@@ -13,6 +13,7 @@ import { loadSources } from './lib/sources.mjs';
 import { scanPack } from './lib/pack-scan.mjs';
 import { classifyByNames } from './lib/pack-names.mjs';
 import { isAtlasFile, readAtlases } from './lib/atlas.mjs';
+import { assemblePack, COMPOSED_DIR, loadCompositeDescriptions } from './lib/composites.mjs';
 
 const { values: opts } = parseArgs({
   options: {
@@ -21,12 +22,13 @@ const { values: opts } = parseArgs({
     'no-validate': { type: 'boolean', default: false },
     'purge-orphans': { type: 'boolean', default: false },
     sources: { type: 'string' },
+    composites: { type: 'string' },
     help: { type: 'boolean', short: 'h', default: false },
   },
 });
 if (opts.help) {
   console.log(
-    'Usage: node assets-tools/src/index.mjs [--no-thumbs] [--thumb-size 128] [--no-validate] [--purge-orphans] [--sources file]',
+    'Usage: node assets-tools/src/index.mjs [--no-thumbs] [--thumb-size 128] [--no-validate] [--purge-orphans] [--sources file] [--composites dir]',
   );
   process.exit(0);
 }
@@ -107,6 +109,49 @@ const loadSheetCutter = async () => {
   return sheetCutter;
 };
 
+/** Pixel work of the composed elements (server's compose-image.ts, pngjs only), loaded once. */
+let composeModule;
+const loadComposeModule = async () => {
+  if (composeModule === undefined) {
+    try {
+      composeModule = await import(path.join(REPO_ROOT, 'apps/server/src/assets/compose-image.ts'));
+    } catch (e) {
+      console.warn(`Composed elements are not assembled (${e.message})`);
+      composeModule = null;
+    }
+  }
+  return composeModule;
+};
+
+// Composed elements (GB-100): reviewed descriptions (assets-tools/composites/) win over the
+// agent's (<assets>/_composites/). The checksum of a pack is the one written in packs.json.
+const packChecksum = (marker) =>
+  crypto
+    .createHash('sha256')
+    .update(
+      (marker.sources ?? [])
+        .map((x) => x.sha256)
+        .sort()
+        .join('\n'),
+    )
+    .digest('hex');
+const compositeDescriptions = loadCompositeDescriptions({
+  root,
+  curatedDir: opts.composites ? path.resolve(opts.composites) : path.join(TOOLS_DIR, 'composites'),
+  packs: new Map(
+    libs.map((lib) => [
+      lib,
+      {
+        checksum: packChecksum(
+          JSON.parse(fs.readFileSync(path.join(root, lib, '_pack.json'), 'utf8')),
+        ),
+      },
+    ]),
+  ),
+});
+/** Assembled elements, by pack: what `composites.json` and the composed heroes are made of. */
+const composedByPack = new Map();
+
 const entries = [];
 const animations = [];
 let sheetsRead = 0;
@@ -154,6 +199,16 @@ for (const lib of libs) {
   // so a correction there applies without re-downloading the pack.
   const cur = curated.get(lib);
   const pack = { ...marker, kind: cur.kind, tags: cur.tags ?? marker.tags };
+  // Assemble the composed elements before the walk: their pictures are indexed like the others.
+  const description = compositeDescriptions.get(lib);
+  const compose = description ? await loadComposeModule() : null;
+  const composed = compose ? assemblePack({ root, pack: lib, description, compose }) : [];
+  if (!description && fs.existsSync(path.join(root, lib, COMPOSED_DIR))) {
+    fs.rmSync(path.join(root, lib, COMPOSED_DIR), { recursive: true, force: true });
+  }
+  const composedByPath = new Map(composed.map((c) => [c.path, c]));
+  if (composed.length) composedByPack.set(lib, { description, composed });
+
   const files = [...walk(path.join(root, lib))].filter(
     (f) => f.rel[f.rel.length - 1] !== '_pack.json',
   );
@@ -195,6 +250,9 @@ for (const lib of libs) {
     } else continue;
 
     const relPath = `${lib}/${f.rel.join('/')}`;
+    // Assembled pictures are indexed only when an element describes them (stale files are not).
+    const made = f.rel[0] === COMPOSED_DIR ? composedByPath.get(relPath) : undefined;
+    if (f.rel[0] === COMPOSED_DIR && !made) continue;
     const baseNoExt = f.rel.join('/').slice(0, -ext.length);
     let id = `${lib}/${slugify(baseNoExt)}`;
     if (usedIds.has(id)) id = `${id}.${ext.slice(1)}`;
@@ -217,14 +275,20 @@ for (const lib of libs) {
       source: pack.page,
       ...(pack.author ? { author: pack.author } : {}),
     };
+    if (made)
+      entry.tags = [...new Set(['composed', ...made.element.tags, ...entry.tags])].slice(0, 24);
 
     if (IMAGE_EXT.has(ext)) {
       const size = imageSize(f.abs);
       if (size && size.width > 0 && size.height > 0) {
         entry.width = size.width;
         entry.height = size.height;
-        images.push({ rel: f.rel.join('/'), w: size.width, h: size.height });
-        looseFiles.push({ path: relPath, width: size.width, height: size.height });
+        // An assembled picture is not a file of the pack: it must not change its resolution, its
+        // classification by names or its animations.
+        if (!made) {
+          images.push({ rel: f.rel.join('/'), w: size.width, h: size.height });
+          looseFiles.push({ path: relPath, width: size.width, height: size.height });
+        }
         if (sharp && Math.max(size.width, size.height) > THUMB_MAX && ext !== '.gif') {
           const thumb = path.join(root, '_thumbs', `${relPath}.png`);
           const stale =
@@ -255,7 +319,7 @@ for (const lib of libs) {
       }
     }
     entries.push(entry);
-    count++;
+    if (!made) count++;
   }
   const scan = scanPack(path.join(root, lib));
   const cls = classifyByNames(
@@ -286,15 +350,7 @@ for (const lib of libs) {
     kind: pack.kind,
     entries: count,
     animations: packAnimations.length,
-    checksum: crypto
-      .createHash('sha256')
-      .update(
-        (pack.sources ?? [])
-          .map((s) => s.sha256)
-          .sort()
-          .join('\n'),
-      )
-      .digest('hex'),
+    checksum: packChecksum(pack),
     ...cls,
     compatible: [],
   });
@@ -322,7 +378,16 @@ if (!opts['no-validate']) {
 }
 
 // Playable-character index: one entry per hero, grouping frames / models (GB-002).
-const heroes = buildHeroes(entries, (rel) => fs.existsSync(path.join(root, rel)));
+const composedPacks = [...composedByPack].map(([pack, { description, composed }]) => {
+  const summary = packSummaries.find((p) => p.id === pack);
+  return {
+    pack,
+    // Pixel art by its classification, or by the size of the tiles (a sheet of 16 px tiles).
+    pixelArt: (summary?.styles ?? []).includes('pixel-art') || description.sheet.cell <= 32,
+    elements: composed,
+  };
+});
+const heroes = buildHeroes(entries, (rel) => fs.existsSync(path.join(root, rel)), composedPacks);
 const heroIndex = { version: 1, generatedAt: manifest.generatedAt, heroes };
 if (!opts['no-validate']) {
   try {
@@ -336,6 +401,43 @@ if (!opts['no-validate']) {
   } catch (e) {
     if (e?.issues) throw e;
     console.warn(`Hero schema validation skipped (${e.message})`);
+  }
+}
+
+// Composed elements index (GB-100): the assembled pictures, read by the server for the theme roles.
+const compositeIndex = {
+  version: 1,
+  generatedAt: manifest.generatedAt,
+  packs: Object.fromEntries(
+    composedPacks.map(({ pack, elements }) => [
+      pack,
+      {
+        source: compositeDescriptions.get(pack).source,
+        elements: elements.map(({ element, path: file, width, height }) => {
+          const { parts: _parts, ...rest } = element;
+          return { ...rest, path: file, width, height };
+        }),
+      },
+    ]),
+  ),
+};
+if (!opts['no-validate']) {
+  try {
+    const { CompositeIndexSchema } = await import(
+      path.join(REPO_ROOT, 'packages/shared/src/composites.ts')
+    );
+    const r = CompositeIndexSchema.safeParse(compositeIndex);
+    if (!r.success) {
+      console.error(
+        'Composites index does not match CompositeIndexSchema:',
+        r.error.issues.slice(0, 5),
+      );
+      process.exit(1);
+    }
+    console.log('Composites index validated against CompositeIndexSchema.');
+  } catch (e) {
+    if (e?.issues) throw e;
+    console.warn(`Composites schema validation skipped (${e.message})`);
   }
 }
 
@@ -360,6 +462,7 @@ const write = (file, text) => {
 };
 write(path.join(root, 'manifest.json'), `${JSON.stringify(manifest)}\n`);
 write(path.join(root, 'heroes.json'), `${JSON.stringify(heroIndex)}\n`);
+write(path.join(root, 'composites.json'), `${JSON.stringify(compositeIndex)}\n`);
 write(path.join(root, 'animations.json'), `${JSON.stringify(animationIndex)}\n`);
 // Gzipped copy served to the games (the full-profile manifest is several MB).
 {
@@ -405,6 +508,9 @@ console.log(
   `Found ${animations.length} animations in ${new Set(animations.map((a) => a.library)).size} packs`,
   animByOrigin,
   `(${sheetsRead} sheets read)`,
+);
+console.log(
+  `Composed ${composedPacks.reduce((n, p) => n + p.elements.length, 0)} elements in ${composedPacks.length} packs`,
 );
 const heroCount = { '2d': 0, '3d': 0 };
 for (const h of heroes) heroCount[h.dimension]++;
