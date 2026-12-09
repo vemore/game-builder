@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "pack": "kenney-monster-builder-pack",
+  "notes": "Monsters put together from the loose parts of PNG/Default. Every layer that has a colour takes its file from the {c} token of the colour variant, so a monster never mixes colour families (eyes, mouths and noses are neutral). Arms and legs are drawn for the right side, the left ones are mirrored; their shoulder / hip ball is the pin.",
+  "recipes": [
+    {
+      "kind": "character",
+      "id": "monster-block",
+      "name": { "fr": "Monstre carré {color}", "en": "{color} square monster" },
+      "roles": ["hero", "enemy"],
+      "tags": ["monster", "character", "cartoon", "cute"],
+      "direction": "front",
+      "variants": [
+        { "id": "red", "color": { "fr": "rouge", "en": "red" }, "tokens": { "c": "red" } },
+        { "id": "blue", "color": { "fr": "bleu", "en": "blue" }, "tokens": { "c": "blue" } },
+        { "id": "green", "color": { "fr": "vert", "en": "green" }, "tokens": { "c": "green" } },
+        { "id": "yellow", "color": { "fr": "jaune", "en": "yellow" }, "tokens": { "c": "yellow" } },
+        { "id": "dark", "color": { "fr": "brun", "en": "brown" }, "tokens": { "c": "dark" } },
+        { "id": "white", "color": { "fr": "blanc", "en": "white" }, "tokens": { "c": "white" } }
+      ],
+      "layers": [
+        {
+          "file": "PNG/Default/leg_{c}C.png",
+          "pin": [0.27, 0.17],
+          "at": { "to": "body", "x": 0.72, "y": 0.9 }
+        },
+        {
+          "file": "PNG/Default/leg_{c}C.png",
+          "flipX": true,
+          "pin": [0.73, 0.17],
+          "at": { "to": "body", "x": 0.28, "y": 0.9 }
+        },
+        {
+          "file": "PNG/Default/arm_{c}A.png",
+          "pin": [0.29, 0.14],
+          "at": { "to": "body", "x": 0.97, "y": 0.4 }
+        },
+        {
+          "file": "PNG/Default/arm_{c}A.png",
+          "flipX": true,
+          "pin": [0.71, 0.14],
+          "at": { "to": "body", "x": 0.03, "y": 0.4 }
+        },
+        {
+          "file": "PNG/Default/detail_{c}_ear_round.png",
+          "pin": [0.5, 0.7],
+          "at": { "to": "body", "x": 0.15, "y": 0.02 }
+        },
+        {
+          "file": "PNG/Default/detail_{c}_ear_round.png",
+          "flipX": true,
+          "pin": [0.5, 0.7],
+          "at": { "to": "body", "x": 0.85, "y": 0.02 }
+        },
+        { "name": "body", "file": "PNG/Default/body_{c}A.png" },
+        {
+          "file": "PNG/Default/eye_human.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.3, "y": 0.34 }
+        },
+        {
+          "file": "PNG/Default/eye_human.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.7, "y": 0.34 }
+        },
+        {
+          "file": "PNG/Default/mouthA.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.5, "y": 0.7 }
+        }
+      ]
+    },
+    {
+      "kind": "character",
+      "id": "monster-cyclops",
+      "name": { "fr": "Cyclope {color}", "en": "{color} cyclops" },
+      "roles": ["hero", "enemy"],
+      "tags": ["monster", "character", "cartoon", "cyclops"],
+      "direction": "front",
+      "variants": [
+        { "id": "red", "color": { "fr": "rouge", "en": "red" }, "tokens": { "c": "red" } },
+        { "id": "blue", "color": { "fr": "bleu", "en": "blue" }, "tokens": { "c": "blue" } },
+        { "id": "green", "color": { "fr": "vert", "en": "green" }, "tokens": { "c": "green" } },
+        { "id": "yellow", "color": { "fr": "jaune", "en": "yellow" }, "tokens": { "c": "yellow" } },
+        { "id": "dark", "color": { "fr": "brun", "en": "brown" }, "tokens": { "c": "dark" } },
+        { "id": "white", "color": { "fr": "blanc", "en": "white" }, "tokens": { "c": "white" } }
+      ],
+      "layers": [
+        {
+          "file": "PNG/Default/leg_{c}B.png",
+          "pin": [0.29, 0.1],
+          "at": { "to": "body", "x": 0.7, "y": 0.92 }
+        },
+        {
+          "file": "PNG/Default/leg_{c}B.png",
+          "flipX": true,
+          "pin": [0.71, 0.1],
+          "at": { "to": "body", "x": 0.3, "y": 0.92 }
+        },
+        {
+          "file": "PNG/Default/arm_{c}D.png",
+          "pin": [0.34, 0.15],
+          "at": { "to": "body", "x": 0.95, "y": 0.4 }
+        },
+        {
+          "file": "PNG/Default/arm_{c}D.png",
+          "flipX": true,
+          "pin": [0.66, 0.15],
+          "at": { "to": "body", "x": 0.05, "y": 0.4 }
+        },
+        {
+          "file": "PNG/Default/detail_{c}_horn_small.png",
+          "pin": [0.3, 0.9],
+          "at": { "to": "body", "x": 0.7, "y": 0.04 }
+        },
+        {
+          "file": "PNG/Default/detail_{c}_horn_small.png",
+          "flipX": true,
+          "pin": [0.7, 0.9],
+          "at": { "to": "body", "x": 0.3, "y": 0.04 }
+        },
+        { "name": "body", "file": "PNG/Default/body_{c}E.png" },
+        {
+          "file": "PNG/Default/eye_cute_light.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.5, "y": 0.3 }
+        },
+        {
+          "file": "PNG/Default/mouth_closed_fangs.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.5, "y": 0.52 }
+        }
+      ]
+    },
+    {
+      "kind": "character",
+      "id": "monster-round",
+      "name": { "fr": "Monstre rond {color}", "en": "{color} round monster" },
+      "roles": ["hero", "enemy"],
+      "tags": ["monster", "character", "cartoon", "round"],
+      "direction": "front",
+      "variants": [
+        {
+          "id": "red",
+          "color": { "fr": "rouge", "en": "red" },
+          "tokens": {
+            "c": "red",
+            "eye": "eye_cute_dark",
+            "nose": "nose_brown",
+            "mouth": "mouth_closed_happy"
+          }
+        },
+        {
+          "id": "blue",
+          "color": { "fr": "bleu", "en": "blue" },
+          "tokens": {
+            "c": "blue",
+            "eye": "eye_cute_dark",
+            "nose": "nose_brown",
+            "mouth": "mouth_closed_happy"
+          }
+        },
+        {
+          "id": "green",
+          "color": { "fr": "vert", "en": "green" },
+          "tokens": {
+            "c": "green",
+            "eye": "eye_cute_dark",
+            "nose": "nose_brown",
+            "mouth": "mouth_closed_happy"
+          }
+        },
+        {
+          "id": "yellow",
+          "color": { "fr": "jaune", "en": "yellow" },
+          "tokens": {
+            "c": "yellow",
+            "eye": "eye_cute_dark",
+            "nose": "nose_brown",
+            "mouth": "mouth_closed_happy"
+          }
+        },
+        {
+          "id": "dark",
+          "color": { "fr": "brun", "en": "brown" },
+          "tokens": {
+            "c": "dark",
+            "eye": "eye_cute_light",
+            "nose": "nose_yellow",
+            "mouth": "mouthA"
+          }
+        },
+        {
+          "id": "white",
+          "color": { "fr": "blanc", "en": "white" },
+          "tokens": {
+            "c": "white",
+            "eye": "eye_cute_dark",
+            "nose": "nose_brown",
+            "mouth": "mouth_closed_happy"
+          }
+        }
+      ],
+      "layers": [
+        {
+          "file": "PNG/Default/leg_{c}D.png",
+          "pin": [0.3, 0.17],
+          "at": { "to": "body", "x": 0.68, "y": 0.9 }
+        },
+        {
+          "file": "PNG/Default/leg_{c}D.png",
+          "flipX": true,
+          "pin": [0.7, 0.17],
+          "at": { "to": "body", "x": 0.32, "y": 0.9 }
+        },
+        {
+          "file": "PNG/Default/arm_{c}C.png",
+          "pin": [0.3, 0.16],
+          "at": { "to": "body", "x": 0.96, "y": 0.45 }
+        },
+        {
+          "file": "PNG/Default/arm_{c}C.png",
+          "flipX": true,
+          "pin": [0.7, 0.16],
+          "at": { "to": "body", "x": 0.04, "y": 0.45 }
+        },
+        {
+          "file": "PNG/Default/detail_{c}_antenna_large.png",
+          "pin": [0.2, 0.95],
+          "at": { "to": "body", "x": 0.6, "y": 0.05 }
+        },
+        {
+          "file": "PNG/Default/detail_{c}_antenna_large.png",
+          "flipX": true,
+          "pin": [0.8, 0.95],
+          "at": { "to": "body", "x": 0.4, "y": 0.05 }
+        },
+        { "name": "body", "file": "PNG/Default/body_{c}B.png" },
+        {
+          "file": "PNG/Default/{eye}.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.33, "y": 0.34 }
+        },
+        {
+          "file": "PNG/Default/{eye}.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.67, "y": 0.34 }
+        },
+        {
+          "file": "PNG/Default/{nose}.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.5, "y": 0.52 }
+        },
+        {
+          "file": "PNG/Default/{mouth}.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.5, "y": 0.68 }
+        }
+      ]
+    },
+    {
+      "kind": "character",
+      "id": "monster-egg",
+      "name": { "fr": "Monstre œuf {color}", "en": "{color} egg monster" },
+      "roles": ["hero", "enemy"],
+      "tags": ["monster", "character", "cartoon", "egg"],
+      "direction": "front",
+      "variants": [
+        { "id": "red", "color": { "fr": "rouge", "en": "red" }, "tokens": { "c": "red" } },
+        { "id": "blue", "color": { "fr": "bleu", "en": "blue" }, "tokens": { "c": "blue" } },
+        { "id": "green", "color": { "fr": "vert", "en": "green" }, "tokens": { "c": "green" } },
+        { "id": "yellow", "color": { "fr": "jaune", "en": "yellow" }, "tokens": { "c": "yellow" } },
+        { "id": "dark", "color": { "fr": "brun", "en": "brown" }, "tokens": { "c": "dark" } },
+        { "id": "white", "color": { "fr": "blanc", "en": "white" }, "tokens": { "c": "white" } }
+      ],
+      "layers": [
+        {
+          "file": "PNG/Default/leg_{c}E.png",
+          "pin": [0.24, 0.21],
+          "at": { "to": "body", "x": 0.68, "y": 0.9 }
+        },
+        {
+          "file": "PNG/Default/leg_{c}E.png",
+          "flipX": true,
+          "pin": [0.76, 0.21],
+          "at": { "to": "body", "x": 0.32, "y": 0.9 }
+        },
+        {
+          "file": "PNG/Default/arm_{c}E.png",
+          "pin": [0.3, 0.05],
+          "at": { "to": "body", "x": 0.93, "y": 0.4 }
+        },
+        {
+          "file": "PNG/Default/arm_{c}E.png",
+          "flipX": true,
+          "pin": [0.7, 0.05],
+          "at": { "to": "body", "x": 0.07, "y": 0.4 }
+        },
+        {
+          "file": "PNG/Default/detail_{c}_ear.png",
+          "pin": [0.3, 0.9],
+          "at": { "to": "body", "x": 0.75, "y": 0.08 }
+        },
+        {
+          "file": "PNG/Default/detail_{c}_ear.png",
+          "flipX": true,
+          "pin": [0.7, 0.9],
+          "at": { "to": "body", "x": 0.25, "y": 0.08 }
+        },
+        { "name": "body", "file": "PNG/Default/body_{c}C.png" },
+        {
+          "file": "PNG/Default/eye_psycho_light.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.34, "y": 0.32 }
+        },
+        {
+          "file": "PNG/Default/eye_psycho_light.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.66, "y": 0.32 }
+        },
+        {
+          "file": "PNG/Default/mouthD.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.5, "y": 0.58 }
+        }
+      ]
+    }
+  ]
+}

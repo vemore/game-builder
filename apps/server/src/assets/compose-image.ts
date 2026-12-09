@@ -13,6 +13,9 @@ import type { RgbaImage } from './image-decode';
 
 export class ComposeError extends Error {}
 
+/** Largest assembled picture (`COMPOSITE_MAX_SIDE` of the shared module: this file loads with plain Node). */
+const MAX_SIDE = 1024;
+
 /** Decodes a PNG sheet. */
 export function readSheet(buf: Buffer): RgbaImage {
   const png = PNG.sync.read(buf);
@@ -83,7 +86,16 @@ export function assembleComposite(
       }
     }
   }
-  // Trim the rows and columns that are entirely transparent.
+  return trimToPng(canvas, width, height, options.flipX);
+}
+
+/** Crops the rows and columns that are entirely transparent, optionally mirrors, encodes. */
+function trimToPng(
+  canvas: Uint8Array,
+  width: number,
+  height: number,
+  flipX: boolean | undefined,
+): Assembled {
   let minX = width;
   let minY = height;
   let maxX = -1;
@@ -103,7 +115,7 @@ export function assembleComposite(
   const png = new PNG({ width: outW, height: outH });
   for (let y = 0; y < outH; y++) {
     for (let x = 0; x < outW; x++) {
-      const sx = options.flipX ? maxX - x : minX + x;
+      const sx = flipX ? maxX - x : minX + x;
       const s = ((minY + y) * width + sx) * 4;
       const d = (y * outW + x) * 4;
       png.data[d] = canvas[s]!;
@@ -113,6 +125,67 @@ export function assembleComposite(
     }
   }
   return { png: PNG.sync.write(png), width: outW, height: outH };
+}
+
+/** A whole picture to paint at (`x`, `y`) (may be negative), optionally mirrored. */
+export interface PlacedImage {
+  image: RgbaImage;
+  x: number;
+  y: number;
+  flipX?: boolean | undefined;
+}
+
+/**
+ * Assembles loose pieces (GB-136: the body, arms, legs and face of a character): the pieces are
+ * painted in order, the last one on top, with the alpha of their edges blended (straight alpha,
+ * "over"), then the result is trimmed like `assembleComposite`. Same input, same bytes. Throws
+ * `ComposeError` for no piece or nothing visible.
+ */
+export function assembleLayers(layers: readonly PlacedImage[]): Assembled {
+  if (!layers.length) throw new ComposeError('no layer');
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const l of layers) {
+    minX = Math.min(minX, l.x);
+    minY = Math.min(minY, l.y);
+    maxX = Math.max(maxX, l.x + l.image.width);
+    maxY = Math.max(maxY, l.y + l.image.height);
+  }
+  const width = maxX - minX;
+  const height = maxY - minY;
+  if (width > MAX_SIDE || height > MAX_SIDE) {
+    throw new ComposeError(`assembled picture of ${width}x${height} is too large`);
+  }
+  const canvas = new Uint8Array(width * height * 4);
+  for (const l of layers) {
+    const { image } = l;
+    for (let y = 0; y < image.height; y++) {
+      for (let x = 0; x < image.width; x++) {
+        const sx = l.flipX ? image.width - 1 - x : x;
+        const s = (y * image.width + sx) * 4;
+        const sa = image.data[s + 3]!;
+        if (sa === 0) continue;
+        const d = ((l.y - minY + y) * width + (l.x - minX + x)) * 4;
+        if (sa === 255 || canvas[d + 3] === 0) {
+          canvas[d] = image.data[s]!;
+          canvas[d + 1] = image.data[s + 1]!;
+          canvas[d + 2] = image.data[s + 2]!;
+          canvas[d + 3] = sa;
+          continue;
+        }
+        const a = sa / 255;
+        const da = canvas[d + 3]! / 255;
+        const oa = a + da * (1 - a);
+        for (let c = 0; c < 3; c++) {
+          canvas[d + c] = Math.round((image.data[s + c]! * a + canvas[d + c]! * da * (1 - a)) / oa);
+        }
+        canvas[d + 3] = Math.round(oa * 255);
+      }
+    }
+  }
+  return trimToPng(canvas, width, height, false);
 }
 
 // --- Candidates -------------------------------------------------------------------------------

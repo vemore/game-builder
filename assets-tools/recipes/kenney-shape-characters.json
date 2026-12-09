@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "pack": "kenney-shape-characters",
+  "notes": "Characters put together from the loose parts of PNG/Default: a coloured body, a face and two hands. {b} is the body file of the colour variant and {h} its hand files (the yellow hands are named hand_yellow_*), so the body and the hands always share a colour; the faces are neutral. The left hand is the right one mirrored.",
+  "recipes": [
+    {
+      "kind": "character",
+      "id": "shape-square",
+      "name": { "fr": "Carré {color}", "en": "{color} square" },
+      "roles": ["hero", "enemy"],
+      "tags": ["character", "shape", "cartoon", "cute", "square"],
+      "direction": "front",
+      "variants": [
+        {
+          "id": "red",
+          "color": { "fr": "rouge", "en": "red" },
+          "tokens": { "b": "red_body", "h": "red_hand" }
+        },
+        {
+          "id": "blue",
+          "color": { "fr": "bleu", "en": "blue" },
+          "tokens": { "b": "blue_body", "h": "blue_hand" }
+        },
+        {
+          "id": "green",
+          "color": { "fr": "vert", "en": "green" },
+          "tokens": { "b": "green_body", "h": "green_hand" }
+        },
+        {
+          "id": "pink",
+          "color": { "fr": "rose", "en": "pink" },
+          "tokens": { "b": "pink_body", "h": "pink_hand" }
+        },
+        {
+          "id": "purple",
+          "color": { "fr": "violet", "en": "purple" },
+          "tokens": { "b": "purple_body", "h": "purple_hand" }
+        },
+        {
+          "id": "yellow",
+          "color": { "fr": "jaune", "en": "yellow" },
+          "tokens": { "b": "yellow_body", "h": "hand_yellow" }
+        }
+      ],
+      "layers": [
+        { "name": "body", "file": "PNG/Default/{b}_square.png" },
+        {
+          "file": "PNG/Default/{h}_open.png",
+          "pin": [0, 0.5],
+          "at": { "to": "body", "x": 1.04, "y": 0.62 }
+        },
+        {
+          "file": "PNG/Default/{h}_open.png",
+          "flipX": true,
+          "pin": [1, 0.5],
+          "at": { "to": "body", "x": -0.04, "y": 0.62 }
+        },
+        {
+          "file": "PNG/Default/face_a.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.5, "y": 0.45 }
+        }
+      ]
+    },
+    {
+      "kind": "character",
+      "id": "shape-circle",
+      "name": { "fr": "Rond {color}", "en": "{color} circle" },
+      "roles": ["hero", "enemy"],
+      "tags": ["character", "shape", "cartoon", "cute", "round"],
+      "direction": "front",
+      "variants": [
+        {
+          "id": "red",
+          "color": { "fr": "rouge", "en": "red" },
+          "tokens": { "b": "red_body", "h": "red_hand" }
+        },
+        {
+          "id": "blue",
+          "color": { "fr": "bleu", "en": "blue" },
+          "tokens": { "b": "blue_body", "h": "blue_hand" }
+        },
+        {
+          "id": "green",
+          "color": { "fr": "vert", "en": "green" },
+          "tokens": { "b": "green_body", "h": "green_hand" }
+        },
+        {
+          "id": "pink",
+          "color": { "fr": "rose", "en": "pink" },
+          "tokens": { "b": "pink_body", "h": "pink_hand" }
+        },
+        {
+          "id": "purple",
+          "color": { "fr": "violet", "en": "purple" },
+          "tokens": { "b": "purple_body", "h": "purple_hand" }
+        },
+        {
+          "id": "yellow",
+          "color": { "fr": "jaune", "en": "yellow" },
+          "tokens": { "b": "yellow_body", "h": "hand_yellow" }
+        }
+      ],
+      "layers": [
+        { "name": "body", "file": "PNG/Default/{b}_circle.png" },
+        {
+          "file": "PNG/Default/{h}_thumb.png",
+          "pin": [0, 0.5],
+          "at": { "to": "body", "x": 1.04, "y": 0.5 }
+        },
+        {
+          "file": "PNG/Default/{h}_thumb.png",
+          "flipX": true,
+          "pin": [1, 0.5],
+          "at": { "to": "body", "x": -0.04, "y": 0.5 }
+        },
+        {
+          "file": "PNG/Default/face_l.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.5, "y": 0.47 }
+        }
+      ]
+    },
+    {
+      "kind": "character",
+      "id": "shape-squircle",
+      "name": { "fr": "Bloc arrondi {color}", "en": "{color} rounded block" },
+      "roles": ["hero", "enemy"],
+      "tags": ["character", "shape", "cartoon", "cute", "squircle"],
+      "direction": "front",
+      "variants": [
+        {
+          "id": "red",
+          "color": { "fr": "rouge", "en": "red" },
+          "tokens": { "b": "red_body", "h": "red_hand" }
+        },
+        {
+          "id": "blue",
+          "color": { "fr": "bleu", "en": "blue" },
+          "tokens": { "b": "blue_body", "h": "blue_hand" }
+        },
+        {
+          "id": "green",
+          "color": { "fr": "vert", "en": "green" },
+          "tokens": { "b": "green_body", "h": "green_hand" }
+        },
+        {
+          "id": "pink",
+          "color": { "fr": "rose", "en": "pink" },
+          "tokens": { "b": "pink_body", "h": "pink_hand" }
+        },
+        {
+          "id": "purple",
+          "color": { "fr": "violet", "en": "purple" },
+          "tokens": { "b": "purple_body", "h": "purple_hand" }
+        },
+        {
+          "id": "yellow",
+          "color": { "fr": "jaune", "en": "yellow" },
+          "tokens": { "b": "yellow_body", "h": "hand_yellow" }
+        }
+      ],
+      "layers": [
+        { "name": "body", "file": "PNG/Default/{b}_squircle.png" },
+        {
+          "file": "PNG/Default/{h}_peace.png",
+          "pin": [0, 0.5],
+          "at": { "to": "body", "x": 1.03, "y": 0.4 }
+        },
+        {
+          "file": "PNG/Default/{h}_peace.png",
+          "flipX": true,
+          "pin": [1, 0.5],
+          "at": { "to": "body", "x": -0.03, "y": 0.4 }
+        },
+        {
+          "file": "PNG/Default/face_c.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.5, "y": 0.45 }
+        }
+      ]
+    },
+    {
+      "kind": "character",
+      "id": "shape-diamond",
+      "name": { "fr": "Losange {color}", "en": "{color} diamond" },
+      "roles": ["hero", "enemy"],
+      "tags": ["character", "shape", "cartoon", "diamond"],
+      "direction": "front",
+      "variants": [
+        {
+          "id": "red",
+          "color": { "fr": "rouge", "en": "red" },
+          "tokens": { "b": "red_body", "h": "red_hand" }
+        },
+        {
+          "id": "blue",
+          "color": { "fr": "bleu", "en": "blue" },
+          "tokens": { "b": "blue_body", "h": "blue_hand" }
+        },
+        {
+          "id": "green",
+          "color": { "fr": "vert", "en": "green" },
+          "tokens": { "b": "green_body", "h": "green_hand" }
+        },
+        {
+          "id": "pink",
+          "color": { "fr": "rose", "en": "pink" },
+          "tokens": { "b": "pink_body", "h": "pink_hand" }
+        },
+        {
+          "id": "purple",
+          "color": { "fr": "violet", "en": "purple" },
+          "tokens": { "b": "purple_body", "h": "purple_hand" }
+        },
+        {
+          "id": "yellow",
+          "color": { "fr": "jaune", "en": "yellow" },
+          "tokens": { "b": "yellow_body", "h": "hand_yellow" }
+        }
+      ],
+      "layers": [
+        { "name": "body", "file": "PNG/Default/{b}_rhombus.png" },
+        {
+          "file": "PNG/Default/{h}_closed.png",
+          "pin": [0.2, 0.5],
+          "at": { "to": "body", "x": 0.98, "y": 0.62 }
+        },
+        {
+          "file": "PNG/Default/{h}_closed.png",
+          "flipX": true,
+          "pin": [0.8, 0.5],
+          "at": { "to": "body", "x": 0.02, "y": 0.62 }
+        },
+        {
+          "file": "PNG/Default/face_f.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.5, "y": 0.5 }
+        }
+      ]
+    }
+  ]
+}

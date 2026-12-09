@@ -14,7 +14,12 @@ import { scanPack } from './lib/pack-scan.mjs';
 import { classifyByNames } from './lib/pack-names.mjs';
 import { isAtlasFile, readAtlases } from './lib/atlas.mjs';
 import { relinkGltfTextures } from './lib/gltf-textures.mjs';
-import { assemblePack, COMPOSED_DIR, loadCompositeDescriptions } from './lib/composites.mjs';
+import {
+  assemblePack,
+  COMPOSED_DIR,
+  loadCompositeDescriptions,
+  loadRecipeFiles,
+} from './lib/composites.mjs';
 
 const { values: opts } = parseArgs({
   options: {
@@ -24,12 +29,13 @@ const { values: opts } = parseArgs({
     'purge-orphans': { type: 'boolean', default: false },
     sources: { type: 'string' },
     composites: { type: 'string' },
+    recipes: { type: 'string' },
     help: { type: 'boolean', short: 'h', default: false },
   },
 });
 if (opts.help) {
   console.log(
-    'Usage: node assets-tools/src/index.mjs [--no-thumbs] [--thumb-size 128] [--no-validate] [--purge-orphans] [--sources file] [--composites dir]',
+    'Usage: node assets-tools/src/index.mjs [--no-thumbs] [--thumb-size 128] [--no-validate] [--purge-orphans] [--sources file] [--composites dir] [--recipes dir]',
   );
   process.exit(0);
 }
@@ -150,6 +156,12 @@ const compositeDescriptions = loadCompositeDescriptions({
     ]),
   ),
 });
+// Recipes (GB-136, GB-137): characters made of loose parts and buildings made of tiles.
+const recipeFiles = loadRecipeFiles({
+  root,
+  recipesDir: opts.recipes ? path.resolve(opts.recipes) : path.join(TOOLS_DIR, 'recipes'),
+  packs: libs,
+});
 /** Assembled elements, by pack: what `composites.json` and the composed heroes are made of. */
 const composedByPack = new Map();
 
@@ -210,13 +222,14 @@ for (const lib of libs) {
   }
   // Assemble the composed elements before the walk: their pictures are indexed like the others.
   const description = compositeDescriptions.get(lib);
-  const compose = description ? await loadComposeModule() : null;
-  const composed = compose ? assemblePack({ root, pack: lib, description, compose }) : [];
-  if (!description && fs.existsSync(path.join(root, lib, COMPOSED_DIR))) {
+  const recipes = recipeFiles.get(lib);
+  const compose = description || recipes ? await loadComposeModule() : null;
+  const composed = compose ? assemblePack({ root, pack: lib, description, recipes, compose }) : [];
+  if (!description && !recipes && fs.existsSync(path.join(root, lib, COMPOSED_DIR))) {
     fs.rmSync(path.join(root, lib, COMPOSED_DIR), { recursive: true, force: true });
   }
   const composedByPath = new Map(composed.map((c) => [c.path, c]));
-  if (composed.length) composedByPack.set(lib, { description, composed });
+  if (composed.length) composedByPack.set(lib, { description, recipes, composed });
 
   const files = [...walk(path.join(root, lib))].filter(
     (f) => f.rel[f.rel.length - 1] !== '_pack.json',
@@ -390,12 +403,18 @@ if (!opts['no-validate']) {
 }
 
 // Playable-character index: one entry per hero, grouping frames / models (GB-002).
-const composedPacks = [...composedByPack].map(([pack, { description, composed }]) => {
+const composedPacks = [...composedByPack].map(([pack, { description, recipes, composed }]) => {
   const summary = packSummaries.find((p) => p.id === pack);
+  // Tiles the elements are cut from: the sheet of the description, the sheets of building recipes.
+  const cells = [
+    ...(description ? [description.sheet.cell] : []),
+    ...(recipes?.recipes ?? []).flatMap((r) => (r.kind === 'building' ? [r.sheet.cell] : [])),
+  ];
   return {
     pack,
+    source: description?.source ?? 'curated',
     // Pixel art by its classification, or by the size of the tiles (a sheet of 16 px tiles).
-    pixelArt: (summary?.styles ?? []).includes('pixel-art') || description.sheet.cell <= 32,
+    pixelArt: (summary?.styles ?? []).includes('pixel-art') || cells.some((c) => c <= 32),
     views: summary?.views ?? [],
     elements: composed,
   };
@@ -422,10 +441,10 @@ const compositeIndex = {
   version: 1,
   generatedAt: manifest.generatedAt,
   packs: Object.fromEntries(
-    composedPacks.map(({ pack, elements }) => [
+    composedPacks.map(({ pack, source, elements }) => [
       pack,
       {
-        source: compositeDescriptions.get(pack).source,
+        source,
         elements: elements.map(({ element, path: file, width, height }) => {
           const { parts: _parts, ...rest } = element;
           return { ...rest, path: file, width, height };

@@ -197,8 +197,10 @@ export function sheetCell(id: SheetId, col: number, row: number, across = 1, dow
  *    Pico-8 Platformer (ladders, signs, banners, a flag: little more than loose tiles); Scribble
  *    Dungeons has no multi-tile object (64 px loose tiles, 0 candidates). Their sheets are
  *    `composeOnly` entries of `SHEETS`: the packed tilemaps (`tilemap_packed.png`, no margin);
- *  - other mode, out of scope here: characters made of loose parts to place (Shape Characters,
- *    Monster Builder, GB-136), buildings made of tiles to lay out (GB-137), modular 3D kits.
+ *  - other modes, not looked at by the agent: characters made of loose parts to place (Shape
+ *    Characters, Monster Builder, GB-136) and buildings made of tiles to lay out (Tiny Town, GB-137)
+ *    are described by hand-written recipes (`assets-tools/recipes/`, `composite-recipes.ts`); modular
+ *    3D kits are still out of scope.
  */
 export const COMPOSITE_SHEETS: Readonly<Record<string, readonly SheetId[]>> = {
   'kenney-roguelike-modern-city-pack': ['city'],
