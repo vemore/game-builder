@@ -20,3 +20,4 @@ export * from './skies';
 export * from './theme-worlds';
 export * from './pack-models';
 export * from './composites';
+export * from './composite-recipes';

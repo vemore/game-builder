@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "pack": "kenney-tiny-town",
+  "notes": "Houses of Tiny Town laid out from the tiles of Tilemap/tilemap_packed.png (16 px, no margin): roof rows, a gable and a chimney, wall rows, windows and a door.",
+  "recipes": [
+    {
+      "kind": "building",
+      "id": "house",
+      "name": { "fr": "Maison {style}", "en": "{style} house" },
+      "roles": ["decor"],
+      "tags": ["building", "house", "town"],
+      "direction": "front",
+      "ownTheme": true,
+      "sheet": {
+        "path": "Tilemap/tilemap_packed.png",
+        "cell": 16,
+        "pitch": 16,
+        "sha256": "3a54d99ecde790d4fdea207a3644cf130fc56fa838f1beb1507c185a95b8e902"
+      },
+      "styles": [
+        {
+          "id": "blue",
+          "name": { "fr": "à toit bleu", "en": "blue-roof" },
+          "tags": ["blue"],
+          "roofTop": { "left": [0, 4], "mid": [1, 4], "right": [2, 4] },
+          "roofBottom": { "left": [0, 5], "mid": [1, 5], "right": [2, 5] },
+          "gable": [3, 5],
+          "chimney": [3, 4],
+          "wall": { "left": [0, 6], "mid": [1, 6], "right": [3, 6] },
+          "window": [0, 7],
+          "door": [1, 7]
+        },
+        {
+          "id": "red",
+          "name": { "fr": "à toit rouge", "en": "red-roof" },
+          "tags": ["red"],
+          "roofTop": { "left": [4, 4], "mid": [5, 4], "right": [6, 4] },
+          "roofBottom": { "left": [4, 5], "mid": [5, 5], "right": [6, 5] },
+          "gable": [7, 5],
+          "chimney": [7, 4],
+          "wall": { "left": [4, 6], "mid": [5, 6], "right": [7, 6] },
+          "window": [4, 7],
+          "door": [5, 7]
+        }
+      ],
+      "sizes": [
+        { "w": 3, "h": 3 },
+        { "w": 5, "h": 3 },
+        { "w": 5, "h": 4 },
+        { "w": 7, "h": 4 }
+      ]
+    }
+  ]
+}

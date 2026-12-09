@@ -5,13 +5,16 @@
 //   npm run smoke:composites -- --out <dir>
 //   npm run smoke:composites -- --out <dir> --assets <library> --packs kenney-roguelike-modern-city-pack
 //
-// For each pack that has composed elements in <library>/composites.json: a top-down game (pixel
-// art, the theme of the pack), a composed car as the hero (PUT slots/hero {heroId}), a composed
-// car and a composed tree as scenery (slots decor, decor2 {assetId}); the game is opened with the
-// test hook, the hero walks right for a second then left (the mirror must show), and the page is
-// saved as <out>/<pack>-game-right.png and <pack>-game-left.png. When the studio is built
-// (npm run build), also saves the hero step of the assistant with the search "voiture":
-// <out>/<pack>-hero-step.png. No AI call. Never touches the deployed data: a temporary data
+// For each pack that has composed elements in <library>/composites.json: a top-down game (the
+// theme of the pack, pixel art or cartoon like the hero), a composed hero (PUT slots/hero
+// {heroId}: a car, a monster, a shape character), a composed car, house or other scenery and a
+// tree as scenery (slots decor, decor2 {assetId}), another composed character as the enemy (slot
+// enemy); the game is opened with the test hook, the hero walks right for a second then left (the
+// mirror must show), and the page is saved as <out>/<pack>-game-right.png and
+// <pack>-game-left.png. When the studio is built (npm run build), also saves the hero step of the
+// assistant with a search for the first word of the hero's name ("voiture", "monstre"...):
+// <out>/<pack>-hero-step.png. Also <out>/<pack>-elements.png is not made here: look at the
+// pictures of <library>/<pack>/_composed/ for the whole set. No AI call. Never touches the deployed data: a temporary data
 // folder, the library is only read.
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -47,6 +50,7 @@ if (!existsSync(join(assetsDir, 'composites.json'))) {
 const composites = readJson('composites.json').packs;
 const heroes = existsSync(join(assetsDir, 'heroes.json')) ? readJson('heroes.json').heroes : [];
 const manifestIds = new Set(readJson('manifest.json').entries.map((e) => e.id));
+const packList = existsSync(join(assetsDir, 'packs.json')) ? readJson('packs.json').packs : [];
 const packs = Object.keys(composites).filter((id) => !onlyPacks || onlyPacks.includes(id));
 if (!packs.length) {
   console.error('no pack with composed elements in the library');
@@ -69,22 +73,32 @@ try {
   for (const pack of packs) {
     const elements = composites[pack].elements.filter((e) => manifestIds.has(manifestId(e.path)));
     const hero = heroes.find((h) => h.library === pack && h.composite);
-    const car = elements.find((e) => e.tags.includes('car') && e.roles.includes('decor'));
+    // Scenery: a car, else a building, else any composed decor; a tree after it when there is one.
+    const decorElements = elements.filter((e) => e.roles.includes('decor'));
+    const car =
+      decorElements.find((e) => e.tags.includes('car')) ??
+      decorElements.find((e) => e.tags.includes('building')) ??
+      decorElements[0];
     const tree = elements.find((e) => e.tags.includes('tree') || e.tags.includes('plant'));
-    if (!hero || !car) {
-      console.log(`skip ${pack}: needs a composed hero and a composed vehicle`);
+    const foe = elements.find(
+      (e) => e.roles.includes('enemy') && e.path !== hero?.image && e.group !== hero?.composite,
+    );
+    if (!hero && !car) {
+      console.log(`skip ${pack}: needs a composed hero or composed scenery`);
       continue;
     }
-    // A pixel-art theme of the pack for the top-down view (the slots are overridden anyway).
+    // A theme of the pack for the top-down view in the style of the hero (the slots are overridden).
+    const styles = packList.find((p) => p.id === pack)?.styles ?? [];
+    const style = styles.includes('pixel-art') ? 'pixel-art' : (styles[0] ?? 'cartoon');
     const query = new URLSearchParams({
       dimension: '2d',
-      style: 'pixel-art',
+      style,
       genre: 'topdown-adventure',
     });
     const themes = (await api(studio.base, 'GET', `/api/themes?${query}`)).themes;
     const theme = themes.find((t) => t.packs.includes(pack)) ?? themes[0];
     if (!theme) {
-      console.log(`skip ${pack}: no pixel-art top-down theme`);
+      console.log(`skip ${pack}: no ${style} top-down theme`);
       continue;
     }
     const { project } = await api(studio.base, 'POST', '/api/projects', {
@@ -96,20 +110,21 @@ try {
     for (const [stepId, v] of [
       ['view', 'topdown'],
       ['genre', 'topdown-adventure'],
-      ['style', 'pixel-art'],
+      ['style', style],
       ['theme', theme.id],
     ])
       await answer(stepId, v);
 
-    // The hero step of the assistant, searching "voiture" (needs `npm run build`).
+    // The hero step of the assistant, searching for the kind of hero (needs `npm run build`).
     const studioPage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     try {
+      if (!hero) throw new Error('this pack has no composed hero');
       await studioPage.goto(`${studio.base}/studio/${project.id}`);
       // The hero step opens on four cards: the library one shows the search box.
       await studioPage.locator('button:has-text("Choisir")').first().click({ timeout: 8000 });
       const search = studioPage.locator('.hero-picker__search input');
       await search.waitFor({ timeout: 8000 });
-      await search.fill('voiture');
+      await search.fill(hero.name.fr.split(' ')[0].toLowerCase());
       await sleep(1200);
       // The results sit below the search box, at the bottom of the scrolling panel.
       await studioPage.locator('.hero-picker__search').scrollIntoViewIfNeeded();
@@ -119,10 +134,14 @@ try {
       await studioPage.screenshot({ path: join(outDir, `${pack}-hero-step.png`) });
       console.log(`ok   ${pack}-hero-step.png`);
     } catch (err) {
-      await studioPage
-        .screenshot({ path: join(outDir, `${pack}-hero-step-debug.png`) })
-        .catch(() => {});
-      console.log(`skip ${pack}-hero-step: ${err.message.split('\n')[0]} (is the studio built?)`);
+      if (hero) {
+        await studioPage
+          .screenshot({ path: join(outDir, `${pack}-hero-step-debug.png`) })
+          .catch(() => {});
+      }
+      console.log(
+        `skip ${pack}-hero-step: ${err.message.split('\n')[0]}${hero ? ' (is the studio built?)' : ''}`,
+      );
     } finally {
       await studioPage.close();
     }
@@ -130,9 +149,10 @@ try {
     await api(studio.base, 'POST', `/api/projects/${project.id}/generate`);
     const put = (slot, body) =>
       api(studio.base, 'PUT', `/api/projects/${project.id}/slots/${slot}`, body);
-    await put('hero', { heroId: hero.id });
-    await put('decor', { assetId: manifestId(car.path) });
-    if (tree) await put('decor2', { assetId: manifestId(tree.path) });
+    if (hero) await put('hero', { heroId: hero.id });
+    if (car) await put('decor', { assetId: manifestId(car.path) });
+    if (tree && tree !== car) await put('decor2', { assetId: manifestId(tree.path) });
+    if (foe) await put('enemy', { assetId: manifestId(foe.path) });
 
     const errors = [];
     const page = await browser.newPage({ viewport: { width: 960, height: 560 } });
@@ -168,11 +188,12 @@ try {
       const checks = [
         [afterRight.x > start.x, `the hero moved right (${start.x} -> ${afterRight.x})`],
         [state.game.player.x < afterRight.x, `the hero came back left (${state.game.player.x})`],
-        [art.includes('art_decor'), 'the texture art_decor is there'],
-        [!tree || art.includes('art_decor2'), 'the texture art_decor2 is there'],
+        [!car || art.includes('art_decor'), 'the texture art_decor is there'],
+        [!tree || tree === car || art.includes('art_decor2'), 'the texture art_decor2 is there'],
+        [!foe || art.includes('art_enemy'), 'the texture art_enemy is there'],
         [
-          state.game.hero?.facing === 'side' || state.game.hero?.facing === 'rotate',
-          `the hero facing is ${state.game.hero?.facing}`,
+          !hero || state.game.hero?.facing === hero.facing,
+          `the hero facing is ${state.game.hero?.facing} (${hero?.facing ?? '-'} expected)`,
         ],
       ];
       const errs = [...errors, ...(state.errors ?? [])];
@@ -185,7 +206,7 @@ try {
         console.log(`FAIL ${pack}: errors=${errs.join(' | ')}`);
       }
       console.log(
-        `info ${pack}: hero=${hero.id} (${hero.width}x${hero.height}) decor=${car.id} (${car.width}x${car.height}) decor2=${tree?.id ?? '-'} art=${JSON.stringify(state.phaser?.art ?? {})}`,
+        `info ${pack}: hero=${hero ? `${hero.id} (${hero.width}x${hero.height})` : '-'} decor=${car?.id ?? '-'} decor2=${tree?.id ?? '-'} enemy=${foe?.id ?? '-'} art=${JSON.stringify(state.phaser?.art ?? {})}`,
       );
     } catch (err) {
       problems++;

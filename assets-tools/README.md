@@ -12,7 +12,7 @@ npm run test:assets-tools                              # tests (extracteur zip, 
 ```
 
 Options de `download.mjs` : `--only <id>` (répétable), `--list`, `--dry-run`, `--force`, `--keep-zips`, `--update-lock`, `--concurrency N`.
-Option de `index.mjs` : `--composites <dossier>` (descriptions d'éléments composés, `assets-tools/composites/` par défaut), `--no-thumbs`, `--thumb-size 128`, `--no-validate`, `--purge-orphans`, `--sources <fichier>` (autre liste de packs que `sources.json`, pour les tests).
+Option de `index.mjs` : `--composites <dossier>` (descriptions d'éléments composés, `assets-tools/composites/` par défaut), `--recipes <dossier>` (recettes d'assemblage, `assets-tools/recipes/` par défaut), `--no-thumbs`, `--thumb-size 128`, `--no-validate`, `--purge-orphans`, `--sources <fichier>` (autre liste de packs que `sources.json`, pour les tests).
 
 Option de `download.mjs` en plus : `--report <fichier>` (résumé JSON : installés, déjà présents, échecs).
 
@@ -30,6 +30,10 @@ Variables d'environnement `GAME_BUILDER_DATA_DIR`, `GB_DATA_DIR` ou `DATA_DIR` :
 ## Éléments composés (GB-100)
 
 `assets-tools/composites/<pack>.json` décrit à la main des objets qui couvrent plusieurs tuiles d'une planche (voitures de Roguelike Modern City : tuiles de 16 px séparées par 1 px). L'indexeur les assemble en `data/assets/<pack>/_composed/<id>.png`, les ajoute au manifest (tag `composed`), aux héros et à `composites.json`. Un fichier curé est prioritaire sur celui du job de vision du serveur (`data/assets/_composites/<pack>.json`) et devient sans effet si `sheet.sha256` change. Pour écrire ou compléter un fichier curé à partir d'un passage du job de vision : `npm run compose-packs -w @game-builder/server -- --only <pack> --review <dossier> --promote [--accept id,id]` (relire d'abord les images). Voir [docs/CONTRACTS.md](../docs/CONTRACTS.md) section I.8.
+
+## Recettes d'assemblage (GB-136, GB-137)
+
+`assets-tools/recipes/<pack>.json` décrit à la main, sans modèle, deux autres façons de composer un élément : des **personnages faits de parties séparées** (Monster Builder, Shape Characters : fichiers PNG du pack posés les uns par rapport aux autres par des ancres, une variante par couleur, les jetons de couleur `{c}`, `{b}`, `{h}` garantissant que le corps, les membres et les détails partagent la même couleur) et des **bâtiments faits de tuiles** (Tiny Town : un style = un toit et un mur assortis, des tailles impaires en largeur, toit sur deux rangées avec pignon et cheminée, porte au milieu, fenêtres alignées). L'indexeur assemble le tout en `data/assets/<pack>/_composed/<id>.png` avec les autres éléments composés (les recettes d'abord), puis manifest, héros et `composites.json` suivent. Un fichier invalide ou une recette dont la planche a changé est ignoré avec un avertissement ; un élément dont un fichier manque est laissé de côté. Pour voir le résultat : `npm run assets:index` puis `npm run smoke:composites -- --out <dossier> --packs <pack>` (captures à regarder). Format : [docs/CONTRACTS.md](../docs/CONTRACTS.md) section I.8. Tests : `test/recipes-index.test.mjs`.
 
 ## Index des packs (GB-022)
 
