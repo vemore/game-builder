@@ -21,7 +21,7 @@ L'extension Chrome était déconnectée : aucun des 21 tickets du workflow n'a �
 ### Vu en partie
 
 - [ ] **GB-088, compagnon et héros** : marche du héros touches maintenues, jeu 3D, jeu en vue du dessus, jeu dont le héros est dessiné par code (voir GB-095), refus en mode avancé, libellé du journal d'activité.
-- [ ] **GB-070, changement de thème** (par l'API tant que GB-098 n'est pas fait) : changement de style qui retire le thème, jeu en vue du dessus, jeu « Autre idée ».
+- [ ] **GB-070, changement de thème** (interface faite avec GB-098) : changement de style qui retire le thème, jeu en vue du dessus, jeu « Autre idée ».
 - [ ] **GB-073, ciel pixel art** : ancien projet mis à jour au démarrage, retour à une étape plus ancienne, clip de l'assistant.
 - [ ] **GB-064, héros en planche** : vignettes au survol et récapitulatif de l'étape Héros, cartes de thème.
 - [ ] **GB-065, vaisseaux** : nez vers le haut et vers le bas en vue du dessus (gauche et droite déjà vus), ancien projet mis à jour au démarrage.
@@ -51,6 +51,15 @@ L'extension Chrome était déconnectée : aucun des 21 tickets du workflow n'a �
   - Logs `ai_turn` : `turnId`, `abortReason`, `clientsLeft`, `reattached`, `watchersAtEnd`.
   - Tour en pause quota avec la page fermée : il repart seul, au retour le bandeau « se repose » s'affiche.
   - Mise en page : le bandeau de connexion avec la progression sur un petit écran.
+
+- [ ] **GB-110 et GB-098, vue d'abord et thème modifiable** (http://192.168.1.147:8098, après redéploiement) :
+  - Nouveau projet : la première étape montre trois cartes de vue avec les bons clips et le bon texte en vue du dessus ; les genres changent selon la vue ; les listes de thèmes et de héros changent selon la vue ; l'étape Héros d'un jeu en vue du dessus ne montre que des héros de vue du dessus.
+  - Ancien projet (fait avant ce changement) à son étape de l'assistant : la vue est déduite, rien ne casse.
+  - Régler > L'ambiance > « Changer de thème » sur un plateforme, un jeu en vue du dessus et un jeu 3D : les cartes se chargent, le choix repeint et recharge le jeu, le toast s'affiche, l'annulation dans l'historique fonctionne, le panneau est désactivé pendant la réponse du compagnon.
+  - Jeu « Autre idée » : le changement de thème passe par le compagnon (il appelle `set_theme` puis retouche ses fichiers) ; un jeu arcade n'a pas de panneau de thème.
+  - Compagnon : « change le thème » dans le chat appelle `list_themes` puis `set_theme` en une seule étape d'historique ; annuler le tour restaure l'ancien thème.
+  - Curseurs modifiés juste avant un changement de thème : les valeurs sont conservées.
+  - Textes FR et EN des nouvelles chaînes, et des faits « Le sais-tu ? ».
 
 ## Méthode
 
