@@ -12,6 +12,13 @@ import { REPO_ROOT } from '../src/lib/paths.mjs';
 
 const INDEX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'index.mjs');
 
+/** A temporary folder removed when the test ends, so /tmp does not fill up (GB-161). */
+function tempDir(t, prefix) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
 /** A real PNG; `paint(x, y)` returns [r, g, b, a]. */
 function png(w, h, paint = () => [60, 120, 200, 255]) {
   const p = new PNG({ width: w, height: h });
@@ -53,8 +60,8 @@ const ATLAS_XML = `<TextureAtlas imagePath="sheet.png">
   <SubTexture name="wasp_b" x="32" y="0" width="32" height="32"/>
 </TextureAtlas>`;
 
-test('index writes a valid animations.json from loose files, an atlas and a sheet', () => {
-  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'gb-anim-'));
+test('index writes a valid animations.json from loose files, an atlas and a sheet', (t) => {
+  const data = tempDir(t, 'gb-anim-');
   const root = path.join(data, 'assets');
   const utf16 = Buffer.concat([
     Buffer.from([0xff, 0xfe]),
@@ -122,8 +129,8 @@ test('index writes a valid animations.json from loose files, an atlas and a shee
   assert.equal(packs.packs[0].animations, 5);
 });
 
-test('index without any animation writes an empty but valid animations.json', () => {
-  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'gb-anim-'));
+test('index without any animation writes an empty but valid animations.json', (t) => {
+  const data = tempDir(t, 'gb-anim-');
   const root = path.join(data, 'assets');
   writePack(
     root,
@@ -155,9 +162,9 @@ test('decodeText reads UTF-8, UTF-8 with BOM and UTF-16 (LE and BE)', () => {
   assert.equal(decodeText(Buffer.concat([Buffer.from([0xfe, 0xff]), be])), 'abc');
 });
 
-test('readAtlases ignores licences, prose and atlases without a picture', async () => {
+test('readAtlases ignores licences, prose and atlases without a picture', async (t) => {
   const anim = await import(path.join(REPO_ROOT, 'packages/shared/src/animations.ts'));
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gb-atlas-'));
+  const root = tempDir(t, 'gb-atlas-');
   const dir = path.join(root, 'p');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'License.txt'), 'Creative Commons Zero\nhttp://example.org');

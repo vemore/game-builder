@@ -39,13 +39,11 @@
 //      changing the theme of an island game changes its world shape (space -> town: streets).
 // Exit code 1 and the list of failures on any problem. Never touches the deployed data.
 import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { GENRE_VIEWS } from '@game-builder/shared';
-import { api, startStudio as startStudioServer } from './server.mjs';
+import { api, makeTempDir, startStudio as startStudioServer } from './server.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
@@ -277,6 +275,7 @@ GAMES.shooter = {
 };
 const MIN_MOVE = 150; // px the hero must travel (2D games)
 const MOVE_TIMEOUT_MS = 10000; // software rendering in the iframe is slow: wait for the distance
+const MOVE_TIMEOUT_3D_MS = 25000; // the 3D scenes render a few frames per second without a GPU
 
 /** Where the hero is: x for the 2D games, distance from the spawn point for the 3D one. */
 const positionOf = (game, state) => (game.pos ?? ((s) => s.game.player.x))(state);
@@ -284,7 +283,7 @@ const positionOf = (game, state) => (game.pos ?? ((s) => s.game.player.x))(state
 /** Holds the keys until the hero has moved `minMove` (at most MOVE_TIMEOUT_MS); returns the state. */
 async function holdUntilMoved(page, read, x0, game) {
   await page.evaluate((k) => window.__gbtest.hold(...k), game.keys);
-  const deadline = Date.now() + MOVE_TIMEOUT_MS;
+  const deadline = Date.now() + (game.dimension === '3d' ? MOVE_TIMEOUT_3D_MS : MOVE_TIMEOUT_MS);
   let state = await read();
   while (positionOf(game, state) <= x0 + (game.minMove ?? MIN_MOVE) && Date.now() < deadline) {
     await sleep(250);
@@ -384,14 +383,23 @@ async function waitForLevel(page, getState) {
   }
 }
 
-/** The side race (GB-127) only moves once its "3, 2, 1" countdown is over. */
-async function waitForCountdown(page, read) {
-  const deadline = Date.now() + 15000;
+/**
+ * The races only move once their "3, 2, 1" countdown is over (GB-127, GB-148, GB-153; race-3d:
+ * status `countdown` then `playing`, and its 3D scene is slow under software rendering). Waits until the countdown is over and the race is
+ * running, and returns that state: the distance is measured from there, never from the start of
+ * the page (the car cannot move before). Gives up quietly after `timeoutMs`; the checks that
+ * follow then report the real problem.
+ */
+async function waitForStart(page, read, timeoutMs = 60000) {
+  const deadline = Date.now() + timeoutMs;
+  let state = await read();
   while (Date.now() < deadline) {
-    const state = await read();
-    if (!(state.game.countdown > 0)) return;
+    const { countdown, status } = state.game;
+    if (!(countdown > 0) && (status === undefined || status === 'playing')) break;
     await sleep(200);
+    state = await read();
   }
+  return state;
 }
 
 /** Games made of rectangles of a sheet: textures as big as the rectangle, enemy animated or alive. */
@@ -630,8 +638,8 @@ async function playDirect(browser, base, id, slots, game) {
   checkSky(first, slots, game);
   checkWorld(first, game);
   checkMaze(first, game);
-  if (game.sideRace) await waitForCountdown(page, read);
-  const x0 = positionOf(game, first);
+  const started = game.sideRace || game.race ? await waitForStart(page, read) : first;
+  const x0 = positionOf(game, started);
   const held = await holdUntilMoved(page, read, x0, game);
   check(
     game.held.every((k) => held.held.includes(k)),
@@ -679,7 +687,8 @@ async function playFromStudio(browser, base, id, slots, game) {
   check(true, 'the studio page reaches the game in the iframe');
   checkAnimations(first, slots, game);
   checkSky(first, slots, game);
-  const x0 = positionOf(game, first);
+  const started = game.sideRace || game.race ? await waitForStart(page, read) : first;
+  const x0 = positionOf(game, started);
   const held = await holdUntilMoved(page, read, x0, game);
   check(
     positionOf(game, held) > x0 + (game.minMove ?? MIN_MOVE),
@@ -1088,7 +1097,38 @@ async function checkThemeSwitches(base, dataDir) {
   console.log(`  slots met: ${JSON.stringify(seen)}`);
 }
 
-const dataDir = await mkdtemp(join(tmpdir(), 'gb-smoke-'));
+/**
+ * GB-154: fail early, with the library to blame, when a game of the run needs a theme that the asset
+ * library does not offer for its style and view (the repository's own data/assets may lack the
+ * packs of the 3D city; the full profile or --assets ~/docker/game-builder/data/assets has them).
+ */
+async function checkGameThemes(base) {
+  const picked = process.env.GB_SMOKE_GAMES?.split(',').filter(Boolean);
+  const wanted = Object.entries(GAMES).filter(
+    ([name, game]) => game.theme && (!picked || picked.includes(name)),
+  );
+  const missing = [];
+  for (const [name, game] of wanted) {
+    const query = new URLSearchParams({
+      dimension: game.dimension ?? '2d',
+      genre: game.genre,
+      style: game.style ?? 'cartoon',
+      view: viewOfGame(game.genre, game.dimension),
+    });
+    const { themes } = await api(base, 'GET', `/api/themes?${query}`);
+    if (!themes.some((t) => t.id === game.theme))
+      missing.push(`${name} (theme "${game.theme}", ${game.style ?? 'cartoon'})`);
+  }
+  if (missing.length)
+    throw new Error(
+      `the asset library ${assetsDir} lacks the themes of: ${missing.join(', ')}. ` +
+        'Use a library of the full profile (npm run assets:setup / assets:download:full) or ' +
+        'pass --assets ~/docker/game-builder/data/assets; GB_SMOKE_GAMES=<names> limits the run to other games.',
+    );
+}
+
+const temp = await makeTempDir('gb-smoke-');
+const dataDir = temp.dir;
 let studio;
 let browser;
 try {
@@ -1101,6 +1141,8 @@ try {
   const themes = (await api(studio.base, 'GET', '/api/themes')).themes;
   if (!themes.some((t) => t.id === THEME))
     throw new Error(`theme "${THEME}" is not in the asset index of ${assetsDir}`);
+
+  await checkGameThemes(studio.base);
 
   const only = process.env.GB_SMOKE_ONLY; // 'chat': only the chat reattach scenario, 'ui': only the studio pages of GB-110 / GB-098 (dev aid)
   // GB_SMOKE_GAMES=race2d,maze: only these games of GAMES, nothing else (dev aid).
@@ -1155,7 +1197,7 @@ try {
   await browser?.close();
   await studio?.app.close();
   if (keep) console.log(`kept ${dataDir}`);
-  else await rm(dataDir, { recursive: true, force: true });
+  else temp.remove();
 }
 if (failures.length) {
   console.error(`\nSmoke test FAILED (${failures.length}):\n- ${failures.join('\n- ')}`);

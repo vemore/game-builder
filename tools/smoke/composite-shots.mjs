@@ -17,12 +17,11 @@
 // pictures of <library>/<pack>/_composed/ for the whole set. No AI call. Never touches the deployed data: a temporary data
 // folder, the library is only read.
 import { existsSync, readFileSync } from 'node:fs';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { api, startStudio } from './server.mjs';
+import { api, makeTempDir, startStudio } from './server.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
@@ -61,7 +60,8 @@ if (!packs.length) {
 const manifestId = (path) => path.replace(/\.png$/, '');
 
 await mkdir(outDir, { recursive: true });
-const dataDir = await mkdtemp(join(tmpdir(), 'gb-composite-shots-'));
+const temp = await makeTempDir('gb-composite-shots-');
+const dataDir = temp.dir;
 let studio;
 let browser;
 let problems = 0;
@@ -172,15 +172,22 @@ try {
       }
       if (!state?.game?.player) throw new Error('the game never started');
       const start = state.game.player;
-      await page.evaluate(() => window.__gbtest.hold('right'));
-      await sleep(1000);
-      state = await read();
+      // GB-157: wait for the hero to travel, not for a fixed time (software rendering is slow).
+      const holdUntil = async (key, reached) => {
+        const until = Date.now() + 15000;
+        let s;
+        do {
+          await page.evaluate((k) => window.__gbtest.hold(k), key);
+          await sleep(250);
+          s = await read();
+        } while (!reached(s.game.player.x) && Date.now() < until);
+        return s;
+      };
+      state = await holdUntil('right', (x) => x > start.x + 40);
       const afterRight = state.game.player;
       await page.screenshot({ path: join(outDir, `${pack}-game-right.png`) });
       await page.evaluate(() => window.__gbtest.release());
-      await page.evaluate(() => window.__gbtest.hold('left'));
-      await sleep(1600);
-      state = await read();
+      state = await holdUntil('left', (x) => x < afterRight.x - 40);
       await page.screenshot({ path: join(outDir, `${pack}-game-left.png`) });
       await page.evaluate(() => window.__gbtest.release());
 
@@ -218,7 +225,7 @@ try {
 } finally {
   await browser?.close();
   await studio?.app.close();
-  await rm(dataDir, { recursive: true, force: true });
+  temp.remove();
 }
 console.log(problems ? `\n${problems} problem(s)` : '\nAll shots taken.');
 process.exit(problems ? 1 : 0);
