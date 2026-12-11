@@ -2,6 +2,7 @@ import {
   assetUrl,
   PACK_MODEL_ITEMS,
   roleOfModelSlot,
+  themeWorld3d,
   type AssetManifestEntry,
   type AssetSlotsFile,
   type ModelRole,
@@ -87,6 +88,13 @@ function modelNameFits(file: string, role: ModelRole): boolean {
   );
 }
 
+/**
+ * GB-152: the pack whose props are the furniture of a street (traffic lights, cones, dumpsters).
+ * In a `streets` world its models fill the small-things slots before any other pack does, so the
+ * parasols and trees of the other kits do not crowd them out.
+ */
+const STREET_PROP_PACK = 'kenney-city-kit-roads';
+
 /** A model that may fill a slot of a role. */
 interface Candidate {
   entry: AssetManifestEntry;
@@ -144,7 +152,8 @@ function slotOf(c: Candidate): Slot {
  * barrel of another world would break the picture): first the hand-picked ones
  * (`PACK_MODEL_ITEMS`), then, when none is left, models whose file name says what they are. A
  * model serves one slot only, and the slots of one role take models of different packs when the
- * theme has several (a city shows a skyscraper, a house, a tower). A slot nothing fits is absent:
+ * theme has several (a city shows a skyscraper, a house, a tower), except for the small things of
+ * a street world, which come from the road kit first (GB-152). A slot nothing fits is absent:
  * the game draws a primitive shape instead. Pure: the caller loads the indexes.
  */
 export function pickThemeModelSlots(
@@ -156,6 +165,7 @@ export function pickThemeModelSlots(
   const index = entryIndex(source.entries);
   const slots: AssetSlotsFile['slots'] = {};
   const used = new Set<string>();
+  const streets = themeWorld3d(source.theme.id)?.layout === 'streets';
   const packsOfRole = new Map<ModelRole, Set<string>>();
   const cache = new Map<string, Candidate[]>();
   const list = (packId: string, role: ModelRole, kind: 'curated' | 'named'): Candidate[] => {
@@ -180,7 +190,11 @@ export function pickThemeModelSlots(
     const usedPacks = packsOfRole.get(role) ?? new Set<string>();
     packsOfRole.set(role, usedPacks);
     // Hand-picked models first (a pack not used yet for the role first, for variety), then names.
-    const passes: { kind: 'curated' | 'named'; fresh: boolean }[] = [
+    const passes: { kind: 'curated' | 'named'; fresh: boolean; only?: string }[] = [
+      // GB-152: street props (lights, cones, dumpsters) first, several slots from the same kit.
+      ...(streets && role === 'prop' && packIds.includes(STREET_PROP_PACK)
+        ? [{ kind: 'curated' as const, fresh: false, only: STREET_PROP_PACK }]
+        : []),
       { kind: 'curated', fresh: true },
       { kind: 'curated', fresh: false },
       { kind: 'named', fresh: true },
@@ -188,6 +202,7 @@ export function pickThemeModelSlots(
     ];
     pick: for (const pass of passes) {
       for (const packId of packIds) {
+        if (pass.only && packId !== pass.only) continue;
         if (pass.fresh && usedPacks.has(packId)) continue;
         const candidate = list(packId, role, pass.kind).find((c) => !used.has(c.entry.path));
         if (!candidate) continue;

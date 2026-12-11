@@ -88,7 +88,7 @@
     },
     "genre-topdown": {
       "template": "topdown-2d",
-      "templateHash": "7fc498dad7ac",
+      "templateHash": "006f5bfbd76f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -172,7 +172,7 @@
     },
     "rule-collect-coins-topdown": {
       "template": "topdown-2d",
-      "templateHash": "7fc498dad7ac",
+      "templateHash": "006f5bfbd76f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -244,7 +244,7 @@
     },
     "rule-enemies-topdown": {
       "template": "topdown-2d",
-      "templateHash": "7fc498dad7ac",
+      "templateHash": "006f5bfbd76f",
       "width": 640,
       "height": 360,
       "durationMs": 5000,
@@ -340,7 +340,7 @@
     },
     "rule-lives-topdown": {
       "template": "topdown-2d",
-      "templateHash": "7fc498dad7ac",
+      "templateHash": "006f5bfbd76f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -412,7 +412,7 @@
     },
     "rule-reach-the-end-topdown": {
       "template": "topdown-2d",
-      "templateHash": "7fc498dad7ac",
+      "templateHash": "006f5bfbd76f",
       "width": 640,
       "height": 360,
       "durationMs": 5000,
@@ -532,7 +532,7 @@
     },
     "rule-score-topdown": {
       "template": "topdown-2d",
-      "templateHash": "7fc498dad7ac",
+      "templateHash": "006f5bfbd76f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -652,7 +652,7 @@
     },
     "rule-timer-topdown": {
       "template": "topdown-2d",
-      "templateHash": "7fc498dad7ac",
+      "templateHash": "006f5bfbd76f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -748,7 +748,7 @@
     },
     "style-cartoon-topdown": {
       "template": "topdown-2d",
-      "templateHash": "7fc498dad7ac",
+      "templateHash": "006f5bfbd76f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -820,7 +820,7 @@
     },
     "style-hand-drawn-topdown": {
       "template": "topdown-2d",
-      "templateHash": "7fc498dad7ac",
+      "templateHash": "006f5bfbd76f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,
@@ -916,7 +916,7 @@
     },
     "style-pixel-art-topdown": {
       "template": "topdown-2d",
-      "templateHash": "7fc498dad7ac",
+      "templateHash": "006f5bfbd76f",
       "width": 640,
       "height": 360,
       "durationMs": 4000,

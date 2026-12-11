@@ -177,9 +177,9 @@ export const PACK_MODEL_ITEMS: Readonly<Record<string, Roles>> = {
   'kenney-city-kit-roads': {
     prop: glb([
       'traffic-light:3',
-      'light-square:4',
       'construction-cone:0.8',
       'dumpster:1.3',
+      'light-square:4',
       'construction-barrier:1',
     ]),
     border: glb(['construction-fence:1']),

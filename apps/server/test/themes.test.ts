@@ -646,6 +646,32 @@ describe('changing the theme after generation (GB-070)', () => {
     expect(file.slots.coin?.url).toBe('/assets/px-sand/Items/coinSilver.png');
   });
 
+  it('GB-156: a hero picked after generation leaves the scenery, the child choices stay', async () => {
+    const id = await themedGame('grassland');
+    expect(slotsOf(id).slots.coin?.url).toBe('/assets/px-grass/Items/coinGold.png');
+    const res = await put(id, 'hero', { assetId: 'px-grass/items/coingold' });
+    expect(res.statusCode, res.body).toBe(200);
+    const file = slotsOf(id);
+    expect(file.slots.hero?.url).toBe('/assets/px-grass/Items/coinGold.png');
+    // The coin is drawn again, with another picture, never the hero.
+    expect(file.slots.coin?.url).not.toBe('/assets/px-grass/Items/coinGold.png');
+    expect(file.slots.coin?.url).toBe('/assets/px-sand/Items/coinSilver.png');
+    expect(file.slots.coin?.from).toBe('theme');
+    // The enemy was not in conflict.
+    expect(file.slots.enemy?.url).toBe('/assets/px-grass/Enemies/slimeBlue.png');
+  });
+
+  it('GB-156: a slot the child chose is kept even when it shows the new hero', async () => {
+    const id = await themedGame('grassland');
+    // The child picks the gold coin for the coin slot, then for the hero.
+    expect((await put(id, 'coin', { assetId: 'px-grass/items/coingold' })).statusCode).toBe(200);
+    expect(slotsOf(id).slots.coin?.from).toBeUndefined();
+    expect((await put(id, 'hero', { assetId: 'px-grass/items/coingold' })).statusCode).toBe(200);
+    const file = slotsOf(id);
+    expect(file.slots.coin?.url).toBe('/assets/px-grass/Items/coinGold.png');
+    expect(file.slots.hero?.url).toBe('/assets/px-grass/Items/coinGold.png');
+  });
+
   it('GB-108: a slot marked from the theme is repainted even if the index changed since', async () => {
     const id = await themedGame('grassland');
     expect(slotsOf(id).slots.enemy?.from).toBe('theme');
