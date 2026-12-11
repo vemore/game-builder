@@ -58,18 +58,19 @@ function run(args, env) {
 /**
  * Download then index. Never throws: the outcome is written to the status file. Runs under the
  * lock shared with the indexer of the server (GB-138): it waits for a reindex in progress.
+ * `deps.run(args, env)` (resolves to an exit code) and `deps.pollMs` are injectable for tests (GB-158).
  */
-export async function bootstrapAssets(plan, env = process.env) {
+export async function bootstrapAssets(plan, env = process.env, deps = {}) {
   const assetsDir = path.join(plan.dataDir, 'assets');
-  const lock = await acquireIndexLock(assetsDir, 'bootstrap');
+  const lock = await acquireIndexLock(assetsDir, 'bootstrap', { pollMs: deps.pollMs });
   try {
-    return await bootstrapLocked(plan, env, assetsDir);
+    return await bootstrapLocked(plan, env, assetsDir, deps.run ?? run);
   } finally {
     lock?.release();
   }
 }
 
-async function bootstrapLocked(plan, env, assetsDir) {
+async function bootstrapLocked(plan, env, assetsDir, runCommand) {
   const statusFile = path.join(assetsDir, '_status.json');
   const reportFile = path.join(assetsDir, '_downloads', 'report.json');
   const status = {
@@ -82,7 +83,7 @@ async function bootstrapLocked(plan, env, assetsDir) {
   const childEnv = { ...env, DATA_DIR: plan.dataDir };
   const tools = path.join(ROOT, 'assets-tools', 'src');
   console.log(`[bootstrap] downloading profile ${plan.profile} into ${assetsDir}`);
-  const dl = await run(
+  const dl = await runCommand(
     [
       path.join(tools, 'download.mjs'),
       '--profile',
@@ -112,7 +113,7 @@ async function bootstrapLocked(plan, env, assetsDir) {
   // Partial failures do not stop the run: index what is installed.
   writeStatus(statusFile, { ...status, state: 'indexing' });
   console.log('[bootstrap] indexing');
-  const ix = await run([path.join(tools, 'index.mjs')], childEnv);
+  const ix = await runCommand([path.join(tools, 'index.mjs')], childEnv);
   writeStatus(statusFile, {
     ...status,
     state: ix === 0 ? 'done' : 'error',

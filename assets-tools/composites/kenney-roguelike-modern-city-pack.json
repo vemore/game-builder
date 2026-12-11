@@ -1548,7 +1548,65 @@
           "dy": 32
         }
       ]
+    },
+    {
+      "id": "statue-king",
+      "name": {
+        "fr": "Statue du roi",
+        "en": "King statue"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["statue", "king", "park", "monument"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 595,
+          "y": 34,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 595,
+          "y": 51,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
+    },
+    {
+      "id": "statue-gorilla",
+      "name": {
+        "fr": "Statue du gorille",
+        "en": "Gorilla statue"
+      },
+      "direction": "front",
+      "roles": ["decor"],
+      "tags": ["statue", "gorilla", "park", "monument"],
+      "origin": "curated",
+      "parts": [
+        {
+          "x": 612,
+          "y": 34,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "x": 612,
+          "y": 51,
+          "w": 16,
+          "h": 16,
+          "dx": 0,
+          "dy": 16
+        }
+      ]
     }
   ],
-  "notes": "Reviewed by eye on the enlarged sheet. Cars: three colours (rows 16-17, 20-21, 24-25 profiles, 18-19, 22-23, 26-27 back and front); in each pair of profiles the first (column 31) looks left, the second (column 34) looks right. Tall trees: columns 31 to 36, rows 10-11. Planters: three tiles wide, one row each (green and orange in columns 31-33, rows 4-9; teal in columns 34-36, rows 4-6): each one is its own element, never grouped with the benches (GB-141). Added from the first real vision run (GB-140, `--promote`): street lamps with banner or wooden pole, double sign posts and the market stall; the merged pair of statues (35-36, 2-3) is left out, the detector cannot split two touching statues."
+  "notes": "Reviewed by eye on the enlarged sheet. Cars: three colours (rows 16-17, 20-21, 24-25 profiles, 18-19, 22-23, 26-27 back and front); in each pair of profiles the first (column 31) looks left, the second (column 34) looks right. Tall trees: columns 31 to 36, rows 10-11. Planters: three tiles wide, one row each (green and orange in columns 31-33, rows 4-9; teal in columns 34-36, rows 4-6): each one is its own element, never grouped with the benches (GB-141). Added from the first real vision run (GB-140, `--promote`): street lamps with banner or wooden pole, double sign posts and the market stall; the two statues (columns 35 and 36, rows 2-3) are described by hand (GB-155): the detector sees them as one candidate because they touch along most of their edge."
 }
