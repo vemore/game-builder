@@ -10,3 +10,8 @@ Les captures `smoke:composites` (Playwright, WebGL logiciel) n'ont été regard�
 ## Piste de correction
 
 Ajouter ces packs à la sous-section GB-100 de GB-115 : créer un jeu vue de dessus avec les thèmes city / town / farm, vérifier l'échelle du décor et que les héros voiture de Pico-8 City tournent bien.
+
+## Passe Chrome (2026-12-11)
+
+- [x] Vu en Chrome (2026-12-11) : vue du dessus Tiny Town (thème town) : les maisons composées sont nettement plus grandes que le héros et les arbres, lisibles ; Grande ville pixel art (RPG Urban) : façades rouges lisibles à l'échelle du jeu ; Ferme : arbres, buissons, mare à bonne échelle ; Désert : cactus, palmiers, mare corrects. Deux maisons se chevauchent encore (déjà GB-172).
+- Non vérifié : héros voiture de Pico-8 City qui tournent, échelle des voitures RPG Urban (22 px), clôtures de Tiny Town (non visibles sur la carte générée), blocage du héros par les maisons (la touche maintenue n'est pas possible depuis l'outil Chrome, `GB_TEST_HOOK` coupé sur l'instance déployée). Le ticket reste « prêt ».

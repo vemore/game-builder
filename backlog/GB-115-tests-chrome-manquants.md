@@ -102,3 +102,9 @@ Projets créés par l'API puis vus dans le vrai Chrome (WebGL réel), console sa
 - Le crochet de test est coupé sur l'instance déployée. Pour maintenir des touches ou provoquer un échec, lancer un serveur de test à part avec `GB_TEST_HOOK=1` et un dossier de données temporaire.
 - Ne pas modifier les projets « Combat » et « Test ».
 - Cocher chaque point vu ; tout défaut devient un nouveau ticket.
+
+## Passe Chrome du 2026-12-11
+
+- [x] Vu en Chrome (2026-12-11) : Espace low-poly (ciel de galaxie violet visible dans un jeu explore-3d) ; « fais un ciel orange » sur un jeu 3D Village : le compagnon passe le ciel en orange (réponse en français, ciel, horizon et brouillard orange dans l'iframe).
+- [x] Vu en Chrome (2026-12-11) : panneau Régler d'un jeu vue du dessus : libellé « Obstacles » selon la forme de carte (Arbres et rochers, Objets de la ville, Cactus et rochers, Astéroïdes, Caisses et piliers, Obstacles), « Nombre de mares » seulement pour prairie et dunes, valeur conservée (4) en changeant de forme (GB-149). Décor 3D Ville : feu, cône et benne visibles dans les rues. Héros Monster Builder (bibliothèque déjà ré-indexée, `/api/heroes` renvoie les monstres avec images `walk`) affiché dans un jeu vue du dessus.
+- Non vérifié : animation de marche des monstres (touche maintenue impossible avec l'outil Chrome, crochet de test coupé sur l'instance), GB-088, GB-070, GB-073, GB-064, GB-065, GB-067, GB-078/079 (demandent des tours du compagnon longs ou un serveur de test avec jeton/crochet, non lancés dans cette passe). Les projets « QA12 … » créés sur l'instance sont à supprimer à la main.
