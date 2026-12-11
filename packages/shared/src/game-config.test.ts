@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GameConfigSchema, isParamVisible } from './game-config';
+import { GameConfigSchema, isParamVisible, paramLabelKey } from './game-config';
 
 describe('isParamVisible (GB-132)', () => {
   const layout = { key: 'worldLayout', value: 'streets' };
@@ -35,5 +35,18 @@ describe('isParamVisible (GB-132)', () => {
       ],
     });
     expect(cfg.params[0]?.visibleWhen).toEqual(rule.visibleWhen);
+  });
+});
+
+describe('paramLabelKey (GB-149)', () => {
+  const param = {
+    labelKey: 'p:default',
+    labelKeyWhen: { key: 'mapLayout', labels: { space: 'p:space' } },
+  };
+  it('uses the label of the current value, else the default one', () => {
+    expect(paramLabelKey(param, [{ key: 'mapLayout', value: 'space' }])).toBe('p:space');
+    expect(paramLabelKey(param, [{ key: 'mapLayout', value: 'open' }])).toBe('p:default');
+    expect(paramLabelKey(param, [])).toBe('p:default');
+    expect(paramLabelKey({ labelKey: 'p:x' }, [])).toBe('p:x');
   });
 });

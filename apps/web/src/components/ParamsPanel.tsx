@@ -5,6 +5,7 @@ import {
   type GameParam,
   type Step,
   isParamVisible,
+  paramLabelKey,
   pickText,
 } from '@game-builder/shared';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -139,7 +140,12 @@ export function ParamsPanel({
           </legend>
           {group === 'look' && (typeof lookExtra === 'function' ? lookExtra(flush) : lookExtra)}
           {params.map((param) => (
-            <ParamRow key={param.key} param={param} onChange={change} />
+            <ParamRow
+              key={param.key}
+              param={param}
+              labelKey={paramLabelKey(param, config.params)}
+              onChange={change}
+            />
           ))}
         </fieldset>
       ))}
@@ -149,16 +155,19 @@ export function ParamsPanel({
 
 function ParamRow({
   param,
+  labelKey,
   onChange,
 }: {
   param: GameParam;
+  /** Label key for the current setting (GB-149); `param.labelKey` unless a rule says otherwise. */
+  labelKey: string;
   onChange: (key: string, value: GameConfigValue) => void;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language.startsWith('en') ? 'en' : 'fr';
   const [open, setOpen] = useState(false);
   const id = useId();
-  const label = t(param.labelKey, {
+  const label = t(labelKey, {
     defaultValue: pickText(param.label, locale) ?? humanizeKey(param.labelKey),
   });
   const explain = i18n.exists(param.explainKey)

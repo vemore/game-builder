@@ -66,6 +66,7 @@ export async function refreshGameFiles(gameDir: string): Promise<string[]> {
 interface ParamLike {
   key: string;
   visibleWhen?: unknown;
+  labelKeyWhen?: unknown;
 }
 
 async function readJsonFile<T>(path: string): Promise<T | null> {
@@ -97,6 +98,11 @@ export async function addMissingParams(gameDir: string, templateGameDir: string)
       // GB-132: the visibility rule of the template reaches older games (values stay theirs).
       if (param.visibleWhen !== undefined && existing.visibleWhen === undefined) {
         existing.visibleWhen = structuredClone(param.visibleWhen);
+        changed = true;
+      }
+      // GB-149: same for the label rule.
+      if (param.labelKeyWhen !== undefined && existing.labelKeyWhen === undefined) {
+        existing.labelKeyWhen = structuredClone(param.labelKeyWhen);
         changed = true;
       }
       return;

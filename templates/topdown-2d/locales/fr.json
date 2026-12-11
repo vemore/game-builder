@@ -36,7 +36,14 @@
       },
       "obstacleCount": {
         "label": "Obstacles",
-        "explain": "Plus il y en a, plus il faut chercher son chemin. Ce sont des arbres et des rochers dans une prairie, des cactus dans le désert, des astéroïdes dans l’espace, des lampadaires et des objets en ville, des caisses dans un donjon."
+        "explain": "Plus il y en a, plus il faut chercher son chemin. Ce sont des arbres et des rochers dans une prairie, des cactus dans le désert, des astéroïdes dans l’espace, des lampadaires et des objets en ville, des caisses dans un donjon.",
+        "labelWhen": {
+          "meadow": "Arbres et rochers",
+          "streets": "Objets de la ville",
+          "dunes": "Cactus et rochers",
+          "space": "Astéroïdes",
+          "rooms": "Caisses et piliers"
+        }
       },
       "pondCount": {
         "label": "Nombre de mares",

@@ -53,6 +53,14 @@ const ParamBase = {
    * their value and still travel to the game; only the panel changes.
    */
   visibleWhen: z.object({ key: z.string().min(1), in: z.array(z.string()).min(1) }).optional(),
+  /**
+   * Optional label that depends on another parameter (GB-149): while the parameter `key` has the
+   * value `v`, the panel uses `labels[v]` (an i18n key) instead of `labelKey`. Values without an
+   * entry keep `labelKey`.
+   */
+  labelKeyWhen: z
+    .object({ key: z.string().min(1), labels: z.record(z.string(), z.string().min(1)) })
+    .optional(),
 };
 
 export const NumberParamSchema = z.object({
@@ -126,6 +134,17 @@ export function isParamVisible(
   const ref = params.find((p) => p.key === rule.key);
   if (!ref) return true;
   return rule.in.includes(String(ref.value));
+}
+
+/** The i18n label key of `param`: its `labelKeyWhen` entry for the current value, else `labelKey`. */
+export function paramLabelKey(
+  param: Pick<GameParam, 'labelKey' | 'labelKeyWhen'>,
+  params: readonly Pick<GameParam, 'key' | 'value'>[],
+): string {
+  const rule = param.labelKeyWhen;
+  if (!rule) return param.labelKey;
+  const ref = params.find((p) => p.key === rule.key);
+  return (ref && rule.labels[String(ref.value)]) || param.labelKey;
 }
 
 /** Current value of a parameter. */

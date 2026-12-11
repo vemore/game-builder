@@ -102,6 +102,16 @@
       "type": "number",
       "group": "world",
       "labelKey": "params:topdown-2d.obstacleCount.label",
+      "labelKeyWhen": {
+        "key": "mapLayout",
+        "labels": {
+          "meadow": "params:topdown-2d.obstacleCount.labelWhen.meadow",
+          "streets": "params:topdown-2d.obstacleCount.labelWhen.streets",
+          "dunes": "params:topdown-2d.obstacleCount.labelWhen.dunes",
+          "space": "params:topdown-2d.obstacleCount.labelWhen.space",
+          "rooms": "params:topdown-2d.obstacleCount.labelWhen.rooms"
+        }
+      },
       "explainKey": "params:topdown-2d.obstacleCount.explain",
       "min": 0,
       "max": 200,
@@ -114,6 +124,7 @@
       "type": "number",
       "group": "world",
       "labelKey": "params:topdown-2d.pondCount.label",
+      "visibleWhen": { "key": "mapLayout", "in": ["meadow", "dunes"] },
       "explainKey": "params:topdown-2d.pondCount.explain",
       "min": 0,
       "max": 8,
