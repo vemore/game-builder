@@ -23,3 +23,9 @@ when a real picture is cut wrongly, then fix the thresholds.
 `npm run sheets:check` (GB-113, `tools/sheet-poses-check.mjs`) asks the real model to name the poses of
 these sheets and prints its answers: run it after any change to the sheet-poses prompts
 (`CLAUDE_CONFIG_DIR=~/.claude` or `CLAUDE_CODE_OAUTH_TOKEN`).
+
+`expectations.json` (GB-160) records, for each sheet that has candidate rows, what the labeller
+should answer for `jump` and `hurt` (row number as on the contact sheet, a list of acceptable rows,
+`null` for "no such row" or `"skip"` when undecidable by eye). `sheets:check` compares every pass
+with it (`--passes N`, default 3, the model varies) and exits with 1 on a mismatch. Rules and tests:
+`tools/sheet-poses-expect.mjs`, `assets-tools/test/sheet-expectations.test.mjs`.

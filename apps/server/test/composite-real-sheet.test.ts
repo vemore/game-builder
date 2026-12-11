@@ -68,6 +68,8 @@ describe.skipIf(!present)('Roguelike Modern City composed elements (real sheet)'
     }
     expect(ids.filter((id) => id.startsWith('tree-'))).toHaveLength(6);
     expect(ids).toContain('bench-wood');
+    // The two statues are separate elements, described by hand (GB-155).
+    expect(ids).toEqual(expect.arrayContaining(['statue-king', 'statue-gorilla']));
     // Nine planters, three tiles wide each, none of them grouped with the benches (GB-141).
     expect(ids.filter((id) => id.startsWith('planter-'))).toHaveLength(9);
     const heroes = description.elements.filter((e) => e.roles.includes('hero'));
@@ -82,6 +84,8 @@ describe.skipIf(!present)('Roguelike Modern City composed elements (real sheet)'
   it('is found by the detector: each element is a whole group of tiles, touching no other drawing', () => {
     const candidates = findCandidates(sheet, grid);
     for (const el of description.elements) {
+      // Hand-split statues (GB-155): the detector merges them into one candidate.
+      if (el.id.startsWith('statue-')) continue;
       const cells = new Set(
         el.parts.map((p) => `${Math.round(p.x / grid.pitch)},${Math.round(p.y / grid.pitch)}`),
       );

@@ -67,10 +67,14 @@ describe('reviewed composed elements', () => {
               (p) => `${Math.round(p.x / sheetInfo.pitch!)},${Math.round(p.y / sheetInfo.pitch!)}`,
             ),
           );
-          const found = candidates.find(
-            (c) =>
-              c.cells.length === cells.size &&
-              c.cells.every(([col, row]) => cells.has(`${col},${row}`)),
+          // The two statues touch along most of their edge: the detector sees one candidate, and
+          // they are split by hand, so their tiles only have to lie inside a candidate (GB-155).
+          const handSplit = el.id.startsWith('statue-');
+          const found = candidates.find((c) =>
+            handSplit
+              ? [...cells].every((k) => c.cells.some(([col, row]) => `${col},${row}` === k))
+              : c.cells.length === cells.size &&
+                c.cells.every(([col, row]) => cells.has(`${col},${row}`)),
           );
           expect(found, el.id).toBeDefined();
         }

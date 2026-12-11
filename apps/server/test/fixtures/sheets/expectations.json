@@ -1,0 +1,52 @@
+{
+  "cat-idle.png": {
+    "jump": null,
+    "hurt": null,
+    "note": "Black cat: walk, trot, sitting. No jump, no hurt."
+  },
+  "classic-hero-and-baddies.png": {
+    "jump": "skip",
+    "hurt": [1, 9],
+    "note": "Rows 1 and 9 are a single startled pose (hurt). No row clearly reads as a jump."
+  },
+  "egyptian-rpg.png": {
+    "jump": null,
+    "hurt": null,
+    "note": "Four views of one character walking."
+  },
+  "girl-adventurer.png": {
+    "jump": [2, 3],
+    "hurt": [2, 3],
+    "note": "Rows 2 (leaping, legs stretched) and 3 (body stretched out, flying or knocked down) are both plausible for jump and hurt, one each; no row 1 or 4 answer is accepted."
+  },
+  "knight-guy.png": {
+    "jump": "skip",
+    "hurt": 4,
+    "note": "Row 4 is the knight tumbling. The single pose of row 2 may be a jump, undecided."
+  },
+  "miss-princess.png": {
+    "jump": null,
+    "hurt": null,
+    "note": "Four views of the princess, nothing else."
+  },
+  "old-hero.png": {
+    "jump": [2, 3],
+    "hurt": [2, 3],
+    "note": "Rows 2 (leaping, legs stretched) and 3 (body stretched out, flying or knocked down) are both plausible for jump and hurt, one each; no row 1 or 4 answer is accepted."
+  },
+  "piglook-32x32.png": {
+    "jump": null,
+    "hurt": null,
+    "note": "Pig walking in three directions."
+  },
+  "player-sprite.png": {
+    "jump": null,
+    "hurt": null,
+    "note": "White cat: walk, trot, sitting. A jump on row 0 or 2 is a false positive."
+  },
+  "zombies-skeletons.png": {
+    "jump": null,
+    "hurt": null,
+    "note": "Different monsters per row, no jump, no hurt."
+  }
+}
