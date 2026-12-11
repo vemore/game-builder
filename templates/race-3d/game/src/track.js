@@ -244,3 +244,155 @@ export function nearest(points, x, z, hint, width = 10) {
   }
   return search(0, n - 1);
 }
+
+/**
+ * Signed curvature (1 / radius, in 1 / world units) of the centre line at sample `i`, from the
+ * circle through the samples `k` before and `k` after. Positive when the track turns toward its
+ * left normal (the `+n` of `frameAt`), negative toward the right, 0 on a straight.
+ */
+export function curvatureAt(points, i, k = 4) {
+  const n = points.length;
+  const a = points[(((i - k) % n) + n) % n];
+  const b = points[((i % n) + n) % n];
+  const c = points[(i + k) % n];
+  const ab = Math.hypot(b.x - a.x, b.z - a.z);
+  const bc = Math.hypot(c.x - b.x, c.z - b.z);
+  const ca = Math.hypot(a.x - c.x, a.z - c.z);
+  const cross = (b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x);
+  const denom = ab * bc * ca;
+  if (denom < 1e-9) return 0;
+  // With n = (tz, -tx) a turn toward n has a negative cross product.
+  return (-2 * cross) / denom;
+}
+
+/** The curvature of every sample (see `curvatureAt`). */
+export function curvatures(points, k = 4) {
+  return points.map((_, i) => curvatureAt(points, i, k));
+}
+
+/**
+ * The corners of the track: runs of samples whose radius of curvature is below `maxRadius`.
+ * Short gaps (`mergeGap` samples or fewer) between two runs of the same direction are closed and
+ * runs shorter than `minLength` are dropped.
+ * @returns {{from:number,length:number,apex:number,dir:number,minRadius:number}[]} `from` is the
+ *   first sample (0..n-1, the run may wrap past the end: sample `j` of the run is
+ *   `(from + j) % n`), `apex` the sample of the tightest curvature, `dir` +1 when the corner
+ *   turns left (toward `+n`), -1 when it turns right.
+ */
+export function findCorners(points, { maxRadius = 70, minLength = 10, mergeGap = 8, k = 4 } = {}) {
+  const n = points.length;
+  const kappa = curvatures(points, k);
+  const sharp = kappa.map((v) => Math.abs(v) * maxRadius > 1);
+  const dirOf = (v) => (v >= 0 ? 1 : -1);
+  const start = sharp.indexOf(false);
+  if (start < 0) {
+    // Corners all the way round (a tiny circle): one corner for the whole loop.
+    let apex = 0;
+    for (let i = 1; i < n; i++) if (Math.abs(kappa[i]) > Math.abs(kappa[apex])) apex = i;
+    return [
+      { from: 0, length: n, apex, dir: dirOf(kappa[apex]), minRadius: 1 / Math.abs(kappa[apex]) },
+    ];
+  }
+  // Raw runs, walking from a straight sample so that no run wraps over the start of the walk.
+  const runs = [];
+  let current = null;
+  for (let j = 1; j <= n; j++) {
+    const i = (start + j) % n;
+    if (sharp[i] && (!current || dirOf(kappa[i]) === current.dir)) {
+      if (!current) current = { first: j, last: j, dir: dirOf(kappa[i]) };
+      else current.last = j;
+    } else {
+      if (current) runs.push(current);
+      current = sharp[i] ? { first: j, last: j, dir: dirOf(kappa[i]) } : null;
+    }
+  }
+  if (current) runs.push(current);
+  // Close the short gaps between neighbouring runs of the same direction.
+  const merged = [];
+  for (const r of runs) {
+    const prev = merged[merged.length - 1];
+    if (prev && prev.dir === r.dir && r.first - prev.last - 1 <= mergeGap) prev.last = r.last;
+    else merged.push({ ...r });
+  }
+  return merged
+    .filter((r) => r.last - r.first + 1 >= minLength)
+    .map((r) => {
+      let apex = r.first;
+      for (let j = r.first; j <= r.last; j++) {
+        if (Math.abs(kappa[(start + j) % n]) > Math.abs(kappa[(start + apex) % n])) apex = j;
+      }
+      return {
+        from: (start + r.first) % n,
+        length: r.last - r.first + 1,
+        apex: (start + apex) % n,
+        dir: r.dir,
+        minRadius: 1 / Math.max(1e-9, Math.abs(kappa[(start + apex) % n])),
+      };
+    });
+}
+
+/** Largest |curvature| over the samples `from .. from + count - 1` (wraps around the loop). */
+export function maxCurvature(kappa, from, count) {
+  const n = kappa.length;
+  let max = 0;
+  for (let j = 0; j < count; j++) max = Math.max(max, Math.abs(kappa[(((from + j) % n) + n) % n]));
+  return max;
+}
+
+/** 0 -> 1 -> 0 hump over `j` in [0, count]: ramps up over `ramp` samples, stays 1, ramps down. */
+export function taper(j, count, ramp) {
+  const r = Math.max(1, Math.min(ramp, count / 2));
+  const t = Math.min(j, count - j) / r;
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
+/**
+ * Flat strip along the track (pure arrays for a BufferGeometry): one quad per sample from
+ * `frames[from]`, `count` samples long, between the offsets `lo(j)` and `hi(j)` on the LEFT normal
+ * (the offsets may be negative, `j` runs 0..count - 1), at height `y`, with an optional colour per
+ * quad. Normals all point up. Indices wind so the quad faces up.
+ * @returns {{positions:number[], normals:number[], colors:number[], indices:number[]}}
+ */
+export function stripArrays(frames, from, count, lo, hi, y, colorOf = null) {
+  const n = frames.length;
+  const positions = [];
+  const normals = [];
+  const colors = [];
+  const indices = [];
+  for (let j = 0; j < count; j++) {
+    const a = frames[(((from + j) % n) + n) % n];
+    const b = frames[(((from + j + 1) % n) + n) % n];
+    const aLo = lo(j);
+    const aHi = hi(j);
+    const bLo = lo(j + 1);
+    const bHi = hi(j + 1);
+    const base = positions.length / 3;
+    positions.push(
+      a.x + a.nx * aLo,
+      y,
+      a.z + a.nz * aLo,
+      a.x + a.nx * aHi,
+      y,
+      a.z + a.nz * aHi,
+      b.x + b.nx * bLo,
+      y,
+      b.z + b.nz * bLo,
+      b.x + b.nx * bHi,
+      y,
+      b.z + b.nz * bHi,
+    );
+    for (let k = 0; k < 4; k++) normals.push(0, 1, 0);
+    if (colorOf) {
+      const c = colorOf(j);
+      for (let k = 0; k < 4; k++) colors.push(c.r, c.g, c.b);
+    }
+    indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+  }
+  return { positions, normals, colors, indices };
+}
+
+/** Yaw (rotation about Y) whose local +Z axis points along the ground vector (fx, fz). */
+export function yawOf(fx, fz) {
+  return Math.atan2(fx, fz);
+}

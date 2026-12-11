@@ -175,7 +175,7 @@ function writeFixtures(assetsDir: string): void {
         model('kenney-city-kit-commercial', 'Models/GLB format/building-a.glb'),
         model('kenney-city-kit-roads', 'Models/GLB format/road-straight.glb'),
         model('kenney-city-kit-roads', 'Models/GLB format/traffic-light.glb'),
-        model('kenney-city-kit-roads', 'Models/GLB format/construction-fence.glb'),
+        model('kenney-city-kit-roads', 'Models/GLB format/construction-barrier.glb'),
         model('kenney-nature-kit', 'Models/GLTF format/tree_default.glb'),
         model('kenney-nature-kit', 'Models/GLTF format/rock_largeA.glb'),
         model('kenney-nature-kit', 'Models/GLTF format/fence_simple.glb'),
@@ -855,11 +855,11 @@ describe('changing the theme after generation (GB-070)', () => {
       const { slots } = slotsOf(id);
       // The hand-picked models first, with their height; a model serves one slot only.
       expect(slots.landmark?.url).toContain('/assets/kenney-city-kit-commercial/');
-      expect(slots.landmark?.modelHeight).toBe(16);
+      expect(slots.landmark?.modelHeight).toBe(13);
       expect(slots.landmark?.from).toBe('theme');
       expect(slots.landmark2?.url).not.toBe(slots.landmark?.url);
       expect(slots.prop?.url).toContain('traffic-light');
-      expect(slots.border?.url).toContain('construction-fence');
+      expect(slots.border?.url).toContain('construction-barrier');
       // The road is no scenery.
       const urls = Object.values(slots).map((s) => s.url);
       expect(urls.some((u) => u.includes('road-straight'))).toBe(false);

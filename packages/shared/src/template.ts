@@ -174,6 +174,27 @@ export const AssetSlotsFileSchema = z.object({
       modelHeight: z.number().positive().max(40).optional(),
       /** 3D scenery model of the `island` layout: stands on the sea near the coast (boats). */
       water: z.boolean().optional(),
+      /** 3D scenery model: how often the layouts draw it among the models of its role (default 1). */
+      weight: z.number().positive().max(10).optional(),
+      /**
+       * 3D scenery assembled from several models (a windmill: tower, roof, sails). The first piece
+       * is the `url` of the slot. `at`, `scale` are in the native units of the model files and the
+       * whole assembly is scaled to `modelHeight`; `rotY` is in degrees; `spin` makes a piece turn
+       * around its own origin (radians per second).
+       */
+      parts: z
+        .array(
+          z.object({
+            url: z.string().min(1),
+            at: z.tuple([z.number(), z.number(), z.number()]).optional(),
+            rotY: z.number().optional(),
+            scale: z.union([z.number(), z.tuple([z.number(), z.number(), z.number()])]).optional(),
+            spin: z.object({ axis: z.enum(['x', 'y', 'z']), speed: z.number() }).optional(),
+          }),
+        )
+        .min(1)
+        .max(16)
+        .optional(),
       /** Rectangle of `preview` when it is a sheet (GB-064). */
       previewRect: SheetRectSchema.optional(),
       /** 2D animation frames as URLs: `idle`, `walk`, `jump`, `hurt`. */

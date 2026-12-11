@@ -34,14 +34,15 @@ async function boot() {
   }
 
   const { values } = await loadConfig();
-  const { slots } = await loadAssetSlots();
+  // The theme id picks the dressing of the world (a recoloured world keeps its theme).
+  const { slots, theme } = await loadAssetSlots();
   const [models, sky] = await Promise.all([loadSlotModels(slots), loadSlotSky(slots, values.sky)]); // null entries when no asset is set
   const input = await createInput(document.body);
 
   const game = new Game({
     container: document.getElementById('stage'),
     hudRoot: document.getElementById('hud'),
-    values: { ...values },
+    values: { ...values, ...(theme ? { theme } : {}) },
     models,
     sky,
     slotSkyUrl: slots?.sky?.url,

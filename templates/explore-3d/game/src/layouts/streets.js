@@ -1,14 +1,29 @@
 // Streets layout: a grid of city blocks and roads on flat ground. A building in every block (the
 // blocks around the start first), props (lights, cones, bins...) along the sidewalks and at the
-// corners of the start crossing, coins on the roads, the goal at the farthest crossing. The hero starts at the central crossing and is kept inside a square.
+// corners of the start crossing, coins on the roads, the goal at the farthest crossing. The hero
+// starts at the central crossing and is kept inside a square.
+// GB-177: every block also gets a raised sidewalk with a curb, street furniture (lamps, trees,
+// benches, bins, signals), a garden / plaza / yard inside (hedges, flower beds, containers...),
+// the roads get zebra crossings and edge lines, and parked cars line the kerb. The look follows
+// the style of the theme (town cobbles and lawns, city paving and plazas, industrial concrete
+// yards); see street-plan.js (what goes where) and street-draw.js (instanced meshes).
 import * as THREE from 'three';
 import { FLAT_GROUND } from '../terrain.js';
+import { scatterDetails } from '../decor.js';
 import { createSpotFinder, placeCollectibles, placeDecor } from './spots.js';
+import { STREET_PITCH, ROAD_WIDTH, BLOCK } from './street-grid.js';
+import {
+  planBlock,
+  planCars,
+  planManholes,
+  rectFree,
+  roadSegments,
+  streetStyleOf,
+  zebraStripes,
+} from './street-plan.js';
+import { createStreetDrawer } from './street-draw.js';
 
-/** Distance between two road centre lines, width of a road, side of a block. */
-export const STREET_PITCH = 20;
-export const ROAD_WIDTH = 6;
-export const BLOCK = 14;
+export { STREET_PITCH, ROAD_WIDTH, BLOCK };
 
 /**
  * The grid of the streets for a world of size `size` (the `worldSize` parameter).
@@ -83,6 +98,8 @@ export function buildStreets(ctx) {
   const spawn = { x: 0, z: 0 };
   const y = FLAT_GROUND;
   const own = []; // geometries and materials made here
+  const style = streetStyleOf(values.groundColor, values.theme);
+  const drawer = createStreetDrawer({ style, visualStyle: values.visualStyle, root, y });
 
   // --- Roads and their dashes ---------------------------------------------------------
   const roadMat = new THREE.MeshLambertMaterial({ color: values.trackColor ?? '#4a4d55' });
@@ -109,7 +126,7 @@ export function buildStreets(ctx) {
       const toCrossing = Math.abs(
         ((t + STREET_PITCH / 2 + STREET_PITCH * 100) % STREET_PITCH) - STREET_PITCH / 2,
       );
-      if (toCrossing < ROAD_WIDTH / 2 + 0.8) continue;
+      if (toCrossing < ROAD_WIDTH / 2 + 2.8) continue; // the zebra crossings are there
       dashes.push({ x: t, z: k * STREET_PITCH, turn: false });
       dashes.push({ x: k * STREET_PITCH, z: t, turn: true });
     }
@@ -124,6 +141,28 @@ export function buildStreets(ctx) {
   });
   root.add(dashMesh);
 
+  // Zebra crossings at every crossing and a pale line along each kerb between two crossings.
+  const markings = zebraStripes(m).map((z) => [
+    z.x,
+    z.z,
+    z.alongX ? 2.4 : 0.5,
+    z.alongX ? 0.5 : 2.4,
+    '#f4f4f0',
+  ]);
+  for (const seg of roadSegments(m)) {
+    const length = seg.to - seg.from;
+    const centre = (seg.from + seg.to) / 2;
+    for (const side of [1, -1]) {
+      const across = seg.k * STREET_PITCH + side * (ROAD_WIDTH / 2 - 0.4);
+      markings.push(
+        seg.horizontal
+          ? [centre, across, length, 0.12, '#dcdcd2']
+          : [across, centre, 0.12, length, '#dcdcd2'],
+      );
+    }
+  }
+  drawer.addFlat(markings);
+
   // --- Buildings: every block gets one, the blocks around the start first (GB-134) ------------
   // `decorCount` 30 (the default) or more fills all the blocks; fewer leaves the far ones empty.
   const byDistance = blocks
@@ -132,6 +171,7 @@ export function buildStreets(ctx) {
     .map((e) => e.block);
   const landmarkCount = Math.round(blocks.length * Math.min(1, values.decorCount / FULL_BLOCKS_AT));
   const buildings = []; // { x, z, hw, hd } of what stands in the blocks
+  const buildingOf = new Map(); // block -> its building
   for (let i = 0; i < landmarkCount; i++) {
     const item = kit.spawnLandmark(rng, { scale: 1 });
     fitInBlock(item);
@@ -149,13 +189,24 @@ export function buildStreets(ctx) {
       quarter,
     );
     buildings.push({ ...at, hw, hd });
+    buildingOf.set(byDistance[i], { ...at, hw, hd });
   }
 
   // --- Street props on the sidewalks: the corners of the start crossing, then everywhere ------
   // (weighted towards the start). Never on a road, never inside a building.
+  const taken = buildings.map((b) => ({ ...b })); // footprints the dressing keeps clear of
+  const SIDEWALK_LIFT = 0.13; // the kit's props stand on the raised pavement
   const placeProp = (item, spot) => {
-    if (!clearOfBuildings(spot, Math.max(item.w, item.d) / 2, buildings)) return false;
-    placeDecor(ctx, item, 'prop', { x: spot.x, y, z: spot.z }, rng() * Math.PI * 2);
+    const r = Math.max(item.w, item.d) / 2;
+    if (!clearOfBuildings(spot, r, buildings)) return false;
+    placeDecor(
+      ctx,
+      item,
+      'prop',
+      { x: spot.x, y: y + SIDEWALK_LIFT, z: spot.z },
+      rng() * Math.PI * 2,
+    );
+    taken.push({ x: spot.x, z: spot.z, hw: r, hd: r });
     return true;
   };
   const propCount = Math.round(values.decorCount * PROPS_PER_DECOR);
@@ -178,6 +229,55 @@ export function buildStreets(ctx) {
     if (placeProp(item, sidewalkSpot(block, Math.max(item.w, item.d), rng))) placedProps++;
   }
 
+  // --- The dressing of every block: pavement, furniture, gardens and yards ----------------------
+  const dress = values.decorCount > 0;
+  const yards = []; // where small details may be strewn: { x, z }
+  for (const block of blocks) {
+    const plan = planBlock({ block, building: buildingOf.get(block) ?? null, style, rng, taken });
+    drawer.addBlock(block, plan.surface, rng);
+    yards.push({ x: block.x, z: block.z });
+    if (!dress) continue; // `decorCount` 0: bare pavements, no furniture
+    for (const item of plan.items) drawer.add(item);
+    for (const run of plan.runs) drawer.addRun(run);
+    drawer.addFlat(
+      plan.stones.map(([x, z, w, d]) => [x, z, w, d, '#b9ad9a']),
+      0.185,
+      0.03,
+    );
+    obstacles.push(...plan.obstacles);
+  }
+  // Parked cars along the kerbs (the city and, a few, the industrial zone).
+  const carChance = { town: 0, city: 0.45, industrial: 0.18 }[style];
+  if (dress && carChance > 0) {
+    for (const car of planCars({ m, rng, chance: carChance })) {
+      drawer.add(car);
+      obstacles.push(car.obstacle);
+    }
+  }
+  if (dress) {
+    for (const hole of planManholes({ m, rng, count: 6 * m * m }))
+      drawer.add({ ...hole, type: 'manhole', yaw: 0, lift: 0.07 });
+  }
+  drawer.finish();
+
+  // Details of the theme's models (flowers, pebbles, cones, crates...) over the gardens and yards.
+  const detailCount = Math.min(260, Math.round(values.decorCount * 4));
+  if (detailCount > 0) {
+    scatterDetails(kit, root, {
+      count: detailCount,
+      rng,
+      heightAt: () => y + 0.16,
+      sample: (random) => {
+        const b = yards[Math.floor(random() * yards.length)];
+        return { x: b.x + (random() * 2 - 1) * 5.3, z: b.z + (random() * 2 - 1) * 5.3 };
+      },
+      accept: (x, z, item) => {
+        const r = Math.max(item.w, item.d) / 2;
+        return rectFree({ x, z, hw: r, hd: r }, taken, 0.1);
+      },
+    });
+  }
+
   // --- Coins on the roads, the goal at the farthest crossing -------------------------------
   const onRoad = (random) => {
     const k = Math.floor(random() * (2 * m + 1)) - m;
@@ -198,6 +298,7 @@ export function buildStreets(ctx) {
     dispose() {
       for (const o of own) o.dispose();
       dashMesh.dispose();
+      drawer.dispose();
     },
   };
 }

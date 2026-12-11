@@ -1,12 +1,18 @@
 import {
   assetUrl,
+  isRejectedModel,
   PACK_MODEL_ITEMS,
   roleOfModelSlot,
+  THEME_EXTRA_MODEL_PACKS,
   themeWorld3d,
   type AssetManifestEntry,
   type AssetSlotsFile,
+  type ModelPart,
   type ModelRole,
   type PackEntry,
+  type PackModelItem,
+  type ThemeEntry,
+  ThemeEntrySchema,
 } from '@game-builder/shared';
 import { entryIndex, themePackOrder, words, type ThemeSlotSource } from './theme-slots';
 
@@ -45,6 +51,7 @@ const ROLE_WORDS: Record<ModelRole, readonly string[]> = {
     'cactus',
     'chest',
   ],
+  detail: ['flower', 'grass', 'pebble', 'mushroom', 'fern', 'clover', 'plant'],
   border: ['fence', 'hedge', 'barrier'],
 };
 
@@ -98,24 +105,48 @@ const STREET_PROP_PACK = 'kenney-city-kit-roads';
 /** A model that may fill a slot of a role. */
 interface Candidate {
   entry: AssetManifestEntry;
+  /** Identifies the model among the others: an assembly shares its first piece with another. */
+  key: string;
   height?: number;
   water?: boolean;
+  weight?: number;
+  /** An assembly: every piece (the first one is `entry`) with its placement. */
+  parts?: { entry: AssetManifestEntry; part: ModelPart | null }[];
+  scale?: PackModelItem['scale'];
 }
 
-/** Hand-picked models of the pack for the role that exist in the manifest, in table order. */
+/**
+ * Hand-picked models of the pack for the role that exist in the manifest, in table order. An
+ * item restricted to other themes is skipped, and so is an assembly of which a piece is missing
+ * (a pack not downloaded).
+ */
 function curated(
   packId: string,
   role: ModelRole,
   index: ReadonlyMap<string, AssetManifestEntry>,
+  themeId: string,
 ): Candidate[] {
   const out: Candidate[] = [];
   for (const item of PACK_MODEL_ITEMS[packId]?.[role] ?? []) {
+    if (item.themes && !item.themes.includes(themeId)) continue;
     const entry = index.get(`${packId}/${item.file}`);
     if (!entry || !isModel(entry)) continue;
+    let parts: Candidate['parts'];
+    if (item.parts) {
+      parts = [{ entry, part: null }];
+      for (const part of item.parts) {
+        const found = index.get(`${part.pack ?? packId}/${part.file}`);
+        if (found && isModel(found)) parts.push({ entry: found, part });
+      }
+      if (parts.length !== item.parts.length + 1) continue;
+    }
     out.push({
       entry,
+      key: parts ? `${entry.path}#${parts.map((p) => p.entry.path).join(',')}` : entry.path,
       ...(item.height ? { height: item.height } : {}),
       ...(item.water ? { water: true } : {}),
+      ...(item.weight ? { weight: item.weight } : {}),
+      ...(parts ? { parts, ...(item.scale ? { scale: item.scale } : {}) } : {}),
     });
   }
   return out;
@@ -129,9 +160,10 @@ function named(
 ): Candidate[] {
   return entries
     .filter((e) => e.library === packId && isModel(e))
+    .filter((e) => !isRejectedModel(packId, e.path.split('/').slice(1).join('/')))
     .filter((e) => modelNameFits(e.path.split('/').pop() ?? '', role))
     .sort((a, b) => a.id.localeCompare(b.id))
-    .map((entry) => ({ entry }));
+    .map((entry) => ({ entry, key: entry.path }));
 }
 
 function slotOf(c: Candidate): Slot {
@@ -142,6 +174,26 @@ function slotOf(c: Candidate): Slot {
     credit: { source: e.source, ...(e.author ? { author: e.author } : {}) },
     ...(c.height ? { modelHeight: c.height } : {}),
     ...(c.water ? { water: true } : {}),
+    ...(c.weight ? { weight: c.weight } : {}),
+    ...(c.parts
+      ? {
+          parts: c.parts.map(({ entry, part }) => {
+            const scale = part ? part.scale : c.scale;
+            return {
+              url: assetUrl(entry),
+              ...(part?.at ? { at: [...part.at] as [number, number, number] } : {}),
+              ...(part?.rotY ? { rotY: part.rotY } : {}),
+              ...(scale !== undefined
+                ? {
+                    scale:
+                      typeof scale === 'number' ? scale : ([...scale] as [number, number, number]),
+                  }
+                : {}),
+              ...(part?.spin ? { spin: { ...part.spin } } : {}),
+            };
+          }),
+        }
+      : {}),
   };
 }
 
@@ -161,7 +213,12 @@ export function pickThemeModelSlots(
   slotKeys: readonly string[],
 ): AssetSlotsFile['slots'] {
   const order = themePackOrder(source.theme, source.packs, ['3d']);
-  const packIds = [...order.theme, ...order.otherView];
+  // Packs the theme borrows scenery from (a farm has no 3D pack of its own): curated items only.
+  const own = [...order.theme, ...order.otherView];
+  const extras = (THEME_EXTRA_MODEL_PACKS[source.theme.id] ?? []).filter(
+    (id) => source.packs.get(id)?.dimension === '3d' && !own.includes(id),
+  );
+  const packIds = [...own, ...extras];
   const index = entryIndex(source.entries);
   const slots: AssetSlotsFile['slots'] = {};
   const used = new Set<string>();
@@ -177,8 +234,10 @@ export function pickThemeModelSlots(
         !pack || pack.dimension !== '3d'
           ? []
           : kind === 'curated'
-            ? curated(packId, role, index)
-            : named(packId, role, source.entries);
+            ? curated(packId, role, index, source.theme.id)
+            : extras.includes(packId)
+              ? []
+              : named(packId, role, source.entries);
       cache.set(id, found);
     }
     return found;
@@ -204,9 +263,9 @@ export function pickThemeModelSlots(
       for (const packId of packIds) {
         if (pass.only && packId !== pass.only) continue;
         if (pass.fresh && usedPacks.has(packId)) continue;
-        const candidate = list(packId, role, pass.kind).find((c) => !used.has(c.entry.path));
+        const candidate = list(packId, role, pass.kind).find((c) => !used.has(c.key));
         if (!candidate) continue;
-        used.add(candidate.entry.path);
+        used.add(candidate.key);
         usedPacks.add(packId);
         slots[key] = slotOf(candidate);
         break pick;
@@ -214,4 +273,28 @@ export function pickThemeModelSlots(
     }
   }
   return slots;
+}
+
+/**
+ * A theme with no 3D pack of its own (farm, desert, candy) still gets scenery from the packs it
+ * borrows (`THEME_EXTRA_MODEL_PACKS`): an entry with no pack, whose scenery comes from those only.
+ * Null when the theme borrows nothing or no model slot is wanted.
+ */
+export function modelOnlyTheme(
+  themeId: string,
+  style: string | null,
+  slotKeys: readonly string[],
+): ThemeEntry | null {
+  const extra = THEME_EXTRA_MODEL_PACKS[themeId];
+  const parsed = ThemeEntrySchema.safeParse({
+    id: themeId,
+    dimension: '3d',
+    style: style ?? 'cartoon-3d',
+    views: ['3d'],
+    mainPack: extra?.[0] ?? '',
+    packs: [],
+    compatiblePacks: [],
+  });
+  if (!extra || !parsed.success || !slotKeys.some((k) => roleOfModelSlot(k))) return null;
+  return parsed.data;
 }

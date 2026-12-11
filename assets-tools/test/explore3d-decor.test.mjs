@@ -55,8 +55,43 @@ test('readDecorSlots ignores what is not a glTF model, and reads an empty file',
     prop: { url: '' },
     border: { url: '/assets/k/fence.obj' },
   });
-  assert.deepEqual(out, { landmark: [], prop: [], border: null });
-  assert.deepEqual(readDecorSlots(undefined), { landmark: [], prop: [], border: null });
+  assert.deepEqual(out, { landmark: [], prop: [], detail: [], border: null });
+  assert.deepEqual(readDecorSlots(undefined), {
+    landmark: [],
+    prop: [],
+    detail: [],
+    border: null,
+  });
+});
+
+test('readDecorSlots reads details, weights and the pieces of an assembly', () => {
+  const parts = [
+    { url: '/assets/k/base.glb', scale: [1.3, 1, 1.3] },
+    { url: '/assets/k/sails.glb', at: [0.8, 3, 0], spin: { axis: 'x', speed: 0.9 } },
+  ];
+  const out = readDecorSlots({
+    detail2: { url: '/assets/k/grass.glb', modelHeight: 0.4 },
+    detail: { url: '/assets/k/flower.glb' },
+    landmark4: { url: '/assets/k/base.glb', modelHeight: 9, weight: 0.5, parts },
+    landmark2: { url: '/assets/k/broken.glb', parts: [{ url: '/assets/k/x.png' }] },
+    prop4: { url: '/assets/k/rock.glb' },
+  });
+  assert.deepEqual(
+    out.detail.map((d) => [d.url, d.height]),
+    [
+      ['/assets/k/flower.glb', DEFAULT_HEIGHT.detail],
+      ['/assets/k/grass.glb', 0.4],
+    ],
+  );
+  assert.ok(DEFAULT_HEIGHT.detail < DEFAULT_HEIGHT.prop);
+  assert.equal(slotRole('detail3'), 'detail');
+  assert.equal(slotRole('landmark4'), 'landmark');
+  assert.equal(out.prop.length, 1);
+  const [broken, mill] = out.landmark;
+  assert.equal(broken.parts, undefined); // a list with a non-model piece is ignored
+  assert.equal(broken.weight, undefined);
+  assert.equal(mill.weight, 0.5);
+  assert.deepEqual(mill.parts, parts);
 });
 
 test('the old `tree` slot is a landmark, unless a landmark slot exists', () => {
@@ -158,4 +193,87 @@ test('street props stay inside their block, on the sidewalk, outside the buildin
   assert.ok(free > 100, 'most sidewalk spots are free around a centred building');
   assert.equal(clearOfBuildings({ x: 0, z: 0 }, 0.5, [{ x: 1, z: 0, hw: 1, hd: 1 }]), false);
   assert.equal(clearOfBuildings({ x: 5, z: 0 }, 0.5, [{ x: 1, z: 0, hw: 1, hd: 1 }]), true);
+});
+
+test('the decor kit draws details without any model, in every layout, and never makes them solid', async () => {
+  const THREE = await import('three');
+  const { createDecorKit, colliderFor, scatterDetails } = await import(src('decor.js'));
+  for (const layout of ['island', 'streets', 'plain', 'walled', 'track']) {
+    for (const style of ['low-poly', 'cartoon-3d']) {
+      const kit = createDecorKit({ visualStyle: style }, undefined, layout);
+      assert.equal(kit.hasModel('detail'), false);
+      const rng = createRng(5);
+      for (let i = 0; i < 30; i++) {
+        const item = kit.spawnDetail(rng, { scale: 1 });
+        assert.ok(item.object.isObject3D && item.w > 0 && item.h > 0, `${layout} ${style}`);
+        assert.equal(item.model, false);
+        assert.equal(colliderFor(item, 'detail', 0, 0, layout), null);
+        // No outline hull on tiny things, even in the cartoon style.
+        item.object.traverse((o) => assert.ok(!o.userData.isOutline));
+      }
+      const root = new THREE.Group();
+      const placed = scatterDetails(kit, root, {
+        count: 25,
+        rng,
+        sample: (r) => ({ x: (r() - 0.5) * 40, z: (r() - 0.5) * 40 }),
+        accept: (x, z) => Math.hypot(x, z) > 3,
+      });
+      assert.equal(placed, 25);
+      assert.equal(root.children.length, 25);
+      assert.ok(root.children.every((c) => Math.hypot(c.position.x, c.position.z) > 3));
+      // Under the sea nothing is strewn.
+      assert.equal(
+        scatterDetails(kit, new THREE.Group(), {
+          count: 5,
+          rng,
+          sample: () => ({ x: 0, z: 0 }),
+          heightAt: () => -1,
+        }),
+        0,
+      );
+      kit.dispose();
+    }
+  }
+});
+
+test('the decor kit draws models by weight, and turns the pieces that spin', async () => {
+  const THREE = await import('three');
+  const { createDecorKit } = await import(src('decor.js'));
+  const model = (name, extra = {}) => {
+    const holder = new THREE.Group();
+    holder.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()));
+    holder.userData = { footprint: { w: 1, d: 1 }, height: 1, water: false, name, ...extra };
+    return holder;
+  };
+  const common = model('common', { weight: 1 });
+  const rare = model('rare', { weight: 0.1 });
+  const kit = createDecorKit(
+    { visualStyle: 'low-poly' },
+    { landmark: [common, rare], prop: [], detail: [] },
+    'plain',
+  );
+  assert.equal(kit.hasModel('landmark'), true);
+  const rng = createRng(2);
+  const counts = { common: 0, rare: 0 };
+  for (let i = 0; i < 400; i++) counts[kit.spawnLandmark(rng).object.userData.name]++;
+  assert.ok(counts.rare > 5 && counts.rare < 100, JSON.stringify(counts));
+  assert.ok(counts.common > 300);
+
+  // A piece flagged `spin` is turned when its meshes are drawn; clones turn on their own.
+  const mill = new THREE.Group();
+  const sails = new THREE.Group();
+  sails.userData.spin = { axis: 'x', speed: 2 };
+  sails.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()));
+  mill.add(sails);
+  mill.userData = { footprint: { w: 1, d: 1 }, height: 1, water: false };
+  const millKit = createDecorKit({ visualStyle: 'low-poly' }, { landmark: [mill] }, 'plain');
+  const a = millKit.spawnLandmark(createRng(1)).object;
+  const b = millKit.spawnLandmark(createRng(9)).object;
+  const spinnerOf = (obj) => obj.children[0];
+  assert.equal(spinnerOf(a).rotation.x + 0, 0);
+  spinnerOf(a).children[0].onBeforeRender();
+  spinnerOf(b).children[0].onBeforeRender();
+  assert.notEqual(spinnerOf(a).rotation.x, 0);
+  assert.notEqual(spinnerOf(a).rotation.x, spinnerOf(b).rotation.x); // another phase
+  assert.equal(sails.rotation.x + 0, 0); // the source model is left alone
 });

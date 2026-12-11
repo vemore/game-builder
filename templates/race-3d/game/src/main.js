@@ -34,7 +34,8 @@ async function boot() {
   }
 
   const { values } = await loadConfig();
-  const { slots } = await loadAssetSlots();
+  // The theme id picks the dressing of the world (a recoloured world keeps its theme).
+  const { slots, theme } = await loadAssetSlots();
   const [models, sky] = await Promise.all([loadSlotModels(slots), loadSlotSky(slots, values.sky)]); // null entries when no asset is set
   const input = await createInput(document.body);
 
@@ -42,7 +43,13 @@ async function boot() {
     container: document.getElementById('stage'),
     hudRoot: document.getElementById('hud'),
     // The race is always a car, and nothing to jump over: these are not parameters.
-    values: { ...values, heroMode: 'vehicle', jumpPower: 0, gravity: 24 },
+    values: {
+      ...values,
+      ...(theme ? { theme } : {}),
+      heroMode: 'vehicle',
+      jumpPower: 0,
+      gravity: 24,
+    },
     models,
     sky,
     slotSkyUrl: slots?.sky?.url,

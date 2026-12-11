@@ -16,9 +16,15 @@
       "landmark": "Grand décor 1 (modèle 3D)",
       "landmark2": "Grand décor 2 (modèle 3D)",
       "landmark3": "Grand décor 3 (modèle 3D)",
+      "landmark4": "Grand décor 4 (modèle 3D)",
       "prop": "Petit décor 1 (modèle 3D)",
       "prop2": "Petit décor 2 (modèle 3D)",
       "prop3": "Petit décor 3 (modèle 3D)",
+      "prop4": "Petit décor 4 (modèle 3D)",
+      "detail": "Détail du sol 1 (modèle 3D)",
+      "detail2": "Détail du sol 2 (modèle 3D)",
+      "detail3": "Détail du sol 3 (modèle 3D)",
+      "detail4": "Détail du sol 4 (modèle 3D)",
       "border": "Bordure (modèle 3D)",
       "sky": "Ciel (image)"
     }
@@ -68,9 +74,15 @@
       "landmark": "Grand décor 1 (modèle 3D)",
       "landmark2": "Grand décor 2 (modèle 3D)",
       "landmark3": "Grand décor 3 (modèle 3D)",
+      "landmark4": "Grand décor 4 (modèle 3D)",
       "prop": "Petit décor 1 (modèle 3D)",
       "prop2": "Petit décor 2 (modèle 3D)",
       "prop3": "Petit décor 3 (modèle 3D)",
+      "prop4": "Petit décor 4 (modèle 3D)",
+      "detail": "Détail du sol 1 (modèle 3D)",
+      "detail2": "Détail du sol 2 (modèle 3D)",
+      "detail3": "Détail du sol 3 (modèle 3D)",
+      "detail4": "Détail du sol 4 (modèle 3D)",
       "border": "Bordure (modèle 3D)",
       "sky": "Ciel (image)"
     }

@@ -93,7 +93,7 @@ try {
         const slots = JSON.parse(
           readFileSync(join(dataDir, 'projects', project.id, 'game', 'assets.json'), 'utf8'),
         ).slots;
-        const scenery = Object.keys(slots).filter((k) => /^(landmark|prop|border)/.test(k));
+        const scenery = Object.keys(slots).filter((k) => /^(landmark|prop|detail|border)/.test(k));
 
         const errors = [];
         const page = await browser.newPage({ viewport: { width: 1024, height: 576 } });

@@ -30,6 +30,11 @@
       "kinds": ["model"]
     },
     {
+      "key": "landmark4",
+      "labelKey": "templates:explore-3d.slots.landmark4",
+      "kinds": ["model"]
+    },
+    {
       "key": "prop",
       "labelKey": "templates:explore-3d.slots.prop",
       "kinds": ["model"]
@@ -42,6 +47,31 @@
     {
       "key": "prop3",
       "labelKey": "templates:explore-3d.slots.prop3",
+      "kinds": ["model"]
+    },
+    {
+      "key": "prop4",
+      "labelKey": "templates:explore-3d.slots.prop4",
+      "kinds": ["model"]
+    },
+    {
+      "key": "detail",
+      "labelKey": "templates:explore-3d.slots.detail",
+      "kinds": ["model"]
+    },
+    {
+      "key": "detail2",
+      "labelKey": "templates:explore-3d.slots.detail2",
+      "kinds": ["model"]
+    },
+    {
+      "key": "detail3",
+      "labelKey": "templates:explore-3d.slots.detail3",
+      "kinds": ["model"]
+    },
+    {
+      "key": "detail4",
+      "labelKey": "templates:explore-3d.slots.detail4",
       "kinds": ["model"]
     },
     {

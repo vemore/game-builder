@@ -2,6 +2,8 @@
 // the land; boats and buoys of the theme float on the sea near the coast.
 import { SEA_LEVEL } from '../terrain.js';
 import { createSpotFinder, placeCollectibles, placeDecor, discSampler } from './spots.js';
+import { dressIsland } from './island-dress.js';
+import { gaussian } from './dress-kit.js';
 
 export function buildIsland(ctx) {
   const { values, radius, heightAt, rng, kit, obstacles, root } = ctx;
@@ -20,15 +22,36 @@ export function buildIsland(ctx) {
     }
   }
 
-  const find = createSpotFinder({
-    heightAt,
-    obstacles,
-    spawn,
-    sample: discSampler(radius * 0.86),
-    rng,
-  });
+  // The dress of the theme (GB-177): coast foam, trail, pond, camp, fields, pier... The big solid
+  // things are placed first so the models of the kit keep away from them.
+  const dressing = dressIsland(ctx, spawn);
 
-  for (let i = 0; i < values.decorCount; i++) {
+  // Trees come in groves (clumps around a few centres) with some alone in between; nothing stands
+  // on the trail.
+  const uniform = discSampler(radius * 0.86);
+  const centres = [];
+  for (let i = 0; i < dressing.groves; i++) {
+    const p = uniform(rng);
+    centres.push({ ...p, spread: 3 + rng() * 3 });
+  }
+  const sample = (random) => {
+    for (let k = 0; k < 8; k++) {
+      let p;
+      if (random() < 0.7) {
+        const c = centres[Math.floor(random() * centres.length)];
+        p = { x: c.x + gaussian(random) * c.spread, z: c.z + gaussian(random) * c.spread };
+        if (Math.hypot(p.x, p.z) > radius * 0.88) continue;
+      } else {
+        p = uniform(random);
+      }
+      if (!dressing.onTrail(p.x, p.z, 1.8)) return p;
+    }
+    return uniform(random);
+  };
+  const find = createSpotFinder({ heightAt, obstacles, spawn, sample, rng });
+
+  const landmarkCount = Math.round(values.decorCount * dressing.treeBoost);
+  for (let i = 0; i < landmarkCount; i++) {
     const item = kit.spawnLandmark(rng, { scale: 0.8 + rng() * 0.7 });
     const spot = find(0.7, Math.max(1.3, 0.5 * Math.max(item.w, item.d)));
     if (!spot) continue;
@@ -62,6 +85,8 @@ export function buildIsland(ctx) {
       }
     }
   }
+
+  dressing.finish();
 
   const { coinSpots, goalSpot } = placeCollectibles(ctx, find, {
     x: radius * 0.4,

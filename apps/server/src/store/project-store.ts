@@ -68,7 +68,7 @@ import { pickGroundSlot } from '../assets/ground-tiles';
 import { pickSkySlot } from '../assets/sky-slots';
 import { CompositeIndex } from '../assets/composite-index';
 import { pickThemeSlots } from '../assets/theme-slots';
-import { pickThemeModelSlots } from '../assets/theme-models';
+import { modelOnlyTheme, pickThemeModelSlots } from '../assets/theme-models';
 import { HeroIndex } from '../assets/hero-index';
 import { buildCodeView, buildStepDiff, listGameFiles, readGameFile } from '../code/code-view';
 import { applyEdit, planCodeEdit, revertEdit } from '../code/code-edit';
@@ -1079,7 +1079,9 @@ export class ProjectStore {
     }
     if (themeId === INVENTED_THEME_ID || !this.packs || !this.animations) return picks;
     const index = await this.packs.index();
-    const theme = index.themes.find((t) => t.id === themeId && t.style === wizard.style);
+    const theme =
+      index.themes.find((t) => t.id === themeId && t.style === wizard.style) ??
+      modelOnlyTheme(themeId, wizard.style ?? null, wanted);
     if (!theme) return picks;
     const source = {
       style: wizard.style ?? null,

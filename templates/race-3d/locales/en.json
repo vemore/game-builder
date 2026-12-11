@@ -121,9 +121,15 @@
         "landmark": "Big scenery 1 (3D model)",
         "landmark2": "Big scenery 2 (3D model)",
         "landmark3": "Big scenery 3 (3D model)",
+        "landmark4": "Big scenery 4 (3D model)",
         "prop": "Small scenery 1 (3D model)",
         "prop2": "Small scenery 2 (3D model)",
         "prop3": "Small scenery 3 (3D model)",
+        "prop4": "Small scenery 4 (3D model)",
+        "detail": "Ground detail 1 (3D model)",
+        "detail2": "Ground detail 2 (3D model)",
+        "detail3": "Ground detail 3 (3D model)",
+        "detail4": "Ground detail 4 (3D model)",
         "border": "Border (3D model)",
         "sky": "Sky (picture)"
       }

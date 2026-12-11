@@ -7,10 +7,23 @@ import {
   type PackEntry,
   type ThemeEntry,
 } from '@game-builder/shared';
-import { pickThemeModelSlots } from '../src/assets/theme-models';
+import { modelOnlyTheme, pickThemeModelSlots } from '../src/assets/theme-models';
 import { loadServerConfig } from '../src/config';
 
-const SLOTS = ['hero', 'landmark', 'landmark2', 'landmark3', 'prop', 'prop2', 'border', 'sky'];
+const SLOTS = [
+  'hero',
+  'landmark',
+  'landmark2',
+  'landmark3',
+  'landmark4',
+  'prop',
+  'prop2',
+  'prop4',
+  'detail',
+  'detail2',
+  'border',
+  'sky',
+];
 
 const pack = (id: string, over: Partial<PackEntry> = {}): PackEntry => ({
   id,
@@ -80,6 +93,7 @@ describe('pickThemeModelSlots (GB-117)', () => {
     model(roads.id, `${dir}floor-tile.glb`),
     model(roads.id, `${dir}traffic-light.glb`),
     model(roads.id, `${dir}construction-fence.glb`),
+    model(roads.id, `${dir}construction-barrier.glb`),
     model(roads.id, `${dir}construction-cone.glb`),
   ];
 
@@ -88,12 +102,12 @@ describe('pickThemeModelSlots (GB-117)', () => {
     expect(slots.landmark).toMatchObject({
       url: `/assets/${commercial.id}/Models/GLB%20format/building-skyscraper-a.glb`,
       assetId: `${commercial.id}/models/glb format/building-skyscraper-a`,
-      modelHeight: 16,
+      modelHeight: 13,
       credit: { source: 'https://opengameart.org/content/x', author: 'Kenney' },
     });
     expect(slots.prop?.url).toContain('traffic-light');
-    expect(slots.prop?.modelHeight).toBe(3);
-    expect(slots.border?.url).toContain('construction-fence');
+    expect(slots.prop?.modelHeight).toBe(3.2);
+    expect(slots.border?.url).toContain('construction-barrier');
     // The slots that are not scenery are left alone.
     expect(slots.hero).toBeUndefined();
     expect(slots.sky).toBeUndefined();
@@ -109,8 +123,9 @@ describe('pickThemeModelSlots (GB-117)', () => {
     const all = [...entries, ...more];
     const slots = pickThemeModelSlots(source(packs, all), ['prop', 'prop2', 'prop3']);
     expect(slots.prop?.url).toContain('traffic-light');
-    expect(slots.prop2?.url).toContain('construction-cone');
-    expect(slots.prop3?.url).toContain('dumpster');
+    expect(slots.prop2?.url).toContain('dumpster');
+    // The road kit has no more street props (the cones are details): the other kits follow.
+    expect(slots.prop3?.url).toContain(commercial.id);
     // Other worlds keep one pack per slot.
     const forest = pickThemeModelSlots(source(packs, all, { id: 'forest' }), ['prop', 'prop2']);
     expect(forest.prop?.url).toContain(commercial.id);
@@ -200,7 +215,7 @@ describe('pickThemeModelSlots (GB-117)', () => {
       ),
       SLOTS,
     );
-    expect(slots.landmark).toMatchObject({ water: true, modelHeight: 5 });
+    expect(slots.landmark).toMatchObject({ water: true, modelHeight: 5.5 });
     expect(slots.prop?.water).toBe(true);
   });
 
@@ -244,5 +259,117 @@ describe('hand-picked models exist in the library (GB-117)', () => {
       }
     }
     expect(checked).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('detail slots, assemblies and borrowed packs', () => {
+  const town = pack('kenney-fantasy-town-kit', { themes: ['town'] });
+  const nature = pack('kenney-nature-kit', { themes: ['forest'] });
+  const dirN = 'Models/GLTF format/';
+  const townEntries = [
+    'windmill',
+    'wall-block',
+    'roof-high-point',
+    'wall-door',
+    'wall-window-glass',
+    'stall-green',
+    'tree-high-round',
+    'rock-small',
+    'fence',
+  ].map((n) => model(town.id, `${dir}${n}.glb`));
+  const natureEntries = ['flower_redA', 'grass_large', 'plant_bush', 'tree_oak'].map((n) =>
+    model(nature.id, `${dirN}${n}.glb`),
+  );
+  const townSource = (extra: Partial<ThemeEntry> = {}) =>
+    source([town, nature], [...townEntries, ...natureEntries], { id: 'town', ...extra });
+
+  it('fills the detail slots with small models, each different, from several kits', () => {
+    const slots = pickThemeModelSlots(townSource(), ['detail', 'detail2', 'detail3', 'detail4']);
+    const urls = Object.values(slots).map((s) => s.url);
+    expect(urls.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(urls).size).toBe(urls.length);
+    expect(slots.detail?.modelHeight).toBeLessThan(1);
+    // The town kit gives a rock, the borrowed nature kit flowers and grass.
+    expect(urls.some((u) => u.includes(nature.id))).toBe(true);
+    expect(urls.some((u) => u.includes('rock-small'))).toBe(true);
+  });
+
+  it('assembles the windmill of the town from a tower, a roof and sails, never alone', () => {
+    const slots = pickThemeModelSlots(townSource(), ['landmark', 'landmark2', 'landmark3']);
+    const mill = Object.values(slots).find((s) => s.parts?.some((p) => p.url.includes('windmill')));
+    expect(mill).toBeDefined();
+    expect(mill!.url).toContain('wall-block');
+    expect(mill!.parts!.length).toBeGreaterThanOrEqual(5);
+    expect(mill!.parts![0]).toMatchObject({ scale: [1.7, 1.1, 1.7] });
+    const sails = mill!.parts!.find((p) => p.url.includes('windmill'))!;
+    expect(sails.spin).toEqual({ axis: 'x', speed: expect.any(Number) });
+    expect(sails.at).toHaveLength(3);
+    expect(mill!.weight).toBeLessThan(1);
+    expect(mill!.modelHeight).toBe(8);
+    // The sails are never a landmark of their own.
+    for (const s of Object.values(slots)) expect(s.url).not.toMatch(/windmill\.glb/);
+  });
+
+  it('leaves out an assembly when a piece is missing from the library', () => {
+    const noRoof = townEntries.filter((e) => !e.path.includes('roof-high-point'));
+    const slots = pickThemeModelSlots(source([town], noRoof, { id: 'town' }), [
+      'landmark',
+      'landmark2',
+    ]);
+    for (const s of Object.values(slots)) expect(s.parts).toBeUndefined();
+    expect(Object.values(slots).some((s) => s.url.includes('stall-green'))).toBe(true);
+  });
+
+  it('never searches the names of a pack for the pieces that are no scenery', () => {
+    const slots = pickThemeModelSlots(
+      source(
+        [town],
+        [
+          model(town.id, `${dir}windmill.glb`),
+          model(town.id, `${dir}watermill.glb`),
+          model(town.id, `${dir}wall-door.glb`),
+        ],
+        { id: 'town' },
+      ),
+      SLOTS,
+    );
+    expect(slots).toEqual({});
+  });
+
+  it('names details by what they are when nothing is hand-picked', () => {
+    const wild = pack('some-cartoon-kit');
+    const slots = pickThemeModelSlots(
+      source([wild], [model(wild.id, `${dir}flower-red.glb`), model(wild.id, `${dir}rock.glb`)]),
+      ['detail', 'prop'],
+    );
+    expect(slots.detail?.url).toContain('flower-red');
+    expect(slots.prop?.url).toContain('rock');
+  });
+
+  it('gives a theme without 3D pack scenery from the packs it borrows', () => {
+    const farmNature = pack('kenney-nature-kit', { themes: ['forest'] });
+    const entry = modelOnlyTheme('farm', 'cartoon-3d', ['landmark', 'detail']);
+    expect(entry).toMatchObject({ id: 'farm', dimension: '3d', packs: [] });
+    expect(modelOnlyTheme('farm', 'cartoon-3d', ['enemy', 'coin'])).toBeNull();
+    expect(modelOnlyTheme('platformer-world', 'cartoon-3d', ['landmark'])).toBeNull();
+    const slots = pickThemeModelSlots(
+      {
+        style: 'cartoon-3d',
+        theme: entry!,
+        packs: new Map([[farmNature.id, farmNature]]),
+        entries: [
+          model(farmNature.id, `${dirN}tree_oak.glb`),
+          model(farmNature.id, `${dirN}crop_pumpkin.glb`),
+          model(farmNature.id, `${dirN}cactus_short.glb`),
+        ],
+        animations: [],
+        views: ['3d'],
+      },
+      ['landmark', 'detail', 'detail2'],
+    );
+    expect(slots.landmark?.url).toContain('tree_oak');
+    // Farm details: the pumpkin, not the cactus of the desert.
+    expect(slots.detail?.url).toContain('crop_pumpkin');
+    expect(slots.detail2).toBeUndefined();
   });
 });
