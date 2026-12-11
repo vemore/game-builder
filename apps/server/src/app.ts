@@ -221,7 +221,8 @@ export async function buildApp(options: BuildAppOptions): Promise<AppContext> {
       const code = status === 404 ? 'not_found' : 'invalid_request';
       return reply.code(status).send(new HttpError(code, e.message).toBody());
     }
-    req.log.error({ err }, 'unexpected error');
+    // GB-161: name the route, so a 500 seen by a client can be matched to its cause in the log.
+    req.log.error({ err, method: req.method, url: req.url }, 'unexpected error');
     return reply.code(500).send(new HttpError('internal', 'internal error').toBody());
   });
 
