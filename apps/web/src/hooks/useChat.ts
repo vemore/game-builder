@@ -37,6 +37,8 @@ export interface ChatMessage {
   action?: ConversationMessage['action'];
   /** Client-side notice, not recorded by the server: kept when the conversation is reloaded. */
   local?: boolean;
+  /** Recorded companion notice (GB-125), as opposed to an AI answer. */
+  notice?: boolean;
 }
 
 /**
@@ -44,6 +46,18 @@ export interface ChatMessage {
  * after the recorded message that preceded it.
  */
 export function mergeLocalNotices(list: ChatMessage[], previous: ChatMessage[]): ChatMessage[] {
+  if (!previous.some((m) => m.local)) return list;
+  // GB-146: a notice may have been recorded while the list was being read; the server copy (a
+  // recorded notice the screen did not have yet) replaces the local one, one for one.
+  const seen = new Set(previous.map((m) => m.serverId).filter(Boolean));
+  const fresh = list.filter((m) => m.notice && m.serverId && !seen.has(m.serverId));
+  previous = previous.filter((m) => {
+    if (!m.local) return true;
+    const at = fresh.findIndex((f) => f.text === m.text);
+    if (at < 0) return true;
+    fresh.splice(at, 1);
+    return false;
+  });
   if (!previous.some((m) => m.local)) return list;
   const after = new Map<string | null, ChatMessage[]>();
   let anchor: string | null = null;
@@ -78,6 +92,7 @@ export function fromConversation(m: ConversationMessage, id: number): ChatMessag
     ...(m.planReport && { planReport: m.planReport }),
     ...(m.errorKey && { errorKey: m.errorKey }),
     ...(m.action && { action: m.action }),
+    ...(m.notice && { notice: true }),
   };
 }
 

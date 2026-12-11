@@ -880,7 +880,14 @@
     },
     "obstacleCount": {
       "label": "Obstacles",
-      "explain": "The more there are, the harder it is to find your way. They are trees and rocks in a meadow, cacti in the desert, asteroids in space, lamp posts and objects in a city, crates in a dungeon."
+      "explain": "The more there are, the harder it is to find your way. They are trees and rocks in a meadow, cacti in the desert, asteroids in space, lamp posts and objects in a city, crates in a dungeon.",
+      "labelWhen": {
+        "meadow": "Trees and rocks",
+        "streets": "City objects",
+        "dunes": "Cacti and rocks",
+        "space": "Asteroids",
+        "rooms": "Crates and pillars"
+      }
     },
     "pondCount": {
       "label": "Number of ponds",

@@ -578,6 +578,19 @@ describe('mergeLocalNotices', () => {
     const list = [m(10, { serverId: 'a' }), m(11, { serverId: 'b' }), m(12, { serverId: 'c' })];
     expect(mergeLocalNotices(list, previous).map((x) => x.id)).toEqual([10, 2, 11, 12]);
   });
+  it('drops a local notice the server has just recorded (GB-146)', () => {
+    const previous = [m(1, { serverId: 'a' }), m(2, { local: true, text: 'undone' })];
+    const list = [m(10, { serverId: 'a' }), m(11, { serverId: 'n', notice: true, text: 'undone' })];
+    expect(mergeLocalNotices(list, previous).map((x) => x.id)).toEqual([10, 11]);
+  });
+  it('keeps a local notice when only an older identical notice is recorded', () => {
+    const previous = [
+      m(1, { serverId: 'n', notice: true, text: 'undone' }),
+      m(2, { local: true, text: 'undone' }),
+    ];
+    const list = [m(10, { serverId: 'n', notice: true, text: 'undone' })];
+    expect(mergeLocalNotices(list, previous).map((x) => x.id)).toEqual([10, 2]);
+  });
   it('returns the server list untouched without notices', () => {
     const list = [m(10, { serverId: 'a' })];
     expect(mergeLocalNotices(list, [m(1)])).toBe(list);
