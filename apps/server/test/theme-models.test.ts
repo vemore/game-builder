@@ -99,6 +99,27 @@ describe('pickThemeModelSlots (GB-117)', () => {
     expect(slots.sky).toBeUndefined();
   });
 
+  it('GB-152: a street world takes its small things from the road kit first', () => {
+    const more = [
+      model(commercial.id, `${dir}detail-parasol-a.glb`),
+      model(roads.id, `${dir}dumpster.glb`),
+      model(suburban.id, `${dir}planter.glb`),
+    ];
+    const packs = [commercial, suburban, roads];
+    const all = [...entries, ...more];
+    const slots = pickThemeModelSlots(source(packs, all), ['prop', 'prop2', 'prop3']);
+    expect(slots.prop?.url).toContain('traffic-light');
+    expect(slots.prop2?.url).toContain('construction-cone');
+    expect(slots.prop3?.url).toContain('dumpster');
+    // Other worlds keep one pack per slot.
+    const forest = pickThemeModelSlots(source(packs, all, { id: 'forest' }), ['prop', 'prop2']);
+    expect(forest.prop?.url).toContain(commercial.id);
+    expect(forest.prop2?.url).toContain(suburban.id);
+    // Without the road kit the other packs fill the slots as before.
+    const noRoads = pickThemeModelSlots(source([commercial, suburban], all), ['prop', 'prop2']);
+    expect(noRoads.prop?.url).toContain(commercial.id);
+  });
+
   it('never uses a model twice, and takes landmarks of different packs when it can', () => {
     const slots = pickThemeModelSlots(source([commercial, suburban, roads], entries), SLOTS);
     const urls = Object.values(slots).map((s) => s.url);

@@ -838,6 +838,8 @@ export class ProjectStore {
       if (this.isGenerated(id)) {
         const slots = await this.readSlots(id);
         slots.slots[slot] = value;
+        // GB-156: a hero picked after generation may be a picture the theme put in the scenery.
+        if (slot === 'hero') await this.repickThemeSlotsTakenByHero(project, slots);
         await writeJson(join(this.gameDir(id), 'assets.json'), AssetSlotsFileSchema.parse(slots));
         nextProject = { ...project, updatedAt: this.stamp() };
       } else {
@@ -1101,6 +1103,35 @@ export class ProjectStore {
       if (ground) picks.ground = ground;
     }
     return picks;
+  }
+
+  /**
+   * GB-156: the hero of a generated game changed, so a slot the theme filled (`from: 'theme'`)
+   * with one of the hero's pictures is drawn again, without any picture the other slots already
+   * use. What the child chose is never touched. Mutates `file`.
+   */
+  private async repickThemeSlotsTakenByHero(project: Project, file: AssetSlotsFile): Promise<void> {
+    const hero = new Set(takenPaths(file));
+    if (hero.size === 0) return;
+    const clash = Object.entries(file.slots)
+      .filter(
+        ([key, v]) =>
+          key !== 'hero' &&
+          v.from === 'theme' &&
+          v.url.startsWith('/assets/') &&
+          hero.has(assetPathFromUrl(v.url)),
+      )
+      .map(([key]) => key);
+    if (clash.length === 0) return;
+    const others = Object.entries(file.slots)
+      .filter(([key, v]) => !clash.includes(key) && key !== 'hero' && v.url.startsWith('/assets/'))
+      .map(([, v]) => assetPathFromUrl(v.url));
+    const now = await this.slotPicks(project.wizard, clash, [...hero, ...others]);
+    for (const key of clash) {
+      const pick = now[key];
+      if (pick) file.slots[key] = pick;
+      else delete file.slots[key];
+    }
   }
 
   /** Write the theme and the slots it fills (keeping what the child chose) into game/assets.json. */

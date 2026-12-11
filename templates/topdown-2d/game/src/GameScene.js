@@ -41,6 +41,9 @@ const PROP_FEET = {
 };
 /** Picture of the ring along the edge of the map, by `level.border`. */
 const BORDER_SCALE = { tree: 0.8, boulder: 1, asteroid: 1, block: 0.95 };
+/** Size limits of a scenery picture, in map cells (longest side, GB-162). */
+const MIN_SCENERY_CELLS = 0.75;
+const MAX_SCENERY_CELLS = 2.5;
 const ATTACK_COOLDOWN = 0.32; // seconds between two sword swings
 const HURT_TIME = 0.25; // seconds the hero is knocked back (no control)
 const INVULNERABLE_TIME = 1.3; // seconds of blinking protection after a hit
@@ -203,7 +206,7 @@ export class GameScene extends Phaser.Scene {
         const slot = scenery[(i / 4) % scenery.length];
         const img = this.sceneryPicture(d.x, d.y, slot);
         img.setOrigin(0.5, 1).setDepth(d.y);
-        img.setScale(Math.min(30 / img.height, 36 / img.width));
+        img.setScale(this.sceneryScale(img, Math.min(30 / img.height, 36 / img.width)));
       } else {
         this.add.image(d.x, d.y, `deco_${d.kind}`).setDepth(-90);
       }
@@ -234,6 +237,23 @@ export class GameScene extends Phaser.Scene {
   sceneryKeys() {
     const s = ctx.settings;
     return DECOR_SLOTS.filter((k) => s.useLibraryArt && this.textures.exists(`art_${k}`));
+  }
+
+  /**
+   * Scale of a scenery picture (GB-162). The ground tile of the theme tells how many pixels a map
+   * cell has in the pack, so a picture of several tiles (a 3 x 3 tile house) keeps its size
+   * against the others: `cells` of `TILE` pixels on its longest side, never more than
+   * `MAX_SCENERY_CELLS` (it would hide the map) nor less than `MIN_SCENERY_CELLS`. Without a
+   * ground tile, `fit` (the picture fitted into about one cell) is used.
+   */
+  sceneryScale(img, fit) {
+    const s = ctx.settings;
+    if (!s.useLibraryArt || !this.textures.exists('art_ground')) return fit;
+    const side = this.textures.get('art_ground').getSourceImage().width;
+    const longest = Math.max(img.width, img.height);
+    if (!side || !longest) return fit;
+    const cells = Math.min(MAX_SCENERY_CELLS, Math.max(MIN_SCENERY_CELLS, longest / side));
+    return (cells * TILE) / longest;
   }
 
   /** A scenery picture of the theme (animated when the slot has an animation). */
@@ -332,13 +352,19 @@ export class GameScene extends Phaser.Scene {
         .setScale(p.kind === 'tree' ? 1.1 : 1)
         .setAlpha(0.8)
         .setDepth(-70);
+      let shown = null;
       if (art) {
-        const img = this.sceneryPicture(x, y, art).setOrigin(0.5, 1).setDepth(y);
-        img.setScale(Math.min(34 / img.height, 34 / img.width));
+        shown = this.sceneryPicture(x, y, art).setOrigin(0.5, 1).setDepth(y);
+        shown.setScale(this.sceneryScale(shown, Math.min(34 / shown.height, 34 / shown.width)));
       } else {
         this.add.image(x, y, p.kind).setOrigin(0.5, 1).setDepth(y);
       }
-      const [w, h] = PROP_FEET[art ? 'art' : p.kind] ?? PROP_FEET.art;
+      let [w, h] = PROP_FEET[art ? 'art' : p.kind] ?? PROP_FEET.art;
+      // A big picture (a house of several tiles) blocks more than its middle: most of its width, a low foot.
+      if (shown) {
+        w = Math.max(w, Math.round(shown.displayWidth * 0.8));
+        h = Math.max(h, Math.min(30, Math.round(shown.displayHeight * 0.25)));
+      }
       this.solids.add(this.add.zone(x - w / 2, y - h, w, h).setOrigin(0, 0));
     }
   }
