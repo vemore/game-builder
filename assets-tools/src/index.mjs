@@ -408,7 +408,7 @@ const composedPacks = [...composedByPack].map(([pack, { description, recipes, co
   // Tiles the elements are cut from: the sheet of the description, the sheets of building recipes.
   const cells = [
     ...(description ? [description.sheet.cell] : []),
-    ...(recipes?.recipes ?? []).flatMap((r) => (r.kind === 'building' ? [r.sheet.cell] : [])),
+    ...(recipes?.recipes ?? []).flatMap((r) => (r.kind !== 'character' ? [r.sheet.cell] : [])),
   ];
   return {
     pack,

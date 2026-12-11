@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "pack": "kenney-rpg-urban-pack",
+  "notes": "Buildings of Tilemap/tilemap_packed.png (16 px, no margin) seen from the front: a flat roof (9-slice of tiles) over a brick facade cut in horizontal bands of the sheet (coping, floor, cornice, ground floor), with cream windows and a door laid over. The red facade starts at pixel row 0 of the sheet and the orange one at row 64 (same bands: coping 4 px, floor 16 px, cornice 9 px, ground floor 35 px).",
+  "recipes": [
+    {
+      "kind": "facade",
+      "id": "block",
+      "name": { "fr": "Immeuble {style}", "en": "{style} block" },
+      "roles": ["decor"],
+      "tags": ["building", "city", "facade"],
+      "direction": "front",
+      "ownTheme": true,
+      "sheet": {
+        "path": "Tilemap/tilemap_packed.png",
+        "cell": 16,
+        "pitch": 16,
+        "sha256": "305e71fa778444a0858c33988d45a6b79ea923f500f96079f4378347cf6ad389"
+      },
+      "styles": [
+        {
+          "id": "red",
+          "name": { "fr": "rouge", "en": "red-brick" },
+          "tags": ["red", "brick"],
+          "roofTop": { "left": [8, 3], "mid": [9, 3], "right": [10, 3] },
+          "roofMiddle": { "left": [8, 4], "mid": [9, 4], "right": [10, 4] },
+          "roofBottom": { "left": [8, 5], "mid": [9, 5], "right": [10, 5] },
+          "top": { "y": 0, "h": 4, "left": 17, "mid": 18, "right": 19 },
+          "floor": { "y": 4, "h": 16, "left": 17, "mid": 18, "right": 19 },
+          "cornice": { "y": 20, "h": 9, "left": 17, "mid": 18, "right": 19 },
+          "ground": { "y": 29, "h": 35, "left": 17, "mid": 18, "right": 19 },
+          "window": [13, 13],
+          "groundWindowDy": 14,
+          "doorLift": 5,
+          "door": [[15, 10]]
+        },
+        {
+          "id": "orange",
+          "name": { "fr": "orange", "en": "orange-brick" },
+          "tags": ["orange", "brick"],
+          "roofTop": { "left": [0, 3], "mid": [1, 3], "right": [2, 3] },
+          "roofMiddle": { "left": [0, 4], "mid": [1, 4], "right": [2, 4] },
+          "roofBottom": { "left": [0, 5], "mid": [1, 5], "right": [2, 5] },
+          "top": { "y": 64, "h": 4, "left": 17, "mid": 18, "right": 19 },
+          "floor": { "y": 68, "h": 16, "left": 17, "mid": 18, "right": 19 },
+          "cornice": { "y": 84, "h": 9, "left": 17, "mid": 18, "right": 19 },
+          "ground": { "y": 93, "h": 35, "left": 17, "mid": 18, "right": 19 },
+          "window": [13, 13],
+          "groundWindowDy": 14,
+          "doorLift": 5,
+          "door": [[14, 10]]
+        },
+        {
+          "id": "red-arch",
+          "name": { "fr": "rouge à arcades", "en": "red arched" },
+          "tags": ["red", "brick", "arched"],
+          "roofTop": { "left": [8, 3], "mid": [9, 3], "right": [10, 3] },
+          "roofMiddle": { "left": [8, 4], "mid": [9, 4], "right": [10, 4] },
+          "roofBottom": { "left": [8, 5], "mid": [9, 5], "right": [10, 5] },
+          "top": { "y": 0, "h": 4, "left": 17, "mid": 18, "right": 19 },
+          "floor": { "y": 4, "h": 16, "left": 17, "mid": 18, "right": 19 },
+          "cornice": { "y": 20, "h": 9, "left": 17, "mid": 18, "right": 19 },
+          "ground": { "y": 29, "h": 35, "left": 17, "mid": 18, "right": 19 },
+          "window": [12, 12],
+          "groundWindowDy": 14,
+          "doorLift": 5,
+          "door": [[14, 10]]
+        },
+        {
+          "id": "orange-arch",
+          "name": { "fr": "orange à arcades", "en": "orange arched" },
+          "tags": ["orange", "brick", "arched"],
+          "roofTop": { "left": [0, 3], "mid": [1, 3], "right": [2, 3] },
+          "roofMiddle": { "left": [0, 4], "mid": [1, 4], "right": [2, 4] },
+          "roofBottom": { "left": [0, 5], "mid": [1, 5], "right": [2, 5] },
+          "top": { "y": 64, "h": 4, "left": 17, "mid": 18, "right": 19 },
+          "floor": { "y": 68, "h": 16, "left": 17, "mid": 18, "right": 19 },
+          "cornice": { "y": 84, "h": 9, "left": 17, "mid": 18, "right": 19 },
+          "ground": { "y": 93, "h": 35, "left": 17, "mid": 18, "right": 19 },
+          "window": [12, 12],
+          "groundWindowDy": 14,
+          "doorLift": 5,
+          "door": [[15, 10]]
+        }
+      ],
+      "sizes": [
+        { "w": 5, "floors": 1 },
+        { "w": 7, "floors": 1 },
+        { "w": 5, "floors": 2 },
+        { "w": 7, "floors": 2 }
+      ]
+    }
+  ]
+}

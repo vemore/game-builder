@@ -1,7 +1,7 @@
 {
   "version": 1,
   "pack": "kenney-shape-characters",
-  "notes": "Characters put together from the loose parts of PNG/Default: a coloured body, a face and two hands. {b} is the body file of the colour variant and {h} its hand files (the yellow hands are named hand_yellow_*), so the body and the hands always share a colour; the faces are neutral. The left hand is the right one mirrored.",
+  "notes": "Characters put together from the loose parts of PNG/Default: a coloured body, a face and two hands. {b} is the body file of the colour variant and {h} its hand files (the yellow hands are named hand_yellow_*), so the body and the hands always share a colour; the faces are neutral. The left hand is the right one mirrored. {face} is the face file and {hp} the pose of the hands, so a shape has a second look per colour (another face and another hand pose: a determined square with rock hands, a joyful circle with open hands...). The named layers (body, hand-l, hand-r) are what the `poses.walk` steps move: the shape hops, a hand rising in turns.",
   "recipes": [
     {
       "kind": "character",
@@ -14,53 +14,91 @@
         {
           "id": "red",
           "color": { "fr": "rouge", "en": "red" },
-          "tokens": { "b": "red_body", "h": "red_hand" }
+          "tokens": { "b": "red_body", "h": "red_hand", "face": "face_a", "hp": "open" }
         },
         {
           "id": "blue",
           "color": { "fr": "bleu", "en": "blue" },
-          "tokens": { "b": "blue_body", "h": "blue_hand" }
+          "tokens": { "b": "blue_body", "h": "blue_hand", "face": "face_a", "hp": "open" }
         },
         {
           "id": "green",
           "color": { "fr": "vert", "en": "green" },
-          "tokens": { "b": "green_body", "h": "green_hand" }
+          "tokens": { "b": "green_body", "h": "green_hand", "face": "face_a", "hp": "open" }
         },
         {
           "id": "pink",
           "color": { "fr": "rose", "en": "pink" },
-          "tokens": { "b": "pink_body", "h": "pink_hand" }
+          "tokens": { "b": "pink_body", "h": "pink_hand", "face": "face_a", "hp": "open" }
         },
         {
           "id": "purple",
           "color": { "fr": "violet", "en": "purple" },
-          "tokens": { "b": "purple_body", "h": "purple_hand" }
+          "tokens": { "b": "purple_body", "h": "purple_hand", "face": "face_a", "hp": "open" }
         },
         {
           "id": "yellow",
           "color": { "fr": "jaune", "en": "yellow" },
-          "tokens": { "b": "yellow_body", "h": "hand_yellow" }
+          "tokens": { "b": "yellow_body", "h": "hand_yellow", "face": "face_a", "hp": "open" }
+        },
+        {
+          "id": "red-angry",
+          "color": { "fr": "rouge furieux", "en": "red angry" },
+          "tokens": { "b": "red_body", "h": "red_hand", "face": "face_g", "hp": "rock" }
+        },
+        {
+          "id": "blue-angry",
+          "color": { "fr": "bleu furieux", "en": "blue angry" },
+          "tokens": { "b": "blue_body", "h": "blue_hand", "face": "face_g", "hp": "rock" }
+        },
+        {
+          "id": "green-angry",
+          "color": { "fr": "vert furieux", "en": "green angry" },
+          "tokens": { "b": "green_body", "h": "green_hand", "face": "face_g", "hp": "rock" }
+        },
+        {
+          "id": "pink-angry",
+          "color": { "fr": "rose furieux", "en": "pink angry" },
+          "tokens": { "b": "pink_body", "h": "pink_hand", "face": "face_g", "hp": "rock" }
+        },
+        {
+          "id": "purple-angry",
+          "color": { "fr": "violet furieux", "en": "purple angry" },
+          "tokens": { "b": "purple_body", "h": "purple_hand", "face": "face_g", "hp": "rock" }
+        },
+        {
+          "id": "yellow-angry",
+          "color": { "fr": "jaune furieux", "en": "yellow angry" },
+          "tokens": { "b": "yellow_body", "h": "hand_yellow", "face": "face_g", "hp": "rock" }
         }
       ],
       "layers": [
         { "name": "body", "file": "PNG/Default/{b}_square.png" },
         {
-          "file": "PNG/Default/{h}_open.png",
+          "file": "PNG/Default/{h}_{hp}.png",
           "pin": [0, 0.5],
-          "at": { "to": "body", "x": 1.04, "y": 0.62 }
+          "at": { "to": "body", "x": 1.04, "y": 0.62 },
+          "name": "hand-r"
         },
         {
-          "file": "PNG/Default/{h}_open.png",
+          "file": "PNG/Default/{h}_{hp}.png",
           "flipX": true,
           "pin": [1, 0.5],
-          "at": { "to": "body", "x": -0.04, "y": 0.62 }
+          "at": { "to": "body", "x": -0.04, "y": 0.62 },
+          "name": "hand-l"
         },
         {
-          "file": "PNG/Default/face_a.png",
+          "file": "PNG/Default/{face}.png",
           "pin": [0.5, 0.5],
           "at": { "to": "body", "x": 0.5, "y": 0.45 }
         }
-      ]
+      ],
+      "poses": {
+        "walk": [
+          { "body": { "dy": -10 }, "hand-l": { "dy": -8 }, "hand-r": { "dy": 10 } },
+          { "body": { "dy": -10 }, "hand-r": { "dy": -8 }, "hand-l": { "dy": 10 } }
+        ]
+      }
     },
     {
       "kind": "character",
@@ -73,53 +111,91 @@
         {
           "id": "red",
           "color": { "fr": "rouge", "en": "red" },
-          "tokens": { "b": "red_body", "h": "red_hand" }
+          "tokens": { "b": "red_body", "h": "red_hand", "face": "face_l", "hp": "thumb" }
         },
         {
           "id": "blue",
           "color": { "fr": "bleu", "en": "blue" },
-          "tokens": { "b": "blue_body", "h": "blue_hand" }
+          "tokens": { "b": "blue_body", "h": "blue_hand", "face": "face_l", "hp": "thumb" }
         },
         {
           "id": "green",
           "color": { "fr": "vert", "en": "green" },
-          "tokens": { "b": "green_body", "h": "green_hand" }
+          "tokens": { "b": "green_body", "h": "green_hand", "face": "face_l", "hp": "thumb" }
         },
         {
           "id": "pink",
           "color": { "fr": "rose", "en": "pink" },
-          "tokens": { "b": "pink_body", "h": "pink_hand" }
+          "tokens": { "b": "pink_body", "h": "pink_hand", "face": "face_l", "hp": "thumb" }
         },
         {
           "id": "purple",
           "color": { "fr": "violet", "en": "purple" },
-          "tokens": { "b": "purple_body", "h": "purple_hand" }
+          "tokens": { "b": "purple_body", "h": "purple_hand", "face": "face_l", "hp": "thumb" }
         },
         {
           "id": "yellow",
           "color": { "fr": "jaune", "en": "yellow" },
-          "tokens": { "b": "yellow_body", "h": "hand_yellow" }
+          "tokens": { "b": "yellow_body", "h": "hand_yellow", "face": "face_l", "hp": "thumb" }
+        },
+        {
+          "id": "red-joyful",
+          "color": { "fr": "rouge joyeux", "en": "red joyful" },
+          "tokens": { "b": "red_body", "h": "red_hand", "face": "face_a", "hp": "open" }
+        },
+        {
+          "id": "blue-joyful",
+          "color": { "fr": "bleu joyeux", "en": "blue joyful" },
+          "tokens": { "b": "blue_body", "h": "blue_hand", "face": "face_a", "hp": "open" }
+        },
+        {
+          "id": "green-joyful",
+          "color": { "fr": "vert joyeux", "en": "green joyful" },
+          "tokens": { "b": "green_body", "h": "green_hand", "face": "face_a", "hp": "open" }
+        },
+        {
+          "id": "pink-joyful",
+          "color": { "fr": "rose joyeux", "en": "pink joyful" },
+          "tokens": { "b": "pink_body", "h": "pink_hand", "face": "face_a", "hp": "open" }
+        },
+        {
+          "id": "purple-joyful",
+          "color": { "fr": "violet joyeux", "en": "purple joyful" },
+          "tokens": { "b": "purple_body", "h": "purple_hand", "face": "face_a", "hp": "open" }
+        },
+        {
+          "id": "yellow-joyful",
+          "color": { "fr": "jaune joyeux", "en": "yellow joyful" },
+          "tokens": { "b": "yellow_body", "h": "hand_yellow", "face": "face_a", "hp": "open" }
         }
       ],
       "layers": [
         { "name": "body", "file": "PNG/Default/{b}_circle.png" },
         {
-          "file": "PNG/Default/{h}_thumb.png",
+          "file": "PNG/Default/{h}_{hp}.png",
           "pin": [0, 0.5],
-          "at": { "to": "body", "x": 1.04, "y": 0.5 }
+          "at": { "to": "body", "x": 1.04, "y": 0.5 },
+          "name": "hand-r"
         },
         {
-          "file": "PNG/Default/{h}_thumb.png",
+          "file": "PNG/Default/{h}_{hp}.png",
           "flipX": true,
           "pin": [1, 0.5],
-          "at": { "to": "body", "x": -0.04, "y": 0.5 }
+          "at": { "to": "body", "x": -0.04, "y": 0.5 },
+          "name": "hand-l"
         },
         {
-          "file": "PNG/Default/face_l.png",
+          "file": "PNG/Default/{face}.png",
           "pin": [0.5, 0.5],
           "at": { "to": "body", "x": 0.5, "y": 0.47 }
         }
-      ]
+      ],
+      "poses": {
+        "walk": [
+          { "body": { "dy": -10 }, "hand-l": { "dy": -8 }, "hand-r": { "dy": 10 } },
+          { "body": { "dy": -10 }, "hand-r": { "dy": -8 }, "hand-l": { "dy": 10 } }
+        ]
+      }
     },
     {
       "kind": "character",
@@ -132,53 +208,91 @@
         {
           "id": "red",
           "color": { "fr": "rouge", "en": "red" },
-          "tokens": { "b": "red_body", "h": "red_hand" }
+          "tokens": { "b": "red_body", "h": "red_hand", "face": "face_c", "hp": "peace" }
         },
         {
           "id": "blue",
           "color": { "fr": "bleu", "en": "blue" },
-          "tokens": { "b": "blue_body", "h": "blue_hand" }
+          "tokens": { "b": "blue_body", "h": "blue_hand", "face": "face_c", "hp": "peace" }
         },
         {
           "id": "green",
           "color": { "fr": "vert", "en": "green" },
-          "tokens": { "b": "green_body", "h": "green_hand" }
+          "tokens": { "b": "green_body", "h": "green_hand", "face": "face_c", "hp": "peace" }
         },
         {
           "id": "pink",
           "color": { "fr": "rose", "en": "pink" },
-          "tokens": { "b": "pink_body", "h": "pink_hand" }
+          "tokens": { "b": "pink_body", "h": "pink_hand", "face": "face_c", "hp": "peace" }
         },
         {
           "id": "purple",
           "color": { "fr": "violet", "en": "purple" },
-          "tokens": { "b": "purple_body", "h": "purple_hand" }
+          "tokens": { "b": "purple_body", "h": "purple_hand", "face": "face_c", "hp": "peace" }
         },
         {
           "id": "yellow",
           "color": { "fr": "jaune", "en": "yellow" },
-          "tokens": { "b": "yellow_body", "h": "hand_yellow" }
+          "tokens": { "b": "yellow_body", "h": "hand_yellow", "face": "face_c", "hp": "peace" }
+        },
+        {
+          "id": "red-smug",
+          "color": { "fr": "rouge narquois", "en": "red smug" },
+          "tokens": { "b": "red_body", "h": "red_hand", "face": "face_e", "hp": "point" }
+        },
+        {
+          "id": "blue-smug",
+          "color": { "fr": "bleu narquois", "en": "blue smug" },
+          "tokens": { "b": "blue_body", "h": "blue_hand", "face": "face_e", "hp": "point" }
+        },
+        {
+          "id": "green-smug",
+          "color": { "fr": "vert narquois", "en": "green smug" },
+          "tokens": { "b": "green_body", "h": "green_hand", "face": "face_e", "hp": "point" }
+        },
+        {
+          "id": "pink-smug",
+          "color": { "fr": "rose narquois", "en": "pink smug" },
+          "tokens": { "b": "pink_body", "h": "pink_hand", "face": "face_e", "hp": "point" }
+        },
+        {
+          "id": "purple-smug",
+          "color": { "fr": "violet narquois", "en": "purple smug" },
+          "tokens": { "b": "purple_body", "h": "purple_hand", "face": "face_e", "hp": "point" }
+        },
+        {
+          "id": "yellow-smug",
+          "color": { "fr": "jaune narquois", "en": "yellow smug" },
+          "tokens": { "b": "yellow_body", "h": "hand_yellow", "face": "face_e", "hp": "point" }
         }
       ],
       "layers": [
         { "name": "body", "file": "PNG/Default/{b}_squircle.png" },
         {
-          "file": "PNG/Default/{h}_peace.png",
+          "file": "PNG/Default/{h}_{hp}.png",
           "pin": [0, 0.5],
-          "at": { "to": "body", "x": 1.03, "y": 0.4 }
+          "at": { "to": "body", "x": 1.03, "y": 0.4 },
+          "name": "hand-r"
         },
         {
-          "file": "PNG/Default/{h}_peace.png",
+          "file": "PNG/Default/{h}_{hp}.png",
           "flipX": true,
           "pin": [1, 0.5],
-          "at": { "to": "body", "x": -0.03, "y": 0.4 }
+          "at": { "to": "body", "x": -0.03, "y": 0.4 },
+          "name": "hand-l"
         },
         {
-          "file": "PNG/Default/face_c.png",
+          "file": "PNG/Default/{face}.png",
           "pin": [0.5, 0.5],
           "at": { "to": "body", "x": 0.5, "y": 0.45 }
         }
-      ]
+      ],
+      "poses": {
+        "walk": [
+          { "body": { "dy": -10 }, "hand-l": { "dy": -8 }, "hand-r": { "dy": 10 } },
+          { "body": { "dy": -10 }, "hand-r": { "dy": -8 }, "hand-l": { "dy": 10 } }
+        ]
+      }
     },
     {
       "kind": "character",
@@ -191,53 +305,91 @@
         {
           "id": "red",
           "color": { "fr": "rouge", "en": "red" },
-          "tokens": { "b": "red_body", "h": "red_hand" }
+          "tokens": { "b": "red_body", "h": "red_hand", "face": "face_f", "hp": "closed" }
         },
         {
           "id": "blue",
           "color": { "fr": "bleu", "en": "blue" },
-          "tokens": { "b": "blue_body", "h": "blue_hand" }
+          "tokens": { "b": "blue_body", "h": "blue_hand", "face": "face_f", "hp": "closed" }
         },
         {
           "id": "green",
           "color": { "fr": "vert", "en": "green" },
-          "tokens": { "b": "green_body", "h": "green_hand" }
+          "tokens": { "b": "green_body", "h": "green_hand", "face": "face_f", "hp": "closed" }
         },
         {
           "id": "pink",
           "color": { "fr": "rose", "en": "pink" },
-          "tokens": { "b": "pink_body", "h": "pink_hand" }
+          "tokens": { "b": "pink_body", "h": "pink_hand", "face": "face_f", "hp": "closed" }
         },
         {
           "id": "purple",
           "color": { "fr": "violet", "en": "purple" },
-          "tokens": { "b": "purple_body", "h": "purple_hand" }
+          "tokens": { "b": "purple_body", "h": "purple_hand", "face": "face_f", "hp": "closed" }
         },
         {
           "id": "yellow",
           "color": { "fr": "jaune", "en": "yellow" },
-          "tokens": { "b": "yellow_body", "h": "hand_yellow" }
+          "tokens": { "b": "yellow_body", "h": "hand_yellow", "face": "face_f", "hp": "closed" }
+        },
+        {
+          "id": "red-dazed",
+          "color": { "fr": "rouge étourdi", "en": "red dazed" },
+          "tokens": { "b": "red_body", "h": "red_hand", "face": "face_j", "hp": "thumb" }
+        },
+        {
+          "id": "blue-dazed",
+          "color": { "fr": "bleu étourdi", "en": "blue dazed" },
+          "tokens": { "b": "blue_body", "h": "blue_hand", "face": "face_j", "hp": "thumb" }
+        },
+        {
+          "id": "green-dazed",
+          "color": { "fr": "vert étourdi", "en": "green dazed" },
+          "tokens": { "b": "green_body", "h": "green_hand", "face": "face_j", "hp": "thumb" }
+        },
+        {
+          "id": "pink-dazed",
+          "color": { "fr": "rose étourdi", "en": "pink dazed" },
+          "tokens": { "b": "pink_body", "h": "pink_hand", "face": "face_j", "hp": "thumb" }
+        },
+        {
+          "id": "purple-dazed",
+          "color": { "fr": "violet étourdi", "en": "purple dazed" },
+          "tokens": { "b": "purple_body", "h": "purple_hand", "face": "face_j", "hp": "thumb" }
+        },
+        {
+          "id": "yellow-dazed",
+          "color": { "fr": "jaune étourdi", "en": "yellow dazed" },
+          "tokens": { "b": "yellow_body", "h": "hand_yellow", "face": "face_j", "hp": "thumb" }
         }
       ],
       "layers": [
         { "name": "body", "file": "PNG/Default/{b}_rhombus.png" },
         {
-          "file": "PNG/Default/{h}_closed.png",
+          "file": "PNG/Default/{h}_{hp}.png",
           "pin": [0.2, 0.5],
-          "at": { "to": "body", "x": 0.98, "y": 0.62 }
+          "at": { "to": "body", "x": 0.98, "y": 0.62 },
+          "name": "hand-r"
         },
         {
-          "file": "PNG/Default/{h}_closed.png",
+          "file": "PNG/Default/{h}_{hp}.png",
           "flipX": true,
           "pin": [0.8, 0.5],
-          "at": { "to": "body", "x": 0.02, "y": 0.62 }
+          "at": { "to": "body", "x": 0.02, "y": 0.62 },
+          "name": "hand-l"
         },
         {
-          "file": "PNG/Default/face_f.png",
+          "file": "PNG/Default/{face}.png",
           "pin": [0.5, 0.5],
           "at": { "to": "body", "x": 0.5, "y": 0.5 }
         }
-      ]
+      ],
+      "poses": {
+        "walk": [
+          { "body": { "dy": -10 }, "hand-l": { "dy": -8 }, "hand-r": { "dy": 10 } },
+          { "body": { "dy": -10 }, "hand-r": { "dy": -8 }, "hand-l": { "dy": 10 } }
+        ]
+      }
     }
   ]
 }

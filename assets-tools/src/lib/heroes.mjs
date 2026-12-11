@@ -654,7 +654,7 @@ const MODEL_SOURCES = [
  * Build the hero index from manifest-like entries.
  * @param {Array<{path:string,library:string,source:string,author?:string,width?:number,height?:number,kind:string}>} entries
  * @param {(relPath: string) => boolean} fileExists whether a file (a pack preview) exists
- * @param {Array<{pack: string, pixelArt: boolean, views?: string[], elements: Array<{element: object, path: string, width: number, height: number}>}>} composites
+ * @param {Array<{pack: string, pixelArt: boolean, views?: string[], elements: Array<{element: object, path: string, width: number, height: number, frames?: {walk?: Array<{path: string}>}}>}>} composites
  *   assembled composed elements (GB-100): the ones with the `hero` role looking the right way become
  *   heroes. Their views (GB-139): the `views` of the element, else the play views of the pack
  *   (`views`, `side` and `topdown` only), else `topdown`.
@@ -783,7 +783,14 @@ export function buildHeroes(entries, fileExists = () => false, composites = []) 
         name: element.name,
         tags: [...new Set(['2d', ...element.tags])],
         image: m.path,
-        frames: { idle: [m.path] },
+        // A composed character may come with the poses of a walk (GB-164): each step, then the
+        // standing picture, so the legs swing from one side to the other through the neutral pose.
+        frames: {
+          idle: [m.path],
+          ...(m.frames?.walk?.length
+            ? { walk: m.frames.walk.flatMap((f) => [f.path, m.path]) }
+            : {}),
+        },
         facing: compositeHeroFacing(effectiveDirection(element)),
         ...(pixelArt ? { pixelArt: true } : {}),
         width: m.width,

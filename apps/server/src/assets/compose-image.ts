@@ -89,13 +89,8 @@ export function assembleComposite(
   return trimToPng(canvas, width, height, options.flipX);
 }
 
-/** Crops the rows and columns that are entirely transparent, optionally mirrors, encodes. */
-function trimToPng(
-  canvas: Uint8Array,
-  width: number,
-  height: number,
-  flipX: boolean | undefined,
-): Assembled {
+/** Smallest box holding every visible pixel of a canvas, or null for an empty one. */
+function visibleBox(canvas: Uint8Array, width: number, height: number): Box | null {
   let minX = width;
   let minY = height;
   let maxX = -1;
@@ -109,7 +104,26 @@ function trimToPng(
       if (y > maxY) maxY = y;
     }
   }
-  if (maxX < 0) throw new ComposeError('nothing visible once assembled');
+  return maxX < 0 ? null : { minX, minY, maxX, maxY };
+}
+
+interface Box {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
+/** Crops the rows and columns that are entirely transparent, optionally mirrors, encodes. */
+function trimToPng(
+  canvas: Uint8Array,
+  width: number,
+  height: number,
+  flipX: boolean | undefined,
+  box: Box | null = visibleBox(canvas, width, height),
+): Assembled {
+  if (!box) throw new ComposeError('nothing visible once assembled');
+  const { minX, minY, maxX, maxY } = box;
   const outW = maxX - minX + 1;
   const outH = maxY - minY + 1;
   const png = new PNG({ width: outW, height: outH });
@@ -142,22 +156,58 @@ export interface PlacedImage {
  * `ComposeError` for no piece or nothing visible.
  */
 export function assembleLayers(layers: readonly PlacedImage[]): Assembled {
-  if (!layers.length) throw new ComposeError('no layer');
+  return assembleLayerFrames([layers])[0]!;
+}
+
+/**
+ * Assembles several poses of one character (GB-164: a standing picture and the steps of a walk)
+ * on one common canvas: every pose is painted like `assembleLayers` would, then all of them are
+ * cropped to the same box (the union of what is visible in any pose), so the pictures have the
+ * same size and the same origin and a game can swap them without the character jumping.
+ */
+export function assembleLayerFrames(frames: readonly (readonly PlacedImage[])[]): Assembled[] {
+  if (!frames.length || frames.some((f) => !f.length)) throw new ComposeError('no layer');
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  for (const l of layers) {
-    minX = Math.min(minX, l.x);
-    minY = Math.min(minY, l.y);
-    maxX = Math.max(maxX, l.x + l.image.width);
-    maxY = Math.max(maxY, l.y + l.image.height);
+  for (const layers of frames) {
+    for (const l of layers) {
+      minX = Math.min(minX, l.x);
+      minY = Math.min(minY, l.y);
+      maxX = Math.max(maxX, l.x + l.image.width);
+      maxY = Math.max(maxY, l.y + l.image.height);
+    }
   }
   const width = maxX - minX;
   const height = maxY - minY;
   if (width > MAX_SIDE || height > MAX_SIDE) {
     throw new ComposeError(`assembled picture of ${width}x${height} is too large`);
   }
+  const canvases = frames.map((layers) => paintLayers(layers, minX, minY, width, height));
+  let box: Box | null = null;
+  for (const canvas of canvases) {
+    const b = visibleBox(canvas, width, height);
+    if (!b) continue;
+    box = box
+      ? {
+          minX: Math.min(box.minX, b.minX),
+          minY: Math.min(box.minY, b.minY),
+          maxX: Math.max(box.maxX, b.maxX),
+          maxY: Math.max(box.maxY, b.maxY),
+        }
+      : b;
+  }
+  return canvases.map((canvas) => trimToPng(canvas, width, height, false, box));
+}
+
+function paintLayers(
+  layers: readonly PlacedImage[],
+  minX: number,
+  minY: number,
+  width: number,
+  height: number,
+): Uint8Array {
   const canvas = new Uint8Array(width * height * 4);
   for (const l of layers) {
     const { image } = l;
@@ -185,7 +235,7 @@ export function assembleLayers(layers: readonly PlacedImage[]): Assembled {
       }
     }
   }
-  return trimToPng(canvas, width, height, false);
+  return canvas;
 }
 
 // --- Candidates -------------------------------------------------------------------------------

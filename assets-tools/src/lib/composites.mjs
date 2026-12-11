@@ -12,6 +12,7 @@ import {
   RecipeFileSchema,
   expandBuilding,
   expandCharacter,
+  expandFacade,
   placeLayers,
 } from '../../../packages/shared/src/composite-recipes.ts';
 
@@ -86,7 +87,7 @@ export function loadCompositeDescriptions({ root, curatedDir, packs, warn = cons
 
 /**
  * The recipes to use (GB-136, GB-137), by pack id: `recipesDir/<pack>.json`, committed. A file
- * that is invalid is ignored with a warning; a building recipe whose sheet is not the installed
+ * that is invalid is ignored with a warning; a building or facade recipe whose sheet is not the installed
  * one (missing, or another sha256) is dropped with a warning, the other recipes stay.
  * @param {{root: string, recipesDir: string, packs: Iterable<string>, warn?: (msg: string) => void}} o
  * @returns {Map<string, import('../../../packages/shared/src/composite-recipes.ts').RecipeFile>}
@@ -108,7 +109,7 @@ export function loadRecipeFiles({ root, recipesDir, packs, warn = console.warn }
       continue;
     }
     const recipes = parsed.data.recipes.filter((r) => {
-      if (r.kind !== 'building') return true;
+      if (r.kind === 'character') return true;
       const sheet = path.join(root, pack, r.sheet.path);
       if (!fs.existsSync(sheet) || sha256(fs.readFileSync(sheet)) !== r.sheet.sha256) {
         warn(`${file}: recipe ${r.id}: sheet ${r.sheet.path} missing or changed, recipe ignored`);
@@ -123,7 +124,7 @@ export function loadRecipeFiles({ root, recipesDir, packs, warn = console.warn }
 
 /**
  * Assembles the pictures of the recipes of a pack: characters from loose files placed by anchors,
- * buildings from tiles of a sheet. Same return shape as the sheet elements of `assemblePack`
+ * buildings and facades from tiles of a sheet. Same return shape as the sheet elements of `assemblePack`
  * (the element has no `parts` for a character). An element that cannot be assembled (a missing
  * file, nothing visible) is left out with a warning.
  */
@@ -145,21 +146,36 @@ function assembleRecipes({ root, pack, recipes, compose, warn, write, taken }) {
   };
   for (const recipe of recipes.recipes) {
     if (recipe.kind === 'character') {
-      for (const { element, layers } of expandCharacter(recipe)) {
+      for (const { element, layers, walk } of expandCharacter(recipe)) {
         if (!free(element.id)) continue;
         try {
-          const placed = placeLayers(layers, image);
-          const art = compose.assembleLayers(
-            placed.map((l) => ({ image: image(l.file), x: l.x, y: l.y, flipX: l.flipX })),
+          // The standing picture first, then the poses of the walk, all on one canvas (GB-164).
+          const poses = [{}, ...walk];
+          const arts = compose.assembleLayerFrames(
+            poses.map((shifts) =>
+              placeLayers(layers, image, shifts).map((l) => ({
+                image: image(l.file),
+                x: l.x,
+                y: l.y,
+                flipX: l.flipX,
+              })),
+            ),
           );
-          made.push({ element, ...write(element.id, art) });
+          const frames = arts.slice(1).map((art, i) => write(`${element.id}-walk${i + 1}`, art));
+          made.push({
+            element,
+            ...write(element.id, arts[0]),
+            ...(frames.length ? { frames: { walk: frames } } : {}),
+          });
         } catch (e) {
           warn(`${pack}/${element.id}: not assembled, left out (${e.message})`);
         }
       }
     } else {
       const sheet = image(recipe.sheet.path);
-      for (const { element, parts } of expandBuilding(recipe)) {
+      for (const { element, parts } of recipe.kind === 'facade'
+        ? expandFacade(recipe)
+        : expandBuilding(recipe)) {
         if (!free(element.id)) continue;
         try {
           const art = compose.assembleComposite(sheet, parts, { keyColor: recipe.sheet.keyColor });
@@ -181,7 +197,7 @@ function assembleRecipes({ root, pack, recipes, compose, warn, write, taken }) {
  * Elements of the recipes come first (a house or a character is a better first pick for a theme
  * slot than a tree: the order is the order of preference of `compositeRoleItems`), then those of
  * the sheet description (an id already taken is left out).
- * @param {{root: string, pack: string, description: object | undefined, recipes?: object | undefined, compose: {readSheet: Function, assembleComposite: Function, assembleLayers: Function}, warn?: (msg: string) => void}} o
+ * @param {{root: string, pack: string, description: object | undefined, recipes?: object | undefined, compose: {readSheet: Function, assembleComposite: Function, assembleLayers: Function, assembleLayerFrames: Function}, warn?: (msg: string) => void}} o
  * @returns {Array<{element: object, path: string, width: number, height: number}>} path is relative to `root`
  */
 export function assemblePack({ root, pack, description, recipes, compose, warn = console.warn }) {
