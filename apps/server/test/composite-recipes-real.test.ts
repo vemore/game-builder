@@ -6,6 +6,7 @@ import {
   RecipeFileSchema,
   expandBuilding,
   expandCharacter,
+  expandFacade,
   placeLayers,
   type RecipeFile,
 } from '@game-builder/shared';
@@ -39,7 +40,24 @@ describe('committed recipes against the installed packs', () => {
       };
 
       for (const recipe of recipes.recipes) {
-        if (recipe.kind === 'building') {
+        if (recipe.kind === 'facade') {
+          it(`${recipe.id}: describes the installed sheet and assembles every size`, () => {
+            expect(createHash('sha256').update(read(recipe.sheet.path)).digest('hex')).toBe(
+              recipe.sheet.sha256,
+            );
+            const sheet = image(recipe.sheet.path);
+            const built = expandFacade(recipe);
+            expect(built.length).toBe(recipe.styles.length * recipe.sizes.length);
+            for (const { element, parts } of built) {
+              const art = assembleComposite(sheet, parts, { keyColor: recipe.sheet.keyColor });
+              const size = /-(\d+)x(\d+)$/.exec(element.id)!;
+              // As wide as the tiles, at least a roof, a coping, a floor, a cornice and a ground floor tall.
+              expect(art.width, element.id).toBe(Number(size[1]) * recipe.sheet.cell);
+              expect(art.height, element.id).toBeGreaterThanOrEqual(32 + 4 + 25 + 35);
+              expect(art.height, element.id).toBeLessThanOrEqual(256);
+            }
+          });
+        } else if (recipe.kind === 'building') {
           it(`${recipe.id}: describes the installed sheet and assembles every size`, () => {
             expect(createHash('sha256').update(read(recipe.sheet.path)).digest('hex')).toBe(
               recipe.sheet.sha256,

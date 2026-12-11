@@ -85,7 +85,8 @@ export const CompositeElementSchema = ElementBaseSchema.extend({ parts: PartsSch
         ctx.addIssue({ code: 'custom', message: `part ${i} is outside the assembled picture` });
       }
       const key = `${p.dx},${p.dy}`;
-      if (seen.has(key)) {
+      // A curated element (a facade, GB-163) may lay a window over a wall: parts drawn in order.
+      if (el.origin !== 'curated' && seen.has(key)) {
         ctx.addIssue({ code: 'custom', message: `part ${i} has the destination of another part` });
       }
       seen.add(key);

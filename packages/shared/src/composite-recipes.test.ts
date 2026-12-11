@@ -17,8 +17,12 @@ import {
   buildingGrid,
   expandBuilding,
   expandCharacter,
+  expandFacade,
+  facadeParts,
   placeLayers,
   type BuildingStyle,
+  type FacadeRecipe,
+  type FacadeStyle,
   type RecipeFile,
 } from './composite-recipes';
 
@@ -92,6 +96,23 @@ describe('placeLayers', () => {
     ]);
   });
 
+  it('moves a named layer by a pose, and what hangs on it follows', () => {
+    const layers = [
+      { name: 'body', file: 'body.png' },
+      { file: 'eye.png', pin: [0.5, 0.5] as [number, number], at: { to: 'body', x: 0.5, y: 0.25 } },
+      { name: 'arm', file: 'arm.png', at: { x: 0, y: 0 } },
+    ];
+    const still = placeLayers(layers, sizeOf);
+    const step = placeLayers(layers, sizeOf, { body: { dy: -6 }, arm: { dx: 3, dy: 2 } });
+    expect(
+      step.map((p) => [p.x - still[0 + step.indexOf(p)]!.x, p.y - still[step.indexOf(p)]!.y]),
+    ).toEqual([
+      [0, -6],
+      [0, -6],
+      [3, 2],
+    ]);
+  });
+
   it('rejects a circle of references and an unknown target', () => {
     expect(() =>
       placeLayers(
@@ -143,6 +164,21 @@ describe('character recipes', () => {
       roles: ['hero'],
     });
     expect(out[0]!.element.tags).toContain('red');
+  });
+
+  it('expands the poses of a walk, and refuses a pose that moves an unknown layer', () => {
+    const walk = [{ body: { dy: -4 } }, { body: { dy: -4, dx: 2 } }];
+    const withPoses = CharacterRecipeSchema.parse({ ...recipe, poses: { walk } });
+    expect(expandCharacter(withPoses).map((i) => i.walk)).toEqual([walk, walk]);
+    expect(expandCharacter(recipe)[0]!.walk).toEqual([]);
+    expect(
+      CharacterRecipeSchema.safeParse({ ...recipe, poses: { walk: [{ body: {} }, { leg: {} }] } })
+        .success,
+    ).toBe(false);
+    // At least two steps for a walk.
+    expect(
+      CharacterRecipeSchema.safeParse({ ...recipe, poses: { walk: [{ body: {} }] } }).success,
+    ).toBe(false);
   });
 
   it('refuses a variant without the tokens the layers use, a bad target and a layer name twice', () => {
@@ -232,6 +268,100 @@ describe('building recipes', () => {
   });
 });
 
+describe('facade recipes', () => {
+  const band = (y: number, h: number) => ({ y, h, left: 0, mid: 1, right: 2 });
+  const facade: FacadeStyle = {
+    id: 'red',
+    name: { fr: 'rouge', en: 'red' },
+    roofTop: { left: [0, 0], mid: [1, 0], right: [2, 0] },
+    roofMiddle: { left: [0, 1], mid: [1, 1], right: [2, 1] },
+    roofBottom: { left: [0, 2], mid: [1, 2], right: [2, 2] },
+    top: band(48, 4),
+    floor: band(52, 16),
+    cornice: band(68, 9),
+    ground: band(77, 35),
+    window: [3, 0],
+    groundWindowDy: 14,
+    door: [[3, 1]],
+    doorLift: 5,
+  };
+  const sheet = { cell: 16, pitch: 16 };
+  const recipe = (sizes: FacadeRecipe['sizes']): FacadeRecipe => ({
+    kind: 'facade',
+    id: 'block',
+    name: { fr: 'Immeuble {style}', en: '{style} block' },
+    roles: ['decor'],
+    tags: ['building'],
+    sheet: { path: 'Tilemap/t.png', cell: 16, pitch: 16, sha256: 'a'.repeat(64) },
+    styles: [facade],
+    sizes,
+  });
+
+  it('stacks the roof, the coping, floors with their cornice and the ground floor, then windows and the door', () => {
+    const parts = facadeParts(facade, { w: 5, floors: 2 }, sheet);
+    const bands = parts.filter((p) => p.h !== 16 || p.y >= 48);
+    // Roof: two rows of 5 tiles; the bands start under it (32 px) and add up to 4 + 2 x 25 + 35.
+    expect(parts.slice(0, 10).map((p) => `${p.x / 16}${p.y / 16}`)).toEqual([
+      '00',
+      '10',
+      '10',
+      '10',
+      '20',
+      '02',
+      '12',
+      '12',
+      '12',
+      '22',
+    ]);
+    expect(parts.slice(0, 10).map((p) => p.dy)).toEqual([0, 0, 0, 0, 0, 16, 16, 16, 16, 16]);
+    const last = bands.filter((p) => p.y === 77 && p.dx === 0)[0]!;
+    expect(last.dy).toBe(32 + 4 + 2 * 25);
+    expect(last.h).toBe(35);
+    // Windows: columns 1 and 3 (an odd distance from the middle column 2), on both floors and
+    // on the ground floor; one door in the middle column.
+    const windows = parts.filter((p) => p.x === 48 && p.y === 0);
+    expect(windows.map((p) => [p.dx, p.dy])).toEqual([
+      [16, 36],
+      [48, 36],
+      [16, 61],
+      [48, 61],
+      [16, 86 + 14],
+      [48, 86 + 14],
+    ]);
+    const door = parts.filter((p) => p.x === 48 && p.y === 16);
+    expect(door).toHaveLength(1);
+    // The door stands 5 px above the bottom of the picture (32 + 4 + 50 + 35 = 121).
+    expect([door[0]!.dx, door[0]!.dy]).toEqual([32, 121 - 5 - 16]);
+  });
+
+  it('expands to one element per style and size, with the floors in the id, tags and group', () => {
+    const out = expandFacade(
+      recipe([
+        { w: 5, floors: 1 },
+        { w: 5, floors: 2, roofRows: 3 },
+      ]),
+    );
+    expect(out.map((o) => o.element.id)).toEqual(['block-red-5x1', 'block-red-5x2']);
+    expect(out.map((o) => o.element.group)).toEqual(['block-red', 'block-red']);
+    expect(out[1]!.element.tags).toEqual(expect.arrayContaining(['building', 'red', 'w5', 'f2']));
+    expect(out[0]!.element.name).toEqual({ fr: 'Immeuble rouge 5x1', en: 'Red block 5x1' });
+    for (const o of out) {
+      expect(
+        CompositeElementSchema.safeParse({ ...o.element, parts: o.parts }).success,
+        o.element.id,
+      ).toBe(true);
+    }
+  });
+
+  it('refuses an even width and a size that needs more parts than a picture may hold', () => {
+    const file = (sizes: FacadeRecipe['sizes']) =>
+      RecipeFileSchema.safeParse({ version: 1, pack: 'p', recipes: [recipe(sizes)] }).success;
+    expect(file([{ w: 7, floors: 2 }])).toBe(true);
+    expect(file([{ w: 6, floors: 1 }])).toBe(false);
+    expect(file([{ w: 11, floors: 3, roofRows: 4 }])).toBe(false);
+  });
+});
+
 describe('what the theme slots and the hero picker take from recipes', () => {
   const asIndexed = (e: { id: string }) => ({ ...e, path: `pack/_composed/${e.id}.png` });
 
@@ -280,7 +410,10 @@ describe('committed recipes (assets-tools/recipes)', () => {
           for (const token of ['c', 'b', 'h']) {
             const value = variant.tokens[token];
             if (value === undefined) continue;
-            expect(value, `${recipe.id}/${variant.id}/${token}`).toContain(variant.id);
+            // A second look of a colour (`red-grumpy`, GB-164) keeps the colour of its first one.
+            expect(value, `${recipe.id}/${variant.id}/${token}`).toContain(
+              variant.id.split('-')[0]!,
+            );
             checked++;
           }
         }

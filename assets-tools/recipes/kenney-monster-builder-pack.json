@@ -1,7 +1,7 @@
 {
   "version": 1,
   "pack": "kenney-monster-builder-pack",
-  "notes": "Monsters put together from the loose parts of PNG/Default. Every layer that has a colour takes its file from the {c} token of the colour variant, so a monster never mixes colour families (eyes, mouths and noses are neutral). Arms and legs are drawn for the right side, the left ones are mirrored; their shoulder / hip ball is the pin.",
+  "notes": "Monsters put together from the loose parts of PNG/Default. Every layer that has a colour takes its file from the {c} token of the colour variant, so a monster never mixes colour families (eyes, mouths and noses are neutral). Arms and legs are drawn for the right side, the left ones are mirrored; their shoulder / hip ball is the pin. Eyes and mouths are tokens ({eye}, {mouth}, {nose}) so a design has a second look per colour (a grumpy block, a surprised cyclops...): only eyes with a white background and open mouths are used for the second looks, so they read on every body colour. The named layers (body, arm-l, arm-r, leg-l, leg-r) are what the `poses.walk` steps move: the body bobs, the legs and arms swing in turns, so the hero has a walk animation (the standing picture is the idle one).",
   "recipes": [
     {
       "kind": "character",
@@ -11,35 +11,93 @@
       "tags": ["monster", "character", "cartoon", "cute"],
       "direction": "front",
       "variants": [
-        { "id": "red", "color": { "fr": "rouge", "en": "red" }, "tokens": { "c": "red" } },
-        { "id": "blue", "color": { "fr": "bleu", "en": "blue" }, "tokens": { "c": "blue" } },
-        { "id": "green", "color": { "fr": "vert", "en": "green" }, "tokens": { "c": "green" } },
-        { "id": "yellow", "color": { "fr": "jaune", "en": "yellow" }, "tokens": { "c": "yellow" } },
-        { "id": "dark", "color": { "fr": "brun", "en": "brown" }, "tokens": { "c": "dark" } },
-        { "id": "white", "color": { "fr": "blanc", "en": "white" }, "tokens": { "c": "white" } }
+        {
+          "id": "red",
+          "color": { "fr": "rouge", "en": "red" },
+          "tokens": { "c": "red", "eye": "eye_human", "mouth": "mouthA" }
+        },
+        {
+          "id": "blue",
+          "color": { "fr": "bleu", "en": "blue" },
+          "tokens": { "c": "blue", "eye": "eye_human", "mouth": "mouthA" }
+        },
+        {
+          "id": "green",
+          "color": { "fr": "vert", "en": "green" },
+          "tokens": { "c": "green", "eye": "eye_human", "mouth": "mouthA" }
+        },
+        {
+          "id": "yellow",
+          "color": { "fr": "jaune", "en": "yellow" },
+          "tokens": { "c": "yellow", "eye": "eye_human", "mouth": "mouthA" }
+        },
+        {
+          "id": "dark",
+          "color": { "fr": "brun", "en": "brown" },
+          "tokens": { "c": "dark", "eye": "eye_human", "mouth": "mouthA" }
+        },
+        {
+          "id": "white",
+          "color": { "fr": "blanc", "en": "white" },
+          "tokens": { "c": "white", "eye": "eye_human", "mouth": "mouthA" }
+        },
+        {
+          "id": "red-grumpy",
+          "color": { "fr": "rouge fâché", "en": "red grumpy" },
+          "tokens": { "c": "red", "eye": "eye_angry_red", "mouth": "mouthC" }
+        },
+        {
+          "id": "blue-grumpy",
+          "color": { "fr": "bleu fâché", "en": "blue grumpy" },
+          "tokens": { "c": "blue", "eye": "eye_angry_red", "mouth": "mouthC" }
+        },
+        {
+          "id": "green-grumpy",
+          "color": { "fr": "vert fâché", "en": "green grumpy" },
+          "tokens": { "c": "green", "eye": "eye_angry_red", "mouth": "mouthC" }
+        },
+        {
+          "id": "yellow-grumpy",
+          "color": { "fr": "jaune fâché", "en": "yellow grumpy" },
+          "tokens": { "c": "yellow", "eye": "eye_angry_red", "mouth": "mouthC" }
+        },
+        {
+          "id": "dark-grumpy",
+          "color": { "fr": "brun fâché", "en": "brown grumpy" },
+          "tokens": { "c": "dark", "eye": "eye_angry_red", "mouth": "mouthC" }
+        },
+        {
+          "id": "white-grumpy",
+          "color": { "fr": "blanc fâché", "en": "white grumpy" },
+          "tokens": { "c": "white", "eye": "eye_angry_red", "mouth": "mouthC" }
+        }
       ],
       "layers": [
         {
           "file": "PNG/Default/leg_{c}C.png",
           "pin": [0.27, 0.17],
-          "at": { "to": "body", "x": 0.72, "y": 0.9 }
+          "at": { "to": "body", "x": 0.72, "y": 0.9 },
+          "name": "leg-r"
         },
         {
           "file": "PNG/Default/leg_{c}C.png",
           "flipX": true,
           "pin": [0.73, 0.17],
-          "at": { "to": "body", "x": 0.28, "y": 0.9 }
+          "at": { "to": "body", "x": 0.28, "y": 0.9 },
+          "name": "leg-l"
         },
         {
           "file": "PNG/Default/arm_{c}A.png",
           "pin": [0.29, 0.14],
-          "at": { "to": "body", "x": 0.97, "y": 0.4 }
+          "at": { "to": "body", "x": 0.97, "y": 0.4 },
+          "name": "arm-r"
         },
         {
           "file": "PNG/Default/arm_{c}A.png",
           "flipX": true,
           "pin": [0.71, 0.14],
-          "at": { "to": "body", "x": 0.03, "y": 0.4 }
+          "at": { "to": "body", "x": 0.03, "y": 0.4 },
+          "name": "arm-l"
         },
         {
           "file": "PNG/Default/detail_{c}_ear_round.png",
@@ -54,21 +112,39 @@
         },
         { "name": "body", "file": "PNG/Default/body_{c}A.png" },
         {
-          "file": "PNG/Default/eye_human.png",
+          "file": "PNG/Default/{eye}.png",
           "pin": [0.5, 0.5],
           "at": { "to": "body", "x": 0.3, "y": 0.34 }
         },
         {
-          "file": "PNG/Default/eye_human.png",
+          "file": "PNG/Default/{eye}.png",
           "pin": [0.5, 0.5],
           "at": { "to": "body", "x": 0.7, "y": 0.34 }
         },
         {
-          "file": "PNG/Default/mouthA.png",
+          "file": "PNG/Default/{mouth}.png",
           "pin": [0.5, 0.5],
           "at": { "to": "body", "x": 0.5, "y": 0.7 }
         }
-      ]
+      ],
+      "poses": {
+        "walk": [
+          {
+            "body": { "dy": -8 },
+            "leg-l": { "dy": 8 },
+            "leg-r": { "dy": -14 },
+            "arm-r": { "dy": 8 },
+            "arm-l": { "dy": -8 }
+          },
+          {
+            "body": { "dy": -8 },
+            "leg-r": { "dy": 8 },
+            "leg-l": { "dy": -14 },
+            "arm-l": { "dy": 8 },
+            "arm-r": { "dy": -8 }
+          }
+        ]
+      }
     },
     {
       "kind": "character",
@@ -78,35 +154,93 @@
       "tags": ["monster", "character", "cartoon", "cyclops"],
       "direction": "front",
       "variants": [
-        { "id": "red", "color": { "fr": "rouge", "en": "red" }, "tokens": { "c": "red" } },
-        { "id": "blue", "color": { "fr": "bleu", "en": "blue" }, "tokens": { "c": "blue" } },
-        { "id": "green", "color": { "fr": "vert", "en": "green" }, "tokens": { "c": "green" } },
-        { "id": "yellow", "color": { "fr": "jaune", "en": "yellow" }, "tokens": { "c": "yellow" } },
-        { "id": "dark", "color": { "fr": "brun", "en": "brown" }, "tokens": { "c": "dark" } },
-        { "id": "white", "color": { "fr": "blanc", "en": "white" }, "tokens": { "c": "white" } }
+        {
+          "id": "red",
+          "color": { "fr": "rouge", "en": "red" },
+          "tokens": { "c": "red", "eye": "eye_cute_light", "mouth": "mouth_closed_fangs" }
+        },
+        {
+          "id": "blue",
+          "color": { "fr": "bleu", "en": "blue" },
+          "tokens": { "c": "blue", "eye": "eye_cute_light", "mouth": "mouth_closed_fangs" }
+        },
+        {
+          "id": "green",
+          "color": { "fr": "vert", "en": "green" },
+          "tokens": { "c": "green", "eye": "eye_cute_light", "mouth": "mouth_closed_fangs" }
+        },
+        {
+          "id": "yellow",
+          "color": { "fr": "jaune", "en": "yellow" },
+          "tokens": { "c": "yellow", "eye": "eye_cute_light", "mouth": "mouth_closed_fangs" }
+        },
+        {
+          "id": "dark",
+          "color": { "fr": "brun", "en": "brown" },
+          "tokens": { "c": "dark", "eye": "eye_cute_light", "mouth": "mouth_closed_fangs" }
+        },
+        {
+          "id": "white",
+          "color": { "fr": "blanc", "en": "white" },
+          "tokens": { "c": "white", "eye": "eye_cute_light", "mouth": "mouth_closed_fangs" }
+        },
+        {
+          "id": "red-surprised",
+          "color": { "fr": "rouge surpris", "en": "red surprised" },
+          "tokens": { "c": "red", "eye": "eye_human_blue", "mouth": "mouthG" }
+        },
+        {
+          "id": "blue-surprised",
+          "color": { "fr": "bleu surpris", "en": "blue surprised" },
+          "tokens": { "c": "blue", "eye": "eye_human_blue", "mouth": "mouthG" }
+        },
+        {
+          "id": "green-surprised",
+          "color": { "fr": "vert surpris", "en": "green surprised" },
+          "tokens": { "c": "green", "eye": "eye_human_blue", "mouth": "mouthG" }
+        },
+        {
+          "id": "yellow-surprised",
+          "color": { "fr": "jaune surpris", "en": "yellow surprised" },
+          "tokens": { "c": "yellow", "eye": "eye_human_blue", "mouth": "mouthG" }
+        },
+        {
+          "id": "dark-surprised",
+          "color": { "fr": "brun surpris", "en": "brown surprised" },
+          "tokens": { "c": "dark", "eye": "eye_human_blue", "mouth": "mouthG" }
+        },
+        {
+          "id": "white-surprised",
+          "color": { "fr": "blanc surpris", "en": "white surprised" },
+          "tokens": { "c": "white", "eye": "eye_human_blue", "mouth": "mouthG" }
+        }
       ],
       "layers": [
         {
           "file": "PNG/Default/leg_{c}B.png",
           "pin": [0.29, 0.1],
-          "at": { "to": "body", "x": 0.7, "y": 0.92 }
+          "at": { "to": "body", "x": 0.7, "y": 0.92 },
+          "name": "leg-r"
         },
         {
           "file": "PNG/Default/leg_{c}B.png",
           "flipX": true,
           "pin": [0.71, 0.1],
-          "at": { "to": "body", "x": 0.3, "y": 0.92 }
+          "at": { "to": "body", "x": 0.3, "y": 0.92 },
+          "name": "leg-l"
         },
         {
           "file": "PNG/Default/arm_{c}D.png",
           "pin": [0.34, 0.15],
-          "at": { "to": "body", "x": 0.95, "y": 0.4 }
+          "at": { "to": "body", "x": 0.95, "y": 0.4 },
+          "name": "arm-r"
         },
         {
           "file": "PNG/Default/arm_{c}D.png",
           "flipX": true,
           "pin": [0.66, 0.15],
-          "at": { "to": "body", "x": 0.05, "y": 0.4 }
+          "at": { "to": "body", "x": 0.05, "y": 0.4 },
+          "name": "arm-l"
         },
         {
           "file": "PNG/Default/detail_{c}_horn_small.png",
@@ -121,16 +255,34 @@
         },
         { "name": "body", "file": "PNG/Default/body_{c}E.png" },
         {
-          "file": "PNG/Default/eye_cute_light.png",
+          "file": "PNG/Default/{eye}.png",
           "pin": [0.5, 0.5],
           "at": { "to": "body", "x": 0.5, "y": 0.3 }
         },
         {
-          "file": "PNG/Default/mouth_closed_fangs.png",
+          "file": "PNG/Default/{mouth}.png",
           "pin": [0.5, 0.5],
           "at": { "to": "body", "x": 0.5, "y": 0.52 }
         }
-      ]
+      ],
+      "poses": {
+        "walk": [
+          {
+            "body": { "dy": -8 },
+            "leg-l": { "dy": 8 },
+            "leg-r": { "dy": -14 },
+            "arm-r": { "dy": 8 },
+            "arm-l": { "dy": -8 }
+          },
+          {
+            "body": { "dy": -8 },
+            "leg-r": { "dy": 8 },
+            "leg-l": { "dy": -14 },
+            "arm-l": { "dy": 8 },
+            "arm-r": { "dy": -8 }
+          }
+        ]
+      }
     },
     {
       "kind": "character",
@@ -199,30 +351,94 @@
             "nose": "nose_brown",
             "mouth": "mouth_closed_happy"
           }
+        },
+        {
+          "id": "red-cheeky",
+          "color": { "fr": "rouge farceur", "en": "red cheeky" },
+          "tokens": {
+            "c": "red",
+            "eye": "eye_psycho_light",
+            "nose": "nose_yellow",
+            "mouth": "mouthH"
+          }
+        },
+        {
+          "id": "blue-cheeky",
+          "color": { "fr": "bleu farceur", "en": "blue cheeky" },
+          "tokens": {
+            "c": "blue",
+            "eye": "eye_psycho_light",
+            "nose": "nose_yellow",
+            "mouth": "mouthH"
+          }
+        },
+        {
+          "id": "green-cheeky",
+          "color": { "fr": "vert farceur", "en": "green cheeky" },
+          "tokens": {
+            "c": "green",
+            "eye": "eye_psycho_light",
+            "nose": "nose_yellow",
+            "mouth": "mouthH"
+          }
+        },
+        {
+          "id": "yellow-cheeky",
+          "color": { "fr": "jaune farceur", "en": "yellow cheeky" },
+          "tokens": {
+            "c": "yellow",
+            "eye": "eye_psycho_light",
+            "nose": "nose_red",
+            "mouth": "mouthH"
+          }
+        },
+        {
+          "id": "dark-cheeky",
+          "color": { "fr": "brun farceur", "en": "brown cheeky" },
+          "tokens": {
+            "c": "dark",
+            "eye": "eye_psycho_light",
+            "nose": "nose_yellow",
+            "mouth": "mouthH"
+          }
+        },
+        {
+          "id": "white-cheeky",
+          "color": { "fr": "blanc farceur", "en": "white cheeky" },
+          "tokens": {
+            "c": "white",
+            "eye": "eye_psycho_light",
+            "nose": "nose_yellow",
+            "mouth": "mouthH"
+          }
         }
       ],
       "layers": [
         {
           "file": "PNG/Default/leg_{c}D.png",
           "pin": [0.3, 0.17],
-          "at": { "to": "body", "x": 0.68, "y": 0.9 }
+          "at": { "to": "body", "x": 0.68, "y": 0.9 },
+          "name": "leg-r"
         },
         {
           "file": "PNG/Default/leg_{c}D.png",
           "flipX": true,
           "pin": [0.7, 0.17],
-          "at": { "to": "body", "x": 0.32, "y": 0.9 }
+          "at": { "to": "body", "x": 0.32, "y": 0.9 },
+          "name": "leg-l"
         },
         {
           "file": "PNG/Default/arm_{c}C.png",
           "pin": [0.3, 0.16],
-          "at": { "to": "body", "x": 0.96, "y": 0.45 }
+          "at": { "to": "body", "x": 0.96, "y": 0.45 },
+          "name": "arm-r"
         },
         {
           "file": "PNG/Default/arm_{c}C.png",
           "flipX": true,
           "pin": [0.7, 0.16],
-          "at": { "to": "body", "x": 0.04, "y": 0.45 }
+          "at": { "to": "body", "x": 0.04, "y": 0.45 },
+          "name": "arm-l"
         },
         {
           "file": "PNG/Default/detail_{c}_antenna_large.png",
@@ -256,7 +472,25 @@
           "pin": [0.5, 0.5],
           "at": { "to": "body", "x": 0.5, "y": 0.68 }
         }
-      ]
+      ],
+      "poses": {
+        "walk": [
+          {
+            "body": { "dy": -8 },
+            "leg-l": { "dy": 8 },
+            "leg-r": { "dy": -14 },
+            "arm-r": { "dy": 8 },
+            "arm-l": { "dy": -8 }
+          },
+          {
+            "body": { "dy": -8 },
+            "leg-r": { "dy": 8 },
+            "leg-l": { "dy": -14 },
+            "arm-l": { "dy": 8 },
+            "arm-r": { "dy": -8 }
+          }
+        ]
+      }
     },
     {
       "kind": "character",
@@ -266,35 +500,93 @@
       "tags": ["monster", "character", "cartoon", "egg"],
       "direction": "front",
       "variants": [
-        { "id": "red", "color": { "fr": "rouge", "en": "red" }, "tokens": { "c": "red" } },
-        { "id": "blue", "color": { "fr": "bleu", "en": "blue" }, "tokens": { "c": "blue" } },
-        { "id": "green", "color": { "fr": "vert", "en": "green" }, "tokens": { "c": "green" } },
-        { "id": "yellow", "color": { "fr": "jaune", "en": "yellow" }, "tokens": { "c": "yellow" } },
-        { "id": "dark", "color": { "fr": "brun", "en": "brown" }, "tokens": { "c": "dark" } },
-        { "id": "white", "color": { "fr": "blanc", "en": "white" }, "tokens": { "c": "white" } }
+        {
+          "id": "red",
+          "color": { "fr": "rouge", "en": "red" },
+          "tokens": { "c": "red", "eye": "eye_psycho_light", "mouth": "mouthD" }
+        },
+        {
+          "id": "blue",
+          "color": { "fr": "bleu", "en": "blue" },
+          "tokens": { "c": "blue", "eye": "eye_psycho_light", "mouth": "mouthD" }
+        },
+        {
+          "id": "green",
+          "color": { "fr": "vert", "en": "green" },
+          "tokens": { "c": "green", "eye": "eye_psycho_light", "mouth": "mouthD" }
+        },
+        {
+          "id": "yellow",
+          "color": { "fr": "jaune", "en": "yellow" },
+          "tokens": { "c": "yellow", "eye": "eye_psycho_light", "mouth": "mouthD" }
+        },
+        {
+          "id": "dark",
+          "color": { "fr": "brun", "en": "brown" },
+          "tokens": { "c": "dark", "eye": "eye_psycho_light", "mouth": "mouthD" }
+        },
+        {
+          "id": "white",
+          "color": { "fr": "blanc", "en": "white" },
+          "tokens": { "c": "white", "eye": "eye_psycho_light", "mouth": "mouthD" }
+        },
+        {
+          "id": "red-smiling",
+          "color": { "fr": "rouge souriant", "en": "red smiling" },
+          "tokens": { "c": "red", "eye": "eye_human_blue", "mouth": "mouthB" }
+        },
+        {
+          "id": "blue-smiling",
+          "color": { "fr": "bleu souriant", "en": "blue smiling" },
+          "tokens": { "c": "blue", "eye": "eye_human_blue", "mouth": "mouthB" }
+        },
+        {
+          "id": "green-smiling",
+          "color": { "fr": "vert souriant", "en": "green smiling" },
+          "tokens": { "c": "green", "eye": "eye_human_blue", "mouth": "mouthB" }
+        },
+        {
+          "id": "yellow-smiling",
+          "color": { "fr": "jaune souriant", "en": "yellow smiling" },
+          "tokens": { "c": "yellow", "eye": "eye_human_blue", "mouth": "mouthB" }
+        },
+        {
+          "id": "dark-smiling",
+          "color": { "fr": "brun souriant", "en": "brown smiling" },
+          "tokens": { "c": "dark", "eye": "eye_human_blue", "mouth": "mouthB" }
+        },
+        {
+          "id": "white-smiling",
+          "color": { "fr": "blanc souriant", "en": "white smiling" },
+          "tokens": { "c": "white", "eye": "eye_human_blue", "mouth": "mouthB" }
+        }
       ],
       "layers": [
         {
           "file": "PNG/Default/leg_{c}E.png",
           "pin": [0.24, 0.21],
-          "at": { "to": "body", "x": 0.68, "y": 0.9 }
+          "at": { "to": "body", "x": 0.68, "y": 0.9 },
+          "name": "leg-r"
         },
         {
           "file": "PNG/Default/leg_{c}E.png",
           "flipX": true,
           "pin": [0.76, 0.21],
-          "at": { "to": "body", "x": 0.32, "y": 0.9 }
+          "at": { "to": "body", "x": 0.32, "y": 0.9 },
+          "name": "leg-l"
         },
         {
           "file": "PNG/Default/arm_{c}E.png",
           "pin": [0.3, 0.05],
-          "at": { "to": "body", "x": 0.93, "y": 0.4 }
+          "at": { "to": "body", "x": 0.93, "y": 0.4 },
+          "name": "arm-r"
         },
         {
           "file": "PNG/Default/arm_{c}E.png",
           "flipX": true,
           "pin": [0.7, 0.05],
-          "at": { "to": "body", "x": 0.07, "y": 0.4 }
+          "at": { "to": "body", "x": 0.07, "y": 0.4 },
+          "name": "arm-l"
         },
         {
           "file": "PNG/Default/detail_{c}_ear.png",
@@ -309,21 +601,325 @@
         },
         { "name": "body", "file": "PNG/Default/body_{c}C.png" },
         {
-          "file": "PNG/Default/eye_psycho_light.png",
+          "file": "PNG/Default/{eye}.png",
           "pin": [0.5, 0.5],
           "at": { "to": "body", "x": 0.34, "y": 0.32 }
         },
         {
-          "file": "PNG/Default/eye_psycho_light.png",
+          "file": "PNG/Default/{eye}.png",
           "pin": [0.5, 0.5],
           "at": { "to": "body", "x": 0.66, "y": 0.32 }
         },
         {
-          "file": "PNG/Default/mouthD.png",
+          "file": "PNG/Default/{mouth}.png",
           "pin": [0.5, 0.5],
           "at": { "to": "body", "x": 0.5, "y": 0.58 }
         }
-      ]
+      ],
+      "poses": {
+        "walk": [
+          {
+            "body": { "dy": -8 },
+            "leg-l": { "dy": 8 },
+            "leg-r": { "dy": -14 },
+            "arm-r": { "dy": 8 },
+            "arm-l": { "dy": -8 }
+          },
+          {
+            "body": { "dy": -8 },
+            "leg-r": { "dy": 8 },
+            "leg-l": { "dy": -14 },
+            "arm-l": { "dy": 8 },
+            "arm-r": { "dy": -8 }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "character",
+      "id": "monster-drop",
+      "name": { "fr": "Monstre dôme {color}", "en": "{color} dome monster" },
+      "roles": ["hero", "enemy"],
+      "tags": ["monster", "character", "cartoon", "dome"],
+      "direction": "front",
+      "variants": [
+        {
+          "id": "red",
+          "color": { "fr": "rouge", "en": "red" },
+          "tokens": { "c": "red", "eye": "eye_cute_light", "mouth": "mouthE" }
+        },
+        {
+          "id": "blue",
+          "color": { "fr": "bleu", "en": "blue" },
+          "tokens": { "c": "blue", "eye": "eye_cute_light", "mouth": "mouthE" }
+        },
+        {
+          "id": "green",
+          "color": { "fr": "vert", "en": "green" },
+          "tokens": { "c": "green", "eye": "eye_cute_light", "mouth": "mouthE" }
+        },
+        {
+          "id": "yellow",
+          "color": { "fr": "jaune", "en": "yellow" },
+          "tokens": { "c": "yellow", "eye": "eye_cute_light", "mouth": "mouthE" }
+        },
+        {
+          "id": "dark",
+          "color": { "fr": "brun", "en": "brown" },
+          "tokens": { "c": "dark", "eye": "eye_cute_light", "mouth": "mouthE" }
+        },
+        {
+          "id": "white",
+          "color": { "fr": "blanc", "en": "white" },
+          "tokens": { "c": "white", "eye": "eye_cute_light", "mouth": "mouthE" }
+        },
+        {
+          "id": "red-dazed",
+          "color": { "fr": "rouge étourdi", "en": "red dazed" },
+          "tokens": { "c": "red", "eye": "eye_psycho_light", "mouth": "mouthJ" }
+        },
+        {
+          "id": "blue-dazed",
+          "color": { "fr": "bleu étourdi", "en": "blue dazed" },
+          "tokens": { "c": "blue", "eye": "eye_psycho_light", "mouth": "mouthJ" }
+        },
+        {
+          "id": "green-dazed",
+          "color": { "fr": "vert étourdi", "en": "green dazed" },
+          "tokens": { "c": "green", "eye": "eye_psycho_light", "mouth": "mouthJ" }
+        },
+        {
+          "id": "yellow-dazed",
+          "color": { "fr": "jaune étourdi", "en": "yellow dazed" },
+          "tokens": { "c": "yellow", "eye": "eye_psycho_light", "mouth": "mouthJ" }
+        },
+        {
+          "id": "dark-dazed",
+          "color": { "fr": "brun étourdi", "en": "brown dazed" },
+          "tokens": { "c": "dark", "eye": "eye_psycho_light", "mouth": "mouthJ" }
+        },
+        {
+          "id": "white-dazed",
+          "color": { "fr": "blanc étourdi", "en": "white dazed" },
+          "tokens": { "c": "white", "eye": "eye_psycho_light", "mouth": "mouthJ" }
+        }
+      ],
+      "layers": [
+        {
+          "name": "leg-r",
+          "file": "PNG/Default/leg_{c}A.png",
+          "pin": [0.33, 0.16],
+          "at": { "to": "body", "x": 0.68, "y": 0.9 }
+        },
+        {
+          "name": "leg-l",
+          "file": "PNG/Default/leg_{c}A.png",
+          "pin": [0.67, 0.16],
+          "at": { "to": "body", "x": 0.32, "y": 0.9 },
+          "flipX": true
+        },
+        {
+          "name": "arm-r",
+          "file": "PNG/Default/arm_{c}B.png",
+          "pin": [0.3, 0.1],
+          "at": { "to": "body", "x": 0.97, "y": 0.45 }
+        },
+        {
+          "name": "arm-l",
+          "file": "PNG/Default/arm_{c}B.png",
+          "pin": [0.7, 0.1],
+          "at": { "to": "body", "x": 0.03, "y": 0.45 },
+          "flipX": true
+        },
+        {
+          "file": "PNG/Default/detail_{c}_horn_large.png",
+          "pin": [0.5, 0.9],
+          "at": { "to": "body", "x": 0.3, "y": 0.06 }
+        },
+        {
+          "file": "PNG/Default/detail_{c}_horn_large.png",
+          "flipX": true,
+          "pin": [0.5, 0.9],
+          "at": { "to": "body", "x": 0.7, "y": 0.06 }
+        },
+        { "name": "body", "file": "PNG/Default/body_{c}D.png" },
+        {
+          "file": "PNG/Default/{eye}.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.32, "y": 0.38 }
+        },
+        {
+          "file": "PNG/Default/{eye}.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.68, "y": 0.38 }
+        },
+        {
+          "file": "PNG/Default/{mouth}.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.5, "y": 0.72 }
+        }
+      ],
+      "poses": {
+        "walk": [
+          {
+            "body": { "dy": -8 },
+            "leg-l": { "dy": 8 },
+            "leg-r": { "dy": -14 },
+            "arm-r": { "dy": 8 },
+            "arm-l": { "dy": -8 }
+          },
+          {
+            "body": { "dy": -8 },
+            "leg-r": { "dy": 8 },
+            "leg-l": { "dy": -14 },
+            "arm-l": { "dy": 8 },
+            "arm-r": { "dy": -8 }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "character",
+      "id": "monster-fuzz",
+      "name": { "fr": "Monstre poilu {color}", "en": "{color} fuzzy monster" },
+      "roles": ["hero", "enemy"],
+      "tags": ["monster", "character", "cartoon", "fuzzy"],
+      "direction": "front",
+      "variants": [
+        {
+          "id": "red",
+          "color": { "fr": "rouge", "en": "red" },
+          "tokens": { "c": "red", "eye": "eye_human_blue", "mouth": "mouthH" }
+        },
+        {
+          "id": "blue",
+          "color": { "fr": "bleu", "en": "blue" },
+          "tokens": { "c": "blue", "eye": "eye_human_blue", "mouth": "mouthH" }
+        },
+        {
+          "id": "green",
+          "color": { "fr": "vert", "en": "green" },
+          "tokens": { "c": "green", "eye": "eye_human_blue", "mouth": "mouthH" }
+        },
+        {
+          "id": "yellow",
+          "color": { "fr": "jaune", "en": "yellow" },
+          "tokens": { "c": "yellow", "eye": "eye_human_blue", "mouth": "mouthH" }
+        },
+        {
+          "id": "dark",
+          "color": { "fr": "brun", "en": "brown" },
+          "tokens": { "c": "dark", "eye": "eye_human_blue", "mouth": "mouthH" }
+        },
+        {
+          "id": "white",
+          "color": { "fr": "blanc", "en": "white" },
+          "tokens": { "c": "white", "eye": "eye_human_blue", "mouth": "mouthH" }
+        },
+        {
+          "id": "red-sleepy",
+          "color": { "fr": "rouge endormi", "en": "red sleepy" },
+          "tokens": { "c": "red", "eye": "eye_human", "mouth": "mouthG" }
+        },
+        {
+          "id": "blue-sleepy",
+          "color": { "fr": "bleu endormi", "en": "blue sleepy" },
+          "tokens": { "c": "blue", "eye": "eye_human", "mouth": "mouthG" }
+        },
+        {
+          "id": "green-sleepy",
+          "color": { "fr": "vert endormi", "en": "green sleepy" },
+          "tokens": { "c": "green", "eye": "eye_human", "mouth": "mouthG" }
+        },
+        {
+          "id": "yellow-sleepy",
+          "color": { "fr": "jaune endormi", "en": "yellow sleepy" },
+          "tokens": { "c": "yellow", "eye": "eye_human", "mouth": "mouthG" }
+        },
+        {
+          "id": "dark-sleepy",
+          "color": { "fr": "brun endormi", "en": "brown sleepy" },
+          "tokens": { "c": "dark", "eye": "eye_human", "mouth": "mouthG" }
+        },
+        {
+          "id": "white-sleepy",
+          "color": { "fr": "blanc endormi", "en": "white sleepy" },
+          "tokens": { "c": "white", "eye": "eye_human", "mouth": "mouthG" }
+        }
+      ],
+      "layers": [
+        {
+          "name": "leg-r",
+          "file": "PNG/Default/leg_{c}C.png",
+          "pin": [0.27, 0.17],
+          "at": { "to": "body", "x": 0.7, "y": 0.92 }
+        },
+        {
+          "name": "leg-l",
+          "file": "PNG/Default/leg_{c}C.png",
+          "pin": [0.73, 0.17],
+          "at": { "to": "body", "x": 0.3, "y": 0.92 },
+          "flipX": true
+        },
+        {
+          "name": "arm-r",
+          "file": "PNG/Default/arm_{c}A.png",
+          "pin": [0.29, 0.14],
+          "at": { "to": "body", "x": 0.97, "y": 0.42 }
+        },
+        {
+          "name": "arm-l",
+          "file": "PNG/Default/arm_{c}A.png",
+          "pin": [0.71, 0.14],
+          "at": { "to": "body", "x": 0.03, "y": 0.42 },
+          "flipX": true
+        },
+        {
+          "file": "PNG/Default/detail_{c}_antenna_small.png",
+          "pin": [0.3, 0.95],
+          "at": { "to": "body", "x": 0.6, "y": 0.03 }
+        },
+        {
+          "file": "PNG/Default/detail_{c}_antenna_small.png",
+          "flipX": true,
+          "pin": [0.7, 0.95],
+          "at": { "to": "body", "x": 0.4, "y": 0.03 }
+        },
+        { "name": "body", "file": "PNG/Default/body_{c}F.png" },
+        {
+          "file": "PNG/Default/{eye}.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.32, "y": 0.3 }
+        },
+        {
+          "file": "PNG/Default/{eye}.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.68, "y": 0.3 }
+        },
+        {
+          "file": "PNG/Default/{mouth}.png",
+          "pin": [0.5, 0.5],
+          "at": { "to": "body", "x": 0.5, "y": 0.6 }
+        }
+      ],
+      "poses": {
+        "walk": [
+          {
+            "body": { "dy": -8 },
+            "leg-l": { "dy": 8 },
+            "leg-r": { "dy": -14 },
+            "arm-r": { "dy": 8 },
+            "arm-l": { "dy": -8 }
+          },
+          {
+            "body": { "dy": -8 },
+            "leg-r": { "dy": 8 },
+            "leg-l": { "dy": -14 },
+            "arm-l": { "dy": 8 },
+            "arm-r": { "dy": -8 }
+          }
+        ]
+      }
     }
   ]
 }

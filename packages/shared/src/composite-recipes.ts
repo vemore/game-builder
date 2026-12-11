@@ -13,7 +13,11 @@ import type { CompositeElement, CompositePart } from './composites';
  *    left, middle and right tile, wall rows, a door, windows) for a list of widths and heights, in
  *    one or several styles (roof and wall colours that go together).
  *
- * Both expand to the elements the rest of the machinery already knows (`CompositeElement`,
+ *  - `facade` (RPG Urban...): a building of a top-down city seen from the front, from a flat roof
+ *    (a 9-slice of tiles) over a facade cut in horizontal bands of the sheet (top coping, floors,
+ *    cornices, ground floor) with windows and a door laid over, for a list of widths and floors.
+ *
+ * All expand to the elements the rest of the machinery already knows (`CompositeElement`,
  * section I.8): the indexer assembles them into `<pack>/_composed/<id>.png`, `composites.json`
  * lists them and the theme slots, the heroes and the search take them from there.
  *
@@ -61,7 +65,7 @@ export const RECIPE_MAX_ELEMENTS = 120;
 export function countRecipeElements(
   r:
     | { kind: 'character'; variants: readonly unknown[] }
-    | { kind: 'building'; styles: readonly unknown[]; sizes: readonly unknown[] },
+    | { kind: 'building' | 'facade'; styles: readonly unknown[]; sizes: readonly unknown[] },
 ): number {
   return r.kind === 'character' ? r.variants.length : r.styles.length * r.sizes.length;
 }
@@ -107,6 +111,24 @@ export const ColorVariantSchema = z.object({
 });
 export type ColorVariant = z.infer<typeof ColorVariantSchema>;
 
+/**
+ * A pose of an animation (GB-164): how far some named layers move from their place in the standing
+ * picture, in pixels. A layer other layers hang on takes them along (the body carries the face).
+ */
+export const PoseSchema = z.record(
+  SlugSchema,
+  z.object({
+    dx: z.number().int().min(-64).max(64).optional(),
+    dy: z.number().int().min(-64).max(64).optional(),
+  }),
+);
+export type Pose = z.infer<typeof PoseSchema>;
+
+/** Animations of a character: the standing picture is the idle one, `walk` lists the poses of the steps. */
+export const CharacterPosesSchema = z.object({
+  walk: z.array(PoseSchema).min(2).max(4).optional(),
+});
+
 export const CharacterRecipeSchema = z
   .object({
     kind: z.literal('character'),
@@ -115,6 +137,7 @@ export const CharacterRecipeSchema = z
     name: NameSchema,
     variants: z.array(ColorVariantSchema).min(1).max(RECIPE_MAX_VARIANTS),
     layers: z.array(CharacterLayerSchema).min(1).max(RECIPE_MAX_LAYERS),
+    poses: CharacterPosesSchema.optional(),
   })
   .superRefine((r, ctx) => {
     const names = new Set<string>();
@@ -129,6 +152,13 @@ export const CharacterRecipeSchema = z
       }
       if (l.at?.to && l.at.to === l.name) {
         ctx.addIssue({ code: 'custom', message: `layer ${i}: pinned to itself` });
+      }
+    }
+    for (const [i, pose] of (r.poses?.walk ?? []).entries()) {
+      for (const name of Object.keys(pose)) {
+        if (!names.has(name)) {
+          ctx.addIssue({ code: 'custom', message: `walk pose ${i}: unknown layer ${name}` });
+        }
       }
     }
     const tokens = new Set(r.layers.flatMap((l) => [...l.file.matchAll(/\{([a-z0-9]+)\}/g)]));
@@ -152,6 +182,17 @@ export type CharacterRecipe = z.infer<typeof CharacterRecipeSchema>;
 const TileSchema = z.tuple([z.number().int().min(0), z.number().int().min(0)]);
 export type TileRef = z.infer<typeof TileSchema>;
 const EdgesSchema = z.object({ left: TileSchema, mid: TileSchema, right: TileSchema });
+/** The sheet a recipe cuts its tiles from (void when the installed sheet has another sha256). */
+const SheetSchema = z.object({
+  path: SafePathSchema,
+  cell: z.number().int().positive(),
+  pitch: z.number().int().positive(),
+  keyColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+});
 
 /**
  * The tiles of one style of building. A building of `w` x `h` tiles (`w` odd and >= 3, `h` >= 3) is, from
@@ -183,16 +224,7 @@ export const BuildingRecipeSchema = z.object({
   ...MetaSchema,
   /** `{style}` is replaced by the name of the style. */
   name: NameSchema,
-  sheet: z.object({
-    path: SafePathSchema,
-    cell: z.number().int().positive(),
-    pitch: z.number().int().positive(),
-    keyColor: z
-      .string()
-      .regex(/^#[0-9a-fA-F]{6}$/)
-      .optional(),
-    sha256: z.string().regex(/^[0-9a-f]{64}$/),
-  }),
+  sheet: SheetSchema,
   styles: z.array(BuildingStyleSchema).min(1).max(RECIPE_MAX_VARIANTS),
   sizes: z
     .array(
@@ -206,9 +238,94 @@ export const BuildingRecipeSchema = z.object({
 });
 export type BuildingRecipe = z.infer<typeof BuildingRecipeSchema>;
 
+// --- Facades ------------------------------------------------------------------------------------
+
+/**
+ * A horizontal band of a facade, cut from the sheet: `h` pixel rows from the pixel row `y`, in
+ * the tile columns `left`, `mid` (repeated) and `right`. A band is as wide as the building and
+ * `h` tall: bands need not be a whole number of tiles (a cornice 9 px tall).
+ */
+export const FacadeBandSchema = z.object({
+  y: z.number().int().min(0),
+  h: z.number().int().min(1).max(64),
+  left: z.number().int().min(0),
+  mid: z.number().int().min(0),
+  right: z.number().int().min(0),
+});
+export type FacadeBand = z.infer<typeof FacadeBandSchema>;
+
+/**
+ * The tiles of one style of facade. From the top of the picture: the flat roof (`roofRows` rows of
+ * tiles: `roofTop`, `roofMiddle` for the extra rows, `roofBottom`), then the bands `top` (the
+ * coping), `floors` x (`floor`, `cornice`), and `ground` (the ground floor, with its base). A
+ * `window` tile is laid over every `floor` band, at the interior columns an odd distance from the
+ * middle column (aligned from a floor to the next, symmetrical), `windowDy` pixels below the top
+ * of the band (and over the `ground` band, `groundWindowDy` pixels below its top, when that is
+ * set, so the door stands among windows); the `door` tiles (from top to bottom, one tile wide) go at the middle column of
+ * `ground`, their bottom `doorLift` pixels above the bottom of the picture.
+ */
+export const FacadeStyleSchema = z.object({
+  id: SlugSchema,
+  /** Replaces `{style}` in the name of the recipe (a colour or a material). */
+  name: NameSchema,
+  tags: z.array(TagSchema).max(4).optional(),
+  roofTop: EdgesSchema,
+  roofMiddle: EdgesSchema,
+  roofBottom: EdgesSchema,
+  top: FacadeBandSchema,
+  floor: FacadeBandSchema,
+  cornice: FacadeBandSchema,
+  ground: FacadeBandSchema,
+  window: TileSchema.optional(),
+  windowDy: z.number().int().min(-16).max(16).optional(),
+  /** Windows on the ground floor too, this many pixels below the top of the `ground` band. */
+  groundWindowDy: z.number().int().min(0).max(40).optional(),
+  door: z.array(TileSchema).min(1).max(3),
+  doorLift: z.number().int().min(-16).max(16).optional(),
+});
+export type FacadeStyle = z.infer<typeof FacadeStyleSchema>;
+
+export const FacadeSizeSchema = z
+  .object({
+    /** Width in tiles: odd, the door is in the middle. */
+    w: z.number().int().min(3).max(11),
+    /** Number of floors above the ground floor. */
+    floors: z.number().int().min(1).max(3),
+    /** Rows of the flat roof, at least 2 (its top and bottom edges). */
+    roofRows: z.number().int().min(2).max(4).optional(),
+  })
+  .refine((s) => s.w % 2 === 1, 'the width must be odd (a door in the middle)');
+export type FacadeSize = z.infer<typeof FacadeSizeSchema>;
+
+export const FacadeRecipeSchema = z
+  .object({
+    kind: z.literal('facade'),
+    ...MetaSchema,
+    /** `{style}` is replaced by the name of the style. */
+    name: NameSchema,
+    sheet: SheetSchema,
+    styles: z.array(FacadeStyleSchema).min(1).max(RECIPE_MAX_VARIANTS),
+    sizes: z.array(FacadeSizeSchema).min(1).max(8),
+  })
+  .superRefine((r, ctx) => {
+    for (const style of r.styles) {
+      for (const size of r.sizes) {
+        const n = facadeParts(style, size, r.sheet).length;
+        if (n > COMPOSITE_MAX_PARTS) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `${style.id} ${size.w}x${size.floors}: ${n} parts, at most ${COMPOSITE_MAX_PARTS}`,
+          });
+        }
+      }
+    }
+  });
+export type FacadeRecipe = z.infer<typeof FacadeRecipeSchema>;
+
 export const RecipeSchema = z.discriminatedUnion('kind', [
   CharacterRecipeSchema,
   BuildingRecipeSchema,
+  FacadeRecipeSchema,
 ]);
 export type Recipe = z.infer<typeof RecipeSchema>;
 
@@ -233,7 +350,12 @@ export const RecipeFileSchema = z
     // What the recipes expand to must be valid elements: ids and names of the right length, no id twice.
     const seen = new Set<string>();
     for (const r of f.recipes) {
-      const instances = r.kind === 'character' ? expandCharacter(r) : expandBuilding(r);
+      const instances =
+        r.kind === 'character'
+          ? expandCharacter(r)
+          : r.kind === 'building'
+            ? expandBuilding(r)
+            : expandFacade(r);
       for (const { element: m } of instances) {
         if (!SLUG.test(m.id) || m.id.length > MAX_ID) {
           ctx.addIssue({
@@ -288,6 +410,8 @@ export interface CharacterInstance {
   element: CompositeElementMeta;
   /** Files resolved for the colour of the variant, in drawing order. */
   layers: (Omit<CharacterLayer, 'file'> & { file: string })[];
+  /** Poses of the walk (shifts of named layers), empty for a character that does not walk. */
+  walk: Pose[];
 }
 
 /** One character per colour variant: `<recipe id>-<variant id>`, name with the colour filled in. */
@@ -303,6 +427,7 @@ export function expandCharacter(recipe: CharacterRecipe): CharacterInstance[] {
       [...recipe.tags, v.id],
     ),
     layers: recipe.layers.map((l) => ({ ...l, file: fill(l.file, v.tokens) })),
+    walk: recipe.poses?.walk ?? [],
   }));
 }
 
@@ -330,6 +455,8 @@ export function placeLayers(
     flipX?: boolean | undefined;
   }[],
   sizeOf: (file: string) => { width: number; height: number },
+  /** Extra offsets of named layers (a pose of an animation), in pixels. */
+  shifts: Pose = {},
 ): PlacedLayer[] {
   const placed = new Map<number, PlacedLayer & { w: number; h: number }>();
   const byName = new Map<string, number>();
@@ -359,10 +486,11 @@ export function placeLayers(
       }
     }
     const pin = l.pin ?? [0, 0];
+    const shift = (l.name && shifts[l.name]) || {};
     const out = {
       file: l.file,
-      x: Math.round(ox + (l.dx ?? 0) - pin[0] * w),
-      y: Math.round(oy + (l.dy ?? 0) - pin[1] * h),
+      x: Math.round(ox + (l.dx ?? 0) + (shift.dx ?? 0) - pin[0] * w),
+      y: Math.round(oy + (l.dy ?? 0) + (shift.dy ?? 0) - pin[1] * h),
       flipX: l.flipX ?? false,
       w,
       h,
@@ -442,6 +570,96 @@ export function expandBuilding(recipe: BuildingRecipe): BuildingInstance[] {
           `${recipe.id}-${style.id}`,
         ),
         parts,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * The parts of a facade of `size` in `style`, in drawing order (the windows and the door come after
+ * the bands they sit on, so they cover them). Rectangles of the sheet with their place in the
+ * assembled picture; `cell` is the width of a tile, `pitch` the distance between two tiles.
+ */
+export function facadeParts(
+  style: FacadeStyle,
+  size: FacadeSize,
+  sheet: { cell: number; pitch: number },
+): CompositePart[] {
+  const { cell, pitch } = sheet;
+  const { w, floors } = size;
+  const roofRows = size.roofRows ?? 2;
+  const mid = Math.floor(w / 2);
+  const parts: CompositePart[] = [];
+  const tile = ([col, row]: TileRef, dx: number, dy: number): CompositePart => ({
+    x: col * pitch,
+    y: row * pitch,
+    w: cell,
+    h: cell,
+    dx,
+    dy,
+  });
+  // The flat roof: a 9-slice of tiles.
+  for (let r = 0; r < roofRows; r++) {
+    const edges =
+      r === 0 ? style.roofTop : r === roofRows - 1 ? style.roofBottom : style.roofMiddle;
+    for (let c = 0; c < w; c++) {
+      parts.push(
+        tile(c === 0 ? edges.left : c === w - 1 ? edges.right : edges.mid, c * cell, r * cell),
+      );
+    }
+  }
+  let y = roofRows * cell;
+  const band = (b: FacadeBand): number => {
+    for (let c = 0; c < w; c++) {
+      const col = c === 0 ? b.left : c === w - 1 ? b.right : b.mid;
+      parts.push({ x: col * pitch, y: b.y, w: cell, h: b.h, dx: c * cell, dy: y });
+    }
+    const top = y;
+    y += b.h;
+    return top;
+  };
+  band(style.top);
+  const floorTops: number[] = [];
+  for (let f = 0; f < floors; f++) {
+    floorTops.push(band(style.floor));
+    band(style.cornice);
+  }
+  const groundTop = band(style.ground);
+  const bottom = y;
+  if (style.window) {
+    const rows = floorTops.map((top) => top + (style.windowDy ?? 0));
+    if (style.groundWindowDy !== undefined) rows.push(groundTop + style.groundWindowDy);
+    for (const top of rows) {
+      for (let c = 1; c < w - 1; c++) {
+        if (Math.abs(c - mid) % 2 === 1) parts.push(tile(style.window, c * cell, top));
+      }
+    }
+  }
+  const doorTop = bottom - (style.doorLift ?? 0) - style.door.length * cell;
+  style.door.forEach((t, i) => parts.push(tile(t, mid * cell, doorTop + i * cell)));
+  return parts;
+}
+
+/** One building per style and size: `<recipe id>-<style id>-<w>x<floors>`. */
+export function expandFacade(recipe: FacadeRecipe): BuildingInstance[] {
+  const out: BuildingInstance[] = [];
+  for (const style of recipe.styles) {
+    for (const size of recipe.sizes) {
+      const label = `${size.w}x${size.floors}`;
+      out.push({
+        element: baseMeta(
+          recipe,
+          `${recipe.id}-${style.id}-${label}`,
+          {
+            fr: `${fill(recipe.name.fr, { style: style.name.fr })} ${label}`,
+            en: `${fill(recipe.name.en, { style: style.name.en })} ${label}`,
+          },
+          [...recipe.tags, ...(style.tags ?? []), style.id, `w${size.w}`, `f${size.floors}`],
+          // The sizes of a style are variants of one building: the theme slots take the first.
+          `${recipe.id}-${style.id}`,
+        ),
+        parts: facadeParts(style, size, recipe.sheet),
       });
     }
   }

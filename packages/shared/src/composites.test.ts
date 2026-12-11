@@ -54,6 +54,9 @@ describe('composite schemas (GB-100)', () => {
     expect(parse([part, { ...part, x: 17 }]).success).toBe(false);
     expect(parse([{ ...part, w: 300 }]).success).toBe(false);
     expect(parse([part, { ...part, x: 17, dx: 16 }]).success).toBe(true);
+    // A curated element may lay a part over another one (a window over a wall, GB-163).
+    const curated = element({ origin: 'curated', parts: [part, { ...part, x: 17 }] });
+    expect(CompositeElementSchema.safeParse(curated).success).toBe(true);
   });
 
   const file = (over: Record<string, unknown> = {}) => ({
